@@ -191,7 +191,7 @@ export function stepWorld(w, dt, particles) {
   if (!w.graves) w.graves = [];
   if (!w.settlements) w.settlements = [];
   if (!w.cultures) w.cultures = {};
-  if (!w.houses) w.houses = [{id:1,x:COLS-5.2,y:ROWS/2+1.2,name:"Little Hearth"}];
+  if (!w.houses) w.houses = [{id:1,x:COLS-5.2,y:ROWS/2+1.2,name:"Little Hearth"}];\n  if (!w.carousel) w.carousel = {x:15.1,y:6.2,name:"The Starspinner"};
   if (!w.nextHouseId) w.nextHouseId = Math.max(0,...w.houses.map(h=>h.id||0))+1;
   // The colony's caretakers tidy accident sites: gather the fallen, bury them,
   // clean the blood and move the dangerous rock away.
