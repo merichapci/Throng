@@ -1,16 +1,16 @@
 // Thronglets — standalone entry point. No server: the whole colony,
 // with every mind, memory and word, persists in localStorage.
 import {
-  COLS, ROWS, BORDER_TREES, BORDER_ROCKS, seedWorld, stepWorld, isRiver, clamp, rand, moodOf,
-  ensureMind, playerKindness, teachWord, speak, think, colonyLog, crushAt, recordCaretakerVisit,
+  COLS, ROWS, BORDER_TREES, BORDER_ROCKS, POP_CAP, seedWorld, stepWorld, isRiver, clamp, rand, moodOf,
+  ensureMind, sanitiseWorld, playerKindness, teachWord, speak, think, colonyLog, crushAt, recordCaretakerVisit,
   dominantFeeling, MEANINGS,
-} from "./world.js?v=47";
-import { LESSONS } from "./science.js?v=12";
-import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=1";
-import { drawWorld, project, unproject } from "./render.js?v=21";
-import { portraitSVG } from "./sprite.js?v=5";
-import { getPoliticalSummary } from "./politics.js?v=2";
-import { recordEmotionExperience } from "./emotion.js?v=2";
+} from "./world.js?v=71";
+import { LESSONS } from "./science.js?v=71";
+import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=71";
+import { drawWorld, project, unproject } from "./render.js?v=71";
+import { portraitSVG } from "./sprite.js?v=71";
+import { getPoliticalSummary } from "./politics.js?v=71";
+import { recordEmotionExperience } from "./emotion.js?v=71";
 
 const SAVE_KEY = "throng-one-world-v1";
 const TOMMY_AI_URL = "https://tommy-ai.meric-hapci.workers.dev/";
@@ -32,10 +32,10 @@ function compactTommyText(value, limit) {
   return text.slice(0, Math.max(0, limit - 1)).trimEnd() + "…";
 }
 
-function buildTommyAiMessage(message, context) {
+function buildTommyAiMessage(message, context, name = "Tommy") {
   const userText = compactTommyText(message, TOMMY_AI_USER_MESSAGE_LIMIT);
   const instruction = [
-    "[Reply as Tommy, a small Thronglet with your own feelings, memories and beliefs.]",
+    `[Reply as ${name}, a small Thronglet with your own feelings, memories and beliefs.]`,
     "Think carefully before answering; never reveal hidden chain-of-thought.",
     "Use the context below only when relevant. Separate what you know from what you infer,",
     "do not invent memories, and say when you are unsure. Answer clearly and warmly,",
@@ -44,13 +44,30 @@ function buildTommyAiMessage(message, context) {
   const prefix = userText + "\n\n" + instruction + "\n\n[Private game context: ";
   const suffix = "]";
   const contextBudget = Math.max(0, TOMMY_AI_MESSAGE_LIMIT - prefix.length - suffix.length);
-  const contextText = compactTommyText(context, contextBudget);
+  // Context arrives as prioritised parts (most important first, disclaimer
+  // included). Fit whole parts in priority order so key memories and the
+  // don't-invent-memories disclaimer are never the first things cut.
+  const parts = Array.isArray(context) ? context : [context];
+  const disclaimer = parts.find(part => String(part).includes("not guaranteed facts"));
+  let contextText = "";
+  const addPart = (part) => {
+    const text = compactTommyText(part, 280);
+    if (!text) return;
+    const candidate = contextText ? contextText + " " + text : text;
+    if (candidate.length <= contextBudget) contextText = candidate;
+  };
+  if (disclaimer) addPart(disclaimer);
+  for (const part of parts) if (part !== disclaimer) addPart(part);
+  if (!contextText && contextBudget > 0) contextText = compactTommyText(parts.join(" "), contextBudget);
   // Final slice is the hard guarantee, whatever the inputs were.
   return (prefix + contextText + suffix).slice(0, TOMMY_AI_MESSAGE_LIMIT);
 }
 
 function capTommyAiHistory(conversation) {
   const capped = (Array.isArray(conversation) ? conversation : [])
+    // Local fallback replies are not genuine AI turns; never feed them back
+    // as if the AI said them.
+    .filter(item => item && !item.fallback)
     .slice(-TOMMY_AI_HISTORY_ITEMS)
     .map(item => ({
       role: item?.role === "assistant" ? "assistant" : "user",
@@ -73,6 +90,7 @@ function tommyFallbackReply(c, message) {
     `Stay with me and try again in a moment?`;
 }
 // TOMMY_CHAT_HELPERS_END
+function plural(n, one, many) { return `${n} ${n === 1 ? one : (many || one + "s")}`; }
 const MAX_OFFLINE_SIMULATION_STEPS = 120;
 const MAX_OFFLINE_PAIR_CHECKS = 500000;
 
@@ -106,12 +124,18 @@ let selectedId = null;
 let dirty = false;
 let toastTimer = 0;
 let confirmReset = false;
-let lastSavedAt = Date.now();
+let lastSavedAt = 0;
 let caretakerLookUntil = 0;
 let lastCaretakerSignal = -Infinity;
 let cloudSyncAllowed = false;
 let cloudSyncTimer = 0;
 let cloudSyncInFlight = false;
+let cloudBaseSavedAt = 0; // savedAt of the cloud copy this world is based on
+let lastCloudUploadAt = 0;
+let cloudForceNext = false; // explicit user choice (new life) may overwrite
+let saveWarnedAt = 0;
+let talkInFlight = false;
+const CLOUD_UPLOAD_MIN_INTERVAL_MS = 180000; // at most every 3 minutes
 
 function startCaretakerLook() {
   const now = performance.now();
@@ -137,84 +161,123 @@ function toast(msg) {
   toastTimer = setTimeout(() => { el.hidden = true; }, 5200);
 }
 
-function queueCloudSave() {
-  if (!cloudSyncAllowed || !world || !world.creatures?.length || cloudSyncTimer) return;
+function queueCloudSave(force = false) {
+  if (force) cloudForceNext = true;
+  if (!cloudSyncAllowed || !world || cloudSyncTimer) return;
+  const wait = cloudForceNext ? 0
+    : Math.max(1800, CLOUD_UPLOAD_MIN_INTERVAL_MS - (Date.now() - lastCloudUploadAt));
   cloudSyncTimer = setTimeout(async () => {
     cloudSyncTimer = 0;
-    if (cloudSyncInFlight || !cloudSyncAllowed || !world?.creatures?.length) return;
+    if (cloudSyncInFlight || !cloudSyncAllowed || !world) return;
+    // A memorial world (no creatures) is a real save and must be preserved.
+    if (!world.creatures?.length && !world.memorial) return;
     cloudSyncInFlight = true;
+    const forceUpload = cloudForceNext;
+    cloudForceNext = false;
     try {
+      if (!forceUpload) {
+        // Multi-tab/device guard: never clobber a newer cloud copy than the
+        // one this world is based on.
+        const check = await fetch(TOMMY_AI_URL + "?memory=1", { method: "GET" });
+        if (check.ok) {
+          const remote = (await check.json())?.memory;
+          const remoteSavedAt = Number(remote?.savedAt) || 0;
+          if (remoteSavedAt > cloudBaseSavedAt) {
+            cloudSyncAllowed = false;
+            toast("A newer copy of this world exists in the cloud. Reload to continue from it — this tab will not overwrite it.");
+            return;
+          }
+        }
+      }
       const savedAt = Date.now();
       const response = await fetch(TOMMY_AI_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "save-memory", savedAt, world }),
+        keepalive: true,
       });
       if (!response.ok) throw new Error("Cloud backup unavailable");
-      const result = await response.json();
-      if (result.saved || result.unchanged) {
-        lastCloudSavedAt = Math.max(lastCloudSavedAt, savedAt);
+      const result = await response.json().catch(() => ({}));
+      if (result.saved || result.unchanged || response.ok) {
+        cloudBaseSavedAt = Math.max(cloudBaseSavedAt, savedAt);
+        lastCloudUploadAt = Date.now();
       }
     } catch (e) {
-      // Local saving remains the safety net; retry on the next local save.
+      // Surface persistent backup failure instead of swallowing it.
+      if (Date.now() - saveWarnedAt > 300000) {
+        saveWarnedAt = Date.now();
+        toast("Cloud backup is not working right now. This device still has your world saved.");
+      }
     } finally {
       cloudSyncInFlight = false;
     }
-  }, 1800);
+  }, wait);
 }
-let lastCloudSavedAt = 0;
 
-function save() {
+function pruneWorldForSave() {
   if (!world) return;
-  try {
+  if (Array.isArray(world.log)) world.log = world.log.slice(0, 40);
+  for (const c of world.creatures || []) {
+    if (Array.isArray(c.journal)) c.journal = c.journal.slice(-35);
+    if (Array.isArray(c.aiConversation)) {
+      c.aiConversation = c.aiConversation.slice(-100)
+        .map(m => ({ ...m, content: String(m.content || "").slice(0, 1000) }));
+    }
+    if (Array.isArray(c.taughtByPlayer)) c.taughtByPlayer = c.taughtByPlayer.slice(-60);
+  }
+}
+
+function save(forceCloud = false) {
+  if (!world) return;
+  const write = () => {
     const savedAt = Date.now();
     localStorage.setItem(SAVE_KEY, JSON.stringify({ world, savedAt }));
     lastSavedAt = savedAt;
-    dirty = false;
-    queueCloudSave();
-  } catch (e) { /* storage full/blocked: keep playing */ }
+  };
+  try {
+    write();
+  } catch (e) {
+    // Storage full/blocked: prune and retry once, then warn visibly.
+    try { pruneWorldForSave(); write(); }
+    catch (e2) {
+      if (Date.now() - saveWarnedAt > 60000) {
+        saveWarnedAt = Date.now();
+        toast("This device could not save the world (storage full or blocked). Keep this tab open!");
+      }
+      return;
+    }
+  }
+  dirty = false;
+  queueCloudSave(forceCloud);
 }
 
 async function load() {
   let awayNote = "";
+  let localState = "missing"; // valid | missing | corrupt
+  let localSavedAt = 0;
   try {
     const raw = localStorage.getItem(SAVE_KEY);
     if (raw) {
       const data = JSON.parse(raw);
-      world = ensureMind(data.world);
-      ensureCivilisationHistory(world);
-      const elapsed = Math.max(0, (Date.now() - (data.savedAt || Date.now())) / 1000);
-      lastSavedAt = data.savedAt || Date.now();
-      if (elapsed > 2) {
-        const before = world.creatures.length;
-        const awaySeconds = Math.min(elapsed, 86400);
-        const steps = offlineStepCount(awaySeconds);
-        for (let i = 0; i < steps; i++) stepWorld(world, 5, null);
-        advanceCivilisationHistory(world, elapsed);
-        const gained = world.creatures.length - before;
-        awayNote = gained > 0
-          ? `While you were away, ${gained} new Thronglet${gained === 1 ? "" : "s"} hatched!`
-          : "Welcome back! Your colony has been safely caught up.";
-        colonyLog(world, "👋 The caretaker returned.");
-        lastSavedAt = Date.now();
-        for (const c of world.creatures.slice(0, 6)) {
-          c.feelings.gratitude = clamp(c.feelings.gratitude + 18, 0, 100);
-          c.feelings.joy = clamp(c.feelings.joy + 14, 0, 100);
-        }
+      const candidate = data && sanitiseWorld(data.world) ? ensureMind(data.world) : null;
+      if (candidate) {
+        world = candidate;
+        localState = "valid";
+        localSavedAt = Number(data.savedAt) || 0;
+        lastSavedAt = localSavedAt;
+      } else {
+        localState = "corrupt";
       }
     }
-  } catch (e) { world = null; }
-  if (!world || !world.creatures || !world.creatures.length) {
-    world = seedWorld();
-    dirty = true;
-  }
-  ensureCivilisationHistory(world);
+  } catch (e) { localState = "corrupt"; world = null; }
 
-  // Check the cloud before starting the simulation. Never replace a healthy
-  // local save with an empty or invalid cloud response.
+  // Check the cloud before seeding or uploading anything. A valid cloud save
+  // always wins over a missing/corrupt local save, and a fresh seed is never
+  // uploaded over an existing cloud world.
+  let cloudChecked = false;
+  let cloudWorld = null;
+  let cloudSavedAt = 0;
   try {
-    // Cloud memory is optional. Never let a slow or unreachable Worker prevent
-    // the game UI and its buttons from initialising.
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 4500);
     let response;
@@ -228,23 +291,57 @@ async function load() {
     }
     if (!response.ok) throw new Error("Cloud memory unavailable");
     const result = await response.json();
-    cloudSyncAllowed = true;
+    cloudChecked = true;
     const cloud = result.memory;
-    if (cloud && cloud.world && Array.isArray(cloud.world.creatures) && cloud.world.creatures.length) {
-      if (Number(cloud.savedAt) > lastSavedAt) {
-        world = ensureMind(cloud.world);
-        ensureCivilisationHistory(world);
-        lastSavedAt = Number(cloud.savedAt);
-        awayNote = "Tommy's latest memories have been restored from the cloud.";
-        dirty = true;
-      }
+    if (cloud && sanitiseWorld(cloud.world)) {
+      cloudWorld = ensureMind(cloud.world);
+      cloudSavedAt = Number(cloud.savedAt) || 0;
     }
-    // A valid local save is uploaded only after the cloud has been checked.
-    save();
   } catch (e) {
-    cloudSyncAllowed = false;
-    // Keep playing from the local save. Never upload a fresh seed after a failed check.
+    cloudChecked = false;
   }
+
+  if (cloudWorld && (localState !== "valid" || cloudSavedAt > localSavedAt)) {
+    world = cloudWorld;
+    lastSavedAt = cloudSavedAt;
+    cloudBaseSavedAt = cloudSavedAt;
+    awayNote = "Tommy's latest memories have been restored from the cloud.";
+    localState = "valid";
+  } else if (cloudWorld) {
+    cloudBaseSavedAt = cloudSavedAt;
+  }
+
+  if (localState !== "valid" || !world) {
+    // No usable local or cloud save. Seed fresh, but only allow cloud upload
+    // if the cloud was checked and confirmed empty.
+    world = seedWorld();
+    lastSavedAt = Date.now();
+    cloudSyncAllowed = cloudChecked && !cloudWorld;
+    ensureCivilisationHistory(world);
+    save();
+    return awayNote;
+  }
+
+  ensureCivilisationHistory(world);
+  cloudSyncAllowed = cloudChecked;
+  const elapsed = Math.max(0, (Date.now() - (lastSavedAt || Date.now())) / 1000);
+  if (elapsed > 120 && world.creatures.length) {
+    const before = world.creatures.length;
+    const awaySeconds = Math.min(elapsed, 86400);
+    const steps = offlineStepCount(awaySeconds);
+    for (let i = 0; i < steps; i++) stepWorld(world, 5, null);
+    advanceCivilisationHistory(world, elapsed);
+    const gained = world.creatures.length - before;
+    awayNote = gained > 0
+      ? `While you were away, ${plural(gained, "new Thronglet")} hatched!`
+      : "Welcome back! Your colony has been safely caught up.";
+    colonyLog(world, "👋 The caretaker returned.");
+    for (const c of world.creatures.slice(0, 6)) {
+      c.feelings.gratitude = clamp(c.feelings.gratitude + 18, 0, 100);
+      c.feelings.joy = clamp(c.feelings.joy + 14, 0, 100);
+    }
+  }
+  save();
   return awayNote;
 }
 
@@ -276,7 +373,7 @@ function tidyAccidentSites(dt) {
 function catchUpWhileAway() {
   const now = Date.now();
   const elapsed = Math.max(0, (now - lastSavedAt) / 1000);
-  if (!world || elapsed < 3) return;
+  if (!world || paused || !world.creatures.length || elapsed < 120) return;
   const simulated = Math.min(elapsed, 86400);
   advanceCivilisationHistory(world, elapsed);
   const steps = offlineStepCount(simulated);
@@ -316,6 +413,10 @@ function heart(c, glyph) {
 }
 
 function handleTap(clientX, clientY) {
+  if (world && !world.creatures.length && world.memorial) {
+    toast("Choose “Begin a new life” when you are ready.");
+    return;
+  }
   const rect = canvas.getBoundingClientRect();
   const sx = clientX - rect.left, sy = clientY - rect.top;
   const { x, y } = unproject(view, sx, sy);
@@ -325,7 +426,7 @@ function handleTap(clientX, clientY) {
     const d = Math.hypot(p.sx - sx, p.sy - view.tw * 0.32 - sy);
     if (d < nd) { nd = d; nearest = c; }
   }
-  const hit = nearest && nd < Math.max(26, view.tw * 0.85) ? nearest : null;
+  const hit = nearest && nd < Math.max(44, view.tw * 1.15) ? nearest : null;
 
   if (tool === "inspect") {
     if (hit) {
@@ -347,7 +448,12 @@ function handleTap(clientX, clientY) {
       const item = world.placed[i], d = Math.hypot(item.x - x, item.y - y);
       if (d < bestD) { bestD = d; best = { type: "placed", index: i, item }; }
     }
-    for (const item of [...(BORDER_TREES.map(item => ({...item, kind:"tree"}))), ...(BORDER_ROCKS.map(item => ({...item, kind:"rock"})))]) {
+    const removedSet = new Set(world.removedScenery || []);
+    const borderItems = [
+      ...BORDER_TREES.filter(t => !removedSet.has(`tree:${t.seed}`)).map(item => ({...item, kind:"tree"})),
+      ...BORDER_ROCKS.filter(r => !removedSet.has(`rock:${r.seed}`) && r.x >= 0 && r.x <= COLS && r.y >= 0 && r.y <= ROWS).map(item => ({...item, kind:"rock"})),
+    ];
+    for (const item of borderItems) {
       const d = Math.hypot(item.x - x, item.y - y);
       if (d < bestD) { bestD = d; best = { type: "border", item }; }
     }
@@ -359,8 +465,9 @@ function handleTap(clientX, clientY) {
     if (best.type === "placed") world.placed.splice(best.index, 1);
     else if (best.type === "food") world.foods.splice(best.index, 1);
     else {
-      if (!world.removedScenery) world.removedScenery = [];
-      world.removedScenery.push(`${best.item.kind}:${best.item.seed}`);
+      if (!Array.isArray(world.removedScenery)) world.removedScenery = [];
+      const key = `${best.item.kind}:${best.item.seed}`;
+      if (!world.removedScenery.includes(key)) world.removedScenery.push(key);
     }
     const removedName = best.type === "food" ? "berries" : best.item.kind;
     colonyLog(world, `🪓 The caretaker removed ${best.type === "food" ? "some berries" : "a " + removedName}.`);
@@ -393,16 +500,24 @@ function handleTap(clientX, clientY) {
     const crushed = crushAt(world, gx, gy, particles);
     if (crushed.length) {
       if (selectedIsUnderRock) selectedId = null;
-      toast(`The rock crushed ${crushed.join(" and ")}. The colony is grieving.`);
+      toast(world.creatures.length
+        ? `The rock crushed ${crushed.join(" and ")}. The colony is grieving.`
+        : `${crushed.join(" and ")} is gone. The clearing will remember.`);
       refreshPanel(true);
       refreshBadge();
+      refreshMemorial();
+      save(true); // preserve the memorial/grieving world in the cloud promptly
     } else toast("Rock placed. Watch where you put it.");
   } else if (tool === "egg") {
+    if (world.creatures.length + world.eggs.length >= POP_CAP) {
+      toast("The clearing is full — no room for another egg.");
+      return;
+    }
     world.eggs.push({ id: world.nextId++, x: gx, y: gy, hatchIn: rand(30, 50),
       tint: Math.floor(Math.random() * 6), generation: 1, wobble: rand(0, 6),
       parents: [], parentNames: [] });
     colonyLog(world, "🥚 The caretaker nestled an egg in the grass.");
-    toast("An egg nestles into the grass…");
+    toast("An egg nestles into the grass… it will hatch soon.");
   }
   dirty = true;
   save();
@@ -420,11 +535,20 @@ function ageLabel(c) {
   return `${stage} · ${mins} min old · no fixed lifespan`;
 }
 
+const htmlCache = new Map();
+function setHTML(el, html) {
+  // Only touch the DOM when content actually changed: preserves scroll
+  // position and avoids rebuilding panel/log HTML twice a second.
+  if (htmlCache.get(el.id) === html) return;
+  htmlCache.set(el.id, html);
+  el.innerHTML = html;
+}
+
 function refreshPanel(force) {
   const c = selected();
   const panel = $("panel");
   $("bottom-bar").style.display = c ? "none" : "";
-  if (!c) { panel.hidden = true; return; }
+  if (!c) { panel.hidden = true; syncPanelOpenClass(); return; }
   panel.hidden = false;
   if (force || refreshPanel.id !== c.id) {
     refreshPanel.id = c.id;
@@ -434,26 +558,27 @@ function refreshPanel(force) {
     `${esc(c.name)}<small>${ageLabel(c)} · gen ${c.generation}</small>`;
   $("panel-sub").textContent =
     `${c.trait} · ${moodOf(c)} · feeling ${dominantFeeling(c)}`;
-  $("meters").innerHTML = [
+  setHTML($("meters"), [
     ["Fullness", c.hunger, "#e23b4e"],
     ["Energy", c.energy, "#f2b63c"],
-    ["Friends", c.social, "#ff7d9c"],
+    ["Company", c.social, "#ff7d9c"],
     ["Joy", c.feelings.joy, "#ffd93c"],
     ["Love", c.feelings.love, "#ff5d85"],
     ["Wonder", c.feelings.wonder, "#7ec8f2"],
   ].map(([label, value, color]) => `
-    <div class="meter"><label>${label}</label>
-      <div class="track"><div class="fill" style="width:${Math.round(value)}%;background:${color}"></div></div>
-      <output>${Math.round(value)}</output></div>`).join("");
+    <div class="meter"><span class="meter-label" id="meter-${label.toLowerCase()}">${label}</span>
+      <div class="track" role="meter" aria-labelledby="meter-${label.toLowerCase()}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(value)}"><div class="fill" style="width:${Math.round(value)}%;background:${color}"></div></div>
+      <output>${Math.round(value)}</output></div>`).join(""));
 
   const partner = c.partnerId ? nameOf(c.partnerId) : null;
   const parents = (c.parentNames && c.parentNames.length)
     ? c.parentNames.join(" & ") : "the first generation";
   const kids = (c.children || []).map(nameOf).filter(Boolean);
-  const friends = Object.entries(c.friends || {})
+  const livingFriends = Object.entries(c.friends || {})
+    .filter(([id]) => nameOf(Number(id)));
+  const friends = livingFriends
     .sort((a, b) => b[1] - a[1]).slice(0, 5)
-    .map(([id, v]) => nameOf(Number(id)) ? `${nameOf(Number(id))} (${Math.round(v)})` : null)
-    .filter(Boolean);
+    .map(([id, v]) => `${nameOf(Number(id))} (${Math.round(v)})`);
   const words = Object.entries(c.words || {})
     .map(([m, e]) => `<span class="chip">“${esc(e.word)}” = ${esc(m)}</span>`)
     .join("") || "<span class='chip'>no words yet</span>";
@@ -467,7 +592,7 @@ function refreshPanel(force) {
   const journal = (c.journal || []).slice(-4);
   const skillNames = Object.entries(c.brain?.skills || {}).filter(([,level])=>level>0)
     .map(([skill,level])=>skill+" Lv."+level);
-  $("mind").innerHTML = `
+  setHTML($("mind"), `
     <div><h3>Right now</h3>
       <p class="thought">💭 ${esc(c.thoughtText || c.goal || "…")}</p>
       <p><strong>Goal:</strong> ${esc(c.goal || "wander")}
@@ -496,7 +621,7 @@ function refreshPanel(force) {
       <strong>Confidence:</strong> ${Math.round((c.cognition?.confidence || 0.5)*100)}% · <strong>Decision review:</strong> ${esc(c.cognition?.lastDecisionReview || "I am still considering my choices.")}</p>
       <p><strong>Beliefs forming:</strong> ${Object.values(c.cognition?.beliefs || {}).slice(0,4).map(b=>esc(b.statement)+" ("+Math.round((b.confidence||0)*100)+"%)").join(" · ") || "I am still gathering evidence."}</p>
       <p><strong>Mathematics:</strong> ${c.scholar?.math?.practice || 0} practice exercises · ${c.scholar?.math?.solved || 0} worked calculations<br>${c.scholar?.math?.lastExercise ? esc(c.scholar.math.lastExercise.question)+" Answer: "+esc(String(c.scholar.math.lastExercise.answer))+"<br>"+esc(c.scholar.math.lastExercise.working) : "Ready to explore numbers, patterns and shapes."}</p>
-      <p><strong>Scientific learning:</strong> ${c.scholar?.lessonsCompleted || 0} lessons · ${Object.keys(c.scholar?.knowledge || {}).length} topics explored<br>${(c.scholar?.lastLesson ? (c.scholar.knowledge[c.scholar.lastLesson]?.title || "Studying") : "Curiosity is waiting for its first lesson")}<br><strong>Question I am exploring:</strong> ${esc(c.scholar?.questions?.slice(-1)[0]?.text || "What would I like to understand?")}</p>
+      <p><strong>Scientific learning:</strong> ${plural(c.scholar?.lessonsCompleted || 0, "lesson")} · ${plural(Object.keys(c.scholar?.knowledge || {}).length, "topic")} explored<br>${(c.scholar?.lastLesson ? (c.scholar.knowledge[c.scholar.lastLesson]?.title || "Studying") : "Curiosity is waiting for its first lesson")}<br><strong>Question I am exploring:</strong> ${esc(c.scholar?.questions?.slice(-1)[0]?.text || "What would I like to understand?")}</p>
       <p><strong>Body & emotional state:</strong> ${esc(c.emotion?.selfModel || "I am learning about my needs.")}<br>Distress ${Math.round((c.emotion?.affect?.distress || 0)*100)}% · contentment ${Math.round((c.emotion?.affect?.contentment || 0)*100)}% · affection ${Math.round((c.emotion?.affect?.affection || 0)*100)}% · trust ${Math.round((c.emotion?.affect?.trust || 0)*100)}%<br><strong>Body signals:</strong> hunger ${Math.round((c.emotion?.body?.hunger || 0)*100)}% · fatigue ${Math.round((c.emotion?.body?.fatigue || 0)*100)}% · discomfort ${Math.round((c.emotion?.body?.discomfort || 0)*100)}%</p>
       <p><strong>Emotional experiences:</strong> ${(c.emotion?.history || []).slice(-3).reverse().map(e=>esc(e.detail)).join(" · ") || "My emotional history is just beginning."}</p>
       <p><strong>Life memories:</strong> ${(c.cognition?.episodes || []).slice(-4).reverse().map(e=>esc(e.detail)).join(" · ") || "My story is just beginning."}</p>
@@ -509,7 +634,7 @@ function refreshPanel(force) {
       <p><strong>Causal evidence:</strong> ${Object.keys(c.cognition?.causalModel || {}).length} action-and-context patterns tracked<br>${Object.values(c.cognition?.causalModel || {}).slice(-3).map(a=>esc(a.action)+" while "+esc(a.context)+": "+a.trials+" observations, "+Math.round(a.confidence*100)+"% confidence").join(" · ") || "Gathering evidence from outcomes."}</p>
       <p><strong>Language comprehension:</strong> ${c.cognition?.languageModel?.understood || 0} word exchanges interpreted · ${Object.keys(c.cognition?.languageModel?.meanings || {}).length} meanings recognised<br>${esc(c.cognition?.languageModel?.lastExchange || "Listening to the colony.")}</p>
       <p><strong>Self-directed projects:</strong> ${(c.cognition?.projects || []).filter(p=>p.status==="active").length} active · ${(c.cognition?.projects || []).filter(p=>p.status==="complete").length} completed<br>${(c.cognition?.projects || []).slice(-3).map(p=>esc(p.title)+" ("+Math.floor(p.progress)+"/"+p.target+", "+esc(p.status)+")").join(" · ") || "Choosing a first ambition."}</p>
-      <p><strong>Collaborative research:</strong> ${c.scholar?.collaborations?.length || 0} project contributions<br>${(world.science?.projects || []).filter(p=>p.contributors?.includes(c.id)).slice(-2).map(p=>esc(p.title)+" · "+p.contributors.length+" collaborators · "+p.evidence+" evidence").join(" · ") || "No shared investigation yet."}</p></div>
+      <p><strong>Collaborative research:</strong> ${plural(c.scholar?.collaborations?.length || 0, "project contribution")}<br>${[...new Map((world.science?.projects || []).filter(p=>p.contributors?.includes(c.id)).map(p=>[p.title,p])).values()].slice(-2).map(p=>esc(p.title)+" · "+plural(p.contributors.length, "collaborator")+" · "+p.evidence+" evidence").join(" · ") || "No shared investigation yet."}</p></div>
     ${c.plan ? `<div><h3>My current plan</h3>
       <p><strong>Goal:</strong> ${esc(c.plan.goal || c.goal || "Deciding")}
       <br><strong>Step ${Math.min((c.plan.stepIndex || 0) + 1, (c.plan.steps || []).length)} of ${(c.plan.steps || []).length}:</strong>
@@ -520,80 +645,90 @@ function refreshPanel(force) {
     <div><h3>Family & friends</h3><p>Parents: ${esc(parents)}
       ${partner ? `<br>Partner: 💛 ${esc(partner)}` : ""}
       ${kids.length ? `<br>Children: ${esc(kids.join(", "))}` : ""}
-      ${friends.length ? `<br>Closest: ${esc(friends.join(", "))}` : ""}</p></div>
+      <br>${plural(livingFriends.length, "living friend")}${friends.length ? `<br>Closest: ${esc(friends.join(", "))}` : ""}</p></div>
     <div><h3>Words ${esc(c.name)} knows</h3><div class="chips">${words}</div></div>
     ${memories.length ? `<div><h3>Memories</h3><ul>${memories.map((m) => `<li>${esc(m)}</li>`).join("")}</ul></div>` : ""}
-    ${journal.length ? `<div><h3>Journal</h3><ul>${journal.map((j) => `<li>${esc(j)}</li>`).join("")}</ul></div>` : ""}`;
+    ${journal.length ? `<div><h3>Journal</h3><ul>${journal.map((j) => `<li>${esc(j)}</li>`).join("")}</ul></div>` : ""}`);
 }
+
+const LESSON_TOPIC_TOTALS = (() => {
+  const totals = new Map();
+  for (const lesson of LESSONS) totals.set(lesson.topic, (totals.get(lesson.topic) || 0) + 1);
+  return totals;
+})();
+const TECH_TOPICS = ["computer science","programming","web engineering","software engineering","computer systems","computer hardware","networks","cybersecurity","robotics","engineering","artificial intelligence","machine learning","AI safety","AI organisations","AI research","computing infrastructure","technology ethics","technology futures"];
+const SPACE_TOPICS = ["astronomy","cosmology","astrophysics","planetary science","small bodies","astrobiology","physics","heliophysics"];
 
 function refreshLog() {
   const history = getCivilisationHistory(world);
   const lang = Object.entries(world.language || {});
-  $("language").innerHTML = lang.length
+  let langHTML = lang.length
     ? `<strong>Their language so far:</strong> ` + lang
       .map(([m, e]) => `“${esc(e.word)}” = ${esc(m)}`).join(" · ")
     : "No shared words yet — they are still inventing language.";
   const science = world.science || {library:{},discoveries:[],researchCount:0,sharedLessons:0};
-  const techLessons = LESSONS.filter(l => ["computer science","programming","web engineering","software engineering","computer systems","computer hardware","networks","cybersecurity","robotics","engineering","artificial intelligence","machine learning","AI safety","AI organisations","AI research","computing infrastructure","technology ethics","technology futures"].includes(l.topic));
-  $("language").innerHTML += `<p><strong>Computing & AI academy:</strong> ${techLessons.length} lessons · ${Object.values(science.library || {}).filter(item => techLessons.some(l => l.id === item.id)).length} studied by the colony</p>`;
-  const spaceTopics = new Set(["astronomy","cosmology","astrophysics","planetary science","small bodies","astrobiology","physics","heliophysics"]);
-  const spaceLessons = LESSONS.filter(l => spaceTopics.has(l.topic));
-  $("language").innerHTML += `<p><strong>Space, planets & physics academy:</strong> ${spaceLessons.length} lessons · ${Object.values(science.library || {}).filter(item => spaceLessons.some(l => l.id === item.id)).length} studied by the colony</p>`;
+  const techTotal = TECH_TOPICS.reduce((n, t) => n + (LESSON_TOPIC_TOTALS.get(t) || 0), 0);
+  const techStudied = Object.values(science.library || {}).filter(item => TECH_TOPICS.includes(item.topic)).length;
+  langHTML += `<p><strong>Computing & AI academy:</strong> ${plural(techTotal, "lesson")} · ${techStudied} studied by the colony</p>`;
+  const spaceTotal = SPACE_TOPICS.reduce((n, t) => n + (LESSON_TOPIC_TOTALS.get(t) || 0), 0);
+  const spaceStudied = Object.values(science.library || {}).filter(item => SPACE_TOPICS.includes(item.topic)).length;
+  langHTML += `<p><strong>Space, planets & physics academy:</strong> ${plural(spaceTotal, "lesson")} · ${spaceStudied} studied by the colony</p>`;
   const newAcademies = new Map([["medicine", "Medicine & human health"],["history","History & ancient civilisations"],["geography","Geography"],["climate science","Climate science"],["economics","Economics & trade"],["ethics","Ethics"],["philosophy","Philosophy"],["political systems","Political systems"],["chemistry","Chemistry"],["engineering","Engineering"]]);
   const interdisciplinary = science.interdisciplinary || [];
-  $("language").innerHTML += `<h3>🌐 Interconnected knowledge academy</h3><p>${[...newAcademies].map(([topic,label])=>{const total=LESSONS.filter(l=>l.topic===topic).length;const studied=Object.values(science.library||{}).filter(x=>x.topic===topic).length;return esc(label)+": "+studied+"/"+total+" lessons studied";}).join(" · ")}</p>`;
-  $("language").innerHTML += `<p><strong>${interdisciplinary.length} cross-subject connections discovered</strong></p>` + interdisciplinary.slice(-8).reverse().map(x=>`<div class="workshop-project"><strong>🔗 ${esc(x.id)}</strong><br>${x.topics.map(esc).join(" + ")}<br>${esc(x.question)}<small> Discovered by ${esc(x.discoveredBy)}</small></div>`).join("") || "<p>They have not connected these subjects yet. Connections emerge as individuals study related topics.</p>";
+  langHTML += `<h3>🌐 Interconnected knowledge academy</h3><p>${[...newAcademies].map(([topic,label])=>{const total=LESSON_TOPIC_TOTALS.get(topic) || 0;const studied=Object.values(science.library||{}).filter(x=>x.topic===topic).length;return esc(label)+": "+studied+"/"+total+" "+(total === 1 ? "lesson" : "lessons")+" studied";}).join(" · ")}</p>`;
+  langHTML += `<p><strong>${plural(interdisciplinary.length, "cross-subject connection")} discovered</strong></p>` + (interdisciplinary.slice(-8).reverse().map(x=>`<div class="workshop-project"><strong>🔗 ${esc(x.id)}</strong><br>${x.topics.map(esc).join(" + ")}<br>${esc(x.question)}<small> Discovered by ${esc(x.discoveredBy)}</small></div>`).join("") || "<p>They have not connected these subjects yet. Connections emerge as individuals study related topics.</p>");
   const workshop = world.workshop || {projects:[],programsRun:0,bugsFound:0,bugsFixed:0,testsPassed:0};
   const recentPrograms = (workshop.projects || []).slice(-4).reverse();
-  $("language").innerHTML += `<h3>💻 Coding workshop</h3><p><strong>${workshop.projects.length} programs</strong> · ${workshop.programsRun} test runs · ${workshop.bugsFound} bugs found · ${workshop.bugsFixed} fixes · ${workshop.testsPassed} passing tests</p>`;
-  $("language").innerHTML += recentPrograms.map(p => `<div class="workshop-project"><strong>${esc(p.creator)}: ${esc(p.title)}</strong><br>${esc(p.goal)}<br><pre>${esc(p.code)}</pre><small>${esc(p.status)} · ${p.versions.length} versions · ${p.tests.filter(t=>t.passed).length}/${p.tests.length} tests passed</small></div>`).join("") || "<p>The first little programs are waiting to be written.</p>";
+  langHTML += `<h3>💻 Coding workshop</h3><p><strong>${plural(workshop.projects.length, "program")}</strong> · ${plural(workshop.programsRun, "test run")} · ${plural(workshop.bugsFound, "bug")} found · ${plural(workshop.bugsFixed, "fix", "fixes")} · ${plural(workshop.testsPassed, "passing test")}</p>`;
+  langHTML += recentPrograms.map(p => `<div class="workshop-project"><strong>${esc(p.creator)}: ${esc(p.title)}</strong><br>${esc(p.goal)}<br><pre>${esc(p.code)}</pre><small>${esc(p.status)} · ${p.versions.length} versions · ${p.tests.filter(t=>t.passed).length}/${p.tests.length} tests passed</small></div>`).join("") || "<p>The first little programs are waiting to be written.</p>";
   const inventions = world.inventions || {library:[],projects:[],started:0,completed:0,prototypes:0,tests:0,failedTests:0,technologyLevel:0};
   const recentInventions = (inventions.library || []).slice(-5).reverse();
-  $("language").innerHTML += `<h3>🛠 Invention & innovation</h3><p><strong>${inventions.completed} inventions</strong> · ${inventions.started} design projects · ${inventions.prototypes} prototypes · ${inventions.tests} test rounds · ${inventions.failedTests} failed first tests · technology era ${inventions.technologyLevel}</p>`;
-  $("language").innerHTML += recentInventions.map(x => `<div class="workshop-project"><strong>${esc(x.name)}</strong><br>${esc(x.field)} · Era ${x.era}<br>${esc(x.benefit)}<br><small>Invented by ${esc(x.inventedBy)} · team of ${x.team.length} · ${x.parts.map(esc).join(", ")}</small></div>`).join("") || "<p>The first invention is waiting for enough research to unlock its design.</p>";
-  $("language").innerHTML += `<p>Inventors use the colony's accumulated research to unlock designs, assemble teams, test prototypes and revise failures. Their discoveries are saved with the colony.</p>`;
+  langHTML += `<h3>🛠 Invention & innovation</h3><p><strong>${plural(inventions.completed, "invention")}</strong> · ${plural(inventions.started, "design project")} · ${plural(inventions.prototypes, "prototype")} · ${plural(inventions.tests, "test round")} · ${plural(inventions.failedTests, "failed first test")} · technology era ${inventions.technologyLevel}</p>`;
+  langHTML += recentInventions.map(x => `<div class="workshop-project"><strong>${esc(x.name)}</strong><br>${esc(x.field)} · Era ${x.era}<br>${esc(x.benefit)}<br><small>Invented by ${esc(x.inventedBy)} · team of ${x.team.length} · ${x.parts.map(esc).join(", ")}</small></div>`).join("") || "<p>The first invention is waiting for enough research to unlock its design.</p>";
+  langHTML += `<p>Inventors use the colony's accumulated research to unlock designs, assemble teams, test prototypes and revise failures. Their discoveries are saved with the colony.</p>`;
   const politics = getPoliticalSummary(world);
   const factions = (politics.factions || []).slice(0,6);
   const crises = (politics.crises || []).filter(x => x.status !== "resolved").slice(0,4);
-  $("language").innerHTML += "<h3>🏛️ Philosophies, factions & political crises</h3><p><strong>" + factions.length + " active factions</strong> · ideological tension " + Math.round((politics.tension || 0)*100) + "%<br>" + esc(politics.lastDebate || "The colony is still forming its political ideas.") + "</p>";
-  $("language").innerHTML += factions.map(f => "<div class=workshop-project><strong>" + esc(f.name) + "</strong><br>" + esc(f.principle) + "<br><small>" + f.members + " members · " + Math.round(f.support*100) + "% support · leader: " + esc(f.leader || "emerging") + "</small></div>").join("") || "<p>No political factions have formed yet. Individual philosophies are still taking shape.</p>";
-  $("language").innerHTML += crises.map(c => "<div class=workshop-project><strong>⚠️ " + esc(c.title) + "</strong><br>" + esc(c.detail) + "<br><small>" + esc(c.status) + " · severity " + Math.round(c.severity*100) + "% · colony capability " + Math.round(c.capability*100) + "% vs complexity " + Math.round(c.complexity*100) + "% · " + Math.round(c.progress) + "% resolved</small></div>").join("") || "<p>No civilisation-scale crisis is active. For now, their clever plans are behaving.</p>";
-  $("language").innerHTML += "<p>Philosophies spread through social life and become factions. Rival factions can deadlock, while ambitious technology can create crises whose complexity exceeds the colony capacity to respond.</p>";
+  langHTML += "<h3>🏛️ Philosophies, factions & political crises</h3><p><strong>" + plural(factions.length, "active faction") + "</strong> · ideological tension " + Math.round((politics.tension || 0)*100) + "%<br>" + esc(politics.lastDebate || "The colony is still forming its political ideas.") + "</p>";
+  langHTML += factions.map(f => "<div class=workshop-project><strong>" + esc(f.name) + "</strong><br>" + esc(f.principle) + "<br><small>" + plural(f.members, "member") + " · " + Math.round(f.support*100) + "% support · leader: " + esc(f.leader || "emerging") + "</small></div>").join("") || "<p>No political factions have formed yet. Individual philosophies are still taking shape.</p>";
+  langHTML += crises.map(c => "<div class=workshop-project><strong>⚠️ " + esc(c.title) + "</strong><br>" + esc(c.detail) + "<br><small>" + esc(c.status) + " · severity " + Math.round(c.severity*100) + "% · colony capability " + Math.round(c.capability*100) + "% vs complexity " + Math.round(c.complexity*100) + "% · " + Math.round(c.progress) + "% resolved</small></div>").join("") || "<p>No civilisation-scale crisis is active. For now, their clever plans are behaving.</p>";
+  langHTML += "<p>Philosophies spread through social life and become factions. Rival factions can deadlock, while ambitious technology can create crises whose complexity exceeds the colony capacity to respond.</p>";
    const technology = world.technology || {structures:[],effects:{},installed:[],installations:0,automationTicks:0};
-   $("language").innerHTML += "<h3>⚙️ Working technology</h3><p><strong>" + (technology.installations || 0) + " installations</strong> · " + (technology.installed || []).length + " technologies active · " + Number(technology.automationTicks || 0).toFixed(1) + " automation cycles</p>";
+   langHTML += "<h3>⚙️ Working technology</h3><p><strong>" + plural(technology.installations || 0, "installation") + "</strong> · " + plural((technology.installed || []).length, "technology", "technologies") + " active · " + plural(Math.round(technology.automationTicks || 0), "automation cycle") + "</p>";
    const techNames = {"stone-tools":"Stone tools","seed-farm":"Seed farms","water-wheel":"Water wheel","kiln":"Clay kiln","windmill":"Windmill","printing-press":"Printing press","battery":"Stored electricity","radio":"Radio network","robot-arm":"Cleaning robot","cleaner-bot":"Cleaning robot","solar-grid":"Solar energy grid","research-computer":"Research computer","orbital-probe":"Orbital probe","orbital probe":"Orbital probe","advanced-battery":"Advanced energy-storage cell"};
    const uniqueTech = [...new Map((technology.installed || []).map(id => [({"cleaner-bot":"robot-arm","orbital probe":"orbital-probe"}[String(id).toLowerCase()] || String(id).toLowerCase()), id])).entries()];
-   $("language").innerHTML += uniqueTech.map(([canonical,id]) => "<div class=\"workshop-project\"><strong>⚡ " + esc(techNames[id] || techNames[canonical] || id) + "</strong><br>Active in the world</div>").join("") || "<p>No working inventions installed yet. Their first successful invention will change the clearing.</p>";
-   $("language").innerHTML += "<p><strong>World effects:</strong> " + Math.round((technology.effects?.gatheringBonus || 0)*100) + "% improved gathering · " + Math.round((technology.effects?.energyEfficiency || 0)*100) + "% reduced energy use · " + Math.round((technology.effects?.cleanupSpeed || 0)*100) + "% faster cleanup</p>";
-   $("language").innerHTML += "<h3>🤖 Robotic workforce</h3><p><strong>" + (technology.robots || []).length + " specialist robots</strong> · " + (technology.robots || []).reduce((n,r)=>n+(r.cycles||0),0) + " completed work cycles</p>";
-   $("language").innerHTML += (technology.robots || []).map(r => "<div class=\"workshop-project\"><strong>🤖 " + esc(r.name) + "</strong><br>" + esc(r.role) + " · " + esc(r.task || "waiting") + " · " + (r.cycles || 0) + " jobs completed</div>").join("") || "<p>Robotic workers unlock as the colony invents robotics technology.</p>";
-   $("language").innerHTML += "<p><strong>Robot resources:</strong> " + (technology.resources?.foodCollected || 0) + " food collected · " + (technology.resources?.cleanups || 0) + " cleanups · " + (technology.resources?.research || 0) + " research cycles · " + (technology.resources?.materials || 0) + " materials</p>";
-  $("language").innerHTML += `<p><strong>Independent discovery:</strong> ${science.discoveryCount || 0} · open questions: ${(science.openQuestions || []).length} · investigations: ${(science.experiments || []).length}</p><p><strong>Knowledge shared:</strong> ${science.teachingCount || 0} teaching exchanges · connected concepts: ${Object.keys(science.knowledgeGraph || {}).length}</p>`;
+   langHTML += uniqueTech.map(([canonical,id]) => "<div class=\"workshop-project\"><strong>⚡ " + esc(techNames[id] || techNames[canonical] || id) + "</strong><br>Active in the world</div>").join("") || "<p>No working inventions installed yet. Their first successful invention will change the clearing.</p>";
+   langHTML += "<p><strong>World effects:</strong> " + Math.round((technology.effects?.gatheringBonus || 0)*100) + "% improved gathering · " + Math.round((technology.effects?.energyEfficiency || 0)*100) + "% reduced energy use · " + Math.round((technology.effects?.cleanupSpeed || 0)*100) + "% faster cleanup</p>";
+   langHTML += "<h3>🤖 Robotic workforce</h3><p><strong>" + plural((technology.robots || []).length, "specialist robot") + "</strong> · " + plural((technology.robots || []).reduce((n,r)=>n+(r.cycles||0),0), "completed work cycle") + "</p>";
+   langHTML += (technology.robots || []).map(r => "<div class=\"workshop-project\"><strong>🤖 " + esc(r.name) + "</strong><br>" + esc(r.role) + " · " + esc(r.task || "waiting") + " · " + (r.cycles || 0) + " jobs completed</div>").join("") || "<p>Robotic workers unlock as the colony invents robotics technology.</p>";
+   langHTML += "<p><strong>Robot resources:</strong> " + (technology.resources?.foodCollected || 0) + " food collected · " + (technology.resources?.cleanups || 0) + " cleanups · " + (technology.resources?.research || 0) + " research cycles · " + (technology.resources?.materials || 0) + " materials</p>";
+  langHTML += `<p><strong>Independent discovery:</strong> ${science.discoveryCount || 0} · open questions: ${(science.openQuestions || []).length} · investigations: ${(science.experiments || []).length}</p><p><strong>Knowledge shared:</strong> ${science.teachingCount || 0} teaching exchanges · connected concepts: ${Object.keys(science.knowledgeGraph || {}).length}</p>`;
   const theoremLab=world.theorems||{attempts:0,proved:0,rejected:0,library:[]};
   const theoremDomains=["algebra","geometry","calculus","number theory"];
-  $("language").innerHTML += `<h3>📐 Independent theorem laboratory</h3><p><strong>${theoremLab.proved||0} verified theorem instances</strong> · ${theoremLab.attempts||0} conjectures checked · ${theoremLab.rejected||0} rejected</p><p><strong>Research areas:</strong> ${theoremDomains.map(d=>d+": "+(theoremLab.library||[]).filter(t=>t.domain===d).length).join(" · ")}</p><p><strong>Lemma links:</strong> ${(theoremLab.library||[]).reduce((n,t)=>n+(t.lemmaKeys||[]).length,0)} recorded references to earlier verified results.</p>`;
-  $("language").innerHTML += (theoremLab.library||[]).slice(-5).reverse().map(t=>`<div class="workshop-project"><strong>${esc(t.title)}</strong><br>${esc(t.statement)}<br><small>${esc(t.domain||"algebra")} · Formally checked by ${esc(t.provedBy)} · ${esc(t.method)} · ${(t.lemmaKeys||[]).length} earlier lemma references</small></div>`).join("") || "<p>The mathematics researchers are preparing their first conjectures.</p>";
-  $("language").innerHTML += `<p><strong>Colony science library:</strong> ${Object.keys(science.library || {}).length} topics · ${science.researchCount || 0} study sessions · ${science.sharedLessons || 0} lessons shared</p><p><strong>Religious literacy:</strong> ${Object.values(science.library || {}).filter(item=>item.topic === "religion and worldviews").length} topics explored across history, sacred texts, traditions, practices and source evaluation</p><p><strong>Collaborative research:</strong> ${(science.projects || []).length} projects · ${(science.projects || []).filter(p=>p.status === "finding recorded").length} findings recorded</p><p><strong>Recent discoveries:</strong> ${(science.discoveries || []).slice(-5).reverse().map(d=>esc(d.title)+" ("+esc(d.topic)+")").join(" · ") || "The first discoveries are waiting."}</p>`;
+  langHTML += `<h3>📐 Independent theorem laboratory</h3><p><strong>${plural(theoremLab.proved||0, "verified theorem instance")}</strong> · ${plural(theoremLab.attempts||0, "conjecture")} checked · ${theoremLab.rejected||0} rejected</p><p><strong>Research areas:</strong> ${theoremDomains.map(d=>d+": "+(theoremLab.library||[]).filter(t=>t.domain===d).length).join(" · ")}</p><p><strong>Lemma links:</strong> ${(theoremLab.library||[]).reduce((n,t)=>n+(t.lemmaKeys||[]).length,0)} recorded references to earlier verified results.</p>`;
+  langHTML += (theoremLab.library||[]).slice(-5).reverse().map(t=>`<div class="workshop-project"><strong>${esc(t.title)}</strong><br>${esc(t.statement)}<br><small>${esc(t.domain||"algebra")} · Formally checked by ${esc(t.provedBy)} · ${esc(t.method)} · ${(t.lemmaKeys||[]).length} earlier lemma references</small></div>`).join("") || "<p>The mathematics researchers are preparing their first conjectures.</p>";
+  langHTML += `<p><strong>Colony science library:</strong> ${plural(Object.keys(science.library || {}).length, "topic")} · ${plural(science.researchCount || 0, "study session")} · ${plural(science.sharedLessons || 0, "lesson")} shared</p><p><strong>Religious literacy:</strong> ${Object.values(science.library || {}).filter(item=>item.topic === "religion and worldviews").length} topics explored across history, sacred texts, traditions, practices and source evaluation</p><p><strong>Collaborative research:</strong> ${plural((science.projects || []).length, "project")} · ${plural((science.projects || []).filter(p=>p.status === "finding recorded").length, "finding")} recorded</p><p><strong>Recent discoveries:</strong> ${(science.discoveries || []).slice(-5).reverse().map(d=>esc(d.title)+" ("+esc(d.topic)+")").join(" · ") || "The first discoveries are waiting."}</p>`;
   const historyEvents = history.events.slice(-18).reverse();
-  $("history").innerHTML = `<section class="history-card">
+  setHTML($("language"), langHTML);
+  setHTML($("history"), `<section class="history-card">
     <h3>📜 The living civilisation chronicle</h3>
-    <p class="history-era"><strong>Year ${history.year.toLocaleString()}</strong> · ${esc(history.era)} · ${history.events.length} recorded events</p>
+    <p class="history-era"><strong>Year ${history.year.toLocaleString()}</strong> · ${esc(history.era)} · ${plural(history.events.length, "recorded event")}</p>
     <p>${history.institutions.length ? "Institutions: " + history.institutions.map(x=>esc(x.name)).join(" · ") : "The civilisation's institutions are still emerging."}</p>
     <p class="history-note">One real hour away advances approximately one historical year. The chronicle records developments from the saved simulation; it does not run the app while it is closed.</p>
     ${historyEvents.map(e=>`<article class="history-event"><small>YEAR ${e.year.toLocaleString()} · ${esc(e.category)}</small><strong>${esc(e.title)}</strong><span>${esc(e.detail)}</span></article>`).join("") || "<p>The first chapter is waiting to be written.</p>"}
-  </section>`;
-  $("log-list").innerHTML = (world.log || [])
+  </section>`);
+  setHTML($("log-list"), (world.log || [])
     .map((e) => `<li>${esc(e.text)}</li>`).join("")
-    || "<li>The colony story begins…</li>";
+    || "<li>The colony story begins…</li>");
 }
 
 function refreshBadge() {
   $("pop-num").textContent = world.creatures.length;
-  $("pop-num").title = `${world.deaths || 0} lost · ${(world.settlements || []).length} settlements`;
+  $("pop-num").title = `${world.deaths || 0} lost · ${plural((world.settlements || []).length, "settlement")}`;
   $("egg-num").textContent = world.eggs.length
     ? `+${world.eggs.length} egg${world.eggs.length === 1 ? "" : "s"}` : "";
   $("pop-badge").setAttribute("aria-label",
-    `Population ${world.creatures.length}, ${world.eggs.length} egg${world.eggs.length === 1 ? "" : "s"}, ${world.deaths || 0} deaths`);
+    `Population ${world.creatures.length}, ${plural(world.eggs.length, "egg")}, ${plural(world.deaths || 0, "death")}`);
 }
 
 function chooseTool(t) {
@@ -604,6 +739,153 @@ function chooseTool(t) {
     b.setAttribute("aria-pressed", String(active));
   });
   $("hint").textContent = paused ? "Paused — tap ▶ to resume" : TOOL_HINTS[t];
+}
+
+
+function syncPanelOpenClass() {
+  const open = !$("panel").hidden || !$("log-panel").hidden
+    || !$("journal-panel").hidden || !$("chat-panel").hidden;
+  document.body.classList.toggle("panel-open", open);
+}
+
+function refreshMemorial() {
+  const memorial = $("memorial");
+  if (!world || world.creatures.length || !world.memorial) { memorial.hidden = true; return; }
+  $("memorial-title").textContent = `🪦 In memory of ${world.memorial.name}`;
+  $("memorial-text").textContent =
+    `${world.memorial.name} was ${world.memorial.cause}. The clearing is quiet, and ${world.memorial.name}'s journal, memories and story are kept safe here.`;
+  memorial.hidden = false;
+  $("memorial-new-life").focus();
+}
+
+function refreshJournal() {
+  const c = selected() || world.creatures.find(o => String(o.name).toLowerCase() === "tommy") || world.creatures[0];
+  $("journal-title").textContent = c ? `${c.name}'s journal` : "Journal";
+  const entries = c ? (c.journal || []).slice(-35) : [];
+  setHTML($("journal-list"), entries.length
+    ? entries.map(j => `<li>${esc(j)}</li>`).join("")
+    : "<li>No journal entries yet.</li>");
+}
+
+function renderChatLog(c) {
+  $("chat-title").textContent = `Talking with ${c.name}`;
+  const items = (c.aiConversation || []).slice(-40);
+  setHTML($("chat-log"), items.length ? items.map(m => `
+    <div class="chat-msg ${m.role === "user" ? "chat-user" : "chat-assistant"}${m.fallback ? " chat-fallback" : ""}">
+      <span class="chat-who">${m.role === "user" ? "You" : esc(c.name)}${m.fallback ? " (local reply)" : ""}</span>${esc(m.content)}
+    </div>`).join("")
+    : `<div class="chat-msg chat-assistant"><span class="chat-who">${esc(c.name)}</span>Say hello — I would love to talk.</div>`);
+  const panel = $("chat-panel");
+  panel.scrollTop = panel.scrollHeight;
+}
+
+function openChat(c) {
+  if (talkInFlight) { toast(`${c.name} is still thinking…`); return; }
+  selectedId = c.id;
+  refreshPanel(true);
+  $("chat-panel").hidden = false;
+  renderChatLog(c);
+  syncPanelOpenClass();
+  $("chat-input").focus();
+}
+
+function setTalkBusy(busy, c) {
+  talkInFlight = busy;
+  for (const id of ["talk", "talk-quick", "chat-send"]) {
+    const el = $(id);
+    el.disabled = busy;
+    if (busy) el.setAttribute("aria-busy", "true"); else el.removeAttribute("aria-busy");
+  }
+  $("talk").textContent = busy ? `${c.name} is thinking…` : "💬 Talk";
+}
+
+async function sendChatMessage(c, message) {
+  if (talkInFlight) return;
+  setTalkBusy(true, c);
+  c.social = clamp(c.social + 12, 0, 100);
+  playerKindness(world, c, "talked with them", particles);
+  recordEmotionExperience(c, world, "conversation", "The caretaker spoke with me.", 1, 0.45);
+  heart(c, "♪");
+  dirty = true;
+  c.aiConversation ||= [];
+  const history = capTommyAiHistory(c.aiConversation);
+  const olderMemories = c.aiConversation.filter(m => !m.fallback).slice(0, -TOMMY_AI_HISTORY_ITEMS).slice(-80).map(item => {
+    const speaker = item.role === "user" ? "Caretaker" : c.name;
+    return `${speaker}: ${String(item.content || "").replace(/\s+/g, " ").slice(0, 160)}`;
+  });
+  const worldMemories = (c.memory?.events || []).slice(-8).map(m => m.note).filter(Boolean);
+  const emotionalState = c.emotion || {};
+  const emotionalMemories = (emotionalState.history || []).slice(-5).map(e => e.detail).filter(Boolean);
+  const emotionalTraits = emotionalState.traits || {};
+  const mind = c.cognition || {};
+  const beliefs = Object.values(mind.beliefs || {}).sort((a, b) => (b.confidence || 0) - (a.confidence || 0)).slice(0, 4);
+  const activeGoals = (mind.goals || []).filter(g => !g.done).slice(0, 3);
+  const activeAmbitions = (mind.ambitions || []).filter(a => a.status === "active").slice(0, 3);
+  const recentEpisodes = (mind.episodes || []).slice(-6).map(e => e.detail).filter(Boolean);
+  // Prioritised parts: buildTommyAiMessage fits them in this order and
+  // always keeps the disclaimer, so memory is not end-truncated away.
+  const context = [
+    `${c.name}'s current mood is ${moodOf(c)} and they are feeling ${dominantFeeling(c)}.`,
+    "Current thought: " + (c.thoughtText || c.goal || "just exploring") + "; current goal: " + (c.goal || "explore the world") + ".",
+    "Earlier conversations: " + (olderMemories.slice(-6).join(" | ") || "This is the beginning of our conversations") + ".",
+    "Recent emotionally meaningful experiences: " + (emotionalMemories.join(" | ") || "Still building experiences") + ".",
+    "What I currently believe (with confidence): " + (beliefs.map(b => b.statement + " [" + Math.round((b.confidence || 0)*100) + "%]").join(" | ") || "I am still gathering evidence") + ".",
+    "Recent journal: " + (c.journal || []).slice(-5).join(" | ") + ".",
+    "Remembered life events: " + worldMemories.join(" | ") + ".",
+    "Recent experiences: " + (recentEpisodes.join(" | ") || "Still building experiences") + ".",
+    "My current goals: " + (activeGoals.map(g => g.text).join(" | ") || "understand the world") + ".",
+    "My longer ambitions: " + (activeAmbitions.map(a => a.text).join(" | ") || "discover what I can become") + ".",
+    "Emotional state: contentment " + Math.round((emotionalState.affect?.contentment || 0)*100) + "%, distress " + Math.round((emotionalState.affect?.distress || 0)*100) + "%, trust " + Math.round((emotionalState.affect?.trust || 0)*100) + "%.",
+    "Emotional self-understanding: " + (emotionalState.selfModel || "I am learning from my experiences") + ".",
+    "Developing traits: resilience " + Math.round((emotionalTraits.resilience || 0.5)*100) + "%, openness " + Math.round((emotionalTraits.openness || 0.7)*100) + "%.",
+    "My last decision review: " + (mind.lastDecisionReview || "I am learning to compare choices") + ".",
+    "These are my memories and current beliefs, not guaranteed facts. Never invent memories or claim certainty without evidence."
+  ];
+  const messageWithContext = buildTommyAiMessage(message, context, c.name);
+  // Show the caretaker's message immediately in the transcript.
+  c.aiConversation.push({ role: "user", content: message.slice(0, 2000) });
+  renderChatLog(c);
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), TOMMY_AI_TIMEOUT_MS);
+    let response;
+    try {
+      response = await fetch(TOMMY_AI_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: messageWithContext, history }),
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timeout);
+    }
+    const responseText = await response.text();
+    let result = {};
+    try { result = responseText ? JSON.parse(responseText) : {}; } catch { result = {}; }
+    if (!response.ok) throw new Error(result.error || `${c.name}'s AI returned error ${response.status}.`);
+    const reply = String(result.reply || "").trim();
+    if (!reply) throw new Error(`${c.name} didn't send a reply. Try again.`);
+    c.aiConversation.push({ role: "assistant", content: reply.slice(0, 2000) });
+    c.aiConversation = c.aiConversation.slice(-200);
+    think(c, reply);
+    colonyLog(world, `💬 ${c.name} talked with the caretaker: “${reply.slice(0, 110)}”`);
+  } catch (error) {
+    const reason = error?.name === "AbortError"
+      ? `${c.name}'s AI took too long to answer.`
+      : (error?.message || "Please try again.");
+    const fallback = tommyFallbackReply(c, message);
+    // Marked as fallback: shown in the transcript, excluded from AI history.
+    c.aiConversation.push({ role: "assistant", content: fallback, fallback: true });
+    c.aiConversation = c.aiConversation.slice(-200);
+    think(c, fallback);
+    colonyLog(world, `⚠️ ${c.name}'s AI was unreachable (${reason}); they answered locally: “${fallback.slice(0, 110)}”`);
+  } finally {
+    setTalkBusy(false, c);
+    dirty = true;
+    save();
+    renderChatLog(c);
+    refreshPanel();
+  }
 }
 
 async function init() {
@@ -624,10 +906,12 @@ async function init() {
     $("pause").textContent = paused ? "▶" : "❚❚";
     $("pause").setAttribute("aria-pressed", String(paused));
     $("pause").setAttribute("aria-label", paused ? "Resume the world" : "Pause the world");
+    $("pause").title = paused ? "Resume" : "Pause";
+    if (paused) save(true);
     chooseTool(tool);
   });
   $("panel-close").addEventListener("click", () => {
-    selectedId = null; refreshPanel(true);
+    selectedId = null; refreshPanel(true); syncPanelOpenClass();
   });
   $("pet").addEventListener("click", () => {
     const c = selected(); if (!c) return;
@@ -643,135 +927,25 @@ async function init() {
     recordEmotionExperience(c, world, "caretaker-kindness", "The caretaker gave me food.", 1, 0.65);
     heart(c); dirty = true; refreshPanel();
   });
-  $("talk").addEventListener("click", async () => {
-    const c = selected(); if (!c) return;
-    const message = window.prompt("What would you like to say to Tommy?");
-    if (message === null || !message.trim()) return;
-
-    const button = $("talk");
-    if (button.disabled) return;
-    button.disabled = true;
-    button.setAttribute("aria-busy", "true");
-    const originalLabel = button.textContent;
-    button.textContent = "Tommy is thinking…";
-    c.social = clamp(c.social + 12, 0, 100);
-    playerKindness(world, c, "talked with them", particles);
-    recordEmotionExperience(c, world, "conversation", "The caretaker spoke with me.", 1, 0.45);
-    heart(c, "♪");
-    dirty = true;
-    refreshPanel();
-
-    c.aiConversation ||= [];
-    // Keep a durable conversation archive inside Tommy's saved world.
-    // Older exchanges are sent back as compact memory so Tommy can recall them
-    // even when they fall outside the short conversational window.
-    const history = capTommyAiHistory(c.aiConversation);
-    const olderMemories = c.aiConversation.slice(0, -TOMMY_AI_HISTORY_ITEMS).slice(-80).map(item => {
-      const speaker = item.role === "user" ? "Caretaker" : "Tommy";
-      return `${speaker}: ${String(item.content || "").replace(/\s+/g, " ").slice(0, 160)}`;
-    });
-    const worldMemories = (c.memory?.events || []).slice(-8).map(m => m.note).filter(Boolean);
-    const emotionalState = c.emotion || {};
-    const emotionalMemories = (emotionalState.history || []).slice(-5).map(e => e.detail).filter(Boolean);
-    const emotionalTraits = emotionalState.traits || {};
-
-    const mind = c.cognition || {};
-    const beliefs = Object.values(mind.beliefs || {}).sort((a, b) => (b.confidence || 0) - (a.confidence || 0)).slice(0, 4);
-    const activeGoals = (mind.goals || []).filter(g => !g.done).slice(0, 3);
-    const activeAmbitions = (mind.ambitions || []).filter(a => a.status === "active").slice(0, 3);
-    const recentEpisodes = (mind.episodes || []).slice(-6).map(e => e.detail).filter(Boolean);
-    // Most relevant context first, each part capped, so truncation to fit
-    // the Worker's message limit keeps Tommy's current mind and memories.
-    const context = [
-      "Tommy's current mood is " + moodOf(c) + " and he is feeling " + dominantFeeling(c) + ".",
-      "Current thought: " + (c.thoughtText || c.goal || "just exploring") + "; current goal: " + (c.goal || "explore the world") + ".",
-      "What I currently believe (with confidence): " + (beliefs.map(b => b.statement + " [" + Math.round((b.confidence || 0)*100) + "%]").join(" | ") || "I am still gathering evidence") + ".",
-      "My current goals: " + (activeGoals.map(g => g.text).join(" | ") || "understand the world") + ".",
-      "My longer ambitions: " + (activeAmbitions.map(a => a.text).join(" | ") || "discover what I can become") + ".",
-      "Recent journal: " + (c.journal || []).slice(-5).join(" | ") + ".",
-      "Remembered life events: " + worldMemories.join(" | ") + ".",
-      "Recent experiences: " + (recentEpisodes.join(" | ") || "Still building experiences") + ".",
-      "Emotional state: contentment " + Math.round((emotionalState.affect?.contentment || 0)*100) + "%, distress " + Math.round((emotionalState.affect?.distress || 0)*100) + "%, trust " + Math.round((emotionalState.affect?.trust || 0)*100) + "%.",
-      "Emotional self-understanding: " + (emotionalState.selfModel || "I am learning from my experiences") + ".",
-      "Recent emotionally meaningful experiences: " + (emotionalMemories.join(" | ") || "Still building experiences") + ".",
-      "Developing traits: resilience " + Math.round((emotionalTraits.resilience || 0.5)*100) + "%, openness " + Math.round((emotionalTraits.openness || 0.7)*100) + "%.",
-      "My last decision review: " + (mind.lastDecisionReview || "I am learning to compare choices") + ".",
-      "Earlier conversations: " + (olderMemories.slice(-6).join(" | ") || "This is the beginning of our conversations") + ".",
-      "These are my memories and current beliefs, not guaranteed facts. Never invent memories or claim certainty without evidence."
-    ].map(part => compactTommyText(part, 240)).join(" ");
-    const messageWithContext = buildTommyAiMessage(message, context);
-
-    try {
-      const controller = new AbortController();
-      const timeout = setTimeout(() => controller.abort(), TOMMY_AI_TIMEOUT_MS);
-      let response;
-      try {
-        response = await fetch(TOMMY_AI_URL, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ message: messageWithContext, history }),
-          signal: controller.signal,
-        });
-      } finally {
-        clearTimeout(timeout);
-      }
-      const responseText = await response.text();
-      let result = {};
-      try { result = responseText ? JSON.parse(responseText) : {}; } catch { result = {}; }
-      if (!response.ok) {
-        throw new Error(result.error || `Tommy's AI returned error ${response.status}.`);
-      }
-      const reply = String(result.reply || "").trim();
-      if (!reply) throw new Error("Tommy didn't send a reply. Try again.");
-
-      c.aiConversation.push(
-        { role: "user", content: message },
-        { role: "assistant", content: reply }
-      );
-      c.aiConversation = c.aiConversation.slice(-200);
-      think(c, reply);
-      colonyLog(world, `💬 Tommy talked with the caretaker: “${reply.slice(0, 110)}”`);
-      toast(`Tommy: ${reply}`);
-      dirty = true;
-      save();
-      refreshPanel();
-    } catch (error) {
-      // Tommy is never silent: if the AI Worker is unreachable, times out,
-      // or rejects the request, he answers from his own local mind and the
-      // reason is recorded in the colony log for diagnosis.
-      const reason = error?.name === "AbortError"
-        ? "Tommy's AI took too long to answer."
-        : (error?.message || "Please try again.");
-      const fallback = tommyFallbackReply(c, message);
-      c.aiConversation.push(
-        { role: "user", content: message },
-        { role: "assistant", content: fallback }
-      );
-      c.aiConversation = c.aiConversation.slice(-200);
-      think(c, fallback);
-      colonyLog(world, `⚠️ Tommy's AI was unreachable (${reason}); he answered locally: “${fallback.slice(0, 110)}”`);
-      toast(`Tommy: ${fallback}`);
-      dirty = true;
-      save();
-      refreshPanel();
-    } finally {
-      button.disabled = false;
-      button.removeAttribute("aria-busy");
-      button.textContent = originalLabel;
-    }
+  $("talk").addEventListener("click", () => {
+    const c = selected();
+    if (c) openChat(c);
+  });
+  $("chat-close").addEventListener("click", () => { $("chat-panel").hidden = true; syncPanelOpenClass(); });
+  $("chat-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const c = selected() || world.creatures[0];
+    const message = $("chat-input").value.trim();
+    if (!c || !message || talkInFlight) return;
+    $("chat-input").value = "";
+    sendChatMessage(c, message);
   });
   $("talk-quick").addEventListener("click", () => {
-    // The floating shortcut must work from the main screen, even before
-    // the caretaker has selected Tommy by tapping his character.
+    if (talkInFlight) return;
     const tommy = world.creatures.find(c => String(c.name).toLowerCase() === "tommy")
       || world.creatures[0];
-    if (!tommy) {
-      toast("Tommy is still waking up. Try again in a moment.");
-      return;
-    }
-    selectedId = tommy.id;
-    refreshPanel(true);
-    $("talk").click();
+    if (!tommy) { toast("No Thronglet is here to talk to right now."); return; }
+    openChat(tommy);
   });
   $("teach").addEventListener("submit", (e) => {
     e.preventDefault();
@@ -786,40 +960,61 @@ async function init() {
   $("log-btn").addEventListener("click", () => {
     const panel = $("log-panel");
     panel.hidden = !panel.hidden;
-    if (!panel.hidden) refreshLog();
+    if (!panel.hidden) { refreshLog(); $("log-close").focus(); }
+    syncPanelOpenClass();
   });
-  $("log-close").addEventListener("click", () => { $("log-panel").hidden = true; });
+  $("log-close").addEventListener("click", () => { $("log-panel").hidden = true; syncPanelOpenClass(); });
+  $("journal-btn").addEventListener("click", () => {
+    const panel = $("journal-panel");
+    panel.hidden = !panel.hidden;
+    if (!panel.hidden) { refreshJournal(); $("journal-close").focus(); }
+    syncPanelOpenClass();
+  });
+  $("journal-close").addEventListener("click", () => { $("journal-panel").hidden = true; syncPanelOpenClass(); });
+  $("memorial-new-life").addEventListener("click", () => {
+    // Explicit caretaker choice: only now may a fresh world replace the
+    // memorial world locally and in the cloud.
+    world = seedWorld();
+    selectedId = null;
+    ensureCivilisationHistory(world);
+    $("memorial").hidden = true;
+    dirty = true; save(true); refreshPanel(true); refreshBadge();
+    toast("A new life begins in the clearing.");
+  });
   $("reset").addEventListener("click", () => {
     if (!confirmReset) {
       confirmReset = true;
-      $("reset").textContent = "Sure? New clearing";
+      $("reset").textContent = "Sure? New life";
       $("reset").classList.add("confirm");
       setTimeout(() => {
         confirmReset = false;
-        $("reset").textContent = "New clearing";
+        $("reset").textContent = "New life";
         $("reset").classList.remove("confirm");
       }, 3500);
       return;
     }
     world = seedWorld();
     selectedId = null;
+    ensureCivilisationHistory(world);
+    $("memorial").hidden = true;
     confirmReset = false;
-    $("reset").textContent = "New clearing";
+    $("reset").textContent = "New life";
     $("reset").classList.remove("confirm");
-    dirty = true; save(); refreshPanel(true); refreshBadge();
+    dirty = true; save(true); refreshPanel(true); refreshBadge();
     toast("Tommy has a fresh new world.");
   });
   document.addEventListener("visibilitychange", () => {
-    if (document.visibilityState === "hidden") save();
+    if (document.visibilityState === "hidden") save(true);
     else if (document.visibilityState === "visible") caretakerReturned();
   });
   window.addEventListener("pageshow", caretakerReturned);
-  window.addEventListener("pagehide", save);
+  window.addEventListener("pagehide", () => save(true));
   setInterval(() => { if (dirty) save(); }, 5000);
 
   refreshBadge();
+  refreshMemorial();
   startCaretakerLook();
-  recordCaretakerVisit(world);
+  if (world.creatures.length) recordCaretakerVisit(world);
   if (awayNote) toast(awayNote);
 
   let last = performance.now();
@@ -851,9 +1046,19 @@ async function init() {
       refreshBadge();
       if (selectedId !== null) refreshPanel();
       if (!$("log-panel").hidden) refreshLog();
+      if (!$("journal-panel").hidden) refreshJournal();
+      refreshMemorial();
+      syncPanelOpenClass();
     }
   };
   requestAnimationFrame(frame);
 }
 
-init();
+init().catch((error) => {
+  const loading = $("loading");
+  loading.hidden = false;
+  loading.innerHTML = "<strong>The clearing could not wake up.</strong>" +
+    "<small>Your saved world has not been changed.</small>" +
+    '<button type="button" id="loading-retry">Try again</button>';
+  $("loading-retry").addEventListener("click", () => window.location.reload());
+});

@@ -105,7 +105,8 @@ function census(w, year) {
   const generation = Math.max(1, ...(w.creatures || []).map(c => c.generation || 1));
   const previous = h.lastCensus || null;
   if (!previous || previous.population !== population || previous.settlements !== settlements || previous.generation !== generation) {
-    addEvent(w, "census", "Recorded census", "The saved world contains " + population + " living Thronglets, " + eggs + " eggs, " + settlements + " settlements and a highest recorded generation of " + generation + ".", year);
+    const plural = (n, one, many) => n + " " + (n === 1 ? one : many);
+    addEvent(w, "census", "Recorded census", "The saved world contains " + plural(population, "living Thronglet", "living Thronglets") + ", " + plural(eggs, "egg", "eggs") + ", " + plural(settlements, "settlement", "settlements") + " and a highest recorded generation of " + generation + ".", year);
   }
   h.lastCensus = { population, settlements, generation };
   h.lastCensusYear = year;
@@ -126,7 +127,8 @@ export function advanceCivilisationHistory(w, elapsedSeconds) {
       const knowledge = Object.keys(w.science?.library || {}).length;
       const inventions = (w.inventions?.library || []).length;
       const traditions = Object.values(w.cultures || {}).reduce((n,c)=>n+(c.traditions || []).length,0);
-      addEvent(w, "chronicle", "A new historical chapter is compiled", "By year " + h.year + ", the archive records " + knowledge + " shared areas of study, " + inventions + " inventions and " + traditions + " cultural traditions.", h.year);
+      const plural = (n, one, many) => n + " " + (n === 1 ? one : many);
+      addEvent(w, "chronicle", "A new historical chapter is compiled", "By year " + h.year + ", the archive records " + plural(knowledge, "shared area of study", "shared areas of study") + ", " + plural(inventions, "invention", "inventions") + " and " + plural(traditions, "cultural tradition", "cultural traditions") + ".", h.year);
     }
   }
   return h;

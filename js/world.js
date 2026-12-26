@@ -1,11 +1,11 @@
-import { ensureCognition, cognitiveCycle, cognitiveActionBias, cognitiveCompareOptions, cognitiveOutcome, cognitiveUnderstandLanguage } from "./cognition.js?v=6";
-import { ensureEvolution, evolutionCycle, evolutionActionBias, evolutionOutcome } from "./evolution.js?v=2";
-import { ensureEmotion, emotionalCycle, recordEmotionExperience } from "./emotion.js?v=2";
-import { ensureScholar, ensureScience, studyCycle } from "./science.js?v=12";
-import { ensureWorkshopWorld, ensureWorkshopCreature, workshopCycle } from "./workshop.js?v=1";
-import { ensureInventionWorld, ensureInventor, inventionCycle } from "./inventions.js?v=1";
-import { ensureTechnologyWorld, technologyCycle } from "./technology.js?v=3";
-import { ensurePoliticsWorld, politicalCycle, politicalActionBias } from "./politics.js?v=2";
+import { ensureCognition, cognitiveCycle, cognitiveActionBias, cognitiveCompareOptions, cognitiveOutcome, cognitiveUnderstandLanguage } from "./cognition.js?v=71";
+import { ensureEvolution, evolutionCycle, evolutionActionBias, evolutionOutcome } from "./evolution.js?v=71";
+import { ensureEmotion, emotionalCycle, recordEmotionExperience } from "./emotion.js?v=71";
+import { ensureScholar, ensureScience, studyCycle } from "./science.js?v=71";
+import { ensureWorkshopWorld, ensureWorkshopCreature, workshopCycle } from "./workshop.js?v=71";
+import { ensureInventionWorld, ensureInventor, inventionCycle } from "./inventions.js?v=71";
+import { ensureTechnologyWorld, technologyCycle } from "./technology.js?v=71";
+import { ensurePoliticsWorld, politicalCycle, politicalActionBias } from "./politics.js?v=71";
 // World model + simulation: autonomous Thronglets that wander, group up,
 // chat, forage, sleep, lay eggs and reproduce in the isometric clearing.
 
@@ -93,7 +93,7 @@ export function seedWorld() {
   tommy.journal = ["I am Tommy. I am the only Thronglet in this little world, and everything here is waiting to be discovered."];
   const world = { creatures:[tommy], eggs:[], foods:[], placed:[],
     houses:[{id:1,x:COLS-5.2,y:ROWS/2+1.2,name:"Tommy's Hearth"}],
-    carousel:{x:15.1,y:6.2,name:"The Starspinner"},
+    carousel:{x:12.5,y:9.5,name:"The Starspinner"},
     nextHouseId:2,splats:[],graves:[],removedScenery:[],settlements:[],
     deaths:0,nextId:2,born:0,hatched:0,simTime:0,language:{},log:[] };
   for (const meaning of ["hello","food","friend","love","wonder","thank-you"])
@@ -193,7 +193,7 @@ export function stepWorld(w, dt, particles) {
   if (!w.settlements) w.settlements = [];
   if (!w.cultures) w.cultures = {};
   if (!w.houses) w.houses = [{id:1,x:COLS-5.2,y:ROWS/2+1.2,name:"Little Hearth"}];
-  if (!w.carousel) w.carousel = {x:15.1,y:6.2,name:"The Starspinner"};
+  if (!w.carousel) w.carousel = {x:12.5,y:9.5,name:"The Starspinner"};
   if (!w.nextHouseId) w.nextHouseId = Math.max(0,...w.houses.map(h=>h.id||0))+1;
   // The colony's caretakers tidy accident sites: gather the fallen, bury them,
   // clean the blood and move the dangerous rock away.
@@ -379,8 +379,43 @@ export function stepWorld(w, dt, particles) {
   // There is no automatic old-age death. Thronglets keep living while they
   // can meet their needs and remain safe; age is a record, not a countdown.
 
-  // This world has exactly one resident: no breeding, eggs or hatching.
-  w.eggs = [];
+  // Caretaker-nestled eggs persist and hatch into companions. There is no
+  // automatic breeding: new Thronglets only arrive when the caretaker
+  // deliberately nestles an egg (population capped for the clearing).
+  if (!Array.isArray(w.eggs)) w.eggs = [];
+  for (let i = w.eggs.length - 1; i >= 0; i--) {
+    const egg = w.eggs[i];
+    egg.wobble = (egg.wobble || 0) + dt * 2;
+    egg.hatchIn = (Number.isFinite(egg.hatchIn) ? egg.hatchIn : 30) - dt;
+    if (egg.hatchIn > 0) continue;
+    w.eggs.splice(i, 1);
+    if (w.creatures.length >= POP_CAP) { colonyLog(w, "🥚 An egg hatched, but the clearing is full, so the little one wandered off to find its own home."); continue; }
+    const baby = makeCreature(w.nextId++, clamp(egg.x, 0.8, COLS - 0.8), clamp(egg.y, 0.8, ROWS - 0.8), true, egg.generation || 1, egg.tint);
+    if (baby.name === "Tommy") baby.name = "Pip";
+    baby.parents = (egg.parents || []).slice();
+    baby.parentNames = (egg.parentNames || []).slice();
+    baby.journal = [`I am ${baby.name}. The caretaker nestled my egg in the grass, and now the world is huge and warm.`];
+    baby.goal = "meet Tommy and explore the clearing";
+    w.creatures.push(baby);
+    inheritTraits(w, baby, egg);
+    if (!baby.parentNames.length) baby.journal = [`I am ${baby.name}. The caretaker nestled my egg in the grass, and now the world is huge and warm.`];
+    // Tommy (or the eldest resident) greets the newcomer as a friend.
+    const greeter = w.creatures.find(c => c.id !== baby.id);
+    if (greeter) {
+      greeter.friends ||= {}; baby.friends ||= {};
+      greeter.friends[baby.id] = Math.max(greeter.friends[baby.id] || 0, 60);
+      baby.friends[greeter.id] = Math.max(baby.friends[greeter.id] || 0, 70);
+      greeter.social = clamp(greeter.social + 25, 0, 100);
+      feel(greeter, "joy", 25); feel(greeter, "love", 15); feel(greeter, "loneliness", -30);
+      journal(greeter, `A baby named ${baby.name} hatched from the caretaker's egg. I am not alone any more!`);
+      colonyLog(w, `🐣 ${baby.name} hatched! ${greeter.name} has a friend at last.`);
+    } else {
+      colonyLog(w, `🐣 ${baby.name} hatched into the quiet clearing.`);
+    }
+    w.hatched = (w.hatched || 0) + 1;
+    if (particles) particles.push({ x: baby.x, y: baby.y, vy: -0.6, life: 1.4, glyph: "♥", color: "#ff7d9c" });
+    ensureMind(w);
+  }
 }
 
 /* ------------------------------------------------------------ the mind
@@ -418,7 +453,16 @@ export function learnWord(w, c, meaning, word, confidence, silent) {
     if (!silent) colonyLog(w, `🗣 ${c.name} coined “${word}” — it means ${meaning}.`);
     return true;
   }
-  if (shared.word === word) shared.speakers += 1;
+  if (shared.word !== word && (confidence || 0) >= 0.9) {
+    // A caretaker-taught word becomes the shared word for that meaning.
+    shared.word = word;
+    shared.coinedBy = c.name;
+  }
+  if (shared.word === word) {
+    // Recount from living speakers so re-teaching never inflates the total
+    // past the actual population.
+    shared.speakers = Math.max(1, (w.creatures || []).filter(o => o.words?.[meaning]?.word === word).length);
+  }
   return false;
 }
 export function speak(c, w, meaning, particles) {
@@ -447,7 +491,7 @@ export function journal(c, text) {
   if (!c.journal) c.journal = [];
   if (c.journal[c.journal.length - 1] === text) return;
   c.journal.push(text);
-  if (c.journal.length > 14) c.journal.shift();
+  while (c.journal.length > 35) c.journal.shift();
 }
 export function remember(c, kind, x, y, note) {
   if (!c.memory) c.memory = { food: [], nests: [], danger: [], player: [], events: [] };
@@ -515,6 +559,12 @@ export function crushAt(w, x, y, particles) {
     }
   }
   if (w.splats.length > 40) w.splats.splice(0, w.splats.length - 40);
+  if (!w.creatures.length) {
+    // Memorial state: the world (and its cloud copy) is preserved until the
+    // caretaker explicitly chooses a new life. Never silently reseed.
+    w.memorial = { name: names[names.length - 1] || "Tommy", cause: "crushed by a rock", at: Math.round(w.simTime || 0) };
+    colonyLog(w, `🪦 The clearing is quiet. ${w.memorial.name} is remembered here.`);
+  }
   return names;
 }
 
@@ -529,21 +579,42 @@ export function dominantFeeling(c) {
   return ranked[0][1] > 55 ? ranked[0][0] : "content";
 }
 
+/** Type-check a loaded save. Returns the world, or null if it is not a
+ * usable save (corrupt-but-parseable JSON must not crash or reseed over a
+ * good cloud copy). A memorial world with zero creatures is valid. */
+export function sanitiseWorld(w) {
+  if (!w || typeof w !== "object" || Array.isArray(w)) return null;
+  if (!Array.isArray(w.creatures)) return null;
+  for (const key of ["eggs", "foods", "placed", "houses", "splats", "graves", "settlements", "log", "removedScenery"]) {
+    if (w[key] !== undefined && !Array.isArray(w[key])) return null;
+  }
+  for (const c of w.creatures) {
+    if (!c || typeof c !== "object" || Array.isArray(c)) return null;
+    if (!Number.isFinite(c.id) || !Number.isFinite(c.x) || !Number.isFinite(c.y)) return null;
+    if (typeof c.name !== "string" || !c.name) c.name = "Little One";
+    for (const key of ["hunger", "energy", "social", "age"]) {
+      if (!Number.isFinite(c[key])) c[key] = key === "age" ? 0 : 60;
+    }
+  }
+  if (!w.creatures.length && !w.memorial) return null;
+  return w;
+}
+
 export function ensureMind(w) {
+  if (!sanitiseWorld(w)) return null;
   // Normalise the world container before any simulation system reads it.
   w.creatures ||= [];
   w.eggs ||= [];
   w.foods ||= [];
   w.placed ||= [];
-  w.removedScenery ||= [];
+  w.removedScenery = [...new Set((w.removedScenery || []).filter(x => typeof x === "string"))];
   w.simTime = Number.isFinite(w.simTime) ? w.simTime : 0;
   w.nextId = Number.isFinite(w.nextId) ? w.nextId : Math.max(0,...w.creatures.map(c=>c.id||0),...w.eggs.map(e=>e.id||0))+1;
   // Upgrade existing saved colonies with the house introduced in v10.
   if (!Array.isArray(w.houses)) w.houses = [{ id: 1, x: COLS - 5.2, y: ROWS / 2 + 1.2, name: "Little Hearth" }];
   // Make the merry-go-round part of every loaded save immediately, not only after the first simulation tick.
-  if (!w.carousel) w.carousel = { x: 12.5, y: 9.5, name: "The Starspinner" };
-  else if (w.carousel.name === "The Starspinner" && w.carousel.x === 15.1 && w.carousel.y === 6.2) {
-    w.carousel.x = 12.5; w.carousel.y = 9.5;
+  if (!w.carousel || !Number.isFinite(w.carousel.x) || !Number.isFinite(w.carousel.y)) {
+    w.carousel = { x: 12.5, y: 9.5, name: "The Starspinner" };
   }
   if (w.nextHouseId === undefined) w.nextHouseId = Math.max(0, ...w.houses.map(h => h.id || 0)) + 1;
   if (!w.language) w.language = {};
@@ -572,7 +643,19 @@ export function ensureMind(w) {
     c.friends ||= {};
     c.children ||= [];
     c.parents ||= [];
-    c.journal ||= [];
+    c.journal = (Array.isArray(c.journal) ? c.journal : []).filter(x => typeof x === "string").slice(-35);
+    c.taughtByPlayer = (Array.isArray(c.taughtByPlayer) ? c.taughtByPlayer : []).slice(-60);
+    if (Array.isArray(c.aiConversation)) {
+      c.aiConversation = c.aiConversation
+        .filter(m => m && typeof m.content === "string")
+        .slice(-200)
+        .map(m => ({ ...m, content: m.content.slice(0, 2000) }));
+    }
+    // Keep only the strongest friendships so the map cannot grow forever.
+    const friendEntries = Object.entries(c.friends || {}).filter(([, v]) => Number.isFinite(v));
+    if (friendEntries.length > 60) {
+      c.friends = Object.fromEntries(friendEntries.sort((a, b) => b[1] - a[1]).slice(0, 60));
+    }
     c.name ||= "Little One";
     if (!Number.isFinite(c.lifespan) || c.lifespan < 7200) c.lifespan = rand(7200, 14400);
     const mind=ensureCognition(c);
@@ -600,6 +683,11 @@ export function ensureMind(w) {
         if (c[k] === undefined) c[k] = fresh[k];
       }
       if (!c.journal.length) c.journal.push(`I am ${c.name}. I remember the clearing.`);
+    }
+  }
+  for (const [meaning, entry] of Object.entries(w.language || {})) {
+    if (entry && typeof entry === "object") {
+      entry.speakers = (w.creatures || []).filter(o => o.words?.[meaning]?.word === entry.word).length;
     }
   }
   return w;
@@ -1515,8 +1603,10 @@ export function teachWord(w, c, rawWord, meaning) {
   const m = MEANINGS.includes(meaning) ? meaning : "wonder";
   if (!word) return null;
   learnWord(w, c, m, word, 0.95);
-  if (!c.taughtByPlayer) c.taughtByPlayer = [];
+  if (!Array.isArray(c.taughtByPlayer)) c.taughtByPlayer = [];
+  c.taughtByPlayer = c.taughtByPlayer.filter(t => !(t.word === word && t.meaning === m));
   c.taughtByPlayer.push({ word, meaning: m });
+  if (c.taughtByPlayer.length > 60) c.taughtByPlayer = c.taughtByPlayer.slice(-60);
   feel(c, "wonder", 22); feel(c, "pride", 16); feel(c, "gratitude", 26);
   const bond = c.caretakerBond ||= { familiarity:0, bond:0, visits:0, routines:{}, lastReaction:"" };
   bond.routines ||= {}; bond.routines.taught = (bond.routines.taught || 0) + 1;

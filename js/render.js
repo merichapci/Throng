@@ -1,7 +1,7 @@
 // Isometric renderer: checkered-green diamond clearing, royal-blue
 // zigzag river down the left, grey-blue rocks, round pixel trees.
-import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=42";
-import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=5";
+import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=71";
+import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=71";
 
 export function project(v, x, y) {
   return { sx: v.ox + (x - y) * (v.tw / 2), sy: v.oy + (x + y) * (v.th / 2) };
@@ -129,11 +129,14 @@ function drawCreature(ctx, sx, sy, s, c, time, selected, caretakerLooking, showB
       else line = candidate;
     }
     if (line) lines.push(line);
-    while (lines.length > 3) lines.pop();
+    if (lines.length > 3) {
+      lines.length = 3;
+      lines[2] = lines[2].replace(/\s*\S*$/, "") + "…";
+    }
     const bw = Math.min(maxWidth, Math.max(28, ...lines.map(part => ctx.measureText(part).width + 16)));
     const lineHeight = Math.max(11, 7.2 * px), bh = Math.max(16, lines.length * lineHeight + 8);
     const bx = clamp(sx, bw / 2 + 4, ctx.canvas.clientWidth - bw / 2 - 4);
-    const by = Math.max(bh / 2 + 4, sy - bob - spriteH - bh * 0.7);
+    const by = clamp(sy - bob - spriteH - bh * 0.7, bh / 2 + 4, Math.max(bh / 2 + 4, ctx.canvas.clientHeight - bh / 2 - 4));
     ctx.fillStyle = c.thought ? "rgba(240,246,255,0.96)" : "rgba(255,255,252,0.96)";
     ctx.strokeStyle = "rgba(40,60,48,0.65)"; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.roundRect(bx - bw / 2, by - bh / 2, bw, bh, 5); ctx.fill(); ctx.stroke();
