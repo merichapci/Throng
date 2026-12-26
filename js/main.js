@@ -538,19 +538,17 @@ function init() {
     const history = c.aiConversation.slice(-12);
     const olderMemories = c.aiConversation.slice(0, -12).slice(-80).map(item => {
       const speaker = item.role === "user" ? "Caretaker" : "Tommy";
-      return `${speaker}: ${String(item.content || "").replace(/\\s+/g, " ").slice(0, 240)}`;
+      return `${speaker}: ${String(item.content || "").replace(/\s+/g, " ").slice(0, 160)}`;
     });
     const worldMemories = (c.memory?.events || []).slice(-8).map(m => m.note).filter(Boolean);
     const context = [
-      `Tommy's current mood is ${moodOf(c)}.`,
-      `Tommy is feeling: ${dominantFeeling(c)}.`,
-      `Tommy's current thought: ${c.thoughtText || c.goal || "just exploring"}.`,
-      `Tommy's current goal: ${c.goal || "explore the world"}.`,
-      `Recent journal: ${(c.journal || []).slice(-5).join(" | ") || "A new story is beginning"}.`,
-      `Tommy's remembered life events: ${worldMemories.join(" | ") || "No major memories yet"}.`,
-      `Long-term conversation memories, oldest first: ${olderMemories.join(" | ") || "This is the beginning of our conversations"}.`,
-      "Use remembered details naturally when relevant. Do not pretend to remember anything that is not in this context."
-    ].join(" ");
+      `Earlier conversations: ${olderMemories.slice(-6).join(" | ") || "This is the beginning of our conversations"}.`,
+      `Tommy's current mood is ${moodOf(c)} and he is feeling ${dominantFeeling(c)}.`,
+      `Current thought: ${c.thoughtText || c.goal || "just exploring"}; current goal: ${c.goal || "explore the world"}.`,
+      `Recent journal: ${(c.journal || []).slice(-5).join(" | ")}.`,
+      `Remembered life events: ${worldMemories.join(" | ")}.`,
+      "Use remembered details naturally when relevant. Never invent memories."
+    ].join(" ").slice(-600);
     const messageWithContext = `${message.slice(0, 760)}\n\n[Private game context: ${context.slice(-600)}]`;
 
     try {
