@@ -7,7 +7,7 @@ import {
 } from "./world.js?v=45";
 import { LESSONS } from "./science.js?v=12";
 import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=1";
-import { drawWorld, project, unproject } from "./render.js?v=20";
+import { drawWorld, project, unproject } from "./render.js?v=21";
 import { portraitSVG } from "./sprite.js?v=5";
 import { getPoliticalSummary } from "./politics.js?v=2";
 import { recordEmotionExperience } from "./emotion.js?v=2";
