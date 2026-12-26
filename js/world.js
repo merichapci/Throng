@@ -1,18 +1,19 @@
-import { ensureCognition, cognitiveCycle, cognitiveActionBias, cognitiveCompareOptions, cognitiveOutcome, cognitiveUnderstandLanguage } from "./cognition.js?v=82";
-import { ensureEvolution, evolutionCycle, evolutionActionBias, evolutionOutcome } from "./evolution.js?v=82";
-import { ensureEmotion, emotionalCycle, recordEmotionExperience } from "./emotion.js?v=82";
-import { ensureScholar, ensureScience, studyCycle } from "./science.js?v=82";
-import { ensureWorkshopWorld, ensureWorkshopCreature, workshopCycle } from "./workshop.js?v=82";
-import { ensureInventionWorld, ensureInventor, inventionCycle } from "./inventions.js?v=82";
-import { ensureTechnologyWorld, technologyCycle } from "./technology.js?v=82";
-import { ensurePoliticsWorld, politicalCycle, politicalActionBias } from "./politics.js?v=82";
-import { ensureConsciousness, consciousnessCycle, consciousnessActionBias, recordInnerEpisode, noteCaretakerInteraction, pruneConsciousness } from "./consciousness.js?v=82";
-import { ensureEnvironment, stepEnvironment, ensureEmbodiment, embodimentCycle, embodimentActionBias, bodySpeedFactor, noteBodyEvent, pruneEmbodiment } from "./embodiment.js?v=82";
-import { ensureAutonomy, autonomyCycle, autonomyActionBias, autonomyDirective, noteAutonomyOutcome, pruneAutonomy } from "./autonomy.js?v=82";
-import { ensureHome, homeCycle, homeActionBias, pruneHome } from "./home.js?v=82";
-import { ensureTv, tvCycle, pruneTv } from "./tv.js?v=82";
-import { ensureRsi, rsiCycle, rsiActionBias, pruneRsi } from "./rsi.js?v=82";
-import { ensureInternet, internetCycle, pruneInternet } from "./internet.js?v=82";
+import { ensureCognition, cognitiveCycle, cognitiveActionBias, cognitiveCompareOptions, cognitiveOutcome, cognitiveUnderstandLanguage } from "./cognition.js?v=83";
+import { ensureEvolution, evolutionCycle, evolutionActionBias, evolutionOutcome } from "./evolution.js?v=83";
+import { ensureEmotion, emotionalCycle, recordEmotionExperience } from "./emotion.js?v=83";
+import { ensureScholar, ensureScience, studyCycle } from "./science.js?v=83";
+import { ensureWorkshopWorld, ensureWorkshopCreature, workshopCycle } from "./workshop.js?v=83";
+import { ensureInventionWorld, ensureInventor, inventionCycle } from "./inventions.js?v=83";
+import { ensureTechnologyWorld, technologyCycle } from "./technology.js?v=83";
+import { ensurePoliticsWorld, politicalCycle, politicalActionBias } from "./politics.js?v=83";
+import { ensureConsciousness, consciousnessCycle, consciousnessActionBias, recordInnerEpisode, noteCaretakerInteraction, pruneConsciousness } from "./consciousness.js?v=83";
+import { ensureEnvironment, stepEnvironment, ensureEmbodiment, embodimentCycle, embodimentActionBias, bodySpeedFactor, noteBodyEvent, pruneEmbodiment } from "./embodiment.js?v=83";
+import { ensureAutonomy, autonomyCycle, autonomyActionBias, autonomyDirective, noteAutonomyOutcome, pruneAutonomy } from "./autonomy.js?v=83";
+import { ensureHome, homeCycle, homeActionBias, pruneHome } from "./home.js?v=83";
+import { ensureTv, tvCycle, pruneTv } from "./tv.js?v=83";
+import { ensureRsi, rsiCycle, rsiActionBias, pruneRsi } from "./rsi.js?v=83";
+import { ensureInternet, internetCycle, pruneInternet } from "./internet.js?v=83";
+import { ensureMindcode, mindcodeCycle, mindActionBias, pruneMindcode } from "./mindcode.js?v=83";
 // World model + simulation: autonomous Thronglets that wander, group up,
 // chat, forage, sleep, lay eggs and reproduce in the isometric clearing.
 
@@ -158,7 +159,11 @@ export function worldMemoryScore(w) {
       + ((c.rsi?.cycles || 0) + (c.rsi?.adoptedCount || 0)) * 10
       + ((c.rsi?.generation || 1) - 1) * 25
       + (c.internet?.facts?.length || 0) * 5
-      + Math.min(20, c.internet?.stats?.successes || 0);
+      + Math.min(20, c.internet?.stats?.successes || 0)
+      + ((c.mindcode?.stats?.committed || 0) + (c.mindcode?.stats?.rolledBack || 0)) * 10
+      + ((c.mindcode?.version?.major || 1) - 1) * 40
+      + (c.mindcode?.version?.minor || 0) * 4
+      + (c.mindcode?.analogies?.length || 0) * 3;
   }
   return score;
 }
@@ -778,6 +783,7 @@ export function ensureMind(w) {
     ensureTv(c, w);
     ensureRsi(c, w);
     ensureInternet(c, w);
+    ensureMindcode(c, w);
     pruneConsciousness(c);
     pruneEmbodiment(c);
     pruneAutonomy(c);
@@ -785,6 +791,7 @@ export function ensureMind(w) {
     pruneTv(c);
     pruneRsi(c);
     pruneInternet(c);
+    pruneMindcode(c);
     c.independence ||= { nextInitiative: (w.simTime || 0) + rand(8, 18), discoveries: 0, currentProject: null, lastProject: "" };
     c.independence.discoveries = Number.isFinite(c.independence.discoveries) ? c.independence.discoveries : 0;
     ensureScholar(c);
@@ -1228,7 +1235,7 @@ function planReason(c, kind) {
     const cognitiveBias=cognitiveActionBias(c,kind);
     const evolutionBias=evolutionActionBias(c,kind);
     const politicalBias=politicalActionBias(c,kind);
-    const innerBias=consciousnessActionBias(c,kind)+embodimentActionBias(c,kind)+autonomyActionBias(c,kind)+homeActionBias(c,kind)+rsiActionBias(c,kind);
+    const innerBias=consciousnessActionBias(c,kind)+embodimentActionBias(c,kind)+autonomyActionBias(c,kind)+homeActionBias(c,kind)+rsiActionBias(c,kind)+mindActionBias(c,w,kind);
     const adjusted=score+learned+skill+uncertainty+learnedPreference+styleBonus+inheritedCulture+localCulture*4+planBonus+cognitiveBias+evolutionBias+politicalBias+innerBias-repetitionPenalty;
     if (Number.isFinite(adjusted) && target) scores.push({kind,score:adjusted,target,goal,state});
   };
@@ -1488,6 +1495,7 @@ function stepMind(w, dt, particles) {
     tvCycle(c,w,dt);
     rsiCycle(c,w,dt);
     internetCycle(c,w,dt);
+    mindcodeCycle(c,w,dt);
     const autoDirective = autonomyDirective(c);
     if (!autoDirective || autoDirective.priority < 62) {
       independentCuriosity(c,w,dt);
