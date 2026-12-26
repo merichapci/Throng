@@ -1,7 +1,7 @@
 // Isometric renderer: checkered-green diamond clearing, royal-blue
 // zigzag river down the left, grey-blue rocks, round pixel trees.
-import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=74";
-import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=74";
+import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=75";
+import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=75";
 
 export function project(v, x, y) {
   return { sx: v.ox + (x - y) * (v.tw / 2), sy: v.oy + (x + y) * (v.th / 2) };
@@ -148,8 +148,17 @@ function drawCreature(ctx, sx, sy, s, c, time, selected, caretakerLooking, showB
   const grow = c.age < 90 ? 0.58 + (c.age / 90) * 0.42 : 1;
   const px = Math.max(s * 0.68, 0.92) * grow;
   const moving = !caretakerLooking && c.state !== "idle" && c.state !== "sleep";
-  const bob = moving ? Math.abs(Math.sin(c.bobPhase)) * 2.2 * px
-    : Math.sin(time * 2 + c.id) * 0.35 * px;
+  const body = c.embodiment?.body || {};
+  const attention = c.embodiment?.attention || {};
+  const sleeping = c.state === "sleep" || !!c.insideHouseId;
+  const breathe = Math.sin(body.breathPhase || time * 2) * (sleeping ? 0.55 : 0.22) * px;
+  const excitedBounce = (body.butterflies || 0) > 45 && !sleeping
+    ? Math.abs(Math.sin(time * 7 + c.id)) * 1.6 * px : 0;
+  const tiredDroop = (body.fatigue || 0) > 62 && !sleeping ? 0.8 * px : 0;
+  const shiverX = body.shivering ? Math.sin(time * 42 + c.id * 7) * 0.55 * px : 0;
+  const bob = (moving ? Math.abs(Math.sin(c.bobPhase)) * 2.2 * px
+    : Math.sin(time * 2 + c.id) * 0.35 * px) + breathe + excitedBounce - tiredDroop;
+  sx += shiverX;
   const spriteW = SPRITE_W * px, spriteH = SPRITE_H * px;
   ctx.fillStyle = "rgba(0,0,0,0.22)";
   ctx.beginPath();
@@ -172,6 +181,7 @@ function drawCreature(ctx, sx, sy, s, c, time, selected, caretakerLooking, showB
     drawThrongletSprite(ctx, 0, 0, px, {
       tint: c.tint, flip: c.facing < 0, blink: false,
       moving: false, phase: c.bobPhase, feeling, lookUp: true,
+      earPerk: true,
     });
     ctx.restore();
   } else {
@@ -179,6 +189,8 @@ function drawCreature(ctx, sx, sy, s, c, time, selected, caretakerLooking, showB
       tint: c.tint, flip: c.facing < 0,
       blink: c.state === "sleep" || c.blinkTimer < 0,
       moving, phase: c.bobPhase, feeling,
+      earPerk: (attention.earPerkTimer || 0) > 0 || (attention.startleTimer || 0) > 0,
+      earDroop: sleeping || (body.fatigue || 0) > 62 || body.shivering,
     });
   }
   // Floating feeling indicators.
@@ -367,6 +379,28 @@ export function drawWorld(ctx, v, w, particles, time, selectedId, caretakerLooki
       ctx.moveTo(sx, sy); ctx.lineTo(sx + 2, sy - 4.5);
       ctx.stroke();
     }
+  }
+  // Living sky: darkness/dusk tint and rain over the clearing (under
+  // creatures and bubbles, so Tommy and his words stay readable).
+  const env = w.environment || {};
+  const light = Number.isFinite(env.light) ? env.light : 0.85;
+  if (light < 0.82) {
+    ctx.fillStyle = `rgba(10,18,54,${((0.82 - light) * 0.42).toFixed(3)})`;
+    ctx.fillRect(0, 0, v.w, v.h);
+  }
+  if (env.weather === "rain" || env.weather === "drizzle") {
+    const drops = env.weather === "rain" ? 110 : 55;
+    const slant = 3 + (env.wind || 0.25) * 7;
+    ctx.strokeStyle = env.weather === "rain" ? "rgba(170,205,255,0.5)" : "rgba(170,205,255,0.34)";
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    for (let i = 0; i < drops; i++) {
+      const rx = ((hash(i * 3.7) * (v.w + 80) + time * (24 + (env.wind || 0) * 40)) % (v.w + 80)) - 40;
+      const ry = ((hash(i * 9.1) * v.h + time * (env.weather === "rain" ? 330 : 190)) % v.h);
+      ctx.moveTo(rx, ry);
+      ctx.lineTo(rx + slant, ry + (env.weather === "rain" ? 13 : 8));
+    }
+    ctx.stroke();
   }
   // Depth-sorted entities
   const unit = v.tw / 30;

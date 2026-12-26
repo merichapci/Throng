@@ -1,12 +1,13 @@
-import { ensureCognition, cognitiveCycle, cognitiveActionBias, cognitiveCompareOptions, cognitiveOutcome, cognitiveUnderstandLanguage } from "./cognition.js?v=74";
-import { ensureEvolution, evolutionCycle, evolutionActionBias, evolutionOutcome } from "./evolution.js?v=74";
-import { ensureEmotion, emotionalCycle, recordEmotionExperience } from "./emotion.js?v=74";
-import { ensureScholar, ensureScience, studyCycle } from "./science.js?v=74";
-import { ensureWorkshopWorld, ensureWorkshopCreature, workshopCycle } from "./workshop.js?v=74";
-import { ensureInventionWorld, ensureInventor, inventionCycle } from "./inventions.js?v=74";
-import { ensureTechnologyWorld, technologyCycle } from "./technology.js?v=74";
-import { ensurePoliticsWorld, politicalCycle, politicalActionBias } from "./politics.js?v=74";
-import { ensureConsciousness, consciousnessCycle, consciousnessActionBias, recordInnerEpisode, noteCaretakerInteraction, pruneConsciousness } from "./consciousness.js?v=74";
+import { ensureCognition, cognitiveCycle, cognitiveActionBias, cognitiveCompareOptions, cognitiveOutcome, cognitiveUnderstandLanguage } from "./cognition.js?v=75";
+import { ensureEvolution, evolutionCycle, evolutionActionBias, evolutionOutcome } from "./evolution.js?v=75";
+import { ensureEmotion, emotionalCycle, recordEmotionExperience } from "./emotion.js?v=75";
+import { ensureScholar, ensureScience, studyCycle } from "./science.js?v=75";
+import { ensureWorkshopWorld, ensureWorkshopCreature, workshopCycle } from "./workshop.js?v=75";
+import { ensureInventionWorld, ensureInventor, inventionCycle } from "./inventions.js?v=75";
+import { ensureTechnologyWorld, technologyCycle } from "./technology.js?v=75";
+import { ensurePoliticsWorld, politicalCycle, politicalActionBias } from "./politics.js?v=75";
+import { ensureConsciousness, consciousnessCycle, consciousnessActionBias, recordInnerEpisode, noteCaretakerInteraction, pruneConsciousness } from "./consciousness.js?v=75";
+import { ensureEnvironment, stepEnvironment, ensureEmbodiment, embodimentCycle, embodimentActionBias, bodySpeedFactor, noteBodyEvent, pruneEmbodiment } from "./embodiment.js?v=75";
 // World model + simulation: autonomous Thronglets that wander, group up,
 // chat, forage, sleep, lay eggs and reproduce in the isometric clearing.
 
@@ -96,7 +97,8 @@ export function seedWorld() {
     houses:[{id:1,x:COLS-5.2,y:ROWS/2+1.2,name:"Tommy's Hearth"}],
     carousel:{x:12.5,y:9.5,name:"The Starspinner"},
     nextHouseId:2,splats:[],graves:[],removedScenery:[],settlements:[],
-    deaths:0,nextId:2,born:0,hatched:0,simTime:0,language:{},log:[] };
+    deaths:0,nextId:2,born:0,hatched:0,simTime:0,language:{},log:[],
+    environment:{weather:"clear",phase:0.34,weatherTimer:150,wind:0.25,temperature:16,light:0.83,changedAt:-1} };
   for (const meaning of ["hello","food","friend","love","wonder","thank-you"])
     learnWord(world,tommy,meaning,coinWord(meaning),0.8,true);
   colonyLog(world,"🌱 Tommy wakes alone in a quiet clearing. His story begins.");
@@ -189,6 +191,7 @@ function pickTargetRandom(c, w) {
 
 export function stepWorld(w, dt, particles) {
   w.simTime += dt;
+  stepEnvironment(w, dt);
   if (!w.splats) w.splats = [];
   if (!w.graves) w.graves = [];
   if (!w.settlements) w.settlements = [];
@@ -329,13 +332,13 @@ export function stepWorld(w, dt, particles) {
         if (idx >= 0) {
           w.foods.splice(idx, 1);
           c.hunger = clamp(c.hunger + 42 * (1 + (w.technology?.effects?.gatheringBonus || 0)), 0, 100);
-          c.bubble = "♥"; c.bubbleTimer = 1.6; reward=1;
+          c.bubble = "♥"; c.bubbleTimer = 1.6; reward=1; noteBodyEvent(c, w, "eat berries");
           if (particles) particles.push({ x: c.x, y: c.y, vy: -0.6, life: 1.2, glyph: "♥", color: "#ff7d9c" });
         }
       } else if(c.state==="play") {
         c.carouselRideTimer=rand(7,11);c.x=w.carousel.x+0.55;c.y=w.carousel.y+0.5;
         c.goal="have fun riding the merry-go-round";c.thoughtText="I was getting bored, so I chose something fun to do!";
-        c.bubble="🎠";c.bubbleTimer=2.5;reward=1;
+        c.bubble="🎠";c.bubbleTimer=2.5;reward=1; noteBodyEvent(c,w,"play on the merry-go-round");
         recordEmotionExperience(c,w,"play","I decided to try the merry-go-round because I was bored.",1,0.75);
         colonyLog(w,"🎠 Tommy climbed onto the merry-go-round for a ride.");
       } else if(c.state==="social") {
@@ -363,7 +366,7 @@ export function stepWorld(w, dt, particles) {
     const speedBase = c.age < 90 ? 0.42 : 0.58;
     const traitSpeed = (c.trait === "Playful" || c.trait === "Bold") ? 1.3
       : (c.trait === "Sleepy" || c.trait === "Dreamy") ? 0.7 : 1;
-    const tired = (c.hunger < 15 || c.energy < 25) ? 0.55 : 1;
+    const tired = ((c.hunger < 15 || c.energy < 25) ? 0.55 : 1) * bodySpeedFactor(c);
     const step = Math.min(dist, speedBase * traitSpeed * tired * dt);
     const nx = c.x + (dx / dist) * step;
     const ny = c.y + (dy / dist) * step;
@@ -629,6 +632,7 @@ export function ensureMind(w) {
   if (w.nextSettlementId === undefined) w.nextSettlementId = w.settlements.length + 1;
   if (w.deaths === undefined) w.deaths = 0;
   w.caretaker ||= { visits: 0, familiarity: 0, lastVisitAt: 0, routineCounts: {}, learnedRoutine: null, discussions: 0 };
+  ensureEnvironment(w);
   ensureScience(w);
   ensureWorkshopWorld(w);
   ensureInventionWorld(w);
@@ -669,7 +673,9 @@ export function ensureMind(w) {
     ensureEvolution(c);
     ensureEmotion(c);
     ensureConsciousness(c, w);
+    ensureEmbodiment(c, w);
     pruneConsciousness(c);
+    pruneEmbodiment(c);
     c.independence ||= { nextInitiative: (w.simTime || 0) + rand(8, 18), discoveries: 0, currentProject: null, lastProject: "" };
     c.independence.discoveries = Number.isFinite(c.independence.discoveries) ? c.independence.discoveries : 0;
     ensureScholar(c);
@@ -845,6 +851,18 @@ function pickTarget(c, w) {
   if (c.feelings && c.feelings.fear > 55) {
     goTo(c, COLS - rand(1, 3), clamp(c.y + rand(-3, 3), 1, ROWS - 1),
       "wander", "hide somewhere safe");
+    return;
+  }
+  // Body urgencies: cold/wet/exhausted bodies seek shelter; thirst seeks
+  // the riverbank (a drink, never a wade).
+  const body = c.embodiment?.body;
+  if (body && (body.shivering || body.wetness > 0.62 || body.fatigue > 78) && !c.insideHouseId) {
+    const house = (w.houses || []).slice().sort((a, b) =>
+      Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y))[0];
+    if (house) { c.houseTargetId = house.id; goTo(c, house.x, house.y, "house", "get warm and dry inside"); return; }
+  }
+  if (body && body.thirst > 68 && c.hunger > 30) {
+    goTo(c, riverCenter(c.y) + 1.8, c.y, "wander", "drink from the riverbank");
     return;
   }
   // Hunger: use remembered food places first — learning pays off.
@@ -1027,7 +1045,8 @@ function stepsForPlan(kind, goal) {
     explore: ["Choose an unfamiliar place", "Travel there carefully", "Look around, record what I discover"],
     migrate: ["Look for a safer, roomier place", "Travel to the new site", "Help establish a new home"],
     join: ["Choose a welcoming settlement", "Travel to the community", "Settle in and meet neighbours"],
-    house: ["Find a suitable place to rest", "Go inside and recover", "Leave when I feel ready"]
+    house: ["Find a suitable place to rest", "Go inside and recover", "Leave when I feel ready"],
+    drink: ["Follow the sound of the river", "Sip from the bank", "Feel the dryness wash away"]
   };
   return (steps[kind] || [goal, "Try the next useful action", "Review what happened"]).slice();
 }
@@ -1038,7 +1057,8 @@ function planReason(c, kind) {
   if (kind === "learn") return "I can improve by learning from someone experienced.";
   if (kind === "explore") return "Curiosity is pulling me towards somewhere unfamiliar.";
   if (kind === "migrate" || kind === "join") return "Crowding makes a different home worth considering.";
-  if (kind === "house") return "Resting now should help me recover.";
+  if (kind === "house") return "My body needs warmth, dryness or rest.";
+  if (kind === "drink") return "My mouth is dry and I can hear the river.";
   return "This seems like the most useful next thing to try.";
 }
 
@@ -1080,7 +1100,7 @@ function planReason(c, kind) {
     const cognitiveBias=cognitiveActionBias(c,kind);
     const evolutionBias=evolutionActionBias(c,kind);
     const politicalBias=politicalActionBias(c,kind);
-    const innerBias=consciousnessActionBias(c,kind);
+    const innerBias=consciousnessActionBias(c,kind)+embodimentActionBias(c,kind);
     const adjusted=score+learned+skill+uncertainty+learnedPreference+styleBonus+inheritedCulture+localCulture*4+planBonus+cognitiveBias+evolutionBias+politicalBias+innerBias-repetitionPenalty;
     if (Number.isFinite(adjusted) && target) scores.push({kind,score:adjusted,target,goal,state});
   };
@@ -1090,6 +1110,10 @@ function planReason(c, kind) {
     const d = Math.hypot(food.x-c.x,food.y-c.y);
     add("forage", (100-c.hunger)*0.9 + c.intelligence*0.12 - d*5,
       food, "find food before my energy runs low", "eat");
+  }
+  if ((c.embodiment?.body?.thirst || 0) > 52) {
+    add("drink", (c.embodiment.body.thirst - 40) * 0.9,
+      {x: riverCenter(c.y) + 1.8, y: c.y}, "drink from the riverbank", "wander");
   }
   const peers = w.creatures.filter(o => o.id!==c.id && o.state!=="sleep");
   const friend = peers.sort((a,b) =>
@@ -1143,7 +1167,7 @@ function planReason(c, kind) {
     const distance=Math.hypot(house.x-c.x,house.y-c.y);
     const homePreference=style.homebody||0.7;
     const houseScore=(100-c.energy)*0.48+homePreference*18+c.kindness*0.04-distance*3
-      +(c.feelings?.fear||0)*0.22-(c.hunger<35?22:0);
+      +(c.feelings?.fear||0)*0.22-(c.hunger<35?22:0)+embodimentActionBias(c,"house");
     add("house",houseScore,{x:house.x,y:house.y},"go inside the house for a rest","house");
   }
   const nest=(c.memory?.nests||[]).slice().sort((a,b)=>(b.strength||0)-(a.strength||0))[0];
@@ -1323,6 +1347,7 @@ function stepMind(w, dt, particles) {
     cognitiveCycle(c,w,dt);
     evolutionCycle(c,w,dt);
     emotionalCycle(c,w,dt);
+    embodimentCycle(c,w,dt);
     consciousnessCycle(c,w,dt);
     independentCuriosity(c,w,dt);
     independentPlay(c,w,dt);
@@ -1563,6 +1588,7 @@ export function recordCaretakerVisit(w) {
     feel(c, "wonder", curious ? 5 : 2);
     remember(c, "player", c.x, c.y, "the caretaker returned");
     noteCaretakerInteraction(c, w, "returned to see me");
+    noteBodyEvent(c, w, "caretaker returned");
     if (bond.visits === 1 || bond.visits % 4 === 0) journal(c, "The caretaker came back. I " + reaction + ".");
     if (c.state !== "sleep" && (bond.visits === 1 || Math.random() < 0.12)) {
       c.thoughtText = closeness > 0.55 ? "I know this familiar caretaker. They came back!"
@@ -1604,6 +1630,7 @@ export function playerKindness(w, c, kind, particles) {
   feel(c, "sadness", -18); feel(c, "loneliness", -22);
   remember(c, "player", c.x, c.y, `the caretaker ${kind}`);
   noteCaretakerInteraction(c, w, kind);
+  noteBodyEvent(c, w, kind);
   journal(c, `The caretaker ${kind}. I feel loved.`);
   if (Math.random() < 0.75) speak(c, w, "thank-you", particles);
   else { c.bubble = "♥ thank you"; c.thought = false; c.bubbleTimer = 2.2; }

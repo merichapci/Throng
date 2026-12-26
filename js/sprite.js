@@ -78,7 +78,8 @@ export function drawThrongletSprite(ctx, sx, sy, px, opts) {
       const cx = (runStart + endX - 1) / 2;
       // Ear posture shows feelings: droop when sad/scared, perk when joyful.
       const ear = y >= 4 && y <= 15 && (cx <= 4 || cx >= 25);
-      if (ear && (opts.feeling === "sad" || opts.feeling === "scared")) dy += 1.1;
+      if (ear && opts.earPerk) dy -= 0.9;
+      else if (ear && (opts.earDroop || opts.feeling === "sad" || opts.feeling === "scared")) dy += 1.1;
       else if (ear && (opts.feeling === "joyful" || opts.feeling === "in love")) dy -= 0.55;
       if (opts.moving) {
         if (y >= 7 && y <= 15 && cx <= 3) dy = swing * 0.55;

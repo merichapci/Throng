@@ -102,7 +102,8 @@ export function updateSelfModel(c, w) {
   m.self.company = others;
   m.self.ageStage = ageStage(c);
   m.self.place = placeName(c, w);
-  m.self.body = c.hunger < 35 ? "hungry" : c.energy < 32 ? "tired" : c.social < 32 ? "lonely" : "settled";
+  m.self.body = c.embodiment?.body?.summary ? c.embodiment.body.summary.replace(/\.$/, "").toLowerCase()
+    : c.hunger < 35 ? "hungry" : c.energy < 32 ? "tired" : c.social < 32 ? "lonely" : "settled";
   m.self.emotion = dominantEmotion(c);
   m.self.continuity = clamp((m.self.continuity || 0.3) + 0.0004, 0, 1);
   return m.self;
@@ -233,8 +234,13 @@ function generateThought(c, w) {
     "The caretaker is away. I wonder when they will come back, and what they will notice about me."]);
   if ((f.loneliness || 0) > 55) candidates.push(["feeling", "I feel lonely. Naming it helps a little; it means I want connection."]);
   if ((f.wonder || 0) > 55) candidates.push(["wonder", "Everything here is ordinary and astonishing at the same time."]);
-  if (c.hunger < 35) candidates.push(["body", "My body is asking for food. I should listen before I get grumpy."]);
-  if (c.energy < 32) candidates.push(["body", "My thoughts are getting slow and soft. Rest would help me think clearly."]);
+  if (c.embodiment?.lastSensoryThought) candidates.push(["senses", c.embodiment.lastSensoryThought]);
+  if (c.embodiment?.senses?.summary) candidates.push(["senses",
+    `Right now, ${c.embodiment.senses.summary.replace(/^I /, "I ")}`]);
+  if (c.embodiment?.attention?.target) candidates.push(["attention",
+    `My attention keeps returning to ${c.embodiment.attention.target}, because ${c.embodiment.attention.why}.`]);
+  if (c.hunger < 35) candidates.push(["body", "My tummy is rumbling. My body is asking for food, and I should listen."]);
+  if (c.energy < 32) candidates.push(["body", "My legs and eyelids feel heavy. Rest would help my thoughts clear."]);
   if (m.questions.length) candidates.push(["question", m.questions[m.questions.length - 1]]);
   candidates.push(["goal", `Right now I want to ${c.goal || "understand the clearing"}. That feels like my choice.`]);
   const [kind, text] = pick(candidates);

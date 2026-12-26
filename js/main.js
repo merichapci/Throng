@@ -4,14 +4,15 @@ import {
   COLS, ROWS, BORDER_TREES, BORDER_ROCKS, POP_CAP, seedWorld, stepWorld, isRiver, clamp, rand, moodOf,
   ensureMind, sanitiseWorld, playerKindness, teachWord, speak, colonyLog, crushAt, recordCaretakerVisit,
   dominantFeeling, MEANINGS,
-} from "./world.js?v=74";
-import { LESSONS } from "./science.js?v=74";
-import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=74";
-import { drawWorld, project, unproject } from "./render.js?v=74";
-import { portraitSVG } from "./sprite.js?v=74";
-import { getPoliticalSummary } from "./politics.js?v=74";
-import { recordEmotionExperience } from "./emotion.js?v=74";
-import { consciousnessContext, offlineConsciousness, noteCaretakerInteraction, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=74";
+} from "./world.js?v=75";
+import { LESSONS } from "./science.js?v=75";
+import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=75";
+import { drawWorld, project, unproject } from "./render.js?v=75";
+import { portraitSVG } from "./sprite.js?v=75";
+import { getPoliticalSummary } from "./politics.js?v=75";
+import { recordEmotionExperience } from "./emotion.js?v=75";
+import { consciousnessContext, offlineConsciousness, noteCaretakerInteraction, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=75";
+import { embodimentContext, embodimentSummary, pruneEmbodiment } from "./embodiment.js?v=75";
 
 const SAVE_KEY = "throng-one-world-v1";
 const TOMMY_AI_URL = "https://tommy-ai.meric-hapci.workers.dev/";
@@ -291,6 +292,7 @@ function pruneWorldForSave() {
     }
     if (Array.isArray(c.taughtByPlayer)) c.taughtByPlayer = c.taughtByPlayer.slice(-60);
     pruneConsciousness(c);
+    pruneEmbodiment(c);
   }
 }
 
@@ -723,6 +725,17 @@ function refreshPanel(force) {
       ${inner.meta.noticed ? `<p><strong>Noticing myself:</strong> ${esc(inner.meta.noticed)} Confidence ${Math.round(inner.meta.confidence * 100)}%.</p>` : ""}
       <p><strong>About you:</strong> I think you last meant ${esc(inner.caretaker.lastIntent)} and seemed ${esc(inner.caretaker.moodGuess)} (${Math.round(inner.caretaker.confidence * 100)}% sure — I may be wrong).</p>
       <p><strong>My life story:</strong> ${esc(inner.story.summary)}</p></div>`; })()}
+    ${(() => { const emb = embodimentSummary(c, world); return `<div><h3>👂 Senses & body <small>(simulated)</small></h3>
+      <p><strong>World:</strong> ${esc(emb.environment)}<br>
+      <strong>👀 I see:</strong> ${esc(emb.senses.sight)}<br>
+      <strong>👂 I hear:</strong> ${esc(emb.senses.hearing)}<br>
+      <strong>👃 I smell:</strong> ${esc(emb.senses.smell)}<br>
+      <strong>🐾 I feel:</strong> ${esc(emb.senses.touch)}<br>
+      <strong>👅 I taste:</strong> ${esc(emb.senses.taste)}</p>
+      <p><strong>My body:</strong> ${esc(emb.body.summary)}<br>
+      Heartbeat ${Math.round(emb.body.heartbeat)} bpm · breathing ${Math.round(emb.body.breathingRate)}/min · body ${Math.round(emb.body.temperature)}°C${emb.body.shivering ? " · shivering" : ""} · wetness ${Math.round(emb.body.wetness * 100)}% · thirst ${Math.round(emb.body.thirst)}% · leg fatigue ${Math.round(emb.body.fatigue)}% · comfort ${Math.round(emb.body.comfort)}%</p>
+      <p><strong>Attention:</strong> ${esc(emb.attention.target)} — ${esc(emb.attention.why)} (${esc(emb.attention.mode)})</p>
+      ${emb.recentSenses.length ? `<p><strong>Recent sensations:</strong> ${emb.recentSenses.map(x => esc(x)).join(" · ")}</p>` : ""}</div>`; })()}
     <div><h3>Inner world & autobiography</h3>
       <p><strong>Who I think I am:</strong> ${esc(c.cognition?.identity?.selfConcept || "I am still learning about myself.")}<br>
       <strong>Life theme:</strong> ${esc(c.cognition?.identity?.lifeTheme || "discovering who I can become")}<br>
@@ -877,7 +890,9 @@ function refreshJournal() {
   $("journal-title").textContent = c ? `${c.name}'s journal` : "Journal";
   const entries = c ? (c.journal || []).slice(-35) : [];
   const inner = c ? innerLifeSummary(c, world) : null;
+  const emb = c ? embodimentSummary(c, world) : null;
   const innerHTML = inner ? `<li><strong>💭 Now thinking:</strong> ${esc(inner.thought)}</li>` +
+    (emb ? `<li><strong>👂 Senses:</strong> ${esc(emb.senses.summary)}</li><li><strong>🐾 Body:</strong> ${esc(emb.body.summary)} Attention: ${esc(emb.attention.target)}.</li>` : "") +
     (inner.dream.last ? `<li><strong>🌙 Last dream:</strong> ${esc(inner.dream.last)}</li>` : "") +
     (inner.reflection.lastText ? `<li><strong>🪞 Reflection:</strong> ${esc(inner.reflection.lastText)}</li>` : "") +
     (inner.questions.length ? `<li><strong>❓ Pondering:</strong> ${inner.questions.map(q => esc(q)).join(" · ")}</li>` : "") +
@@ -967,6 +982,7 @@ async function sendChatMessage(c, message) {
   // always keeps the disclaimer, so memory is not end-truncated away.
   const context = [
     `${c.name}'s current mood is ${moodOf(c)} and they are feeling ${dominantFeeling(c)}.`,
+    embodimentContext(c, world),
     ...consciousnessContext(c, world),
     "Current thought: " + (c.thoughtText || c.goal || "just exploring") + "; current goal: " + (c.goal || "explore the world") + ".",
     "Earlier conversations: " + (olderMemories.slice(-6).join(" | ") || "This is the beginning of our conversations") + ".",
