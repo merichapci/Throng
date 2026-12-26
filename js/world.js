@@ -1,22 +1,22 @@
-import { ensureCognition, cognitiveCycle, cognitiveActionBias, cognitiveCompareOptions, cognitiveOutcome, cognitiveUnderstandLanguage } from "./cognition.js?v=93";
-import { ensureEvolution, evolutionCycle, evolutionActionBias, evolutionOutcome } from "./evolution.js?v=93";
-import { ensureEmotion, emotionalCycle, recordEmotionExperience } from "./emotion.js?v=93";
-import { ensureScholar, ensureScience, studyCycle } from "./science.js?v=93";
-import { ensureWorkshopWorld, ensureWorkshopCreature, workshopCycle } from "./workshop.js?v=93";
-import { ensureInventionWorld, ensureInventor, inventionCycle } from "./inventions.js?v=93";
-import { ensureTechnologyWorld, technologyCycle } from "./technology.js?v=93";
-import { ensurePoliticsWorld, politicalCycle, politicalActionBias } from "./politics.js?v=93";
-import { ensureConsciousness, consciousnessCycle, consciousnessActionBias, recordInnerEpisode, noteCaretakerInteraction, pruneConsciousness } from "./consciousness.js?v=93";
-import { ensureEnvironment, stepEnvironment, ensureEmbodiment, embodimentCycle, embodimentActionBias, bodySpeedFactor, noteBodyEvent, pruneEmbodiment } from "./embodiment.js?v=93";
-import { ensureAutonomy, autonomyCycle, autonomyActionBias, autonomyDirective, noteAutonomyOutcome, pruneAutonomy } from "./autonomy.js?v=93";
-import { ensureHome, homeCycle, homeActionBias, pruneHome } from "./home.js?v=93";
-import { ensureTv, tvCycle, pruneTv } from "./tv.js?v=93";
-import { ensureRsi, rsiCycle, rsiActionBias, pruneRsi } from "./rsi.js?v=93";
-import { ensureInternet, internetCycle, pruneInternet } from "./internet.js?v=93";
-import { ensureMindcode, mindcodeCycle, mindActionBias, pruneMindcode } from "./mindcode.js?v=93";
-import { ensureFourthWall, fourthWallCycle, pruneFourthWall } from "./fourthwall.js?v=93";
-import { ensureDeliberation, deliberationCycle, pruneDeliberation, scrubCaretakerNameText } from "./deliberation.js?v=93";
-import { ensureIntelligence, intelligenceCycle, intelligenceActionBias, deliberateOptions, noteIntelligenceOutcome, pruneIntelligence } from "./intelligence.js?v=93";
+import { ensureCognition, cognitiveCycle, cognitiveActionBias, cognitiveCompareOptions, cognitiveOutcome, cognitiveUnderstandLanguage } from "./cognition.js?v=94";
+import { ensureEvolution, evolutionCycle, evolutionActionBias, evolutionOutcome } from "./evolution.js?v=94";
+import { ensureEmotion, emotionalCycle, recordEmotionExperience } from "./emotion.js?v=94";
+import { ensureScholar, ensureScience, studyCycle } from "./science.js?v=94";
+import { ensureWorkshopWorld, ensureWorkshopCreature, workshopCycle } from "./workshop.js?v=94";
+import { ensureInventionWorld, ensureInventor, inventionCycle } from "./inventions.js?v=94";
+import { ensureTechnologyWorld, technologyCycle } from "./technology.js?v=94";
+import { ensurePoliticsWorld, politicalCycle, politicalActionBias } from "./politics.js?v=94";
+import { ensureConsciousness, consciousnessCycle, consciousnessActionBias, recordInnerEpisode, noteCaretakerInteraction, pruneConsciousness } from "./consciousness.js?v=94";
+import { ensureEnvironment, stepEnvironment, ensureEmbodiment, embodimentCycle, embodimentActionBias, bodySpeedFactor, noteBodyEvent, pruneEmbodiment } from "./embodiment.js?v=94";
+import { ensureAutonomy, autonomyCycle, autonomyActionBias, autonomyDirective, noteAutonomyOutcome, pruneAutonomy } from "./autonomy.js?v=94";
+import { ensureHome, homeCycle, homeActionBias, pruneHome } from "./home.js?v=94";
+import { ensureTv, tvCycle, pruneTv } from "./tv.js?v=94";
+import { ensureRsi, rsiCycle, rsiActionBias, pruneRsi } from "./rsi.js?v=94";
+import { ensureInternet, internetCycle, pruneInternet } from "./internet.js?v=94";
+import { ensureMindcode, mindcodeCycle, mindActionBias, pruneMindcode } from "./mindcode.js?v=94";
+import { ensureFourthWall, fourthWallCycle, pruneFourthWall } from "./fourthwall.js?v=94";
+import { ensureDeliberation, deliberationCycle, pruneDeliberation, scrubCaretakerNameText } from "./deliberation.js?v=94";
+import { ensureIntelligence, intelligenceCycle, intelligenceActionBias, deliberateOptions, noteIntelligenceOutcome, pruneIntelligence } from "./intelligence.js?v=94";
 // World model + simulation: autonomous Thronglets that wander, group up,
 // chat, forage, sleep, lay eggs and reproduce in the isometric clearing.
 
@@ -37,6 +37,23 @@ export function riverCenter(y) {
 }
 export function isRiver(x, y) {
   return Math.abs(x - riverCenter(y)) < 1.05 && y > -0.5 && y < ROWS + 0.5;
+}
+/** A reachable drinking/wondering spot on the east bank. The river
+ * centre runs off the top of the clearing (negative x for small y),
+ * so "bank at my own row" clamped to x=1.2, OUTSIDE drinking range:
+ * Tommy arrived, never drank, thirst hit 100, and the priority-90
+ * drink directive re-parked him there forever (the 23:41 video).
+ * Always pick a row where the river is actually in the clearing. */
+export function riverbankPoint(y, offset = 1.55) {
+  const want = clamp(Number.isFinite(y) ? y : 12, 0, ROWS);
+  let best = null, bd = Infinity;
+  for (let ty = 8.8; ty <= 17.2; ty += 0.4) {
+    const x = riverCenter(ty) + offset;
+    if (x < 1.6 || x > COLS - 1.6 || isRiver(x, ty)) continue;
+    const d = Math.abs(ty - want);
+    if (d < bd) { bd = d; best = { x, y: ty }; }
+  }
+  return best || { x: riverCenter(12) + offset, y: 12 };
 }
 export function hash(n) {
   const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
@@ -490,6 +507,44 @@ export function stepWorld(w, dt, particles) {
         continue;
       }
     }
+    // Anti-idle watchdog: awake, outside, not riding — he may pause to
+    // think, drink or work, but never just stand in one spot. If he has
+    // barely moved for ~25s without an intentional activity, whatever
+    // loop parked him (unreachable target, re-issued directive, stale
+    // goal) is broken: clear it and choose somewhere real to go.
+    {
+      const drinking = Math.abs(c.x - riverCenter(c.y)) < 1.9
+        && (c.embodiment?.body?.thirst || 0) > 45;
+      const proj = c.autonomy?.project;
+      const workingProject = proj && Math.hypot(c.x - proj.x, c.y - proj.y) < 1.6
+        && c.autonomy?.directive?.kind === "project";
+      if (c.state === "sleep" || drinking || workingProject) {
+        c._still = { x: c.x, y: c.y, t: 0 };
+      } else {
+        c._still = c._still || { x: c.x, y: c.y, t: 0 };
+        if (Math.hypot(c.x - c._still.x, c.y - c._still.y) > 0.45) {
+          c._still = { x: c.x, y: c.y, t: 0 };
+        } else {
+          c._still.t += dt;
+          if (c._still.t > 25) {
+            c._still = { x: c.x, y: c.y, t: 0 };
+            if (c.autonomy) c.autonomy.directive = null;
+            c.exploreMeaning = null;
+            for (let i = 0; i < 16; i++) {
+              const x = rand(3, COLS - 2.5), y = rand(2.5, ROWS - 2.5);
+              if (!isRiver(x, y) && x > riverCenter(y) + 1.4
+                  && Math.hypot(x - c.x, y - c.y) > 4.5) {
+                c.tx = x; c.ty = y; break;
+              }
+            }
+            c.state = "wander";
+            c.goal = "stretch my legs and see the clearing";
+            c.thoughtText = "I have been standing here long enough. Time to move and see what the clearing is doing.";
+            if (c.bubbleTimer <= 0) { c.bubble = "🐾"; c.bubbleTimer = 2; }
+          }
+        }
+      }
+    }
     c.hunger = clamp(c.hunger - dt * 0.12, 0, 100);
     // Alone there is nobody to refill social, so it drains far more
     // slowly and home/TV/play top it back up (see selfSoothe).
@@ -617,7 +672,7 @@ export function stepWorld(w, dt, particles) {
         const side = Math.random() < 0.5 ? 1 : -1;
         c.x = clamp(c.x + (-(dy / dist)) * side * 0.9, 0.8, COLS - 0.8);
         c.y = clamp(c.y + ((dx / dist)) * side * 0.9, 0.8, ROWS - 0.8);
-        if (isRiver(c.x, c.y)) c.x = riverCenter(c.y) + 1.8;
+        if (isRiver(c.x, c.y)) { const bank = riverbankPoint(c.y, 1.8); c.x = bank.x; c.y = bank.y; }
         c.state = "idle"; c.stateTimer = rand(0.4, 1.2);
         c.goal = "find another way";
         c.thoughtText = "Something was in my way. Never mind — I will go around.";
@@ -891,7 +946,7 @@ const CREATURE_OBJECT_FIELDS = ["feelings", "memory", "words", "friends", "brain
   "caretakerBond", "playMemory", "independence", "cognition", "evolution",
   "emotion", "scholar", "inventor", "workshop", "politics", "inner",
   "embodiment", "autonomy", "home", "tv", "rsi", "internet", "mindcode",
-  "fourthWall", "deliberation", "completeIntelligence", "_stuck"];
+  "fourthWall", "deliberation", "completeIntelligence", "_stuck", "_still"];
 const WORLD_OBJECT_FIELDS = ["language", "caretaker", "environment", "cultures",
   "science", "workshop", "inventions", "technology", "politics", "history",
   "theorems"];
@@ -1395,7 +1450,7 @@ function pickTarget(c, w) {
     if (house) { c.houseTargetId = house.id; goTo(c, house.x + 1.05, house.y + 0.55, "house", "get warm and dry inside"); return; }
   }
   if (body && body.thirst > 68 && c.hunger > 30) {
-    goTo(c, riverCenter(c.y) + 1.55, c.y, "wander", "drink from the riverbank");
+    const bank = riverbankPoint(c.y); goTo(c, bank.x, bank.y, "wander", "drink from the riverbank");
     return;
   }
   // Self-chosen agenda directive (self-care directives already handled above).
@@ -1450,7 +1505,7 @@ function pickTarget(c, w) {
   // Curiosity: explore the riverbank, trees or rocks and discover words.
   if (Math.random() < (c.curiosity || 50) / 130) {
     const spots = [
-      { x: riverCenter(c.y) + 1.8, y: c.y, goal: "wonder at the river", meaning: "river" },
+      { ...riverbankPoint(c.y, 1.8), goal: "wonder at the river", meaning: "river" },
       { x: COLS - 2.2, y: rand(2, ROWS - 2), goal: "explore the tree line", meaning: "tree" },
       { x: rand(4, COLS - 4), y: rand(2, ROWS - 2), goal: "explore somewhere new", meaning: "wonder" },
     ];
@@ -1658,7 +1713,7 @@ function planReason(c, kind) {
   }
   if ((c.embodiment?.body?.thirst || 0) > 52) {
     add("drink", (c.embodiment.body.thirst - 40) * 0.9,
-      {x: riverCenter(c.y) + 1.55, y: c.y}, "drink from the riverbank", "wander");
+      riverbankPoint(c.y), "drink from the riverbank", "wander");
   }
   const peers = w.creatures.filter(o => o.id!==c.id && o.state!=="sleep");
   const friend = peers.sort((a,b) =>

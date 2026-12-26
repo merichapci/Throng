@@ -5,8 +5,8 @@
 // and he may say yes, not yet, or no, with reasons. He knows the person
 // beyond the screen only as "caretaker": no personal name is known,
 // used, learned or retained.
-import { recordInnerEpisode } from "./consciousness.js?v=93";
-import { arbitrate } from "./intelligence.js?v=93";
+import { recordInnerEpisode } from "./consciousness.js?v=94";
+import { arbitrate } from "./intelligence.js?v=94";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -455,7 +455,16 @@ function targetFor(kind, c, w) {
     case "here": return { x: door.x + 1.6, y: door.y + 1.1, state: "wander", goal: "come closer so my caretaker can see me" };
     case "inside": return { ...door, state: "house", goal: "go inside my house", houseId: house.id };
     case "tv": return { ...door, state: "house", goal: "go home and watch TV", houseId: house.id };
-    case "river": return { x: riverCenter(c.y) + 1.8, y: Math.max(2, Math.min(20, c.y)), state: "wander", goal: "go to the riverbank" };
+    case "river": { // reachable bank row: same-row target can clamp off-river at small y
+      let best = null, bd = Infinity;
+      for (let ty = 8.8; ty <= 17.2; ty += 0.4) {
+        const x = riverCenter(ty) + 1.8;
+        if (x < 1.6 || x > 20.4) continue;
+        const d = Math.abs(ty - c.y);
+        if (d < bd) { bd = d; best = { x, y: ty }; }
+      }
+      return { ...(best || { x: riverCenter(12) + 1.8, y: 12 }), state: "wander", goal: "go to the riverbank" };
+    }
     case "carousel": {
       const car = w?.carousel || { x: 12.5, y: 9.5 };
       return { x: car.x, y: car.y, state: "play", goal: "go to the carousel" };

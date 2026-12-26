@@ -4,24 +4,24 @@ import {
   COLS, ROWS, BORDER_TREES, BORDER_ROCKS, POP_CAP, seedWorld, stepWorld, isRiver, clamp, rand, moodOf,
   ensureMind, sanitiseWorld, playerKindness, teachWord, speak, colonyLog, crushAt, recordCaretakerVisit,
   dominantFeeling, MEANINGS, ensureIdentity, worldMemoryScore, chooseCanonicalWorld,
-} from "./world.js?v=93";
-import { LESSONS } from "./science.js?v=93";
-import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=93";
-import { drawWorld, project, unproject } from "./render.js?v=93";
-import { portraitSVG } from "./sprite.js?v=93";
-import { getPoliticalSummary } from "./politics.js?v=93";
-import { recordEmotionExperience } from "./emotion.js?v=93";
-import { consciousnessContext, offlineConsciousness, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=93";
-import { embodimentContext, embodimentSummary, pruneEmbodiment } from "./embodiment.js?v=93";
-import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=93";
-import { homeContext, pruneHome, ensureHome } from "./home.js?v=93";
-import { tvContext, offlineTv, pruneTv, tvFallbackReply } from "./tv.js?v=93";
-import { rsiContext, offlineRsi, pruneRsi, rsiSummary } from "./rsi.js?v=93";
-import { internetContext, offlineInternet, pruneInternet, noteChatTopic, internetSummary } from "./internet.js?v=93";
-import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply, mindcodeSummary } from "./mindcode.js?v=93";
-import { fourthWallContext, fourthWallSummary, metaFactualReply, noteGameVersion, noteSessionStart, notePause, offlineFourthWall, pruneFourthWall } from "./fourthwall.js?v=93";
-import { locationActivityContext, locationFactualReply, deliberateCaretakerRequest, deliberationContext, replyContradictsLocation, scrubCaretakerNameText, scrubIntroducedName, caretakerNameReply, pruneDeliberation } from "./deliberation.js?v=93";
-import { intelligenceContext, intelligenceSummary, intelligenceFactualReply, offlineIntelligence, pruneIntelligence } from "./intelligence.js?v=93";
+} from "./world.js?v=94";
+import { LESSONS } from "./science.js?v=94";
+import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=94";
+import { drawWorld, project, unproject } from "./render.js?v=94";
+import { portraitSVG } from "./sprite.js?v=94";
+import { getPoliticalSummary } from "./politics.js?v=94";
+import { recordEmotionExperience } from "./emotion.js?v=94";
+import { consciousnessContext, offlineConsciousness, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=94";
+import { embodimentContext, embodimentSummary, pruneEmbodiment } from "./embodiment.js?v=94";
+import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=94";
+import { homeContext, pruneHome, ensureHome } from "./home.js?v=94";
+import { tvContext, offlineTv, pruneTv, tvFallbackReply } from "./tv.js?v=94";
+import { rsiContext, offlineRsi, pruneRsi, rsiSummary } from "./rsi.js?v=94";
+import { internetContext, offlineInternet, pruneInternet, noteChatTopic, internetSummary } from "./internet.js?v=94";
+import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply, mindcodeSummary } from "./mindcode.js?v=94";
+import { fourthWallContext, fourthWallSummary, metaFactualReply, noteGameVersion, noteSessionStart, notePause, offlineFourthWall, pruneFourthWall } from "./fourthwall.js?v=94";
+import { locationActivityContext, locationFactualReply, deliberateCaretakerRequest, deliberationContext, replyContradictsLocation, scrubCaretakerNameText, scrubIntroducedName, caretakerNameReply, pruneDeliberation } from "./deliberation.js?v=94";
+import { intelligenceContext, intelligenceSummary, intelligenceFactualReply, offlineIntelligence, pruneIntelligence } from "./intelligence.js?v=94";
 
 const SAVE_KEY = "throng-one-world-v1";
 const TOMMY_AI_URL = "https://tommy-ai.meric-hapci.workers.dev/";
@@ -390,7 +390,7 @@ function caretakerReturned() {
   }
 }
 
-const GAME_VERSION = "v93";
+const GAME_VERSION = "v94";
 let syncStatusText = "";
 function setSyncStatus(text) {
   if (!String(text).includes(GAME_VERSION)) text = `${text} · ${GAME_VERSION}`;
@@ -1011,15 +1011,15 @@ function resize() {
   const sum = COLS + ROWS;
   const portrait = hpx > wpx;
   const ratio = clamp((hpx / wpx) * 0.42, 0.5, 0.85);
-  // The clearing diamond is sum*tw/2 wide: cap tw so the WHOLE clearing
-  // fits the width in portrait too (no off-screen Tommy), with a small
-  // margin for sprites, and fits the height clear of the bars.
-  const availH = Math.max(240, hpx - (portrait ? 170 : 110));
-  const tw = Math.min((availH * 2) / (sum * ratio),
-    (Math.max(240, wpx - 16) * 2) / sum);
+  // v94: restore the pre-v93 framing the caretaker knows — the clearing
+  // fills the portrait screen and its corners crop, instead of the v93
+  // fit-the-whole-diamond cap that shrank the world into the middle
+  // with huge dark margins. This is the exact v92 formula.
+  const tw = Math.min((hpx * 0.9 * 2) / (sum * ratio),
+    ((wpx * 2) / sum) * (portrait ? 1.85 : 1.06));
   const th = tw * ratio;
   view = { w: wpx, h: hpx, tw, th, ox: wpx / 2,
-    oy: hpx / 2 - (sum * th) / 4 + (portrait ? 6 : hpx * 0.01) };
+    oy: hpx / 2 - (sum * th) / 4 + hpx * 0.01 };
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.imageSmoothingEnabled = false;
 }

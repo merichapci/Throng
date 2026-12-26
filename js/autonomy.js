@@ -3,10 +3,10 @@
 // initiative — all locally, with no extra cloud calls. The caretaker is
 // a friend and helper, not a controller. This simulates self-direction;
 // it is not a claim of real consciousness or free will.
-import { recordInnerEpisode } from "./consciousness.js?v=93";
-import { phaseName } from "./embodiment.js?v=93";
-import { ensureHome, homeDirective, storeAtHome } from "./home.js?v=93";
-import { tvDirective } from "./tv.js?v=93";
+import { recordInnerEpisode } from "./consciousness.js?v=94";
+import { phaseName } from "./embodiment.js?v=94";
+import { ensureHome, homeDirective, storeAtHome } from "./home.js?v=94";
+import { tvDirective } from "./tv.js?v=94";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -42,6 +42,20 @@ function colonyPush(w, text) {
 const cellKey = (x, y) => `${Math.floor(x / 3)}:${Math.floor(y / 3)}`;
 const riverCenter = (y) => y - 8.6 + (Math.floor(y / 2.2) % 2 === 0 ? 0.85 : -0.85);
 const isRiver = (x, y) => Math.abs(x - riverCenter(y)) < 1.05 && y > -0.5 && y < 22.5;
+/** Reachable east-bank point (see world.riverbankPoint): at small y the
+ * river centre is off-clearing, so a same-row bank target clamped
+ * outside drinking range and parked Tommy thirsty forever. */
+function riverbankPoint(y, offset = 1.55) {
+  const want = clamp(finite(y, 12), 0, 22);
+  let best = null, bd = Infinity;
+  for (let ty = 8.8; ty <= 17.2; ty += 0.4) {
+    const x = riverCenter(ty) + offset;
+    if (x < 1.6 || x > 20.4 || isRiver(x, ty)) continue;
+    const d = Math.abs(ty - want);
+    if (d < bd) { bd = d; best = { x, y: ty }; }
+  }
+  return best || { x: riverCenter(12) + offset, y: 12 };
+}
 function safePoint(x, y) {
   x = clamp(x, 1.2, 20.8); y = clamp(y, 1.2, 20.8);
   if (isRiver(x, y) || x <= riverCenter(y) + 1.4) x = clamp(riverCenter(y) + 2.1, 1.2, 20.8);
@@ -86,7 +100,7 @@ function chooseProject(c, w, avoidKind = "") {
   const base = (type.kind === "garden" || type.kind === "decorate" || type.kind === "collect") && house
     ? { x: house.x + (Math.random() * 3 - 1.5), y: house.y + 1.8 + Math.random() * 1.6 }
     : type.kind === "research"
-      ? { x: riverCenter(c.y) + 2.4, y: clamp(c.y + Math.random() * 6 - 3, 3, 19) }
+      ? riverbankPoint(c.y + Math.random() * 6 - 3, 2.4)
       : { x: 6 + Math.random() * 13, y: 3 + Math.random() * 16 };
   const site = safePoint(base.x, base.y);
   const project = {
@@ -484,6 +498,12 @@ function workOnProject(c, w, dt) {
   if (!p) return false;
   const dist = Math.hypot(finite(c.x, 0) - p.x, finite(c.y, 0) - p.y);
   if (dist > 1.35) return false;
+  // Putter around the site while working — visible little movements,
+  // never a statue. Only when free to wander; needs still pre-empt.
+  if (["idle", "wander"].includes(c.state) && Math.random() < dt * 0.14) {
+    const spot = safePoint(p.x + (Math.random() * 1.7 - 0.85), p.y + (Math.random() * 1.7 - 0.85));
+    c.tx = spot.x; c.ty = spot.y; c.state = "wander";
+  }
   p.workTimer = (p.workTimer || 0) + dt;
   p.lastWorkAt = Math.round(w?.simTime || 0);
   c.goal = `${p.icon} ${p.steps[Math.min(p.stepIndex, p.steps.length - 1)] || p.title}`;
@@ -549,7 +569,8 @@ function selfCareDirective(c, w) {
       thought: "My tummy is asking. I know how to look after myself: berries first." };
   }
   if ((body.thirst || 0) > 52) {
-    return { kind: "drink", x: riverCenter(finite(c.y, 10)) + 1.55, y: finite(c.y, 10), state: "wander", priority: 90,
+    const bank = riverbankPoint(finite(c.y, 10));
+    return { kind: "drink", x: bank.x, y: bank.y, state: "wander", priority: 90,
       goal: "drink from the riverbank", thought: "I am thirsty, so I will go and drink." };
   }
   if (body.shivering || (body.wetness || 0) > 0.55 || (body.fatigue || 0) > 72) {
@@ -683,10 +704,12 @@ function agendaDirective(c, w) {
         if (food) return { kind: "forage", x: food.x, y: food.y, state: "eat", priority: 70,
           goal: goal.title, thought: "Looking after my body early, before it gets urgent.", goalId: goal.id };
       }
-      if (finite(body.thirst, 0) > 38)
-        return { kind: "drink", x: riverCenter(finite(c.y, 10)) + 1.55, y: finite(c.y, 10),
+      if (finite(body.thirst, 0) > 38) {
+        const bank = riverbankPoint(finite(c.y, 10));
+        return { kind: "drink", x: bank.x, y: bank.y,
           state: "wander", priority: 70, goal: goal.title,
           thought: "A drink now keeps thirst from becoming urgent later.", goalId: goal.id };
+      }
       if (finite(c.energy, 70) < 68 && house && !c.insideHouseId
           && (c.home?.satiation || 0) <= 0.55
           && finite(w?.simTime, 0) - (c.home?.lastExitAt ?? -9999) >= 80)
