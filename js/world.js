@@ -92,7 +92,8 @@ export function seedWorld() {
   tommy.goal = "discover who I am and how my world works";
   tommy.journal = ["I am Tommy. I am the only Thronglet in this little world, and everything here is waiting to be discovered."];
   const world = { creatures:[tommy], eggs:[], foods:[], placed:[],
-    houses:[{id:1,x:COLS-5.2,y:ROWS/2+1.2,name:"Tommy's Hearth"}],\n    carousel:{x:15.1,y:6.2,name:"The Starspinner"},
+    houses:[{id:1,x:COLS-5.2,y:ROWS/2+1.2,name:"Tommy's Hearth"}],
+    carousel:{x:15.1,y:6.2,name:"The Starspinner"},
     nextHouseId:2,splats:[],graves:[],removedScenery:[],settlements:[],
     deaths:0,nextId:2,born:0,hatched:0,simTime:0,language:{},log:[] };
   for (const meaning of ["hello","food","friend","love","wonder","thank-you"])
@@ -191,7 +192,8 @@ export function stepWorld(w, dt, particles) {
   if (!w.graves) w.graves = [];
   if (!w.settlements) w.settlements = [];
   if (!w.cultures) w.cultures = {};
-  if (!w.houses) w.houses = [{id:1,x:COLS-5.2,y:ROWS/2+1.2,name:"Little Hearth"}];\n  if (!w.carousel) w.carousel = {x:15.1,y:6.2,name:"The Starspinner"};
+  if (!w.houses) w.houses = [{id:1,x:COLS-5.2,y:ROWS/2+1.2,name:"Little Hearth"}];
+  if (!w.carousel) w.carousel = {x:15.1,y:6.2,name:"The Starspinner"};
   if (!w.nextHouseId) w.nextHouseId = Math.max(0,...w.houses.map(h=>h.id||0))+1;
   // The colony's caretakers tidy accident sites: gather the fallen, bury them,
   // clean the blood and move the dangerous rock away.
@@ -237,6 +239,28 @@ export function stepWorld(w, dt, particles) {
 
   for (const c of w.creatures) {
     c.age += dt;
+    // A chosen ride is a short play activity. Basic needs still tick down.
+    if ((c.carouselRideTimer || 0) > 0) {
+      c.carouselRideTimer = Math.max(0, c.carouselRideTimer - dt);
+      c.hunger = clamp(c.hunger - dt * 0.12, 0, 100);
+      c.energy = clamp(c.energy - dt * 0.11, 0, 100);
+      c.bobPhase += dt * 15;
+      c.feelings.joy = clamp((c.feelings.joy || 0) + dt * 4.5, 0, 100);
+      c.boredom = clamp((c.boredom || 0) - dt * 15, 0, 100);
+      if (c.carouselRideTimer <= 0) {
+        c.state = "idle"; c.stateTimer = rand(1, 2.5);
+        c.goal = "remember how much fun the merry-go-round was";
+        c.thoughtText = "That was brilliant! When I feel bored again, I can choose to play.";
+        c.bubble = "🤩"; c.bubbleTimer = 3;
+        journal(c, "I felt bored, chose to ride the merry-go-round, and discovered that playing made me feel joyful. I can choose fun when I need a change.");
+        remember(c, "events", w.carousel.x, w.carousel.y, "having fun on the merry-go-round");
+        recordEmotionExperience(c,w,"play","I chose to ride the merry-go-round when I felt bored. It was fun and lifted my mood.",1,0.9);
+        c.playMemory ||= {rides:0,learnedFun:false,lastRide:0};
+        c.playMemory.rides++; c.playMemory.learnedFun = true;
+        colonyLog(w,"🎠 Tommy chose a merry-go-round ride to cheer himself up.");
+      }
+      continue;
+    }
     // Inside the house, creatures rest but may leave whenever they choose.
     if (c.insideHouseId) {
       const house=(w.houses||[]).find(h=>h.id===c.insideHouseId);
@@ -307,7 +331,13 @@ export function stepWorld(w, dt, particles) {
           c.bubble = "♥"; c.bubbleTimer = 1.6; reward=1;
           if (particles) particles.push({ x: c.x, y: c.y, vy: -0.6, life: 1.2, glyph: "♥", color: "#ff7d9c" });
         }
-      } else if(c.state==="play") {\n        c.carouselRideTimer=rand(7,11);c.x=w.carousel.x+0.55;c.y=w.carousel.y+0.5;\n        c.goal="have fun riding the merry-go-round";c.thoughtText="I was getting bored, so I chose something fun to do!";\n        c.bubble="🎠";c.bubbleTimer=2.5;reward=1;\n        recordEmotionExperience(c,w,"play","I decided to try the merry-go-round because I was bored.",1,0.75);\n        colonyLog(w,"🎠 Tommy climbed onto the merry-go-round for a ride.");\n      } else if(c.state==="social") {
+      } else if(c.state==="play") {
+        c.carouselRideTimer=rand(7,11);c.x=w.carousel.x+0.55;c.y=w.carousel.y+0.5;
+        c.goal="have fun riding the merry-go-round";c.thoughtText="I was getting bored, so I chose something fun to do!";
+        c.bubble="🎠";c.bubbleTimer=2.5;reward=1;
+        recordEmotionExperience(c,w,"play","I decided to try the merry-go-round because I was bored.",1,0.75);
+        colonyLog(w,"🎠 Tommy climbed onto the merry-go-round for a ride.");
+      } else if(c.state==="social") {
         reward=w.creatures.some(o=>o.id!==c.id&&Math.hypot(o.x-c.x,o.y-c.y)<1.8)?0.8:-0.18;
       } else if(c.state==="house") {
         const house=(w.houses||[]).find(h=>h.id===c.houseTargetId);
@@ -1191,7 +1221,8 @@ function stepMind(w, dt, particles) {
     cognitiveCycle(c,w,dt);
     evolutionCycle(c,w,dt);
     emotionalCycle(c,w,dt);
-    independentCuriosity(c,w,dt);\n    independentPlay(c,w,dt);
+    independentCuriosity(c,w,dt);
+    independentPlay(c,w,dt);
     studyCycle(w,c,dt);
     workshopCycle(w,c,dt);
     inventionCycle(w,c,dt);
