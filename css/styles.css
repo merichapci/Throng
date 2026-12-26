@@ -204,12 +204,12 @@ body {
 @keyframes thr-spin { to { transform:rotate(360deg); } }
 
 
-/* Always-visible quick access to Tommy's conversation */
+/* Floating Talk shortcut lives outside the game stage so no game layer can cover it. */
 #talk-quick {
   position: fixed !important;
   right: 18px !important;
   bottom: calc(86px + env(safe-area-inset-bottom)) !important;
-  z-index: 10000 !important;
+  z-index: 2147483647 !important;
   display: grid !important;
   place-items: center !important;
   width: 60px !important;
@@ -222,6 +222,7 @@ body {
   box-shadow: 0 4px 0 rgba(0,0,0,.35) !important;
   cursor: pointer !important;
   pointer-events: auto !important;
+  touch-action: manipulation !important;
 }
 #talk-quick:active { background: #fff3c9 !important; transform: scale(.96); }
 #talk-quick:disabled { opacity: .65; }
