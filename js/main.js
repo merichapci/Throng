@@ -4,13 +4,13 @@ import {
   COLS, ROWS, BORDER_TREES, BORDER_ROCKS, POP_CAP, seedWorld, stepWorld, isRiver, clamp, rand, moodOf,
   ensureMind, sanitiseWorld, playerKindness, teachWord, speak, colonyLog, crushAt, recordCaretakerVisit,
   dominantFeeling, MEANINGS,
-} from "./world.js?v=72";
-import { LESSONS } from "./science.js?v=72";
-import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=72";
-import { drawWorld, project, unproject } from "./render.js?v=72";
-import { portraitSVG } from "./sprite.js?v=72";
-import { getPoliticalSummary } from "./politics.js?v=72";
-import { recordEmotionExperience } from "./emotion.js?v=72";
+} from "./world.js?v=73";
+import { LESSONS } from "./science.js?v=73";
+import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=73";
+import { drawWorld, project, unproject } from "./render.js?v=73";
+import { portraitSVG } from "./sprite.js?v=73";
+import { getPoliticalSummary } from "./politics.js?v=73";
+import { recordEmotionExperience } from "./emotion.js?v=73";
 
 const SAVE_KEY = "throng-one-world-v1";
 const TOMMY_AI_URL = "https://tommy-ai.meric-hapci.workers.dev/";
@@ -138,6 +138,8 @@ let cloudSyncTimer = 0;
 let cloudSyncInFlight = false;
 let cloudBaseSavedAt = 0; // savedAt of the cloud copy this world is based on
 let lastCloudUploadAt = 0;
+let lastCloudAttemptAt = 0; // backs off retries after a failed attempt
+let cloudFailureCount = 0;
 let cloudForceNext = false; // explicit user choice (new life) may overwrite
 let saveWarnedAt = 0;
 let talkInFlight = false;
@@ -169,11 +171,21 @@ function toast(msg) {
   toastTimer = setTimeout(() => { el.hidden = true; }, 5200);
 }
 
+// Decide whether a cloud upload may proceed. A failed pre-upload check must
+// never fall through to a blind upload that could clobber a newer copy.
+function cloudUploadDecision({ force, checkOk, remoteSavedAt, baseSavedAt }) {
+  if (force) return "upload";
+  if (!checkOk) return "skip-check-failed";
+  if ((Number(remoteSavedAt) || 0) > (Number(baseSavedAt) || 0)) return "refuse-newer";
+  return "upload";
+}
+
 function queueCloudSave(force = false) {
   if (force) cloudForceNext = true;
   if (!cloudSyncAllowed || !world || cloudSyncTimer) return;
+  const lastAttempt = Math.max(lastCloudUploadAt, lastCloudAttemptAt);
   const wait = cloudForceNext ? 0
-    : Math.max(1800, CLOUD_UPLOAD_MIN_INTERVAL_MS - (Date.now() - lastCloudUploadAt));
+    : Math.max(1800, CLOUD_UPLOAD_MIN_INTERVAL_MS - (Date.now() - lastAttempt));
   cloudSyncTimer = setTimeout(async () => {
     cloudSyncTimer = 0;
     if (cloudSyncInFlight || !cloudSyncAllowed || !world) return;
@@ -183,35 +195,80 @@ function queueCloudSave(force = false) {
     const forceUpload = cloudForceNext;
     cloudForceNext = false;
     try {
+      let checkOk = forceUpload;
+      let remoteSavedAt = 0;
       if (!forceUpload) {
         // Multi-tab/device guard: never clobber a newer cloud copy than the
         // one this world is based on.
-        const check = await fetch(TOMMY_AI_URL + "?memory=1", { method: "GET" });
-        if (check.ok) {
-          const remote = (await check.json())?.memory;
-          const remoteSavedAt = Number(remote?.savedAt) || 0;
-          if (remoteSavedAt > cloudBaseSavedAt) {
-            cloudSyncAllowed = false;
-            toast("A newer copy of this world exists in the cloud. Reload to continue from it — this tab will not overwrite it.");
-            return;
+        try {
+          const controller = new AbortController();
+          const timeout = setTimeout(() => controller.abort(), 8000);
+          let check;
+          try {
+            check = await fetch(TOMMY_AI_URL + "?memory=1", {
+              method: "GET",
+              signal: controller.signal,
+            });
+          } finally {
+            clearTimeout(timeout);
           }
+          if (!check.ok) throw new Error(`HTTP ${check.status}`);
+          const remote = (await check.json())?.memory;
+          remoteSavedAt = Number(remote?.savedAt) || 0;
+          checkOk = true;
+        } catch (e) {
+          checkOk = false;
+          lastCloudAttemptAt = Date.now();
+          colonyLog(world, `☁️ Cloud backup check failed (${e?.name || "Error"}: ${e?.message || e}); upload skipped, will retry.`);
         }
       }
+      const decision = cloudUploadDecision({
+        force: forceUpload, checkOk, remoteSavedAt, baseSavedAt: cloudBaseSavedAt,
+      });
+      if (decision === "skip-check-failed") return;
+      if (decision === "refuse-newer") {
+        cloudSyncAllowed = false;
+        colonyLog(world, "☁️ A newer cloud copy exists; this tab stopped uploading so it cannot overwrite it.");
+        toast("A newer copy of this world exists in the cloud. Reload to continue from it — this tab will not overwrite it.");
+        return;
+      }
+      pruneWorldForSave();
       const savedAt = Date.now();
+      // Strip transient reply-bubble state from the uploaded copy.
+      const uploadWorld = {
+        ...world,
+        creatures: (world.creatures || []).map((c) => {
+          const copy = { ...c };
+          delete copy.replyBubble; delete copy.replyBubbleKind;
+          delete copy.replyBubbleTimer; delete copy.replyBubbleDuration;
+          delete copy._replyBubbleRect;
+          return copy;
+        }),
+      };
+      const body = JSON.stringify({ action: "save-memory", savedAt, world: uploadWorld });
       const response = await fetch(TOMMY_AI_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "save-memory", savedAt, world }),
-        keepalive: true,
+        body,
+        // Browsers reject keepalive requests with bodies over ~64KB, and a
+        // mature world is several times that — only use it for small saves.
+        keepalive: body.length < 60000,
       });
-      if (!response.ok) throw new Error("Cloud backup unavailable");
-      const result = await response.json().catch(() => ({}));
-      if (result.saved || result.unchanged || response.ok) {
-        cloudBaseSavedAt = Math.max(cloudBaseSavedAt, savedAt);
-        lastCloudUploadAt = Date.now();
+      if (!response.ok) {
+        const detail = (await response.text().catch(() => "")).slice(0, 120);
+        throw new Error(`HTTP ${response.status}${detail ? ` ${detail}` : ""}`);
       }
+      await response.json().catch(() => ({}));
+      cloudBaseSavedAt = Math.max(cloudBaseSavedAt, savedAt);
+      lastCloudUploadAt = Date.now();
+      if (cloudFailureCount > 0) toast("Cloud backup is working again.");
+      cloudFailureCount = 0;
     } catch (e) {
-      // Surface persistent backup failure instead of swallowing it.
+      // Surface persistent backup failure instead of swallowing it, record
+      // the reason, and back off instead of retrying every few seconds.
+      cloudFailureCount += 1;
+      lastCloudAttemptAt = Date.now();
+      colonyLog(world, `☁️ Cloud backup failed (${e?.name || "Error"}: ${e?.message || e}); this device still has the world saved.`);
       if (Date.now() - saveWarnedAt > 300000) {
         saveWarnedAt = Date.now();
         toast("Cloud backup is not working right now. This device still has your world saved.");
