@@ -50,6 +50,9 @@ let confirmReset = false;
 let lastSavedAt = Date.now();
 let caretakerLookUntil = 0;
 let lastCaretakerSignal = -Infinity;
+let cloudSyncAllowed = false;
+let cloudSyncTimer = 0;
+let cloudSyncInFlight = false;
 
 function startCaretakerLook() {
   const now = performance.now();
@@ -75,6 +78,33 @@ function toast(msg) {
   toastTimer = setTimeout(() => { el.hidden = true; }, 5200);
 }
 
+function queueCloudSave() {
+  if (!cloudSyncAllowed || !world || !world.creatures?.length || cloudSyncTimer) return;
+  cloudSyncTimer = setTimeout(async () => {
+    cloudSyncTimer = 0;
+    if (cloudSyncInFlight || !cloudSyncAllowed || !world?.creatures?.length) return;
+    cloudSyncInFlight = true;
+    try {
+      const savedAt = Date.now();
+      const response = await fetch(TOMMY_AI_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "save-memory", savedAt, world }),
+      });
+      if (!response.ok) throw new Error("Cloud backup unavailable");
+      const result = await response.json();
+      if (result.saved || result.unchanged) {
+        lastCloudSavedAt = Math.max(lastCloudSavedAt, savedAt);
+      }
+    } catch (e) {
+      // Local saving remains the safety net; retry on the next local save.
+    } finally {
+      cloudSyncInFlight = false;
+    }
+  }, 1800);
+}
+let lastCloudSavedAt = 0;
+
 function save() {
   if (!world) return;
   try {
@@ -82,10 +112,11 @@ function save() {
     localStorage.setItem(SAVE_KEY, JSON.stringify({ world, savedAt }));
     lastSavedAt = savedAt;
     dirty = false;
+    queueCloudSave();
   } catch (e) { /* storage full/blocked: keep playing */ }
 }
 
-function load() {
+async function load() {
   let awayNote = "";
   try {
     const raw = localStorage.getItem(SAVE_KEY);
@@ -119,6 +150,30 @@ function load() {
     dirty = true;
   }
   ensureCivilisationHistory(world);
+
+  // Check the cloud before starting the simulation. Never replace a healthy
+  // local save with an empty or invalid cloud response.
+  try {
+    const response = await fetch(TOMMY_AI_URL + "?memory=1", { method: "GET" });
+    if (!response.ok) throw new Error("Cloud memory unavailable");
+    const result = await response.json();
+    cloudSyncAllowed = true;
+    const cloud = result.memory;
+    if (cloud && cloud.world && Array.isArray(cloud.world.creatures) && cloud.world.creatures.length) {
+      if (Number(cloud.savedAt) > lastSavedAt) {
+        world = ensureMind(cloud.world);
+        ensureCivilisationHistory(world);
+        lastSavedAt = Number(cloud.savedAt);
+        awayNote = "Tommy's latest memories have been restored from the cloud.";
+        dirty = true;
+      }
+    }
+    // A valid local save is uploaded only after the cloud has been checked.
+    save();
+  } catch (e) {
+    cloudSyncAllowed = false;
+    // Keep playing from the local save. Never upload a fresh seed after a failed check.
+  }
   return awayNote;
 }
 
@@ -480,8 +535,8 @@ function chooseTool(t) {
   $("hint").textContent = paused ? "Paused — tap ▶ to resume" : TOOL_HINTS[t];
 }
 
-function init() {
-  const awayNote = load();
+async function init() {
+  const awayNote = await load();
   $("pop-face").innerHTML = portraitSVG(0, false);
   const meaningSel = $("teach-meaning");
   meaningSel.innerHTML = MEANINGS
