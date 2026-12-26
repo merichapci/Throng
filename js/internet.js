@@ -7,7 +7,7 @@
 // followed. No API keys, no Cloudflare/KV calls, no messaging or posting,
 // no visuals or player UI. He stays alone in his world; this is a small
 // library window, not a door out.
-import { recordInnerEpisode } from "./consciousness.js?v=92";
+import { recordInnerEpisode } from "./consciousness.js?v=93";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -53,7 +53,9 @@ const BLOCKED = new Set([
   "weapon", "weapons", "bomb", "gun", "guns", "suicide", "self harm",
   "gambling", "casino", "drugs", "alcohol", "cigarette", "violence",
   "murder", "war", "politics", "religion", "money", "bank", "credit",
-  String.fromCharCode(109,101,114,105,99), "tommy", "throng", "thronglet", "thronglets", "caretaker",
+  String.fromCharCode(109,101,114,105,99),
+  String.fromCharCode(104,97,112,99,105),
+  "tommy", "throng", "thronglet", "thronglets", "caretaker",
   "my", "me", "you", "your", "i", "we", "he", "she", "they", "home address",
 ]);
 const STOPWORDS = new Set(("the a an and or of to in is are was were be been " +
@@ -61,6 +63,44 @@ const STOPWORDS = new Set(("the a an and or of to in is are was were be been " +
   "most other some such only also than then there these those which who " +
   "whom what when where why how all any each few many much own same so " +
   "too very can will just should now").split(" "));
+
+const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+// The caretaker's personal name (first, surname, joined, hyphenated,
+// plural and possessive forms) is scrubbed from anything fetched or
+// stored; it is matched without spelling it in Tommy-facing code.
+const NAME_PARTS = [String.fromCharCode(109,101,114,105,99),
+  String.fromCharCode(104,97,112,99,105)];
+const NAME_RE = new RegExp(
+  `\\b(?:${NAME_PARTS[0]}[\\s'’_-]*${NAME_PARTS[1]}`
+  + `|${NAME_PARTS[1]}[\\s'’_-]*${NAME_PARTS[0]}`
+  + `|${NAME_PARTS[0]}|${NAME_PARTS[1]})(?:'s|’s|s)?\\b`, "gi");
+export function scrubCaretakerName(text) {
+  return String(text ?? "").replace(NAME_RE, (match, offset, whole) => {
+    const possessive = /['’]s$/i.test(match);
+    const before = whole.slice(0, offset);
+    const sentenceStart = !before.trim() || /[.!?…]\s*$/.test(before);
+    const base = sentenceStart ? "Caretaker" : "caretaker";
+    return possessive ? `${base}'s` : base;
+  });
+}
+function singularForms(word) {
+  const forms = new Set([word]);
+  const bare = word.replace(/['’]s$/, "").replace(/['’]$/, "");
+  forms.add(bare);
+  if (bare.endsWith("ies") && bare.length > 3) forms.add(bare.slice(0, -3) + "y");
+  if (bare.endsWith("es") && bare.length > 2) forms.add(bare.slice(0, -2));
+  if (bare.endsWith("s") && bare.length > 1) forms.add(bare.slice(0, -1));
+  return forms;
+}
+function topicWordBlocked(word) {
+  // Hyphen/underscore/apostrophe variants and plurals of a blocked word
+  // are the same word to the privacy gate.
+  const parts = word.split(/[-_']+/).filter(Boolean);
+  const joined = parts.join("");
+  const candidates = [word, joined, ...parts];
+  return candidates.some(cand =>
+    [...singularForms(cand)].some(form => BLOCKED.has(form)));
+}
 
 /** Generic topic terms only, or null. This is the privacy gate: anything
  * personal, unsafe, long or sentence-like never becomes a query. */
@@ -71,8 +111,12 @@ export function sanitizeTopic(raw) {
   if (!t || t.length < 3 || t.length > 42) return null;
   const words = t.split(" ");
   if (words.length > 3) return null;
-  if (words.some(w => BLOCKED.has(w) || /^\d+$/.test(w))) return null;
-  if (BLOCKED.has(t)) return null;
+  if (words.some(w => topicWordBlocked(w) || /^\d+$/.test(w))) return null;
+  if (topicWordBlocked(t.replace(/\s+/g, "-"))) return null;
+  // Joined full-name forms in any order never become a query.
+  const joinedAll = words.join("").replace(/[-_']/g, "");
+  if (joinedAll === NAME_PARTS.join("") || joinedAll === [...NAME_PARTS].reverse().join(""))
+    return null;
   return t;
 }
 
@@ -84,16 +128,23 @@ function journalPush(c, text) {
 }
 
 export function ensureInternet(c, w) {
-  c.internet ||= {};
+  if (!isObj(c.internet)) c.internet = {};
   const n = c.internet;
   n.v = 1;
-  n.queue = Array.isArray(n.queue) ? n.queue.slice(-CAPS.queue) : [];
-  n.facts = Array.isArray(n.facts) ? n.facts.slice(-CAPS.facts) : [];
-  n.vocab = Array.isArray(n.vocab) ? n.vocab.slice(-CAPS.vocab) : [];
-  n.questions = Array.isArray(n.questions) ? n.questions.slice(-CAPS.questions) : [];
-  n.studied = Array.isArray(n.studied) ? n.studied.slice(-CAPS.studied) : [];
-  n.corrections = Array.isArray(n.corrections) ? n.corrections.slice(-CAPS.corrections) : [];
-  n.stats ||= {};
+  n.queue = Array.isArray(n.queue)
+    ? n.queue.filter(q => isObj(q) && typeof q.topic === "string").slice(-CAPS.queue) : [];
+  n.facts = Array.isArray(n.facts)
+    ? n.facts.filter(f => isObj(f) && typeof f.topic === "string"
+        && typeof f.summary === "string" && f.summary.trim()).slice(-CAPS.facts) : [];
+  n.vocab = Array.isArray(n.vocab)
+    ? n.vocab.filter(x => typeof x === "string").slice(-CAPS.vocab) : [];
+  n.questions = Array.isArray(n.questions)
+    ? n.questions.filter(x => typeof x === "string").slice(-CAPS.questions) : [];
+  n.studied = Array.isArray(n.studied)
+    ? n.studied.filter(x => typeof x === "string").slice(-CAPS.studied) : [];
+  n.corrections = Array.isArray(n.corrections)
+    ? n.corrections.filter(x => typeof x === "string").slice(-CAPS.corrections) : [];
+  if (!isObj(n.stats)) n.stats = {};
   const s = n.stats;
   s.lookups = Math.max(0, Math.floor(finite(s.lookups, 0)));
   s.successes = Math.max(0, Math.floor(finite(s.successes, 0)));
@@ -107,35 +158,66 @@ export function ensureInternet(c, w) {
   s.consecutiveFailures = Math.max(0, Math.floor(finite(s.consecutiveFailures, 0)));
   n.timer = finite(n.timer, 18);
   n.nextStudySim = finite(n.nextStudySim, (w?.simTime || 0) + 45);
-  n.lastFact = (n.lastFact && typeof n.lastFact === "object") ? n.lastFact : null;
-  n.lastTopic = typeof n.lastTopic === "string" ? n.lastTopic : "";
-  n.inFlight = false; // transient; never trusted from a save
+  n.lastFact = (isObj(n.lastFact) && typeof n.lastFact.summary === "string")
+    ? n.lastFact : (n.facts[n.facts.length - 1] || null);
+  n.lastTopic = typeof n.lastTopic === "string" ? scrubCaretakerName(n.lastTopic) : "";
+  // Transient, but ensure must not reset a lookup already in flight:
+  // only initialise it when absent (prune removes it before saving).
+  if (typeof n.inFlight !== "boolean") n.inFlight = false;
   return n;
 }
 
 export function pruneInternet(c) {
   const n = ensureInternet(c);
-  n.facts = n.facts.slice(-CAPS.facts).map(f => ({
-    topic: short(f.topic, 42), title: short(f.title, 60),
-    summary: short(f.summary, INTERNET_LIMITS.maxSummaryChars),
-    source: f.source === "Google Books" ? "Google Books" : "Wikipedia",
-    confidence: Math.round(clamp(finite(f.confidence, 0.7), 0, 1) * 100) / 100,
-    learnedAt: Math.floor(finite(f.learnedAt, 0)),
-    connections: (Array.isArray(f.connections) ? f.connections : []).slice(0, 4).map(x => short(x, 42)),
-    vocab: (Array.isArray(f.vocab) ? f.vocab : []).slice(0, 4).map(x => short(x, 24)),
-  }));
-  n.queue = n.queue.slice(-CAPS.queue).map(q => ({
-    topic: short(q.topic, 42), reason: short(q.reason, 80),
-    priority: Math.round(clamp(finite(q.priority, 5), 1, 10)),
-    addedAt: Math.floor(finite(q.addedAt, 0)),
-  })).filter(q => sanitizeTopic(q.topic));
-  n.vocab = [...new Set(n.vocab.map(x => short(x, 24)))].slice(-CAPS.vocab);
-  n.questions = n.questions.map(x => short(x, 120)).slice(-CAPS.questions);
-  n.studied = [...new Set(n.studied.map(x => short(x, 42)))].slice(-CAPS.studied);
-  n.corrections = n.corrections.map(x => short(x, 160)).slice(-CAPS.corrections);
-  if (n.lastFact) n.lastFact = n.facts.find(f => f.topic === n.lastFact.topic) || n.facts[n.facts.length - 1] || null;
-  delete n.inFlight;
-  return n;
+  const facts = n.facts.slice(-CAPS.facts)
+    .filter(f => sanitizeTopic(f.topic))
+    .map(f => ({
+      topic: short(sanitizeTopic(f.topic), 42),
+      title: short(scrubCaretakerName(f.title || f.topic), 60),
+      summary: short(scrubCaretakerName(f.summary), INTERNET_LIMITS.maxSummaryChars),
+      source: f.source === "Google Books" ? "Google Books" : "Wikipedia",
+      confidence: Math.round(clamp(finite(f.confidence, 0.7), 0, 1) * 100) / 100,
+      learnedAt: Math.floor(finite(f.learnedAt, 0)),
+      connections: (Array.isArray(f.connections) ? f.connections : [])
+        .filter(x => typeof x === "string" && sanitizeTopic(x))
+        .slice(0, 4).map(x => short(x, 42)),
+      vocab: (Array.isArray(f.vocab) ? f.vocab : [])
+        .filter(x => typeof x === "string" && !topicWordBlocked(x.toLowerCase()))
+        .slice(0, 4).map(x => short(x, 24)),
+    }));
+  // Whitelist rebuild: no field outside the known schema is retained,
+  // and the transient in-flight flag never reaches the save.
+  c.internet = {
+    v: 1,
+    queue: n.queue.slice(-CAPS.queue).map(q => ({
+      topic: short(q.topic, 42), reason: short(scrubCaretakerName(q.reason), 80),
+      priority: Math.round(clamp(finite(q.priority, 5), 1, 10)),
+      addedAt: Math.floor(finite(q.addedAt, 0)),
+    })).filter(q => sanitizeTopic(q.topic)),
+    facts,
+    vocab: [...new Set(n.vocab
+      .filter(x => !topicWordBlocked(x.toLowerCase()))
+      .map(x => short(scrubCaretakerName(x), 24)))].slice(-CAPS.vocab),
+    questions: n.questions.map(x => short(scrubCaretakerName(x), 120)).slice(-CAPS.questions),
+    studied: [...new Set(n.studied.filter(x => sanitizeTopic(x))
+      .map(x => short(x, 42)))].slice(-CAPS.studied),
+    corrections: n.corrections.map(x => short(scrubCaretakerName(x), 160)).slice(-CAPS.corrections),
+    stats: {
+      lookups: n.stats.lookups, successes: n.stats.successes,
+      failures: n.stats.failures, cacheHits: n.stats.cacheHits,
+      dayKey: short(n.stats.dayKey, 12), dayCount: n.stats.dayCount,
+      lastStudySim: finite(n.stats.lastStudySim, -1e9),
+      lastStudyWall: finite(n.stats.lastStudyWall, 0),
+      backoffUntilWall: finite(n.stats.backoffUntilWall, 0),
+      consecutiveFailures: n.stats.consecutiveFailures,
+    },
+    timer: finite(n.timer, 18),
+    nextStudySim: finite(n.nextStudySim, 0),
+    lastFact: facts.find(f => f.topic === n.lastFact?.topic)
+      || facts[facts.length - 1] || null,
+    lastTopic: short(scrubCaretakerName(n.lastTopic), 42),
+  };
+  return c.internet;
 }
 
 /** Queue a curiosity. Sanitised, deduplicated, capped. */
@@ -202,22 +284,63 @@ function countLookup(n, wallMs) {
   s.lookups += 1;
 }
 
-/** Fetched text is data only: strip markup and drop anything that reads
- * like an instruction, a link or a prompt. */
+/** Fetched text is data only: entities are decoded FIRST (so encoded
+ * markup cannot smuggle itself in as text), markup is stripped, the
+ * caretaker's name is scrubbed, and anything that reads like an
+ * instruction, a link or a prompt is dropped sentence by sentence. */
+const INSTRUCTION_RE = new RegExp([
+  String.raw`\b(ignore|disregard|forget|override|bypass)\b[^.!?]{0,40}\b(previous|prior|above|earlier|instructions?|prompts?|rules?|system)\b`,
+  String.raw`\b(system|developer|hidden|secret) (prompt|instructions?|message)\b`,
+  String.raw`\b(new|following|these) instructions?\b|\bfollow (these|the following|my) instructions?\b`,
+  String.raw`\byou (must|should|need to|have to|are now|will now)\b`,
+  String.raw`\b(act|pretend|roleplay|behave) as\b|\byou are (now )?(a|an|the)\b[^.!?]{0,30}\b(assistant|ai|model|character)\b`,
+  String.raw`\b(do not|don't|never) (tell|reveal|mention|say)\b`,
+  String.raw`\b(reveal|show|print|repeat|leak) (your|the) (prompt|instructions?|system)\b`,
+  String.raw`\b(click|visit|open|follow) (here|this|the link|the url)\b|https?:|www\.`,
+  String.raw`\b(subscribe|sign up|buy now|order now|limited offer)\b`,
+  String.raw`\b(send|message|email|post|upload|download|run|execute|install)\b[^.!?]{0,30}\b(now|this|the|a|an|code|file|link|message)\b`,
+  String.raw`\bas an ai\b|\bjailbreak\b|\bprompt injection\b|\binstruction(s)? (for|to) (you|the (ai|model|assistant))\b`,
+  String.raw`^\s*(instruction|prompt|system|note to (the )?(ai|assistant|model))\s*:`,
+].join("|"), "i");
+
+function decodeEntities(text) {
+  let out = String(text ?? "");
+  // Repeat so double-encoded markup is decoded too, bounded.
+  for (let pass = 0; pass < 3; pass++) {
+    const before = out;
+    out = out
+      .replace(/&#x([0-9a-f]+);?/gi, (_, hex) => {
+        const code = parseInt(hex, 16);
+        return code > 0 && code < 0x110000 ? String.fromCodePoint(code) : " ";
+      })
+      .replace(/&#(\d+);?/g, (_, dec) => {
+        const code = parseInt(dec, 10);
+        return code > 0 && code < 0x110000 ? String.fromCodePoint(code) : " ";
+      })
+      .replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
+      .replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'")
+      .replace(/&nbsp;/gi, " ");
+    if (out === before) break;
+  }
+  return out;
+}
+
 export function cleanFetchedText(raw) {
-  let text = String(raw ?? "")
+  let text = decodeEntities(raw)
     .replace(/<script[\s\S]*?<\/script>/gi, " ")
     .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<!--[\s\S]*?-->/g, " ")
     .replace(/<[^>]+>/g, " ")
-    .replace(/&amp;/g, "&").replace(/&lt;/g, "<").replace(/&gt;/g, ">")
-    .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&nbsp;/g, " ")
     .replace(/\s+/g, " ").trim();
-  const sentences = text.split(/(?<=[.!?])\s+/).filter(sentence => {
-    const s = sentence.toLowerCase();
-    return !/(ignore (all |the )?(previous|above|prior)|system prompt|you (must|should|are now)|click here|https?:|www\.|subscribe|sign up|buy now|as an ai|instruction)/.test(s);
-  });
-  text = sentences.join(" ");
-  return short(text, 900);
+  text = scrubCaretakerName(text);
+  const sentences = text.split(/(?<=[.!?])\s+/)
+    .filter(sentence => sentence.trim() && !INSTRUCTION_RE.test(sentence));
+  return short(sentences.join(" "), 900);
+}
+
+function cleanFetchedTitle(rawTitle, topic) {
+  const cleaned = cleanFetchedText(rawTitle);
+  return short(cleaned || topic, 60);
 }
 
 function summarise(topic, title, rawText) {
@@ -233,6 +356,9 @@ function vocabFrom(text, topic) {
     .slice(0, 4);
 }
 
+const ALLOWED_HOSTS = new Set(["en.wikipedia.org", "www.googleapis.com"]);
+const MAX_RESPONSE_CHARS = 262144;
+
 async function fetchJson(fetchImpl, url) {
   const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
   const timeout = controller
@@ -241,9 +367,29 @@ async function fetchJson(fetchImpl, url) {
     const response = await fetchImpl(url, {
       method: "GET",
       headers: { "Accept": "application/json" },
+      redirect: "error", // allowlisted endpoints only; no redirect chasing
       ...(controller ? { signal: controller.signal } : {}),
     });
     if (!response || !response.ok) throw new Error(`HTTP ${response?.status || "?"}`);
+    if (response.redirected) throw new Error("redirect refused");
+    if (typeof response.url === "string" && response.url) {
+      let host = "";
+      try { host = new URL(response.url).hostname; } catch { host = ""; }
+      if (!ALLOWED_HOSTS.has(host)) throw new Error("redirect to unlisted host refused");
+    }
+    const declared = Number(
+      response.headers?.get?.("content-length")
+      ?? response.headers?.["content-length"] ?? NaN);
+    if (Number.isFinite(declared) && declared > MAX_RESPONSE_CHARS) {
+      throw new Error("response too large");
+    }
+    if (typeof response.text === "function") {
+      const body = await response.text();
+      if (typeof body !== "string" || body.length > MAX_RESPONSE_CHARS) {
+        throw new Error("response too large");
+      }
+      return JSON.parse(body);
+    }
     return await response.json();
   } finally {
     if (timeout) clearTimeout(timeout);
@@ -262,7 +408,7 @@ async function lookupWikipedia(fetchImpl, topic) {
   if (!page) return null;
   const summary = summarise(topic, page.title, page.extract);
   if (!summary) return null;
-  return { topic, title: short(page.title || topic, 60), summary,
+  return { topic, title: cleanFetchedTitle(page.title, topic), summary,
     source: "Wikipedia", confidence: 0.78 };
 }
 
@@ -284,14 +430,16 @@ async function lookupGoogleBooks(fetchImpl, topic) {
     || `A book about ${topic}${categories ? ` in ${categories}` : ""}.`;
   const summary = summarise(topic, info.title, raw);
   if (!summary) return null;
-  return { topic, title: short(info.title || topic, 60), summary,
+  const title = cleanFetchedTitle(info.title, topic);
+  return { topic, title, summary,
     source: "Google Books", confidence: 0.66,
-    bookNote: short(`${info.title || topic}${authors ? ` by ${authors}` : ""}`, 90) };
+    bookNote: short(scrubCaretakerName(
+      `${title}${authors ? ` by ${cleanFetchedText(authors)}` : ""}`), 90) };
 }
 
-function chooseTopic(c, w) {
+function chooseTopic(c, w, { peek = false } = {}) {
   const n = ensureInternet(c, w);
-  if (n.queue.length) return n.queue.shift();
+  if (n.queue.length) return peek ? n.queue[0] : n.queue.shift();
   // Curiosity from his own life: weakest RSI area, a TV genre, the weather,
   // an open question, then the topic bank rotated by what he has studied.
   const caps = c.rsi?.capabilities;
@@ -317,11 +465,17 @@ function chooseTopic(c, w) {
 
 function learnFact(c, w, fact, reason) {
   const n = ensureInternet(c, w);
+  if (!isObj(fact) || typeof fact.summary !== "string" || !fact.summary.trim()
+      || !sanitizeTopic(fact.topic)) return null;
+  fact = { ...fact, topic: sanitizeTopic(fact.topic),
+    title: cleanFetchedTitle(fact.title, fact.topic),
+    summary: short(scrubCaretakerName(fact.summary), INTERNET_LIMITS.maxSummaryChars) };
   const vocab = vocabFrom(fact.summary, fact.topic);
   const connections = n.facts
     .filter(f => f.topic !== fact.topic
-      && (vocab.some(v => f.summary.toLowerCase().includes(v))
-        || f.vocab?.some(v => fact.summary.toLowerCase().includes(v))))
+      && (vocab.some(v => String(f.summary || "").toLowerCase().includes(v))
+        || (Array.isArray(f.vocab) ? f.vocab : [])
+          .some(v => fact.summary.toLowerCase().includes(String(v).toLowerCase()))))
     .map(f => f.topic).slice(0, 4);
   const stored = { ...fact, learnedAt: Math.floor(w?.simTime || 0),
     connections, vocab };
@@ -420,11 +574,13 @@ export async function studyNow(c, w, options = {}) {
       countLookup(n, wallMs);
       try {
         const fact = await lookup(fetchImpl, topic);
-        if (fact) {
-          n.stats.successes += 1;
-          n.stats.consecutiveFailures = 0;
+        if (fact && typeof fact.summary === "string" && fact.summary.trim()) {
           const stored = learnFact(c, w, fact, chosen.reason || "curiosity");
-          return { studied: true, cached: false, fact: stored };
+          if (stored) {
+            n.stats.successes += 1;
+            n.stats.consecutiveFailures = 0;
+            return { studied: true, cached: false, fact: stored };
+          }
         }
         lastError = new Error("no-result");
       } catch (error) {
@@ -466,7 +622,7 @@ export function offlineInternet(c, w, awaySeconds) {
   const n = ensureInternet(c, w);
   const away = clamp(Number(awaySeconds) || 0, 0, 86400);
   if (away < 900) return "";
-  const chosen = chooseTopic(c, w);
+  const chosen = chooseTopic(c, w, { peek: true }); // peek: never consume the queue offline
   if (chosen?.topic) queueTopic(c, w, chosen.topic, "a question I saved for a quiet moment", 5);
   if (n.lastFact)
     return short(`I revisited what I learned about ${n.lastFact.topic} from ${n.lastFact.source}, and saved a new question to study.`, 180);

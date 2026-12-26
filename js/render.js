@@ -1,7 +1,7 @@
 // Isometric renderer: checkered-green diamond clearing, royal-blue
 // zigzag river down the left, grey-blue rocks, round pixel trees.
-import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=92";
-import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=92";
+import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=93";
+import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=93";
 
 export function project(v, x, y) {
   return { sx: v.ox + (x - y) * (v.tw / 2), sy: v.oy + (x + y) * (v.th / 2) };
@@ -118,10 +118,14 @@ export function replyBubbleMaxLines(canvasH, fontSize) {
   return Math.max(2, Math.floor((maxHeight - 44) / lineHeight));
 }
 export function bubbleSafeArea(canvasW, canvasH = 640) {
-  const left = 84, right = 84, top = 8, bottom = 96;
+  const w = Number.isFinite(canvasW) && canvasW > 0 ? canvasW : 360;
+  // Below 320px the fixed 84px insets would leave almost no bubble:
+  // scale them with the canvas so words stay readable on tiny screens.
+  const inset = w < 320 ? Math.max(12, Math.floor(84 * w / 320)) : 84;
+  const left = inset, right = inset, top = 8, bottom = 96;
   return {
     left, right, top, bottom,
-    maxWidth: Math.max(120, Math.min(340, canvasW - left - right)),
+    maxWidth: Math.max(72, Math.min(340, w - left - right)),
     maxHeight: Math.max(60, Math.min(canvasH - top - bottom,
       Math.floor(canvasH * REPLY_BUBBLE_MAX_HEIGHT_FRACTION))),
   };
@@ -224,24 +228,25 @@ function drawReplyBubble(ctx, sx, sy, spriteH, bob, c, time) {
 }
 
 function drawThoughtBubble(ctx, sx, sy, spriteH, bob, px, c) {
-  const text = c.bubble;
-  ctx.font = `bold ${Math.max(9, 6.2 * px)}px ui-monospace, monospace`;
-  const safe = bubbleSafeArea(ctx.canvas.clientWidth || 360, ctx.canvas.clientHeight || 640);
-  const maxWidth = Math.max(72, Math.min(148, safe.maxWidth));
-  const words = text.split(/\s+/), lines = [];
-  let line = "";
-  for (const word of words) {
-    const candidate = line ? line + " " + word : word;
-    if (line && ctx.measureText(candidate).width > maxWidth - 16) { lines.push(line); line = word; }
-    else line = candidate;
-  }
-  if (line) lines.push(line);
-  if (lines.length > 3) {
-    lines.length = 3;
-    lines[2] = lines[2].replace(/\s*\S*$/, "") + "…";
+  const text = String(c.bubble ?? "");
+  const canvasW = ctx.canvas.clientWidth || 360;
+  const canvasH = ctx.canvas.clientHeight || 640;
+  const safe = bubbleSafeArea(canvasW, canvasH);
+  const maxWidth = Math.max(72, Math.min(220, safe.maxWidth));
+  // Never silently truncate a thought: wrap (breaking long words),
+  // widen, and shrink the font until every line fits the safe height.
+  const maxBubbleH = Math.max(48, canvasH - safe.top - safe.bottom);
+  let fontSize = Math.max(9, 6.2 * px);
+  let lines = [], lineHeight = Math.max(11, 7.2 * px);
+  for (;;) {
+    ctx.font = `bold ${fontSize}px ui-monospace, monospace`;
+    lines = wrapBubbleText(t => ctx.measureText(t).width, text, maxWidth - 16);
+    lineHeight = Math.max(9, fontSize * 1.25);
+    if (lines.length * lineHeight + 8 <= maxBubbleH || fontSize <= 7) break;
+    fontSize = Math.max(7, fontSize - 1);
   }
   const bw = Math.min(maxWidth, Math.max(28, ...lines.map(part => ctx.measureText(part).width + 16)));
-  const lineHeight = Math.max(11, 7.2 * px), bh = Math.max(16, lines.length * lineHeight + 8);
+  const bh = Math.max(16, lines.length * lineHeight + 8);
   const bx = clamp(sx, safe.left + bw / 2,
     Math.max(safe.left + bw / 2, ctx.canvas.clientWidth - safe.right - bw / 2));
   const by = clamp(sy - bob - spriteH - bh * 0.7, safe.top + bh / 2,
@@ -602,11 +607,12 @@ export function drawWorld(ctx, v, w, particles, time, selectedId, caretakerLooki
       const base=project(v,w.carousel.x,w.carousel.y),a=time*2.35;
       const riderX=base.sx+Math.cos(a)*18*unit;
       const riderY=base.sy-20*unit+Math.sin(a)*6*unit-9*unit;
-      const showBubble=e.o.bubbleTimer>0||true;
+      const showBubble=e.o.bubbleTimer>0&&!!e.o.bubble&&visibleThoughtBubbles<5;
+      if(showBubble)visibleThoughtBubbles++;
       drawCreature(ctx,riderX,riderY,unit*0.9,e.o,time,e.o.id===selectedId,caretakerLooking,showBubble,deferredBubbles);
       ctx.save();ctx.fillStyle="#fff4a8";ctx.font=`bold ${Math.max(10,unit*5)}px sans-serif`;ctx.textAlign="center";ctx.fillText("✦",riderX+8*unit,riderY-16*unit);ctx.restore();
     }
-    else { const p = project(v, e.o.x, e.o.y); const replying = e.o.replyBubbleTimer > 0; const showBubble = replying || (e.o.bubbleTimer > 0 && visibleThoughtBubbles < 5); if (showBubble && !replying) visibleThoughtBubbles++;
+    else { const p = project(v, e.o.x, e.o.y); const replying = e.o.replyBubbleTimer > 0; const showBubble = replying || (e.o.bubbleTimer > 0 && !!e.o.bubble && visibleThoughtBubbles < 5); if (showBubble && !replying) visibleThoughtBubbles++;
       // Fade back in through the doorway when he steps out.
       const sinceOut=(w.simTime||0)-(e.o.houseExitedAt??-99);
       if(sinceOut<0.7){ctx.save();ctx.globalAlpha=Math.max(0.15,sinceOut/0.7);

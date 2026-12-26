@@ -1,11 +1,20 @@
 // Functional artificial body and emotion model. Simulated states, not sentience.
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const clamp=(v,a,b)=>{const n=Number(v);return Number.isFinite(n)?Math.max(a,Math.min(b,n)):(n>0?b:a);};
+const isObj=(v)=>!!v&&typeof v==="object"&&!Array.isArray(v);
 export function ensureEmotion(c){
- c.emotion ||= {}; const e=c.emotion;
- e.body ||= {hunger:0,fatigue:0,discomfort:0,safety:1,connection:0};
- e.affect ||= {contentment:0.5,distress:0,affection:0,trust:0.25,anticipation:0.2};
- e.attachments ||= {}; e.history ||= []; e.lastSignals ||= {};
- e.traits ||= {resilience:0.5, openness:0.7};
+ if(!isObj(c.emotion))c.emotion={};
+ const e=c.emotion;
+ if(!isObj(e.body))e.body={hunger:0,fatigue:0,discomfort:0,safety:1,connection:0};
+ if(!isObj(e.affect))e.affect={contentment:0.5,distress:0,affection:0,trust:0.25,anticipation:0.2};
+ for(const key of ["contentment","distress","affection","trust","anticipation"])
+  e.affect[key]=clamp(e.affect[key]??0.25,0,1);
+ if(!isObj(e.attachments))e.attachments={};
+ for(const [id,value] of Object.entries(e.attachments))e.attachments[id]=clamp(value,0,1);
+ e.history=(Array.isArray(e.history)?e.history:[]).filter(isObj).slice(-80);
+ if(!isObj(e.lastSignals))e.lastSignals={};
+ if(!isObj(e.traits))e.traits={resilience:0.5, openness:0.7};
+ e.traits.resilience=clamp(e.traits.resilience??0.5,0.05,0.95);
+ e.traits.openness=clamp(e.traits.openness??0.7,0.05,0.95);
  e.lastUpdate=e.lastUpdate||0;
  e.selfModel ||= "I am learning what helps me feel safe, well and connected.";
  return e;
@@ -46,6 +55,10 @@ export function recordEmotionExperience(c,w,kind,detail,valence,intensity=0.5){
 }
 export function emotionalCycle(c,w,dt){
  const e=ensureEmotion(c),b=e.body,a=e.affect,f=c.feelings||{};
+ // Prune attachments to living creatures.
+ const living=new Set((w.creatures||[]).map(o=>String(o.id)));
+ for(const id of Object.keys(e.attachments))
+  if(!living.has(String(id)))delete e.attachments[id];
  const hunger=1-(c.hunger||0)/100, fatigue=1-(c.energy||0)/100;
  const loneliness=(f.loneliness||0)/100, grief=(f.sadness||0)/100;
  const fear=(f.fear||0)/100, comfort=(f.comfort||0)/100;

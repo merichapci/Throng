@@ -3,6 +3,11 @@
 // mind and narrative identity. This is a simulation of an inner life,
 // not real consciousness. Everything runs locally; no extra cloud calls.
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const finite = (v, f) => Number.isFinite(v) ? v : f;
+const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+const str = (v, f = "") => typeof v === "string" ? v : f;
+const strList = (v, cap, n = 160) => Array.isArray(v)
+  ? [...new Set(v.filter(x => typeof x === "string" && x.trim()).map(x => short(x, n)))].slice(-cap) : [];
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const short = (s, n = 140) => {
   const t = String(s ?? "").replace(/\s+/g, " ").trim();
@@ -17,49 +22,141 @@ function journalPush(c, text) {
 }
 
 export function ensureConsciousness(c, w) {
-  c.inner ||= {};
+  if (!isObj(c.inner)) c.inner = {};
   const m = c.inner;
+  const now = finite(w?.simTime, 0);
   m.v = 1;
-  m.stream = Array.isArray(m.stream) ? m.stream.slice(-CAPS.stream) : [];
-  m.episodes = Array.isArray(m.episodes) ? m.episodes.slice(-CAPS.episodes) : [];
+  // Sanitise in place where possible so object identity (and recall
+  // counts held by callers) survives repeated ensure() calls.
+  m.stream = (Array.isArray(m.stream) ? m.stream : []).filter(isObj);
+  for (const x of m.stream) {
+    x.t = finite(x.t, 0) | 0;
+    x.kind = str(x.kind, "thought") || "thought";
+    x.text = short(str(x.text), 160);
+    for (const key of Object.keys(x)) if (!["t", "kind", "text"].includes(key)) delete x[key];
+  }
+  m.stream = m.stream.filter(x => x.text).slice(-CAPS.stream);
+  m.episodes = (Array.isArray(m.episodes) ? m.episodes : []).filter(isObj);
+  for (const e of m.episodes) {
+    e.t = finite(e.t, 0) | 0;
+    e.kind = str(e.kind, "moment") || "moment";
+    e.text = short(str(e.text), 160);
+    e.emotion = str(e.emotion, "calm") || "calm";
+    e.valence = clamp(finite(e.valence, 0), -1, 1);
+    e.salience = clamp(finite(e.salience, 0.5), 0, 1);
+    e.place = str(e.place, "in the clearing");
+    e.who = short(str(e.who), 40);
+    e.recall = Math.max(0, finite(e.recall, 0) | 0);
+    for (const key of Object.keys(e))
+      if (!["t", "kind", "text", "emotion", "valence", "salience", "place", "who", "recall"].includes(key))
+        delete e[key];
+  }
+  m.episodes = m.episodes.filter(e => e.text).slice(-CAPS.episodes);
   m.currentThought = typeof m.currentThought === "string" && m.currentThought
-    ? m.currentThought : "I am here, and I am noticing the clearing.";
-  m.thoughtTimer = Number.isFinite(m.thoughtTimer) ? m.thoughtTimer : 4 + Math.random() * 6;
-  m.self ||= {};
-  m.self.concept ||= `I am ${c.name || "a Thronglet"}. My memories and choices are mine, and my story is still unfolding.`;
-  m.self.values = Array.isArray(m.self.values) && m.self.values.length
-    ? m.self.values.slice(0, 4)
-    : [...((c.kindness || 50) > 60 ? ["kindness"] : []),
+    ? short(m.currentThought, 200) : "I am here, and I am noticing the clearing.";
+  m.thoughtTimer = clamp(finite(m.thoughtTimer, 4 + Math.random() * 6), 0, 120);
+  if (!isObj(m.self)) m.self = {};
+  m.self.concept = typeof m.self.concept === "string" && m.self.concept
+    ? short(m.self.concept, 220)
+    : `I am ${c.name || "a Thronglet"}. My memories and choices are mine, and my story is still unfolding.`;
+  m.self.values = strList(m.self.values, 4, 40);
+  if (!m.self.values.length) {
+    m.self.values = [...((c.kindness || 50) > 60 ? ["kindness"] : []),
        ...((c.curiosity || 50) > 60 ? ["discovery"] : []),
        ...((c.sociability || 50) > 60 ? ["belonging"] : []), "becoming myself"].slice(0, 4);
-  m.self.continuity = Number.isFinite(m.self.continuity) ? m.self.continuity : 0.3;
-  m.drives ||= { curiosity: 0, fear: 0, social: 0, independence: 0, hunger: 0, rest: 0, conflict: "", deliberation: "" };
-  m.caretaker ||= { presence: "away", kindness: 0.5, trust: 0.35, lastIntent: "unknown",
-    moodGuess: "unknown", confidence: 0.3, interactions: 0, lastSeenSim: -1 };
-  m.questions = Array.isArray(m.questions) ? m.questions.slice(-CAPS.questions) : [];
-  m.recurring = (m.recurring && typeof m.recurring === "object") ? m.recurring : {};
-  m.reflection ||= { lastAt: -1, lastText: "", lessons: [], nextAt: (w?.simTime || 0) + 240 };
-  m.reflection.lessons = Array.isArray(m.reflection.lessons) ? m.reflection.lessons.slice(-CAPS.lessons) : [];
-  if (!Number.isFinite(m.reflection.nextAt)) m.reflection.nextAt = (w?.simTime || 0) + 240;
-  m.dream ||= { last: "", lastAt: -1, moodEffect: "", remembered: false };
-  m.story ||= { summary: "", chapters: [] };
-  m.story.chapters = Array.isArray(m.story.chapters) ? m.story.chapters.slice(-CAPS.chapters) : [];
-  if (!m.story.summary) {
-    m.story.summary = c.name === "Tommy"
+  }
+  m.self.continuity = clamp(finite(m.self.continuity, 0.3), 0, 1);
+  if (!isObj(m.drives)) m.drives = {};
+  for (const key of ["curiosity", "fear", "social", "independence", "hunger", "rest"])
+    m.drives[key] = clamp(finite(m.drives[key], 0), 0, 1);
+  m.drives.conflict = short(str(m.drives.conflict), 160);
+  m.drives.deliberation = short(str(m.drives.deliberation), 200);
+  for (const key of Object.keys(m.drives))
+    if (!["curiosity", "fear", "social", "independence", "hunger", "rest", "conflict", "deliberation"].includes(key))
+      delete m.drives[key];
+  if (!isObj(m.caretaker)) m.caretaker = {};
+  const ct = m.caretaker;
+  ct.presence = ct.presence === "present" ? "present" : "away";
+  ct.kindness = clamp(finite(ct.kindness, 0.5), 0, 1);
+  ct.trust = clamp(finite(ct.trust, 0.35), 0, 1);
+  ct.lastIntent = short(str(ct.lastIntent, "unknown") || "unknown", 80);
+  ct.moodGuess = short(str(ct.moodGuess, "unknown") || "unknown", 80);
+  ct.confidence = clamp(finite(ct.confidence, 0.3), 0, 1);
+  ct.interactions = Math.max(0, finite(ct.interactions, 0) | 0);
+  ct.lastSeenSim = finite(ct.lastSeenSim, -1);
+  for (const key of Object.keys(ct))
+    if (!["presence", "kindness", "trust", "lastIntent", "moodGuess", "confidence", "interactions", "lastSeenSim"].includes(key))
+      delete ct[key];
+  m.questions = strList(m.questions, CAPS.questions, 140);
+  // Recurring thought kinds: known kinds only, capped counts (no blob keys).
+  const KINDS = ["conflict", "self", "memory", "dream", "caretaker", "feeling", "wonder",
+    "senses", "home", "tv", "attention", "body", "question", "goal", "thought"];
+  const recurring = {};
+  if (isObj(m.recurring)) for (const key of KINDS)
+    if (Number.isFinite(m.recurring[key])) recurring[key] = clamp(m.recurring[key] | 0, 0, 9999);
+  m.recurring = recurring;
+  if (!isObj(m.reflection)) m.reflection = {};
+  m.reflection.lastAt = finite(m.reflection.lastAt, -1);
+  m.reflection.lastText = short(str(m.reflection.lastText), 220);
+  m.reflection.lessons = strList(m.reflection.lessons, CAPS.lessons, 180);
+  m.reflection.nextAt = finite(m.reflection.nextAt, now + 240);
+  for (const key of Object.keys(m.reflection))
+    if (!["lastAt", "lastText", "lessons", "nextAt"].includes(key)) delete m.reflection[key];
+  if (!isObj(m.dream)) m.dream = {};
+  m.dream.last = short(str(m.dream.last), 200);
+  m.dream.lastAt = finite(m.dream.lastAt, -1);
+  m.dream.moodEffect = short(str(m.dream.moodEffect), 40);
+  m.dream.remembered = !!m.dream.remembered && !!m.dream.last;
+  // A remembered dream fades: it expires instead of staying fresh forever.
+  if (m.dream.remembered && !Number.isFinite(m.dream.rememberedUntil))
+    m.dream.rememberedUntil = Math.max(now, m.dream.lastAt) + 420;
+  if (m.dream.remembered && w && now > m.dream.rememberedUntil) m.dream.remembered = false;
+  m.dream.rememberedUntil = finite(m.dream.rememberedUntil, -1);
+  for (const key of Object.keys(m.dream))
+    if (!["last", "lastAt", "moodEffect", "remembered", "rememberedUntil"].includes(key)) delete m.dream[key];
+  if (!isObj(m.story)) m.story = {};
+  m.story.chapters = (Array.isArray(m.story.chapters) ? m.story.chapters : []).filter(isObj);
+  for (const ch of m.story.chapters) {
+    ch.t = finite(ch.t, 0) | 0;
+    ch.title = short(str(ch.title), 60);
+    ch.text = short(str(ch.text), 180);
+    for (const key of Object.keys(ch)) if (!["t", "title", "text"].includes(key)) delete ch[key];
+  }
+  m.story.chapters = m.story.chapters.filter(ch => ch.text).slice(-CAPS.chapters);
+  m.story.summary = typeof m.story.summary === "string" && m.story.summary
+    ? short(m.story.summary, 280)
+    : c.name === "Tommy"
       ? "I woke alone in a clearing, the only Thronglet, and began discovering who I am."
       : `I am ${c.name || "a Thronglet"}, finding my place in the clearing.`;
-  }
-  m.meta ||= { confidence: 0.5, uncertainty: 0.5, noticed: "" };
+  for (const key of Object.keys(m.story))
+    if (!["summary", "chapters"].includes(key)) delete m.story[key];
+  if (!isObj(m.meta)) m.meta = {};
+  m.meta.confidence = clamp(finite(m.meta.confidence, 0.5), 0, 1);
+  m.meta.uncertainty = clamp(finite(m.meta.uncertainty, 0.5), 0, 1);
+  m.meta.noticed = short(str(m.meta.noticed), 160);
+  for (const key of Object.keys(m.meta))
+    if (!["confidence", "uncertainty", "noticed"].includes(key)) delete m.meta[key];
   m.wasSleeping = !!m.wasSleeping;
+  for (const key of Object.keys(m.self))
+    if (!["concept", "values", "continuity", "alone", "company", "ageStage", "place", "body", "emotion"].includes(key))
+      delete m.self[key];
+  for (const key of Object.keys(m))
+    if (!["v", "stream", "episodes", "currentThought", "thoughtTimer", "self", "drives",
+      "caretaker", "questions", "recurring", "reflection", "dream", "story", "meta", "wasSleeping"].includes(key))
+      delete m[key];
   updateSelfModel(c, w);
   return m;
 }
 
 export function pruneConsciousness(c) {
   const m = ensureConsciousness(c);
-  m.stream = m.stream.slice(-CAPS.stream).map(s => ({ t: s.t | 0, kind: s.kind || "thought", text: short(s.text) }));
-  m.episodes = m.episodes.slice(-CAPS.episodes)
-    .map(e => ({ ...e, text: short(e.text, 160) }));
+  m.stream = m.stream.slice(-CAPS.stream)
+    .map(x => ({ t: x.t | 0, kind: short(x.kind, 24), text: short(x.text, 160) }));
+  m.episodes = m.episodes.slice(-CAPS.episodes).map(e => ({
+    t: e.t | 0, kind: short(e.kind, 24), text: short(e.text, 160),
+    emotion: short(e.emotion, 24), valence: Math.round(e.valence * 100) / 100,
+    salience: Math.round(e.salience * 100) / 100, place: short(e.place, 60),
+    who: short(e.who, 40), recall: e.recall | 0 }));
   m.questions = m.questions.slice(-CAPS.questions).map(q => short(q, 120));
   m.reflection.lessons = m.reflection.lessons.slice(-CAPS.lessons).map(l => short(l, 160));
   m.story.chapters = m.story.chapters.slice(-CAPS.chapters)
@@ -77,7 +174,8 @@ export function pruneConsciousness(c) {
 }
 
 function ageStage(c) {
-  return c.age < 90 ? "a baby" : c.age < 600 ? "young" : c.age < 3600 ? "grown" : "experienced";
+  const age = finite(c.age, 0);
+  return age < 90 ? "a baby" : age < 600 ? "young" : age < 3600 ? "grown" : "experienced";
 }
 function placeName(c, w) {
   if (c.insideHouseId) return "inside the house";
@@ -105,7 +203,9 @@ export function updateSelfModel(c, w) {
   m.self.body = c.embodiment?.body?.summary ? c.embodiment.body.summary.replace(/\.$/, "").toLowerCase()
     : c.hunger < 35 ? "hungry" : c.energy < 32 ? "tired" : c.social < 32 ? "lonely" : "settled";
   m.self.emotion = dominantEmotion(c);
-  m.self.continuity = clamp((m.self.continuity || 0.3) + 0.0004, 0, 1);
+  // Continuity grows only with lived time in consciousnessCycle, never
+  // as a side effect of ensure/context reads.
+  m.self.continuity = clamp(finite(m.self.continuity, 0.3), 0, 1);
   return m.self;
 }
 
@@ -117,7 +217,7 @@ export function recordInnerEpisode(c, w, kind, text, valence = 0, salience = 0.5
   if (last && last.kind === kind && now - last.t < 30 && (last.text === clean || kind === "caretaker")) return null;
   if (m.episodes.some(e => e.kind === kind && e.text === clean && now - e.t < 120)) return null;
   const ep = { t: now, kind, text: clean, emotion: dominantEmotion(c),
-    valence: clamp(valence, -1, 1), salience: clamp(salience, 0, 1),
+    valence: clamp(finite(valence, 0), -1, 1), salience: clamp(finite(salience, 0.5), 0, 1),
     place: placeName(c, w), who: short(who, 40), recall: 0 };
   m.episodes.push(ep);
   // Consolidation: when full, drop the least salient old episode, and fold
@@ -130,7 +230,7 @@ export function recordInnerEpisode(c, w, kind, text, valence = 0, salience = 0.5
     });
     m.episodes.splice(drop, 1);
   }
-  if (salience >= 0.85) addChapter(c, w, kind, clean);
+  if (finite(salience, 0) >= 0.85) addChapter(c, w, kind, clean);
   return ep;
 }
 
@@ -144,7 +244,7 @@ function addChapter(c, w, title, text) {
   m.story.summary = short(`I am ${c.name}. So far my story holds: ${themes.join("; ")}. I am still becoming.`, 260);
 }
 
-export function salientEpisode(c, w) {
+export function salientEpisode(c, w, options = {}) {
   const m = ensureConsciousness(c, w);
   if (!m.episodes.length) return null;
   const now = w?.simTime || 0;
@@ -152,7 +252,9 @@ export function salientEpisode(c, w) {
     const score = e.salience * 0.7 + Math.exp(-Math.max(0, now - e.t) / 1800) * 0.3 + Math.min(0.06, (e.recall || 0) * 0.01);
     return !acc || score > acc.score ? { e, score } : acc;
   }, null).e;
-  best.recall = (best.recall || 0) + 1;
+  // Recall counts only on a genuine act of remembering (opt-in), never
+  // on context/summary reads.
+  if (options === true || options?.recall) best.recall = (best.recall || 0) + 1;
   return best;
 }
 
@@ -162,10 +264,10 @@ function computeDrives(c, w) {
   const d = m.drives;
   d.curiosity = clamp(((c.curiosity || 50) / 100) * 0.6 + (f.wonder || 0) / 250, 0, 1);
   d.fear = clamp((f.fear || 0) / 100 + (100 - (c.bravery || 50)) / 400, 0, 1);
-  d.social = clamp((100 - c.social) / 100 * 0.7 + (f.loneliness || 0) / 300, 0, 1);
+  d.social = clamp((100 - finite(c.social, 60)) / 100 * 0.7 + (f.loneliness || 0) / 300, 0, 1);
   d.independence = clamp(0.25 + (c.bravery || 50) / 250 + (c.curiosity || 50) / 400 - d.social * 0.25, 0, 1);
-  d.hunger = clamp((100 - c.hunger) / 100, 0, 1);
-  d.rest = clamp((100 - c.energy) / 100, 0, 1);
+  d.hunger = clamp((100 - finite(c.hunger, 60)) / 100, 0, 1);
+  d.rest = clamp((100 - finite(c.energy, 70)) / 100, 0, 1);
   const pairs = [
     ["curiosity", "fear", "Part of me wants to explore; part of me wants to stay safe."],
     ["social", "independence", "I want company, but I also want to prove I can manage alone."],
@@ -208,16 +310,20 @@ const QUESTION_POOL = [
 ];
 function maybeQuestion(c, w) {
   const m = ensureConsciousness(c, w);
-  if (m.questions.length >= CAPS.questions || Math.random() > 0.35) return;
-  const q = pick(QUESTION_POOL);
-  if (!m.questions.includes(q)) m.questions.push(q);
+  if (Math.random() > 0.35) return;
+  const fresh = QUESTION_POOL.filter(q => !m.questions.includes(q));
+  if (!fresh.length) return;
+  // Rotate: a full list drops its oldest question for a new one instead
+  // of freezing forever.
+  if (m.questions.length >= CAPS.questions) m.questions.shift();
+  m.questions.push(pick(fresh));
 }
 
 function generateThought(c, w) {
   const m = ensureConsciousness(c, w);
   updateSelfModel(c, w);
   const d = computeDrives(c, w);
-  const ep = Math.random() < 0.4 ? salientEpisode(c, w) : null;
+  const ep = Math.random() < 0.4 ? salientEpisode(c, w, { recall: true }) : null;
   const f = c.feelings || {};
   const candidates = [];
   if (d.deliberation) candidates.push(["conflict", d.deliberation]);
@@ -293,21 +399,21 @@ export function reflect(c, w, reason = "quiet moment") {
   if (!m.reflection.lessons.includes(lesson)) m.reflection.lessons.push(lesson);
   m.reflection.lessons = m.reflection.lessons.slice(-CAPS.lessons);
   // Reflection updates beliefs/goals/values, not just journal text.
-  if (c.cognition) {
-    c.cognition.beliefs ||= {};
+  if (isObj(c.cognition)) {
+    if (!isObj(c.cognition.beliefs)) c.cognition.beliefs = {};
     const key = "reflection-" + (hard.length > positive.length ? "resilience" : "growth");
     const old = c.cognition.beliefs[key] || { statement: lesson, confidence: 0.3, evidence: 0 };
     old.statement = lesson;
     old.evidence = (old.evidence || 0) + 1;
     old.confidence = clamp(old.confidence + 0.08, 0.05, 0.95);
     c.cognition.beliefs[key] = old;
-    c.cognition.goals ||= [];
+    if (!Array.isArray(c.cognition.goals)) c.cognition.goals = [];
     const goalText = hard.length > positive.length ? "feel safe and recover well" : "grow braver through kindness and discovery";
     if (!c.cognition.goals.some(g => g.text === goalText) && c.cognition.goals.length < 5)
       c.cognition.goals.push({ text: goalText, priority: 0.45, created: w?.simTime || 0, progress: 0 });
   }
   if (!m.self.values.includes("growth") && m.self.values.length < 4) m.self.values.push("growth");
-  m.self.continuity = clamp((m.self.continuity || 0.3) + 0.03, 0, 1);
+  m.self.continuity = clamp(m.self.continuity + 0.03 * (1 - m.self.continuity), 0, 1);
   journalPush(c, text);
   recordInnerEpisode(c, w, "reflection", text, 0.3, 0.55);
   return text;
@@ -315,7 +421,7 @@ export function reflect(c, w, reason = "quiet moment") {
 
 function makeDream(c, w) {
   const m = ensureConsciousness(c, w);
-  const ep = salientEpisode(c, w);
+  const ep = salientEpisode(c, w, { recall: true });
   const wish = m.self.alone ? "a friend beside me under the trees"
     : (c.feelings?.loneliness || 0) > 50 ? "everyone laughing together"
     : "flying slowly over the river, seeing the whole clearing at once";
@@ -325,7 +431,8 @@ function makeDream(c, w) {
     : ep ? ep.text.replace(/\.$/, "").replace(/^I /, "I ").replace(/^The /, "the ") : "the quiet grass";
   const dream = short(`I dreamed ${memoryBit}, and then ${wish}, while ${fear}.`, 180);
   m.dream = { last: dream, lastAt: Math.round(w?.simTime || 0),
-    moodEffect: (c.feelings?.fear || 0) > 45 ? "unsettled" : "wonder-filled", remembered: true };
+    moodEffect: (c.feelings?.fear || 0) > 45 ? "unsettled" : "wonder-filled", remembered: true,
+    rememberedUntil: Math.round(w?.simTime || 0) + 420 };
   c.dream = dream;
   return dream;
 }
@@ -360,30 +467,44 @@ export function noteCaretakerInteraction(c, w, kind, message = "") {
 
 export function consciousnessCycle(c, w, dt) {
   const m = ensureConsciousness(c, w);
+  const step = clamp(finite(dt, 0), 0, 30);
+  const now = finite(w?.simTime, 0);
   updateSelfModel(c, w);
   computeDrives(c, w);
+  // Continuity is lived time, with diminishing growth.
+  if (step > 0) m.self.continuity = clamp(
+    m.self.continuity + step * 0.00005 * (1 - m.self.continuity), 0, 1);
+  // A remembered dream fades with time.
+  if (m.dream.remembered && now > (m.dream.rememberedUntil ?? Infinity))
+    m.dream.remembered = false;
   // Caretaker presence fades if no interaction for a while (sim time).
-  if (m.caretaker.presence === "present" && (w?.simTime || 0) - (m.caretaker.lastSeenSim || 0) > 180)
+  if (m.caretaker.presence === "present" && now - (m.caretaker.lastSeenSim || 0) > 180)
     m.caretaker.presence = "away";
-  const sleeping = c.state === "sleep" || !!c.insideHouseId;
+  // Sleeping means actually asleep — being awake inside the house (TV,
+  // puttering, thinking) is not sleep and must not trigger dreams/waking.
+  const sleeping = c.state === "sleep";
   if (sleeping && !m.wasSleeping) {
     makeDream(c, w);
     recordInnerEpisode(c, w, "dream", m.dream.last, m.dream.moodEffect === "unsettled" ? -0.2 : 0.4, 0.6);
   }
   if (!sleeping && m.wasSleeping) {
-    // Waking: dream affects mood, then a short reflection.
+    // Waking: dream affects mood, then a short reflection — but only if
+    // reflection is due (nextAt / minimum interval), so short naps and
+    // sleep-state flicker cannot spam reflections.
     if (c.feelings) {
       if (m.dream.moodEffect === "unsettled") { c.feelings.fear = clamp((c.feelings.fear || 0) + 8, 0, 100); }
       else { c.feelings.wonder = clamp((c.feelings.wonder || 0) + 10, 0, 100); c.feelings.joy = clamp((c.feelings.joy || 0) + 5, 0, 100); }
     }
-    if (m.dream.last) journalPush(c, `I woke remembering my dream. ${m.dream.last}`);
-    reflect(c, w, "waking up");
+    if (m.dream.last && m.dream.remembered) journalPush(c, `I woke remembering my dream. ${m.dream.last}`);
+    const reflectionDue = now >= (m.reflection.nextAt || Infinity)
+      || now - (m.reflection.lastAt ?? -9999) >= 240;
+    if (reflectionDue) reflect(c, w, "waking up");
     generateThought(c, w);
   }
   m.wasSleeping = sleeping;
-  m.thoughtTimer -= dt;
+  m.thoughtTimer -= step;
   if (m.thoughtTimer <= 0) {
-    m.thoughtTimer = (7 + Math.random() * 9) * (120 / (60 + (c.intelligence || 50)));
+    m.thoughtTimer = (7 + Math.random() * 9) * (120 / (60 + (finite(c.intelligence, 50))));
     const thought = generateThought(c, w);
     // Occasionally surface the stream as a thought bubble, without
     // overriding a reply bubble or an active speech bubble.
@@ -398,7 +519,7 @@ export function consciousnessCycle(c, w, dt) {
       c.bubbleTimer = 3;
     }
   }
-  if (!sleeping && (w?.simTime || 0) >= (m.reflection.nextAt || Infinity)) reflect(c, w, "quiet reflection");
+  if (!sleeping && now >= (m.reflection.nextAt || Infinity)) reflect(c, w, "quiet reflection");
   return m;
 }
 
@@ -411,7 +532,8 @@ export function offlineConsciousness(c, w, awaySeconds) {
   for (let i = 0; i < thoughts; i++) generateThought(c, w);
   let dreamed = false;
   if (seconds > 3600) { makeDream(c, w); dreamed = true; }
-  const reflection = reflect(c, w, "while the caretaker was away");
+  const reflection = (w?.simTime || 0) - (m.reflection.lastAt ?? -9999) >= 240
+    ? reflect(c, w, "while the caretaker was away") : m.reflection.lastText;
   m.caretaker.presence = "present";
   m.caretaker.lastSeenSim = Math.round(w?.simTime || 0);
   recordInnerEpisode(c, w, "absence",
@@ -435,7 +557,7 @@ export function consciousnessContext(c, w) {
     `Values: ${m.self.values.join(", ")}.`, 240);
   const part2 = short(
     (ep ? `Salient memory: ${ep.text} (felt ${ep.emotion}). ` : "") +
-    (m.dream.last ? `Last dream: ${m.dream.last} ` : "") +
+    (m.dream.last && m.dream.remembered ? `Last dream: ${m.dream.last} ` : "") +
     (m.questions.length ? `Open question I ponder: ${m.questions[m.questions.length - 1]} ` : "") +
     `About the caretaker: I think they last meant ${m.caretaker.lastIntent} and seemed ${m.caretaker.moodGuess} ` +
     `(${Math.round((m.caretaker.confidence || 0.3) * 100)}% sure; I may be wrong). ` +

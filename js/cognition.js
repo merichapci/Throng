@@ -1,7 +1,8 @@
 // Individual cognitive architecture: persistent identity, episodic memory,
 // semantic beliefs, a coarse internal world model, social inference and
 // lightweight counterfactual planning. This is simulated cognition, not sentience.
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const clamp=(v,a,b)=>{const n=Number(v);return Number.isFinite(n)?Math.max(a,Math.min(b,n)):(n>0?b:a);};
+const isObj=(v)=>!!v&&typeof v==="object"&&!Array.isArray(v);
 const distance=(a,b)=>Math.hypot((a.x||0)-(b.x||0),(a.y||0)-(b.y||0));
 function cognitionLog(w,text){
   if(!w)return;
@@ -11,30 +12,35 @@ function cognitionLog(w,text){
 }
 
 export function ensureCognition(c){
-  c.cognition ||= {};
+  if(!isObj(c.cognition))c.cognition={};
   const m=c.cognition;
+  for(const key of ["identity","autobiography","causalModel","languageModel","worldModel","selfAwareness","beliefs"])
+    if(m[key]!==undefined&&!isObj(m[key]))m[key]={};
+  for(const key of ["episodes","projects","ambitions","theories","selfQuestions","reflections","goals"])
+    m[key]=(Array.isArray(m[key])?m[key]:[]).filter(x=>isObj(x)||typeof x==="string");
   m.identity ||= {
     values:[...(c.kindness>65?["care"]:[]),...(c.curiosity>65?["discovery"]:[]),
       ...(c.sociability>65?["belonging"]:[]),...(c.bravery>65?["courage"]:[])],
     temperament:c.trait||"Curious", lifeTheme:"discovering who I can become",
     selfConcept:"I am "+c.name+", and my story is still unfolding."
   };
-  m.identity.values ||= ["belonging","discovery"];
+  m.identity.values = (Array.isArray(m.identity.values)?m.identity.values:[])
+    .filter(x=>typeof x==="string");
   if(!m.identity.values.length)m.identity.values=["belonging","discovery"];
   m.identity.temperament ||= c.trait||"Curious";
   m.identity.lifeTheme ||= "discovering who I can become";
   m.identity.selfConcept ||= "I am "+(c.name||"a Thronglet")+", and my story is still unfolding.";
   m.episodes ||= [];
   m.autobiography ||= {};
-  m.autobiography.chapters ||= [];
-  m.autobiography.themes ||= {};
+  m.autobiography.chapters = (Array.isArray(m.autobiography.chapters)?m.autobiography.chapters:[]).filter(isObj);
+  if(!isObj(m.autobiography.themes))m.autobiography.themes={};
   m.autobiography.milestones ||= 0;
   m.autobiography.summary ||= "My life story is still beginning.";
   m.causalModel ||= {};
   m.languageModel ||= {};
   m.languageModel.understood ||= 0;
-  m.languageModel.meanings ||= {};
-  m.languageModel.intents ||= {};
+  if(!isObj(m.languageModel.meanings))m.languageModel.meanings={};
+  if(!isObj(m.languageModel.intents))m.languageModel.intents={};
   m.languageModel.lastExchange ||= "";
   m.projects ||= [];
   m.ambitions ||= [];
@@ -44,10 +50,10 @@ export function ensureCognition(c){
   m.intellectualHubris=m.intellectualHubris??0;
   m.beliefs ||= {};
   m.worldModel ||= {};
-  m.worldModel.cells ||= {};
-  m.worldModel.knownPeople ||= {};
-  m.worldModel.predictions ||= [];
-  m.worldModel.transitions ||= [];
+  if(!isObj(m.worldModel.cells))m.worldModel.cells={};
+  if(!isObj(m.worldModel.knownPeople))m.worldModel.knownPeople={};
+  m.worldModel.predictions = (Array.isArray(m.worldModel.predictions)?m.worldModel.predictions:[]).filter(isObj);
+  m.worldModel.transitions = (Array.isArray(m.worldModel.transitions)?m.worldModel.transitions:[]).filter(isObj);
   m.worldModel.lastObservation ||= 0;
   m.goals ||= [{text:"understand the clearing",priority:0.35,created:0,progress:0}];
   m.reflections ||= [];
@@ -58,9 +64,9 @@ export function ensureCognition(c){
   m.selfAwareness ||= { level:0, reflections:0, identityStability:0.5, selfKnowledge:0.2,
     perceivedNeeds:[], strengths:[], limitations:[], agency:0.5, lastInsight:"I am beginning to notice that I am someone with my own experiences." };
   m.selfAwareness.reflections=Number.isFinite(m.selfAwareness.reflections)?m.selfAwareness.reflections:0;
-  m.selfAwareness.perceivedNeeds ||= [];
-  m.selfAwareness.strengths ||= [];
-  m.selfAwareness.limitations ||= [];
+  for(const key of ["perceivedNeeds","strengths","limitations"])
+    m.selfAwareness[key]=(Array.isArray(m.selfAwareness[key])?m.selfAwareness[key]:[])
+      .filter(x=>typeof x==="string");
   return m;
 }
 function episode(c,w,type,detail,importance=0.4,otherId=null){
@@ -102,6 +108,10 @@ function recall(m,now=0,capacity=5){
 }
 export function cognitiveCycle(c,w,dt){
   const m=ensureCognition(c);
+  // Prune knownPeople to living creatures.
+  const living=new Set((w.creatures||[]).map(o=>String(o.id)));
+  for(const id of Object.keys(m.worldModel.knownPeople))
+    if(!living.has(String(id)))delete m.worldModel.knownPeople[id];
   m.nextCycle-=dt;
   if(m.nextCycle>0)return;
   m.nextCycle=4.5+(100-(c.intelligence||50))*0.045;
@@ -199,12 +209,13 @@ export function cognitiveCycle(c,w,dt){
   // Intelligence creates ambitions that can outgrow immediate survival needs.
   const intellect=clamp((c.intelligence||50)/100,0,1);
   const curiosity=clamp((c.curiosity||50)/100,0,1);
+  const alone=(w.creatures||[]).length<=1;
   const ambitionPool=[
     {id:"understand-everything",text:"understand how the entire world works",kind:"explore",drive:intellect*0.55+curiosity*0.45},
-    {id:"become-a-genius",text:"become the greatest thinker in the colony",kind:"learn",drive:intellect*0.7+curiosity*0.3},
-    {id:"change-the-world",text:"invent something that changes everyone's lives",kind:"learn",drive:curiosity*0.65+intellect*0.35},
-    {id:"lead-the-colony",text:"shape the future of the colony",kind:"social",drive:(c.bravery||50)/100*0.55+(c.sociability||50)/100*0.45},
-    {id:"protect-everyone",text:"build a safer future for everyone",kind:"care",drive:(c.kindness||50)/100*0.65+intellect*0.35},
+    {id:"become-a-genius",text:alone?"become a great thinker":"become the greatest thinker in the colony",kind:"learn",drive:intellect*0.7+curiosity*0.3},
+    {id:"change-the-world",text:alone?"invent something that changes my life":"invent something that changes everyone's lives",kind:"learn",drive:curiosity*0.65+intellect*0.35},
+    {id:"lead-the-colony",text:alone?"shape my own future":"shape the future of the colony",kind:alone?"explore":"social",drive:(c.bravery||50)/100*0.55+(c.sociability||50)/100*0.45},
+    {id:"protect-everyone",text:alone?"build a safer future for my home":"build a safer future for everyone",kind:"care",drive:(c.kindness||50)/100*0.65+intellect*0.35},
     {id:"discover-the-unknown",text:"discover something nobody has ever seen",kind:"explore",drive:curiosity*0.8+intellect*0.2}
   ];
   const ambitionThreshold=0.48+Math.max(0,0.68-intellect)*0.18;
@@ -260,7 +271,9 @@ export function cognitiveCycle(c,w,dt){
   const beliefLine=beliefs[0]?.statement;
   if(c.hunger<28)m.innerThought="I should find food. "+(beliefLine||"I need to think where to look.");
   else if(c.energy<24)m.innerThought="I need to rest, then I can keep exploring.";
-  else if(c.feelings?.loneliness>65)m.innerThought="I want company. I wonder who might enjoy spending time with me.";
+  else if(c.feelings?.loneliness>65)m.innerThought=(w.creatures||[]).length<=1
+    ?"I feel lonely. Home, a story, or a ride can keep my heart company."
+    :"I want company. I wonder who might enjoy spending time with me.";
   else if(memory&&Math.random()<0.55)m.innerThought="I remember when "+memory.detail.toLowerCase()+" I wonder what that means for what I do next.";
   else if(beliefLine)m.innerThought=beliefLine+" I should keep observing to see whether I am right.";
   else m.innerThought="There is more to this clearing than I understand. I want to find out.";
@@ -268,11 +281,15 @@ export function cognitiveCycle(c,w,dt){
   m.reflections.push({time:w.simTime||0,text:m.innerThought});
   if(m.reflections.length>32)m.reflections.shift();
   if(m.projects.filter(p=>p.status==="active").length<2&&c.curiosity>52&&Math.random()<0.12){
-    const candidates=[{title:"Map the places I know",kind:"explore",target:5,reason:"I want to understand how the clearing fits together."},{title:"Become a better friend",kind:"social",target:4,reason:"I want to build stronger relationships."},{title:"Discover how my home works",kind:"house",target:3,reason:"I want to learn about safe places to rest."},{title:"Help my community thrive",kind:"care",target:4,reason:"I want to make life better for others."},{title:"Become a curious learner",kind:"learn",target:4,reason:"I want to gather and share new knowledge."}].filter(p=>!m.projects.some(old=>old.title===p.title));
+    const alone=(w.creatures||[]).length<=1;
+    const candidates=[{title:"Map the places I know",kind:"explore",target:5,reason:"I want to understand how the clearing fits together."},{title:alone?"Keep my heart company":"Become a better friend",kind:alone?"play":"social",target:4,reason:alone?"I want to look after my own heart until a friend comes.":"I want to build stronger relationships."},{title:"Discover how my home works",kind:"house",target:3,reason:"I want to learn about safe places to rest."},{title:alone?"Help my home thrive":"Help my community thrive",kind:"care",target:4,reason:alone?"I want to make my little home a good place to live.":"I want to make life better for others."},{title:"Become a curious learner",kind:"learn",target:4,reason:"I want to gather and share new knowledge."}].filter(p=>!m.projects.some(old=>old.title===p.title));
     if(candidates.length){const project=candidates[Math.floor(Math.random()*candidates.length)];m.projects.push({...project,id:"p"+Math.floor((w.simTime||0)*1000)+"-"+c.id,progress:0,status:"active",createdAt:w.simTime||0,lastWorkedAt:0});if(m.projects.length>8)m.projects.shift();}
   }
   if(m.goals.length<4&&c.curiosity>68&&Math.random()<0.16){
-    const goal={text:["learn more about the river","discover somewhere unfamiliar","understand a neighbour better","find a place where my family can thrive"][Math.floor(Math.random()*4)],priority:0.3+Math.random()*0.25,created:w.simTime||0,progress:0};
+    const goalTexts=(w.creatures||[]).length<=1
+      ?["learn more about the river","discover somewhere unfamiliar","understand myself better","make my home a place where I can thrive"]
+      :["learn more about the river","discover somewhere unfamiliar","understand a neighbour better","find a place where my family can thrive"];
+    const goal={text:goalTexts[Math.floor(Math.random()*goalTexts.length)],priority:0.3+Math.random()*0.25,created:w.simTime||0,progress:0};
     if(!m.goals.some(g=>g.text===goal.text))m.goals.push(goal);
   }
   episode(c,w,"reflection",m.innerThought,0.22);

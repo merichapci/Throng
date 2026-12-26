@@ -1,6 +1,7 @@
 // Emergent politics: personal philosophies become factions, factions compete
 // for influence, and some collective problems outgrow the colony's ability to solve them.
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const clamp=(v,a,b)=>{const n=Number(v);return Number.isFinite(n)?Math.max(a,Math.min(b,n)):(n>0?b:a);};
+const isObj=(v)=>!!v&&typeof v==="object"&&!Array.isArray(v);
 const PHILOSOPHIES=[
  {id:"mutual-aid",name:"The Common Hearth",principle:"A good society protects everyone, especially those who need help.",policy:"care",weights:{care:7,social:4,forage:1}},
  {id:"free-inquiry",name:"The Open Question",principle:"Knowledge should be shared freely, tested openly and never treated as sacred.",policy:"learn",weights:{learn:7,explore:4,social:1}},
@@ -14,16 +15,19 @@ const ideologicalDistance=(a,b)=>{
  return pairs[a+"|"+b]??pairs[b+"|"+a]??0.48;
 };
 export function ensurePoliticsWorld(w){
- w.politics ||= {};
+ if(!isObj(w.politics))w.politics={};
  const p=w.politics;
- p.factions=Array.isArray(p.factions)?p.factions:[];
- p.crises=Array.isArray(p.crises)?p.crises:[];
+ p.factions=(Array.isArray(p.factions)?p.factions:[]).filter(isObj);
+ p.crises=(Array.isArray(p.crises)?p.crises:[]).filter(isObj);
  p.nextAt=Number.isFinite(p.nextAt)?p.nextAt:0;
  p.nextCrisisAt=Number.isFinite(p.nextCrisisAt)?p.nextCrisisAt:90;
  p.nextFactionId=Number.isFinite(p.nextFactionId)?p.nextFactionId:1;
  p.nextCrisisId=Number.isFinite(p.nextCrisisId)?p.nextCrisisId:1;
  p.tension=Number.isFinite(p.tension)?p.tension:0;
- p.lastDebate= p.lastDebate||"The colony has not yet debated its future.";
+ if(typeof p.lastDebate!=="string"||!p.lastDebate)
+  p.lastDebate=(w.creatures||[]).length<=1
+   ?((w.creatures||[])[0]?.name||"Tommy")+" has not yet debated the future."
+   :"The colony has not yet debated its future.";
  return p;
 }
 function choosePhilosophy(c){
@@ -88,7 +92,9 @@ function assessCrises(w,p,factions){
  p.tension=clamp(deadlock*Math.min(1,(strongest[0]?.support||0)+(strongest[1]?.support||0))*1.25,0,1);
  if((w.inventions?.library||[]).length>=3&&averageHubris>0.56)
   beginCrisis(w,p,"runaway-progress","The Unintended Consequences of Progress",
-   "A powerful invention is being deployed faster than the colony can understand its risks.",0.82);
+   population.length<=1
+    ?"A powerful invention is being deployed faster than one mind can understand its risks."
+    :"A powerful invention is being deployed faster than the colony can understand its risks.",0.82);
  else if(p.tension>0.48)
   beginCrisis(w,p,"ideological-deadlock","The Great Ideological Deadlock",
    strongest[0].name+" and "+strongest[1].name+" cannot agree on what the colony should become.",0.78+p.tension*0.12);
@@ -103,7 +109,7 @@ function assessCrises(w,p,factions){
   if(crisis.capability>=crisis.complexity*0.88){
    crisis.status="active";crisis.progress=Math.min(100,crisis.progress+Math.max(5,(crisis.capability-crisis.complexity*0.55)*18));
    crisis.severity=Math.max(0.1,crisis.severity-0.025);
-   if(crisis.progress>=100){crisis.status="resolved";crisis.resolvedAt=w.simTime||0;log(w,"🤝 The colony resolved "+crisis.title+" through cooperation and hard lessons.");}
+   if(crisis.progress>=100){crisis.status="resolved";crisis.resolvedAt=w.simTime||0;log(w,population.length<=1?"🤝 "+(population[0]?.name||"Tommy")+" resolved "+crisis.title+" through patience and hard lessons.":"🤝 The colony resolved "+crisis.title+" through cooperation and hard lessons.");}
   }else{
    crisis.status="unresolved";crisis.severity=clamp(crisis.severity+0.045,0,1);
    if(crisis.type==="runaway-progress"){
@@ -115,7 +121,7 @@ function assessCrises(w,p,factions){
     if((w.foods||[]).length)w.foods.pop();
     for(const c of population)c.hunger=clamp((c.hunger||0)-0.45,0,100);
    }
-   if(crisis.attempts===1||crisis.attempts%4===0)log(w,"🧩 "+crisis.title+" remains beyond the colony's current ability to solve. The consequences are worsening.");
+   if(crisis.attempts===1||crisis.attempts%4===0)log(w,"🧩 "+crisis.title+(population.length<=1?" remains beyond one mind's current ability to solve.":" remains beyond the colony's current ability to solve.")+" The consequences are worsening.");
   }
  }
 }
@@ -125,7 +131,7 @@ export function politicalCycle(w,dt){
  if(p.nextAt>0)return p;
  p.nextAt=12;
  for(const c of w.creatures||[]){
-  c.politics ||= {};
+  if(!isObj(c.politics))c.politics={};
   if(!c.politics.philosophyId)c.politics.philosophyId=choosePhilosophy(c);
   c.politics.conviction=clamp((c.politics.conviction??(0.38+(c.intelligence||50)/250))+
    ((c.friends&&Object.keys(c.friends).length>1)?0.012:0),0.2,1);

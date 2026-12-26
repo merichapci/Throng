@@ -35,15 +35,27 @@ export function runToyProgram(source){
  if(pc<lines.length)return{ok:false,output,variables:{...vars},errors:["Instruction limit reached"],steps};
  return{ok:true,output,variables:{...vars},errors:[],steps};
 }
+const isObj=(v)=>!!v&&typeof v==="object"&&!Array.isArray(v);
 export function ensureWorkshopWorld(w){
- w.workshop||={projects:[],programsRun:0,bugsFound:0,bugsFixed:0,testsPassed:0};
- const s=w.workshop;s.projects||=[];
- for(const p of s.projects){p.versions||=[];p.tests||=[];p.status||="draft";}
+ if(!isObj(w.workshop))w.workshop={projects:[],programsRun:0,bugsFound:0,bugsFixed:0,testsPassed:0};
+ const s=w.workshop;
+ s.projects=(Array.isArray(s.projects)?s.projects:[]).filter(isObj);
+ for(const k of ["programsRun","bugsFound","bugsFixed","testsPassed"])
+  s[k]=Number.isFinite(s[k])?s[k]:0;
+ for(const p of s.projects){
+  p.versions=(Array.isArray(p.versions)?p.versions:[]).filter(isObj);
+  p.tests=(Array.isArray(p.tests)?p.tests:[]).filter(isObj);
+  if(typeof p.status!=="string")p.status="draft";
+ }
  return s;
 }
 export function ensureWorkshopCreature(c){
- c.workshop||={skill:0,projectsCreated:0,bugsFixed:0,nextAt:0,projects:[]};
- const s=c.workshop;s.projects||=[];s.skill||=0;return s;
+ if(!isObj(c.workshop))c.workshop={skill:0,projectsCreated:0,bugsFixed:0,nextAt:0,projects:[]};
+ const s=c.workshop;
+ s.projects=(Array.isArray(s.projects)?s.projects:[]).filter(x=>typeof x==="string");
+ for(const k of ["skill","projectsCreated","bugsFixed","nextAt"])
+  s[k]=Number.isFinite(s[k])?s[k]:0;
+ return s;
 }
 function challengeFor(c){
  const index=(c.workshop.projectsCreated||0)%3,count=3+((c.id+(c.workshop.projectsCreated||0))%4);
@@ -77,6 +89,6 @@ export function workshopCycle(w,c){
  cs.projectsCreated++;cs.projects.unshift(id);if(cs.projects.length>8)cs.projects.length=8;
  ws.projects.push(project);if(ws.projects.length>40)ws.projects.shift();
  if(c.journal){c.journal.push("I built a "+challenge.title.toLowerCase()+" program. My test said: "+project.status+".");if(c.journal.length>35)c.journal.shift();}
- if(w.log){w.log.unshift({text:"💻 "+c.name+" built "+challenge.title+" and "+project.status+".",time:now});if(w.log.length>100)w.log.length=100;}
+ if(w.log){w.log.unshift({text:"💻 "+c.name+" built "+challenge.title+" and "+project.status+".",time:now});if(w.log.length>60)w.log.length=60;}
  return project;
 }

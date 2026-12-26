@@ -225,8 +225,22 @@ const DISCOVERY_LINKS=[
 {topics:["ethics","political systems","history"],name:"Ethics and political institutions",question:"How have ideas about fairness and authority shaped political systems?"},
 {topics:["chemistry","engineering","physics"],name:"Chemistry and engineering energy storage",question:"How can chemical reactions, electrical principles and engineering design combine to create safer, more capable batteries?"}
 ];
-export function ensureDiscoverySystems(c){const s=ensureScholar(c);s.discoveryQuestions||=[];s.discoveryJournal||=[];s.experiments||=[];s.specialisations||={};s.teaching||={lessons:0,learners:0};s.researchInterests||=[];return s;}
-export function ensureDiscoveryWorld(w){const x=ensureScience(w);x.knowledgeGraph||={};x.openQuestions||=[];x.experiments||=[];x.discoveryCount||=0;x.teachingCount||=0;x.interdisciplinary||=[];return x;}
+const isObj=(v)=>!!v&&typeof v==="object"&&!Array.isArray(v);
+export function ensureDiscoverySystems(c){const s=ensureScholar(c);
+ for(const key of ["discoveryQuestions","discoveryJournal","experiments","researchInterests"])
+  s[key]=(Array.isArray(s[key])?s[key]:[]).filter(x=>isObj(x)||typeof x==="string");
+ if(!isObj(s.specialisations))s.specialisations={};
+ if(!isObj(s.teaching))s.teaching={lessons:0,learners:0};
+ s.teaching.lessons=Number.isFinite(s.teaching.lessons)?s.teaching.lessons:0;
+ s.teaching.learners=Number.isFinite(s.teaching.learners)?s.teaching.learners:0;
+ return s;}
+export function ensureDiscoveryWorld(w){const x=ensureScience(w);
+ if(!isObj(x.knowledgeGraph))x.knowledgeGraph={};
+ for(const key of ["openQuestions","experiments","interdisciplinary"])
+  x[key]=(Array.isArray(x[key])?x[key]:[]).filter(isObj);
+ x.discoveryCount=Number.isFinite(x.discoveryCount)?x.discoveryCount:0;
+ x.teachingCount=Number.isFinite(x.teachingCount)?x.teachingCount:0;
+ return x;}
 function observeColony(w){const cs=w.creatures||[],h=cs.length?cs.reduce((n,c)=>n+(c.hunger||0),0)/cs.length:0;return{time:w.simTime||0,population:cs.length,food:(w.foods||[]).length,meanHunger:Number(h.toFixed(1)),settlements:(w.settlements||[]).length};}
 export function discoveryCycle(w,c){
  const s=ensureDiscoverySystems(c),colony=ensureDiscoveryWorld(w),now=w.simTime||0;
@@ -236,7 +250,7 @@ export function discoveryCycle(w,c){
  if(link){const q={id:link.name,text:link.question,topics:link.topics.slice(),createdAt:now,status:"open",origin:"cross-topic connection"};s.discoveryQuestions.push(q);if(s.discoveryQuestions.length>12)s.discoveryQuestions.shift();if(!colony.openQuestions.some(v=>v.id===q.id))colony.openQuestions.push({...q,by:c.name});if(colony.openQuestions.length>60)colony.openQuestions.shift();colony.knowledgeGraph[link.name]={topics:link.topics.slice(),connections:link.topics.length,updatedAt:now};colony.discoveryCount++;if(!colony.interdisciplinary.some(v=>v.id===link.name)){const connection={id:link.name,topics:link.topics.slice(),question:link.question,discoveredBy:c.name,time:now,status:"research question"};colony.interdisciplinary.push(connection);if(colony.interdisciplinary.length>80)colony.interdisciplinary.shift();}if(c.journal){c.journal.push("I connected "+link.topics.join(" and ")+". A new question occurred to me: "+link.question);if(c.journal.length>35)c.journal.shift();}}
  let e=s.experiments.find(v=>v.kind==="colony-observation"&&v.status==="collecting");
  if(!e&&s.experiments.filter(v=>v.kind==="colony-observation").length<3){e={kind:"colony-observation",question:"How do food availability, population and average hunger change together?",hypothesis:"If food falls while population stays high, average hunger may rise.",samples:[],status:"collecting",createdAt:now};s.experiments.push(e);}
- if(e&&e.status==="collecting"){e.samples.push(observeColony(w));if(e.samples.length>6)e.samples.shift();if(e.samples.length>=4){const a=e.samples[0],b=e.samples[e.samples.length-1];e.result={populationChange:b.population-a.population,foodChange:b.food-a.food,hungerChange:Number((b.meanHunger-a.meanHunger).toFixed(1)),observations:e.samples.length};e.status="reviewed";e.conclusion="These observations show changes occurring together, but do not prove that one caused another.";s.discoveryJournal.push({kind:"observation",title:"Colony conditions over time",result:e.result,time:now});colony.experiments.push({by:c.name,kind:e.kind,result:e.result,time:now});if(colony.experiments.length>80)colony.experiments.shift();}}
+ if(e&&e.status==="collecting"){e.samples.push(observeColony(w));if(e.samples.length>6)e.samples.shift();if(e.samples.length>=4){const a=e.samples[0],b=e.samples[e.samples.length-1];e.result={populationChange:b.population-a.population,foodChange:b.food-a.food,hungerChange:Number((b.meanHunger-a.meanHunger).toFixed(1)),observations:e.samples.length};e.status="reviewed";e.conclusion="These observations show changes occurring together, but do not prove that one caused another.";s.discoveryJournal.push({kind:"observation",title:(w.creatures||[]).length<=1?"Clearing conditions over time":"Colony conditions over time",result:e.result,time:now});colony.experiments.push({by:c.name,kind:e.kind,result:e.result,time:now});if(colony.experiments.length>80)colony.experiments.shift();}}
  const best=Object.entries(s.specialisations).sort((a,b)=>b[1]-a[1])[0];if(best)s.researchInterests=[best[0]];return link||e||null;
 }
 export function teachPeer(w,teacher,learner){const ts=ensureDiscoverySystems(teacher),ls=ensureDiscoverySystems(learner);const known=Object.entries(ts.knowledge).filter(([id,v])=>(v.mastery||0)>=2&&(!ls.knowledge[id]||(ls.knowledge[id].mastery||0)<2));if(!known.length)return false;known.sort((a,b)=>(b[1].mastery||0)-(a[1].mastery||0));const[id,v]=known[0];ls.knowledge[id]={...v,mastery:Math.max(1,v.mastery-1),evidence:Math.max(1,Math.floor((v.evidence||1)*.5)),lastStudied:w.simTime||0,learnedFrom:teacher.id};ls.lastLesson=id;ls.teaching.lessons++;ts.teaching.learners++;ensureDiscoveryWorld(w).teachingCount++;if(learner.journal)learner.journal.push(teacher.name+" shared knowledge about "+(v.title||v.topic)+".");return true;}
@@ -266,15 +280,31 @@ export function makeMathExercise(){
 }
 
 export function ensureScholar(c){
- c.scholar ||= {knowledge:{},interests:[],questions:[],hypotheses:[],experiments:[],discoveries:[],collaborations:[],lessonsCompleted:0,nextStudyAt:0,lastLesson:null};
- const s=c.scholar;s.knowledge ||= {};s.interests ||= [];s.questions ||= [];s.hypotheses ||= [];s.experiments ||= [];s.discoveries ||= [];s.collaborations ||= [];
+ if(!isObj(c.scholar))c.scholar={knowledge:{},interests:[],questions:[],hypotheses:[],experiments:[],discoveries:[],collaborations:[],lessonsCompleted:0,nextStudyAt:0,lastLesson:null};
+ const s=c.scholar;
+ if(!isObj(s.knowledge))s.knowledge={};
+ for(const [id,entry] of Object.entries(s.knowledge))
+  if(!isObj(entry))delete s.knowledge[id];
+ for(const key of ["interests","questions","hypotheses","experiments","discoveries","collaborations"])
+  s[key]=(Array.isArray(s[key])?s[key]:[]).filter(x=>isObj(x)||typeof x==="string");
+ s.lessonsCompleted=Number.isFinite(s.lessonsCompleted)?s.lessonsCompleted:0;
+ s.nextStudyAt=Number.isFinite(s.nextStudyAt)?s.nextStudyAt:0;
  return s;
 }
 export function ensureScience(w){
- w.science ||= {library:{},discoveries:[],researchCount:0,sharedLessons:0,projects:[]};
- w.science.library ||= {};w.science.discoveries ||= [];w.science.projects ||= [];
+ if(!isObj(w.science))w.science={library:{},discoveries:[],researchCount:0,sharedLessons:0,projects:[]};
+ if(!isObj(w.science.library))w.science.library={};
+ for(const [id,entry] of Object.entries(w.science.library))
+  if(!isObj(entry))delete w.science.library[id];
+ w.science.discoveries=(Array.isArray(w.science.discoveries)?w.science.discoveries:[]).filter(isObj);
+ w.science.projects=(Array.isArray(w.science.projects)?w.science.projects:[]).filter(isObj);
+ w.science.researchCount=Number.isFinite(w.science.researchCount)?w.science.researchCount:0;
+ w.science.sharedLessons=Number.isFinite(w.science.sharedLessons)?w.science.sharedLessons:0;
  for(const p of w.science.projects){
-  p.contributors ||= [];p.findings ||= [];p.evidence ||= 0;p.status ||= "active";
+  p.contributors=Array.isArray(p.contributors)?p.contributors:[];
+  p.findings=(Array.isArray(p.findings)?p.findings:[]).filter(isObj);
+  p.evidence=Number.isFinite(p.evidence)?p.evidence:0;
+  if(typeof p.status!=="string")p.status="active";
  }
  for(const c of w.creatures||[])ensureScholar(c);
  return w.science;
@@ -328,8 +358,11 @@ export function studyCycle(w,c,dt){
  }
  if(project.evidence>=8&&project.status==="active"){
   project.status="finding recorded";
-  project.conclusion="The colony has gathered several pieces of evidence about "+lesson.topic+". The findings are useful clues, not proof of a universal rule.";
-  science.discoveries.push({lesson:"project-"+project.id,title:project.title,topic:lesson.topic,by:project.contributors.length+" collaborators",time:now});
+  project.conclusion=((w.creatures||[]).length<=1
+    ? c.name+" has gathered several pieces of evidence about "
+    : "The colony has gathered several pieces of evidence about ")
+    +lesson.topic+". The findings are useful clues, not proof of a universal rule.";
+  science.discoveries.push({lesson:"project-"+project.id,title:project.title,topic:lesson.topic,by:project.contributors.length+(project.contributors.length===1?" collaborator":" collaborators"),time:now});
   if(science.discoveries.length>40)science.discoveries.shift();
  }
 
@@ -356,7 +389,7 @@ export function studyCycle(w,c,dt){
   if(c.journal){c.journal.push("I practised maths: "+exercise.question+" The worked solution is "+exercise.answer+".");if(c.journal.length>35)c.journal.shift();}
  }
  if(c.journal){c.journal.push("I studied "+lesson.title+". I wonder: "+lesson.question);if(c.journal.length>35)c.journal.shift();}
- if(w.log){w.log.unshift({text:"🔬 "+c.name+" studied "+lesson.title+" ("+lesson.topic+").",time:now});if(w.log.length>100)w.log.length=100;}
+ if(w.log){w.log.unshift({text:"🔬 "+c.name+" studied "+lesson.title+" ("+lesson.topic+").",time:now});if(w.log.length>60)w.log.length=60;}
 }
 
 
@@ -401,8 +434,9 @@ const THEOREM_SCHEMAS=[
  {id:"odd-number-step",domain:"number theory",name:"Successive squares differ by an odd number",build:([a])=>[pa(pp(pa(pv(a),pn(1)),2),pm(pn(-1),pp(pv(a),2))),pa(pm(pn(2),pv(a)),pn(1))],explain:"The difference between consecutive square numbers is always the next odd number."}
 ];
 export function ensureTheoremWorld(w){
- w.theorems ||= {attempts:0,proved:0,rejected:0,library:[],lastAttemptAt:0,nextAttemptAt:0};
- const t=w.theorems;t.library ||= [];
+ if(!isObj(w.theorems))w.theorems={attempts:0,proved:0,rejected:0,library:[],lastAttemptAt:0,nextAttemptAt:0};
+ const t=w.theorems;
+ t.library=(Array.isArray(t.library)?t.library:[]).filter(isObj);
  for(const k of ["attempts","proved","rejected","lastAttemptAt","nextAttemptAt"])if(!Number.isFinite(t[k]))t[k]=0;
  return t;
 }
@@ -426,7 +460,7 @@ export function theoremCycle(w,c,dt=0){
    const theorem={key,id:schema.id,domain:schema.domain,title,statement:proofExprText(left)+" = "+proofExprText(right),explanation:schema.explain,provedBy:c.name,contributors:[c.id],time:now,certificate:{...result.certificate,domain:schema.domain,lemmaReferences:priorLemmas,proofStrategy:"direct symbolic normalisation; prior same-domain results recorded as reusable supporting lemmas"},lemmaKeys:priorLemmas,method:"formal symbolic polynomial checker"};
    t.library.push(theorem);if(t.library.length>100)t.library.shift();t.proved++;
    if(c.scholar){c.scholar.theorems ||= {attempts:0,proved:0,shared:0};c.scholar.theorems.proved++;}
-   if(w.log){w.log.unshift({text:"📐 "+c.name+" independently derived and formally verified "+title+".",time:now});if(w.log.length>100)w.log.length=100;}
+   if(w.log){w.log.unshift({text:"📐 "+c.name+" independently derived and formally verified "+title+".",time:now});if(w.log.length>60)w.log.length=60;}
    for(const peer of (w.creatures||[]).filter(o=>o.id!==c.id&&Math.hypot(o.x-c.x,o.y-c.y)<3).slice(0,2)){
     const ps=ensureScholar(peer);ps.theoremKnowledge ||= [];
     if(!ps.theoremKnowledge.includes(key)){ps.theoremKnowledge.push(key);if(ps.theoremKnowledge.length>40)ps.theoremKnowledge.shift();if(c.scholar){c.scholar.theorems.shared++;}}

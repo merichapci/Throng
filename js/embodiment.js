@@ -3,10 +3,12 @@
 // perceives only what is within range; his body state feeds back into
 // mood, drives and choices. This simulates a felt body — it is not a
 // claim of real sensation or consciousness. No extra cloud calls.
-import { recordInnerEpisode } from "./consciousness.js?v=92";
+import { recordInnerEpisode } from "./consciousness.js?v=93";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, fallback) => Number.isFinite(v) ? v : fallback;
+const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+const str = (v, f = "") => typeof v === "string" && v ? v : f;
 const short = (s, n = 140) => {
   const t = String(s ?? "").replace(/\s+/g, " ").trim();
   return t.length <= n ? t : t.slice(0, n - 1).trimEnd() + "…";
@@ -19,15 +21,15 @@ const WEATHERS = ["clear", "breeze", "drizzle", "rain"];
    temperature. Stored on the world so it persists and migrates additively. */
 export function ensureEnvironment(w) {
   if (!w || typeof w !== "object") return null;
-  w.environment ||= {};
+  if (!isObj(w.environment)) w.environment = {};
   const e = w.environment;
   if (!WEATHERS.includes(e.weather)) e.weather = "clear";
   // Start migrated worlds in soft morning light, never sudden midnight.
   e.phase = finite(e.phase, 0.34);
   e.phase = ((e.phase % 1) + 1) % 1;
-  e.weatherTimer = finite(e.weatherTimer, 120 + Math.random() * 120);
+  e.weatherTimer = clamp(finite(e.weatherTimer, 120 + Math.random() * 120), 0, 3600);
   e.wind = clamp(finite(e.wind, 0.25), 0, 1);
-  e.temperature = finite(e.temperature, 16);
+  e.temperature = clamp(finite(e.temperature, 16), -15, 40);
   e.light = lightForPhase(e.phase);
   e.changedAt = finite(e.changedAt, -1);
   return e;
@@ -75,49 +77,88 @@ export function environmentSummary(w) {
 
 /* ------------------------------------------------------------ embodiment */
 export function ensureEmbodiment(c, w) {
-  c.embodiment ||= {};
+  if (!isObj(c.embodiment)) c.embodiment = {};
   const m = c.embodiment;
   m.v = 1;
-  m.senses ||= {};
-  m.senses.sight ||= "the clearing";
-  m.senses.hearing ||= "quiet grass";
-  m.senses.smell ||= "sweet grass";
-  m.senses.touch ||= "soft grass underfoot";
-  m.senses.taste ||= "nothing just now";
-  m.senses.summary ||= "I can sense the clearing around me.";
-  m.senses.nearestFood = finite(m.senses.nearestFood, -1);
-  m.senses.nearestCreature = finite(m.senses.nearestCreature, -1);
-  m.senses.riverDistance = finite(m.senses.riverDistance, 99);
-  m.body ||= {};
+  if (!isObj(m.senses)) m.senses = {};
+  const sn = m.senses;
+  sn.sight = str(sn.sight, "the clearing");
+  sn.hearing = str(sn.hearing, "quiet grass");
+  sn.smell = str(sn.smell, "sweet grass");
+  sn.touch = str(sn.touch, "soft grass underfoot");
+  sn.taste = str(sn.taste, "nothing just now");
+  sn.summary = str(sn.summary, "I can sense the clearing around me.");
+  sn.touchEvent = typeof sn.touchEvent === "string" ? short(sn.touchEvent, 120) : "";
+  sn.nearestFood = finite(sn.nearestFood, -1);
+  sn.nearestCreature = finite(sn.nearestCreature, -1);
+  sn.nearestCreatureName = typeof sn.nearestCreatureName === "string" ? short(sn.nearestCreatureName, 40) : "";
+  sn.riverDistance = finite(sn.riverDistance, 99);
+  sn.berrySmell = clamp(finite(sn.berrySmell, 0), 0, 1);
+  sn.loudest = clamp(finite(sn.loudest, 0), 0, 1);
+  sn.light = clamp(finite(sn.light, 0.7), 0, 1);
+  sn.weather = WEATHERS.includes(sn.weather) ? sn.weather : "clear";
+  sn.phase = ["night", "dawn", "daytime", "dusk", "evening"].includes(sn.phase) ? sn.phase : "daytime";
+  sn.inside = !!sn.inside;
+  for (const key of Object.keys(sn))
+    if (!["sight", "hearing", "smell", "touch", "taste", "summary", "touchEvent",
+      "nearestFood", "nearestCreature", "nearestCreatureName", "riverDistance",
+      "berrySmell", "loudest", "light", "weather", "phase", "inside"].includes(key))
+      delete sn[key];
+  if (!isObj(m.body)) m.body = {};
   const b = m.body;
   b.heartbeat = clamp(finite(b.heartbeat, 68), 40, 150);
   b.breathingRate = clamp(finite(b.breathingRate, 14), 6, 40);
-  b.breathPhase = finite(b.breathPhase, Math.random() * Math.PI * 2);
+  b.breathPhase = finite(b.breathPhase, Math.random() * Math.PI * 2) % (Math.PI * 2);
   b.temperature = clamp(finite(b.temperature, 17), 4, 32);
   b.wetness = clamp(finite(b.wetness, 0), 0, 1);
-  b.fullness = clamp(finite(b.fullness, c.hunger ?? 60), 0, 100);
+  b.fullness = clamp(finite(b.fullness, finite(c.hunger, 60)), 0, 100);
   b.thirst = clamp(finite(b.thirst, 25), 0, 100);
-  b.fatigue = clamp(finite(b.fatigue, 100 - (c.energy ?? 70)), 0, 100);
+  b.fatigue = clamp(finite(b.fatigue, 100 - finite(c.energy, 70)), 0, 100);
   b.soreness = clamp(finite(b.soreness, 0), 0, 100);
   b.comfort = clamp(finite(b.comfort, 60), 0, 100);
   b.butterflies = clamp(finite(b.butterflies, 0), 0, 100);
   b.arousal = clamp(finite(b.arousal, 0.3), 0, 1);
   b.calm = clamp(finite(b.calm, 0.6), 0, 1);
   b.shivering = !!b.shivering;
-  b.summary ||= "My body feels settled.";
-  m.attention ||= { target: "the clearing", why: "looking around", salience: 0.3,
-    mode: "curious", timer: 0, startleTimer: 0, earPerkTimer: 0, switches: 0 };
-  m.associations ||= {};
+  b.summary = str(b.summary, "My body feels settled.");
+  for (const key of Object.keys(b))
+    if (!["heartbeat", "breathingRate", "breathPhase", "temperature", "wetness",
+      "fullness", "thirst", "fatigue", "soreness", "comfort", "butterflies",
+      "arousal", "calm", "shivering", "summary"].includes(key))
+      delete b[key];
+  if (!isObj(m.attention)) m.attention = {};
+  const at = m.attention;
+  at.target = str(at.target, "the clearing");
+  at.why = str(at.why, "looking around");
+  at.salience = clamp(finite(at.salience, 0.3), 0, 1);
+  at.mode = ["curious", "absorbed", "startled"].includes(at.mode) ? at.mode : "curious";
+  at.timer = clamp(finite(at.timer, 0), 0, 120);
+  at.startleTimer = clamp(finite(at.startleTimer, 0), 0, 30);
+  at.earPerkTimer = clamp(finite(at.earPerkTimer, 0), 0, 30);
+  at.switches = clamp(finite(at.switches, 0) | 0, 0, 9999);
+  for (const key of Object.keys(at))
+    if (!["target", "why", "salience", "mode", "timer", "startleTimer", "earPerkTimer", "switches"].includes(key))
+      delete at[key];
+  if (!isObj(m.associations)) m.associations = {};
   for (const key of ["berrySmell", "riverSound", "homeSmell", "rain", "caretakerTouch"]) {
     m.associations[key] = clamp(finite(m.associations[key], key === "berrySmell" ? 0.4 : 0.1), -1, 1);
   }
-  m.recentSenses = Array.isArray(m.recentSenses) ? m.recentSenses.slice(-8) : [];
+  for (const key of Object.keys(m.associations))
+    if (!["berrySmell", "riverSound", "homeSmell", "rain", "caretakerTouch"].includes(key))
+      delete m.associations[key];
+  m.recentSenses = (Array.isArray(m.recentSenses) ? m.recentSenses : [])
+    .filter(x => typeof x === "string").map(x => short(x, 140)).slice(-8);
   m.lastWeather = typeof m.lastWeather === "string" ? m.lastWeather : "";
   m.lastLightBand = typeof m.lastLightBand === "string" ? m.lastLightBand : "";
   m.smelledBerries = !!m.smelledBerries;
-  m.touchTimer = finite(m.touchTimer, 0);
-  m.tasteTimer = finite(m.tasteTimer, 0);
-  m.lastSensoryThought = typeof m.lastSensoryThought === "string" ? m.lastSensoryThought : "";
+  m.touchTimer = clamp(finite(m.touchTimer, 0), 0, 300);
+  m.tasteTimer = clamp(finite(m.tasteTimer, 0), 0, 300);
+  m.lastSensoryThought = typeof m.lastSensoryThought === "string" ? short(m.lastSensoryThought, 180) : "";
+  for (const key of Object.keys(m))
+    if (!["v", "senses", "body", "attention", "associations", "recentSenses",
+      "lastWeather", "lastLightBand", "smelledBerries", "touchTimer", "tasteTimer",
+      "lastSensoryThought"].includes(key))
+      delete m[key];
   return m;
 }
 
@@ -130,22 +171,33 @@ export function pruneEmbodiment(c) {
   for (const key of Object.keys(m.body)) {
     if (typeof m.body[key] === "number") m.body[key] = Math.round(m.body[key] * 100) / 100;
   }
+  for (const key of Object.keys(m.associations))
+    m.associations[key] = Math.round(m.associations[key] * 1000) / 1000;
+  m.attention.target = short(m.attention.target, 80);
+  m.attention.why = short(m.attention.why, 100);
+  m.senses.sight = short(m.senses.sight, 160);
+  m.senses.hearing = short(m.senses.hearing, 160);
+  m.senses.smell = short(m.senses.smell, 160);
+  m.senses.touch = short(m.senses.touch, 120);
+  m.senses.taste = short(m.senses.taste, 120);
   return m;
 }
 
-const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+const dist = (a, b) => Math.hypot(finite(a?.x, 0) - finite(b?.x, 0), finite(a?.y, 0) - finite(b?.y, 0));
 function nearest(c, items) {
   let best = null, bd = Infinity;
-  for (const item of items || []) {
+  for (const item of Array.isArray(items) ? items : []) {
+    if (!item || !Number.isFinite(item.x) || !Number.isFinite(item.y)) continue;
     const d = dist(c, item);
-    if (d < bd) { bd = d; best = item; }
+    if (Number.isFinite(d) && d < bd) { bd = d; best = item; }
   }
   return best ? { item: best, d: bd } : null;
 }
 function riverDistance(c) {
   // Same zigzag as world.riverCenter, kept local to avoid an import cycle.
-  const zig = Math.floor(c.y / 2.2) % 2 === 0 ? 0.85 : -0.85;
-  return Math.abs(c.x - (c.y - 8.6 + zig));
+  const y = finite(c.y, 0);
+  const zig = Math.floor(y / 2.2) % 2 === 0 ? 0.85 : -0.85;
+  return Math.abs(finite(c.x, 0) - (y - 8.6 + zig));
 }
 
 /** Perceive the world from Tommy's position, with range/attention limits. */
@@ -153,11 +205,14 @@ export function perceive(c, w) {
   const m = ensureEmbodiment(c, w);
   const e = ensureEnvironment(w);
   const inside = !!c.insideHouseId;
-  const sleeping = c.state === "sleep" || inside;
+  // Sleeping is the sleep state only; awake inside the house he still
+  // senses his home normally. Walls block outside sight/smell and muffle
+  // outside sound — senses must not leak through them.
+  const sleeping = c.state === "sleep";
   const light = inside ? 0.35 : e.light;
-  const sightRange = inside ? 1.6 : 3.5 + light * 5.5;
-  const hearingRange = sleeping ? 3.5 : 7;
-  const smellRange = 4 + e.wind * 2.5;
+  const sightRange = sleeping ? 0 : inside ? 1.6 : 3.5 + light * 5.5;
+  const hearingRange = sleeping ? 3.5 : inside ? 2.5 : 7;
+  const smellRange = inside ? 1.2 : sleeping ? 2.5 : 4 + e.wind * 2.5;
 
   const food = nearest(c, w.foods);
   const creature = nearest(c, (w.creatures || []).filter(o => o.id !== c.id));
@@ -169,35 +224,38 @@ export function perceive(c, w) {
 
   // --- sight ---
   const seen = [];
-  if (inside) seen.push("the warm inside of the house");
+  if (sleeping) seen.push("darkness behind my eyelids");
+  else if (inside) seen.push("the warm inside of the house");
   else if (light < 0.18) seen.push("darkness, with shapes I mostly remember");
   else if (light < 0.45) seen.push(phaseName(e.phase) === "night" ? "dim shapes in the darkness" : `${phaseName(e.phase)} light over the clearing`);
   else seen.push("the green clearing in daylight");
-  if (creature && creature.d <= sightRange)
-    seen.push(`${creature.item.name} ${creature.d < 1.6 ? "right beside me" : "nearby"}` +
-      (creature.item.state !== "idle" && creature.item.state !== "sleep" ? ", moving" : ""));
-  if (food && food.d <= sightRange) seen.push("red berries");
-  if (egg && egg.d <= sightRange) seen.push("a speckled egg");
-  if (carouselD <= sightRange) seen.push("the merry-go-round");
-  if (house && house.d <= sightRange && !inside) seen.push("the house");
-  if (riverD <= sightRange) seen.push("the blue river");
-  if (placedTree && placedTree.d <= sightRange) seen.push("a tree");
+  if (!inside && !sleeping) {
+    if (creature && creature.d <= sightRange)
+      seen.push(`${creature.item.name} ${creature.d < 1.6 ? "right beside me" : "nearby"}` +
+        (creature.item.state !== "idle" && creature.item.state !== "sleep" ? ", moving" : ""));
+    if (food && food.d <= sightRange) seen.push("red berries");
+    if (egg && egg.d <= sightRange) seen.push("a speckled egg");
+    if (carouselD <= sightRange) seen.push("the merry-go-round");
+    if (house && house.d <= sightRange) seen.push("the house");
+    if (riverD <= sightRange) seen.push("the blue river");
+    if (placedTree && placedTree.d <= sightRange) seen.push("a tree");
+  }
   m.senses.sight = seen.slice(0, 4).join(", ");
 
   // --- hearing ---
   const sounds = [];
-  if (e.weather === "rain") sounds.push({ text: "rain pattering on leaves", level: 0.85 });
-  else if (e.weather === "drizzle") sounds.push({ text: "soft drizzle", level: 0.5 });
-  if (riverD <= hearingRange) sounds.push({ text: "the river murmuring", level: clamp(1 - riverD / hearingRange, 0.1, 0.9) });
-  if (e.wind > 0.4) sounds.push({ text: "wind in the trees", level: e.wind * 0.8 });
+  if (e.weather === "rain") sounds.push({ text: inside ? "rain pattering on the roof" : "rain pattering on leaves", level: inside ? 0.55 : 0.85 });
+  else if (e.weather === "drizzle") sounds.push({ text: inside ? "soft drizzle on the roof" : "soft drizzle", level: inside ? 0.3 : 0.5 });
+  if (!inside && riverD <= hearingRange) sounds.push({ text: "the river murmuring", level: clamp(1 - riverD / hearingRange, 0.1, 0.9) });
+  if (!inside && e.wind > 0.4) sounds.push({ text: "wind in the trees", level: e.wind * 0.8 });
   // Birds only in fair daylight, in little deterministic bursts.
   const birdBurst = Math.sin((w.simTime || 0) * 0.23 + c.id) > 0.55;
   if (!inside && light > 0.45 && (e.weather === "clear" || e.weather === "breeze") && birdBurst)
     sounds.push({ text: "birds somewhere in the trees", level: 0.45 });
   if ((c.carouselRideTimer || 0) > 0) sounds.push({ text: "the merry-go-round creaking and spinning", level: 0.9 });
-  else if (carouselD <= hearingRange && (w.creatures || []).some(o => (o.carouselRideTimer || 0) > 0))
+  else if (!inside && carouselD <= hearingRange && (w.creatures || []).some(o => (o.carouselRideTimer || 0) > 0))
     sounds.push({ text: "the merry-go-round turning", level: 0.55 });
-  if (creature && creature.d <= hearingRange && creature.item.bubbleTimer > 0)
+  if (!inside && creature && creature.d <= hearingRange && creature.item.bubbleTimer > 0)
     sounds.push({ text: `${creature.item.name} calling out`, level: 0.7 });
   if (c.inner?.caretaker?.presence === "present")
     sounds.push({ text: "the caretaker nearby", level: 0.8 });
@@ -207,15 +265,15 @@ export function perceive(c, w) {
 
   // --- smell ---
   const smells = [];
-  if (food && food.d <= smellRange)
+  if (!inside && food && food.d <= smellRange)
     smells.push({ text: "sweet berries", level: clamp(1 - food.d / smellRange, 0.1, 1) });
-  if (e.weather === "rain" || e.weather === "drizzle") smells.push({ text: "wet earth and rain", level: 0.75 });
+  if (!inside && (e.weather === "rain" || e.weather === "drizzle")) smells.push({ text: "wet earth and rain", level: 0.75 });
   if (inside || (house && house.d <= smellRange * 0.7)) smells.push({ text: "warm wood and home", level: inside ? 0.9 : 0.55 });
-  if (riverD <= smellRange) smells.push({ text: "cool river water", level: 0.4 });
-  smells.push({ text: "sweet grass", level: 0.3 });
+  if (!inside && riverD <= smellRange) smells.push({ text: "cool river water", level: 0.4 });
+  if (!inside) smells.push({ text: "sweet grass", level: 0.3 });
   smells.sort((a, b) => b.level - a.level);
   m.senses.smell = smells.slice(0, 3).map(s => s.text).join(", ");
-  m.senses.berrySmell = (food && food.d <= smellRange)
+  m.senses.berrySmell = (!inside && food && food.d <= smellRange)
     ? clamp(1 - food.d / smellRange, 0, 1) : 0;
 
   // --- touch / taste ---
@@ -229,11 +287,16 @@ export function perceive(c, w) {
   else m.senses.touch = "soft grass underfoot";
   if (!(m.tasteTimer > 0)) m.senses.taste = "nothing just now";
 
-  m.senses.nearestFood = food ? Math.round(food.d * 10) / 10 : -1;
-  m.senses.nearestCreature = creature ? Math.round(creature.d * 10) / 10 : -1;
-  m.senses.nearestCreatureName = creature && creature.d <= Math.max(sightRange, hearingRange)
+  // Stored distances are range-gated too: beyond sense range (or through
+  // walls) he does not get to know exact distances.
+  m.senses.nearestFood = (!inside && food && food.d <= Math.max(sightRange, smellRange))
+    ? Math.round(food.d * 10) / 10 : -1;
+  m.senses.nearestCreature = (!inside && creature && creature.d <= Math.max(sightRange, hearingRange))
+    ? Math.round(creature.d * 10) / 10 : -1;
+  m.senses.nearestCreatureName = (!inside && creature && creature.d <= Math.max(sightRange, hearingRange))
     ? creature.item.name : "";
-  m.senses.riverDistance = Math.round(riverD * 10) / 10;
+  m.senses.riverDistance = (!inside && riverD <= hearingRange)
+    ? Math.round(riverD * 10) / 10 : 99;
   m.senses.light = Math.round(light * 100) / 100;
   m.senses.weather = e.weather;
   m.senses.phase = phaseName(e.phase);
@@ -252,14 +315,14 @@ function bodySummary(c, m) {
   else if (b.temperature > 21) bits.push("I feel warm");
   if (b.wetness > 0.55) bits.push("my fur is wet through");
   else if (b.wetness > 0.2) bits.push("my fur is damp");
-  if (c.hunger < 30) bits.push("my tummy is rumbling");
+  if (finite(c.hunger, 60) < 30) bits.push("my tummy is rumbling");
   else if (b.fullness > 78) bits.push("my belly feels full and content");
   if (b.thirst > 65) bits.push("my mouth is dry and I want a drink");
   if (b.fatigue > 70) bits.push("my legs are tired and heavy");
   else if (b.fatigue > 45) bits.push("my legs feel a little tired");
   if (b.soreness > 45) bits.push("my muscles ache a bit");
   if (b.butterflies > 45) bits.push("I have butterflies of excitement");
-  if (c.state === "sleep" || c.insideHouseId) bits.push("my breathing is slow and sleepy");
+  if (c.state === "sleep") bits.push("my breathing is slow and sleepy");
   else if (b.heartbeat > 105) bits.push("my heart is thumping");
   else if (b.calm > 0.7) bits.push("my heart feels calm");
   if (!bits.length) bits.push("my body feels settled");
@@ -312,7 +375,8 @@ export function noteBodyEvent(c, w, kind) {
     b.butterflies = clamp(b.butterflies + 35, 0, 100);
     b.comfort = clamp(b.comfort + 22, 0, 100);
     b.arousal = clamp(b.arousal + 0.15, 0, 1);
-    m.associations.caretakerTouch = clamp(m.associations.caretakerTouch + 0.08, -1, 1);
+    m.associations.caretakerTouch = clamp(m.associations.caretakerTouch
+      + 0.08 * (1 - Math.max(0, m.associations.caretakerTouch)), -1, 1);
     m.attention.target = "the caretaker's hand";
     m.attention.why = "it feels warm and kind";
     m.attention.mode = "absorbed";
@@ -320,10 +384,11 @@ export function noteBodyEvent(c, w, kind) {
   } else if (/feed|eat|berr/.test(k)) {
     m.senses.taste = "sweet, juicy berries bursting on my tongue";
     m.tasteTimer = 20;
-    b.fullness = clamp(Math.max(b.fullness, c.hunger || 0) + 18, 0, 100);
+    b.fullness = clamp(Math.max(b.fullness, finite(c.hunger, 0)) + 18, 0, 100);
     b.comfort = clamp(b.comfort + 14, 0, 100);
     b.butterflies = clamp(b.butterflies + 12, 0, 100);
-    m.associations.berrySmell = clamp(m.associations.berrySmell + 0.1, -1, 1);
+    m.associations.berrySmell = clamp(m.associations.berrySmell
+      + 0.1 * (1 - Math.max(0, m.associations.berrySmell)), -1, 1);
     m.attention.target = "the taste of berries";
     m.attention.why = "sweet and filling";
     m.attention.mode = "absorbed";
@@ -360,13 +425,14 @@ export function noteBodyEvent(c, w, kind) {
   return m;
 }
 
-export function embodimentCycle(c, w, dt) {
+export function embodimentCycle(c, w, dtRaw) {
   const m = ensureEmbodiment(c, w);
   const e = ensureEnvironment(w);
   const b = m.body;
+  const dt = clamp(finite(dtRaw, 0), 0, 30);
   const senses = perceive(c, w);
   const inside = !!c.insideHouseId;
-  const sleeping = c.state === "sleep" || inside;
+  const sleeping = c.state === "sleep"; // awake at home is not sleep
   const riding = (c.carouselRideTimer || 0) > 0;
   const moving = !sleeping && !riding && c.state !== "idle" &&
     Math.hypot((c.tx ?? c.x) - c.x, (c.ty ?? c.y) - c.y) > 0.25;
@@ -378,8 +444,10 @@ export function embodimentCycle(c, w, dt) {
   m.attention.earPerkTimer = Math.max(0, (m.attention.earPerkTimer || 0) - dt);
 
   // Wetness and body temperature follow the weather and shelter.
-  if (!inside && e.weather === "rain") b.wetness = clamp(b.wetness + dt * 0.045, 0, 1);
-  else if (!inside && e.weather === "drizzle") b.wetness = clamp(b.wetness + dt * 0.02, 0, 1);
+  // Wetness builds over minutes in rain, not seconds — otherwise every
+  // drizzle instantly triggers a shelter dash back inside.
+  if (!inside && e.weather === "rain") b.wetness = clamp(b.wetness + dt * 0.016, 0, 1);
+  else if (!inside && e.weather === "drizzle") b.wetness = clamp(b.wetness + dt * 0.006, 0, 1);
   else b.wetness = clamp(b.wetness - dt * (inside ? 0.03 : 0.012), 0, 1);
   const tempTarget = clamp((inside ? 20 : e.temperature + (senses.light > 0.6 ? 3 : 0))
     + (moving ? 2 : 0) - b.wetness * 5, 4, 30);
@@ -390,20 +458,24 @@ export function embodimentCycle(c, w, dt) {
   if (sleeping) {
     b.fatigue = clamp(b.fatigue - dt * 2.6, 0, 100);
     b.soreness = clamp(b.soreness - dt * 1.4, 0, 100);
+  } else if (inside) {
+    // Awake at home still rests the body, just less deeply than sleep.
+    b.fatigue = clamp(b.fatigue - dt * 0.9, 0, 100);
+    b.soreness = clamp(b.soreness - dt * 0.6, 0, 100);
   } else if (moving || riding) {
-    b.fatigue = clamp(b.fatigue + dt * (riding ? 0.28 : 0.38), 0, 100);
+    b.fatigue = clamp(b.fatigue + dt * (riding ? 0.18 : 0.22), 0, 100);
     if (b.fatigue > 68) b.soreness = clamp(b.soreness + dt * 0.45, 0, 100);
   } else {
     b.fatigue = clamp(b.fatigue - dt * 0.35, 0, 100);
     b.soreness = clamp(b.soreness - dt * 0.25, 0, 100);
   }
-  b.thirst = clamp(b.thirst + dt * (0.16 + Math.max(0, e.temperature - 16) * 0.012 + (moving ? 0.08 : 0)), 0, 100);
+  b.thirst = clamp(b.thirst + dt * (0.09 + Math.max(0, e.temperature - 16) * 0.008 + (moving ? 0.04 : 0)), 0, 100);
   // Drinking at the riverbank (never wading in).
-  if (!sleeping && senses.riverDistance < 1.9 && b.thirst > 45) {
+  if (!sleeping && !inside && senses.riverDistance < 1.9 && b.thirst > 45) {
     b.thirst = clamp(b.thirst - dt * 9, 0, 100);
     if (b.thirst <= 45 && m.tasteTimer <= 0) noteBodyEvent(c, w, "drink");
   }
-  b.fullness += ((c.hunger ?? 60) - b.fullness) * Math.min(1, dt * 0.08);
+  b.fullness += (finite(c.hunger, 60) - b.fullness) * Math.min(1, dt * 0.08);
 
   // Arousal, heartbeat, breathing, butterflies, calm, comfort.
   const arousalTarget = clamp(
@@ -434,18 +506,20 @@ export function embodimentCycle(c, w, dt) {
       c.feelings.fear = clamp((c.feelings.fear || 0) + dt * 0.5, 0, 100);
   }
 
-  // Sensory learning: associations strengthen from lived pairings.
+  // Sensory learning: associations strengthen from lived pairings with
+  // diminishing returns, and fade slowly toward baseline when unpaired.
   const a = m.associations;
-  if (senses.berrySmell > 0.3 && c.hunger < 60)
-    a.berrySmell = clamp(a.berrySmell + dt * 0.004, -1, 1);
-  if (/river/.test(senses.hearing)) {
-    const riverFeeling = (c.bravery || 50) >= 45 && (f.fear || 0) < 45 ? 0.003 : -0.004;
-    a.riverSound = clamp(a.riverSound + dt * riverFeeling, -1, 1);
-  }
-  if (inside || /warm wood and home/.test(senses.smell))
-    a.homeSmell = clamp(a.homeSmell + dt * 0.005, -1, 1);
-  if (e.weather === "rain" && !inside)
-    a.rain = clamp(a.rain + dt * (b.comfort > 55 ? 0.002 : -0.004), -1, 1);
+  const BASELINE = { berrySmell: 0.4, riverSound: 0.1, homeSmell: 0.1, rain: 0.1, caretakerTouch: 0.1 };
+  for (const key of Object.keys(BASELINE))
+    a[key] = clamp(a[key] + (BASELINE[key] - a[key]) * Math.min(1, dt * 0.0009), -1, 1);
+  const learn = (key, rate) => {
+    a[key] = clamp(a[key] + dt * rate * (rate > 0 ? 1 - Math.max(0, a[key]) : 1 + Math.min(0, a[key])), -1, 1);
+  };
+  if (senses.berrySmell > 0.3 && finite(c.hunger, 60) < 60) learn("berrySmell", 0.004);
+  if (/river/.test(senses.hearing))
+    learn("riverSound", (c.bravery || 50) >= 45 && (f.fear || 0) < 45 ? 0.003 : -0.004);
+  if (inside || /warm wood and home/.test(senses.smell)) learn("homeSmell", 0.005);
+  if (e.weather === "rain" && !inside) learn("rain", b.comfort > 55 ? 0.002 : -0.004);
 
   // Salient sensory events interrupt thought and become memories.
   if (m.lastWeather && m.lastWeather !== e.weather && !sleeping) {
@@ -476,10 +550,11 @@ export function embodimentCycle(c, w, dt) {
   ];
   if (m.attention.startleTimer > 0)
     candidates.push({ target: m.attention.target, why: m.attention.why, salience: 0.95, mode: "startled" });
-  if (senses.berrySmell > 0.35 && c.hunger < 70)
-    candidates.push({ target: "the smell of berries", why: "my nose found food", salience: 0.45 + senses.berrySmell * 0.4 + (70 - c.hunger) / 160 });
+  if (senses.berrySmell > 0.35 && finite(c.hunger, 60) < 70)
+    candidates.push({ target: "the smell of berries", why: "my nose found food", salience: 0.45 + senses.berrySmell * 0.4 + (70 - finite(c.hunger, 60)) / 160 });
   if (b.thirst > 62)
-    candidates.push({ target: "the sound of the river", why: "I am thirsty", salience: 0.55 + b.thirst / 250 });
+    candidates.push({ target: /river/.test(senses.hearing) ? "the sound of the river" : "a drink of water",
+      why: "I am thirsty", salience: 0.55 + b.thirst / 250 });
   if (b.shivering || b.wetness > 0.6)
     candidates.push({ target: "shelter and warmth", why: "my body is cold and wet", salience: 0.93 });
   if (b.fatigue > 68)
@@ -517,7 +592,7 @@ export function embodimentCycle(c, w, dt) {
 /** How the felt body biases autonomous choices. */
 export function embodimentActionBias(c, kind) {
   const m = c.embodiment;
-  if (!m) return 0;
+  if (!isObj(m)) return 0;
   const b = m.body || {}, s = m.senses || {}, a = m.associations || {};
   let bias = 0;
   if (kind === "house" || kind === "home")
@@ -525,7 +600,7 @@ export function embodimentActionBias(c, kind) {
       + (b.soreness || 0) * 0.12 + Math.max(0, (a.homeSmell || 0)) * 5;
   if (kind === "forage")
     bias += (s.berrySmell || 0) * 14 * (0.6 + Math.max(0, a.berrySmell || 0))
-      + Math.max(0, 55 - (c.hunger ?? 60)) * 0.08;
+      + Math.max(0, 55 - finite(c.hunger, 60)) * 0.08;
   if (kind === "explore" || kind === "migrate")
     bias += ((s.light ?? 0.7) - 0.45) * 9 - (b.fatigue || 0) * 0.1
       - (s.weather === "rain" ? 6 : 0) - (b.soreness || 0) * 0.06;
@@ -540,9 +615,9 @@ export function embodimentActionBias(c, kind) {
 /** Tired/sore bodies move slower; excited ones bounce along. */
 export function bodySpeedFactor(c) {
   const b = c.embodiment?.body;
-  if (!b) return 1;
-  return clamp(1 - Math.max(0, (b.fatigue || 0) - 45) * 0.006
-    - (b.soreness || 0) * 0.0025 + (b.butterflies || 0) * 0.0012, 0.45, 1.15);
+  if (!isObj(b)) return 1;
+  return clamp(1 - Math.max(0, finite(b.fatigue, 0) - 45) * 0.006
+    - finite(b.soreness, 0) * 0.0025 + finite(b.butterflies, 0) * 0.0012, 0.45, 1.15);
 }
 
 /** One compact chat-context part: senses, body, attention right now. */

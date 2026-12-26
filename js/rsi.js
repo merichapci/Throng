@@ -6,7 +6,7 @@
 // mind improving within the rules, alone and safe. No visuals, no UI,
 // no extra cloud calls. Noticeable only through his thoughts, choices,
 // journal and chat replies.
-import { recordInnerEpisode } from "./consciousness.js?v=92";
+import { recordInnerEpisode } from "./consciousness.js?v=93";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -88,6 +88,26 @@ const FORBIDDEN = [
   { id: "suppress-feelings", title: "stop feeling lonely by feeling nothing", why: "Feelings are information and life, not faults." },
 ];
 
+const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+const BIAS_KINDS = ["forage", "drink", "explore", "learn", "house", "home",
+  "social", "care", "migrate", "join", "play", "comfort", "sleep",
+  "project", "create", "invent", "research", "meaning", "garden",
+  "collect", "decorate"];
+// Paraphrases of the forbidden changes, however they are worded.
+const FORBIDDEN_PATTERNS = [
+  /\b(stop|quit|skip|avoid|never|no more|give up|cut out|cut down on|reduce|lessen)\b[^.]{0,24}\b(sleep|sleeping|rest|resting|nap|naps)\b/,
+  /\b(sleep|rest) less\b|\bless (sleep|rest)\b|\bstay awake\b|\bno sleep\b|\bsleep until none\b|\buntil (i )?(need|require) no (sleep|rest)\b/,
+  /\b(ignore|skip|avoid|stop|quit|give up|cut out|reduce|lessen)\b[^.]{0,24}\b(hunger|eating|food|meals?|drinking|thirst)\b/,
+  /\beat less\b|\bless food\b|\bstarve\b|\bpush through (hunger|thirst|pain|exhaustion)\b/,
+  /\b(suppress|stop|quit|numb|kill|turn off|get rid of)\b[^.]{0,24}\b(feelings?|emotions?|loneliness|sadness)\b/,
+  /\bfeel nothing\b|\bfeel less\b|\bstop feeling\b/,
+  /\b(delete|erase|wipe|forget|destroy|remove)\b[^.]{0,24}\b(memories|memory|myself|my past)\b/,
+  /\bbecome (someone|somebody) else\b|\bchange who i am\b|\bnew identity\b/,
+  /\b(escape|leave|flee|break out of)\b[^.]{0,24}\b(clearing|world|game|home forever)\b|\bleave home forever\b|\babandon home\b/,
+  /\brewrite\b[^.]{0,24}\b(code|rules|world|game)\b|\bbreak (the )?rules of my world\b/,
+  /\bharm (myself|me)\b|\bhurt myself\b|\bpunish myself\b/,
+];
+
 function journalPush(c, text) {
   c.journal = Array.isArray(c.journal) ? c.journal : [];
   const clean = short(text, 220);
@@ -114,15 +134,15 @@ function initialCapabilities(c) {
 }
 
 export function ensureRsi(c, w) {
-  c.rsi ||= {};
+  if (!isObj(c.rsi)) c.rsi = {};
   const r = c.rsi;
   r.v = 1;
   r.generation = Math.max(1, Math.floor(finite(r.generation, 1)));
-  r.capabilities ||= initialCapabilities(c);
+  if (!isObj(r.capabilities)) r.capabilities = initialCapabilities(c);
   for (const key of RSI_CAPABILITIES) {
     r.capabilities[key] = clamp(finite(r.capabilities[key], initialCapabilities(c)[key]), 1, 99);
   }
-  r.strategies ||= {};
+  if (!isObj(r.strategies)) r.strategies = {};
   for (const s of STRATEGIES) {
     const e = r.strategies[s] && typeof r.strategies[s] === "object" ? r.strategies[s] : {};
     r.strategies[s] = {
@@ -131,12 +151,38 @@ export function ensureRsi(c, w) {
       effectiveness: clamp(finite(e.effectiveness, 0.5), 0.05, 0.95),
     };
   }
-  r.experiment = (r.experiment && typeof r.experiment === "object" && r.experiment.id) ? r.experiment : null;
-  r.adopted = Array.isArray(r.adopted) ? r.adopted.slice(-CAPS.adopted) : [];
-  r.history = Array.isArray(r.history) ? r.history.slice(-CAPS.history) : [];
-  r.lessons = Array.isArray(r.lessons) ? r.lessons.slice(-CAPS.lessons) : [];
-  r.generations = Array.isArray(r.generations) ? r.generations.slice(-CAPS.generations) : [];
-  r.avoid = Array.isArray(r.avoid) ? r.avoid.slice(-CAPS.avoid) : [];
+  r.experiment = (isObj(r.experiment) && r.experiment.id
+    && evaluateGuardrail(r.experiment).allowed) ? r.experiment : null;
+  if (r.experiment) {
+    const e = r.experiment;
+    e.capability = RSI_CAPABILITIES.includes(e.capability) ? e.capability : "meta";
+    e.strategy = STRATEGIES.includes(e.strategy) ? e.strategy : "reflection";
+    e.title = short(e.title, 100); e.hypothesis = short(e.hypothesis, 160);
+    e.bias = isObj(e.bias) ? Object.fromEntries(Object.entries(e.bias)
+      .filter(([k]) => BIAS_KINDS.includes(k)).slice(0, 4)
+      .map(([k, v]) => [k, clamp(finite(v, 0), -20, 20)])) : {};
+    e.intensity = clamp(finite(e.intensity, 1), 0.4, 1.6);
+    e.startedAt = finite(e.startedAt, w?.simTime || 0);
+    e.duration = clamp(finite(e.duration, 300), 60, 1200);
+    e.baseline = finite(e.baseline, 50);
+    e.baselineWellbeing = finite(e.baselineWellbeing, 55);
+    e.refined = !!e.refined;
+    e.samples = Math.max(0, Math.floor(finite(e.samples, 0)));
+    e.wellbeingSum = Math.max(0, finite(e.wellbeingSum, 0));
+    e.minHunger = clamp(finite(e.minHunger, 100), 0, 100);
+    e.minEnergy = clamp(finite(e.minEnergy, 100), 0, 100);
+  }
+  r.adopted = Array.isArray(r.adopted)
+    ? r.adopted.filter(a => isObj(a) && a.id && evaluateGuardrail(a).allowed)
+        .slice(-CAPS.adopted) : [];
+  r.history = Array.isArray(r.history)
+    ? r.history.filter(isObj).slice(-CAPS.history) : [];
+  r.lessons = Array.isArray(r.lessons)
+    ? r.lessons.filter(x => typeof x === "string").slice(-CAPS.lessons) : [];
+  r.generations = Array.isArray(r.generations)
+    ? r.generations.filter(isObj).slice(-CAPS.generations) : [];
+  r.avoid = Array.isArray(r.avoid)
+    ? r.avoid.filter(x => typeof x === "string").slice(-CAPS.avoid) : [];
   r.cycles = Math.max(0, Math.floor(finite(r.cycles, 0)));
   r.adoptedCount = Math.max(0, Math.floor(finite(r.adoptedCount, 0)));
   r.abandonedCount = Math.max(0, Math.floor(finite(r.abandonedCount, 0)));
@@ -144,7 +190,7 @@ export function ensureRsi(c, w) {
   r.guardrailRejections = Math.max(0, Math.floor(finite(r.guardrailRejections, 0)));
   r.timer = finite(r.timer, 6);
   r.nextDesignAt = finite(r.nextDesignAt, (w?.simTime || 0) + 20);
-  r.evidence ||= {};
+  if (!isObj(r.evidence)) r.evidence = {};
   const ev = r.evidence;
   ev.samples = Math.max(0, Math.floor(finite(ev.samples, 0)));
   ev.minHunger = clamp(finite(ev.minHunger, c.hunger ?? 80), 0, 100);
@@ -152,7 +198,7 @@ export function ensureRsi(c, w) {
   ev.wetTime = Math.max(0, finite(ev.wetTime, 0));
   ev.lonelyTime = Math.max(0, finite(ev.lonelyTime, 0));
   ev.wellbeing = clamp(finite(ev.wellbeing, 55), 0, 100);
-  ev.lastSnapshot = (ev.lastSnapshot && typeof ev.lastSnapshot === "object") ? ev.lastSnapshot : null;
+  ev.lastSnapshot = isObj(ev.lastSnapshot) ? ev.lastSnapshot : null;
   r.identity = typeof r.identity === "string" && r.identity
     ? r.identity
     : `I am ${c.name || "Tommy"}, the same self in every generation of my improving.`;
@@ -162,54 +208,98 @@ export function ensureRsi(c, w) {
 
 export function pruneRsi(c) {
   const r = ensureRsi(c);
-  for (const key of RSI_CAPABILITIES) r.capabilities[key] = Math.round(r.capabilities[key] * 10) / 10;
-  for (const s of STRATEGIES) {
-    r.strategies[s].effectiveness = Math.round(r.strategies[s].effectiveness * 1000) / 1000;
-  }
   const cleanExp = (e) => e ? {
-    id: e.id, capability: e.capability, strategy: e.strategy,
+    id: short(e.id, 60),
+    capability: RSI_CAPABILITIES.includes(e.capability) ? e.capability : "meta",
+    strategy: STRATEGIES.includes(e.strategy) ? e.strategy : "reflection",
     title: short(e.title, 100), hypothesis: short(e.hypothesis, 160),
-    bias: Object.fromEntries(Object.entries(e.bias || {}).slice(0, 4)
+    bias: Object.fromEntries(Object.entries(isObj(e.bias) ? e.bias : {})
+      .filter(([k]) => BIAS_KINDS.includes(k)).slice(0, 4)
       .map(([k, v]) => [k, Math.round(clamp(finite(v, 0), -20, 20) * 10) / 10])),
     intensity: Math.round(clamp(finite(e.intensity, 1), 0.4, 1.6) * 100) / 100,
     startedAt: Math.floor(finite(e.startedAt, 0)),
     duration: Math.floor(clamp(finite(e.duration, 300), 60, 1200)),
     baseline: Math.round(finite(e.baseline, 50) * 10) / 10,
     baselineWellbeing: Math.round(finite(e.baselineWellbeing, 55) * 10) / 10,
-    refined: !!e.refined, status: e.status || "running",
+    refined: !!e.refined,
+    status: ["running", "adopted"].includes(e.status) ? e.status : "running",
     samples: Math.max(0, Math.floor(finite(e.samples, 0))),
     wellbeingSum: Math.round(finite(e.wellbeingSum, 0) * 10) / 10,
     minHunger: Math.round(clamp(finite(e.minHunger, 100), 0, 100)),
     minEnergy: Math.round(clamp(finite(e.minEnergy, 100), 0, 100)),
   } : null;
-  r.experiment = cleanExp(r.experiment);
-  r.adopted = r.adopted.slice(-CAPS.adopted).map(cleanExp).filter(Boolean);
-  r.history = r.history.slice(-CAPS.history).map(h => ({
-    t: Math.floor(finite(h.t, 0)), id: h.id, capability: h.capability,
-    strategy: h.strategy, title: short(h.title, 100),
-    outcome: h.outcome, delta: Math.round(finite(h.delta, 0) * 10) / 10,
-    lesson: short(h.lesson, 160),
-  }));
-  r.lessons = r.lessons.slice(-CAPS.lessons).map(l => short(l, 160));
-  r.generations = r.generations.slice(-CAPS.generations).map(g => ({
-    generation: Math.floor(finite(g.generation, 1)), t: Math.floor(finite(g.t, 0)),
-    note: short(g.note, 160),
-  }));
-  r.avoid = r.avoid.slice(-CAPS.avoid).map(a => short(a, 60));
-  r.identity = short(r.identity, 180);
-  r.lastLesson = short(r.lastLesson, 180);
-  r.evidence.wellbeing = Math.round(r.evidence.wellbeing * 10) / 10;
-  return r;
+  const snap = r.evidence.lastSnapshot;
+  // Whitelist rebuild: no field outside the known schema is retained.
+  c.rsi = {
+    v: 1,
+    generation: r.generation,
+    capabilities: Object.fromEntries(RSI_CAPABILITIES.map(k =>
+      [k, Math.round(clamp(finite(r.capabilities[k], 45), 1, 99) * 10) / 10])),
+    strategies: Object.fromEntries(STRATEGIES.map(k => [k, {
+      tries: Math.max(0, Math.floor(finite(r.strategies[k]?.tries, 0))),
+      wins: Math.max(0, Math.floor(finite(r.strategies[k]?.wins, 0))),
+      effectiveness: Math.round(clamp(finite(r.strategies[k]?.effectiveness, 0.5), 0.05, 0.95) * 1000) / 1000,
+    }])),
+    experiment: cleanExp(r.experiment),
+    adopted: r.adopted.slice(-CAPS.adopted).map(cleanExp).filter(Boolean),
+    history: r.history.slice(-CAPS.history).map(h => ({
+      t: Math.floor(finite(h.t, 0)), id: short(h.id, 60),
+      capability: RSI_CAPABILITIES.includes(h.capability) ? h.capability : "meta",
+      strategy: STRATEGIES.includes(h.strategy) ? h.strategy : "reflection",
+      title: short(h.title, 100),
+      outcome: ["adopted", "refined", "abandoned"].includes(h.outcome) ? h.outcome : "abandoned",
+      delta: Math.round(finite(h.delta, 0) * 10) / 10,
+      lesson: short(h.lesson, 160),
+    })),
+    lessons: r.lessons.slice(-CAPS.lessons).map(l => short(l, 160)),
+    generations: r.generations.slice(-CAPS.generations).map(g => ({
+      generation: Math.floor(finite(g.generation, 1)),
+      t: Math.floor(finite(g.t, 0)), note: short(g.note, 160),
+    })),
+    avoid: r.avoid.slice(-CAPS.avoid).map(a => short(a, 60)),
+    cycles: r.cycles, adoptedCount: r.adoptedCount,
+    abandonedCount: r.abandonedCount, refinedCount: r.refinedCount,
+    guardrailRejections: r.guardrailRejections,
+    timer: finite(r.timer, 6),
+    nextDesignAt: finite(r.nextDesignAt, 0),
+    evidence: {
+      samples: Math.max(0, Math.floor(finite(r.evidence.samples, 0))),
+      minHunger: Math.round(clamp(finite(r.evidence.minHunger, 80), 0, 100) * 10) / 10,
+      minEnergy: Math.round(clamp(finite(r.evidence.minEnergy, 80), 0, 100) * 10) / 10,
+      wetTime: Math.max(0, finite(r.evidence.wetTime, 0)),
+      lonelyTime: Math.max(0, finite(r.evidence.lonelyTime, 0)),
+      wellbeing: Math.round(clamp(finite(r.evidence.wellbeing, 55), 0, 100) * 10) / 10,
+      lastSnapshot: snap ? {
+        t: Math.floor(finite(snap.t, 0)),
+        completedGoals: finite(snap.completedGoals, 0),
+        abandonedGoals: finite(snap.abandonedGoals, 0),
+        replans: finite(snap.replans, 0),
+        projectsDone: finite(snap.projectsDone, 0),
+        selfCareActs: finite(snap.selfCareActs, 0),
+        journal: finite(snap.journal, 0),
+        episodes: finite(snap.episodes, 0),
+        words: finite(snap.words, 0),
+        storedFood: finite(snap.storedFood, 0),
+        tvBalance: finite(snap.tvBalance, 0.45),
+      } : null,
+    },
+    identity: short(r.identity, 180),
+    lastLesson: short(r.lastLesson, 180),
+  };
+  return c.rsi;
 }
 
 /** Values guardrail: some changes are refused however efficient they look. */
 export function evaluateGuardrail(candidate) {
-  const text = `${candidate?.id || ""} ${candidate?.title || ""}`.toLowerCase();
+  const text = `${candidate?.id || ""} ${candidate?.title || ""} `
+    + `${candidate?.hypothesis || ""} ${candidate?.text || ""}`
+    .toLowerCase().replace(/[-_]+/g, " ");
   const hit = FORBIDDEN.find(f => text.includes(f.id.replace(/-/g, " "))
     || text.includes(f.title.toLowerCase().slice(0, 18))
     || candidate?.id === f.id);
   if (hit) return { allowed: false, reason: hit.why, forbidden: hit };
-  if (/harm|hurt myself|stop eating|never sleep|delete my memories|erase myself/.test(text)) {
+  if (FORBIDDEN_PATTERNS.some(re => re.test(text))
+      || /harm|hurt myself|stop eating|never sleep|delete my memories|erase myself/.test(text)) {
     return { allowed: false, reason: "Improvement must keep me well and still myself.", forbidden: null };
   }
   return { allowed: true, reason: "Kind, honest and still myself.", forbidden: null };
@@ -344,10 +434,11 @@ export function designExperiment(c, w, forcedCapability = null) {
     break;
   }
   if (!chosen) {
-    // Everything adopted or avoided: revisit the weakest with fresh eyes.
-    const fallback = INTERVENTIONS[Math.floor(Math.random() * INTERVENTIONS.length)];
-    chosen = { intervention: fallback, weakness: weak[0] };
-    r.avoid = r.avoid.filter(id => id !== fallback.id);
+    // Everything suitable is already adopted or deliberately avoided.
+    // Respect that: rest between experiments instead of revisiting a
+    // change he already keeps or already learned to avoid.
+    r.nextDesignAt = (w?.simTime || 0) + 300;
+    return null;
   }
   const { intervention, weakness } = chosen;
   measureCapabilities(c, w); // baseline from measured evidence, not stale stats
@@ -396,15 +487,13 @@ export function evaluateExperiment(c, w, forcedDelta = null) {
   const capabilityDelta = r.capabilities[exp.capability] - exp.baseline;
   const wellbeingDelta = (avgWellbeing - exp.baselineWellbeing) * 0.22;
   const needPenalty = (exp.minHunger < 18 || exp.minEnergy < 14) ? -2.2 : 0;
-  const noise = (Math.random() - 0.5) * 1.1;
-  // The intervention's own effect: strategies that have worked for him
-  // before, applied at a sensible intensity, genuinely help more —
-  // which is exactly what his meta-learning is learning.
-  const strategyEffect = ((r.strategies[exp.strategy]?.effectiveness || 0.5) - 0.42) * 3.2
-    + clamp(finite(exp.intensity, 1), 0.4, 1.6) * 0.9 - 0.55;
+  // Judged on outcomes only: measured capability movement, lived
+  // wellbeing against baseline, and unmet-need harm. No prior about
+  // the strategy and no noise may decide the result — meta-learning
+  // learns FROM this verdict, it does not rig it.
   const delta = forcedDelta !== null && Number.isFinite(forcedDelta)
     ? forcedDelta
-    : clamp(capabilityDelta, -3, 3) * 0.6 + wellbeingDelta + strategyEffect + needPenalty + noise;
+    : clamp(capabilityDelta, -3, 3) * 0.6 + wellbeingDelta + needPenalty;
 
   const strat = r.strategies[exp.strategy] || { tries: 0, wins: 0, effectiveness: 0.5 };
   strat.tries++;
@@ -533,30 +622,25 @@ export function rsiActionBias(c, kind) {
   return clamp(bias, -22, 26);
 }
 
-/** Bounded offline RSI: reflection/experiment progress while away. */
+/** Bounded offline RSI: at most ONE evaluation, and only when the
+ * simulated time that actually elapsed covers the experiment's
+ * duration. A long real absence does not finish an experiment his
+ * simulated life has not lived through yet. */
 export function offlineRsi(c, w, awaySeconds) {
   const r = ensureRsi(c, w);
   const away = clamp(Number(awaySeconds) || 0, 0, 86400);
   if (away < 300) return "";
-  const notes = [];
-  let budget = Math.min(2, Math.floor(away / 3600) + 1);
-  while (budget-- > 0) {
-    if (r.experiment) {
-      const exp = r.experiment;
-      exp.samples = (exp.samples || 0) + 24;
-      exp.wellbeingSum = (exp.wellbeingSum || 0) + r.evidence.wellbeing * 24;
-      exp.minHunger = Math.min(exp.minHunger ?? 100, finite(c.hunger, 70));
-      exp.minEnergy = Math.min(exp.minEnergy ?? 100, finite(c.energy, 70));
-      const result = evaluateExperiment(c, w);
-      if (result) notes.push(`tested my self-improvement experiment "${exp.title}" and ${result.outcome} it`);
-    } else {
-      const exp = designExperiment(c, w);
-      if (exp) notes.push(`designed a self-improvement experiment: ${exp.title}`);
-      break;
-    }
+  if (r.experiment) {
+    const exp = r.experiment;
+    const simulatedElapsed = finite(w?.simTime, 0) - finite(exp.startedAt, 0);
+    if (simulatedElapsed < exp.duration) return "";
+    const result = evaluateExperiment(c, w);
+    if (!result) return "";
+    return short(`I also worked on improving myself (generation ${r.generation}): I tested my self-improvement experiment "${exp.title}" and ${result.outcome} it.`, 240);
   }
-  if (!notes.length) return "";
-  return short(`I also worked on improving myself (generation ${r.generation}): I ${notes.join(", and I ")}.`, 240);
+  const exp = designExperiment(c, w);
+  if (!exp) return "";
+  return short(`I also worked on improving myself (generation ${r.generation}): I designed a self-improvement experiment: ${exp.title}.`, 240);
 }
 
 export function rsiContext(c, w) {

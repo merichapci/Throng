@@ -29,7 +29,7 @@
 // remains alone, truthful, simulated (not truly conscious), and the
 // person beyond the screen is only ever "caretaker" to him. No
 // visuals, no UI, no extra cloud calls.
-import { recordInnerEpisode } from "./consciousness.js?v=92";
+import { recordInnerEpisode } from "./consciousness.js?v=93";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -100,6 +100,7 @@ function episode(c, w, kind, text, valence = 0.6, salience = 0.6) {
   try { recordInnerEpisode(c, w, kind, text, valence, salience); }
   catch { /* journal holds it */ }
 }
+const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 function envOf(w) { return w?.environment || {}; }
 function bodyOf(c) { return c.embodiment?.body || {}; }
 
@@ -129,6 +130,14 @@ export function ensureIntelligence(c, w) {
     dom.predictions = Math.max(0, Math.floor(finite(dom.predictions, 0)));
     dom.hits = Math.max(0, Math.floor(finite(dom.hits, 0)));
     dom.brier = Math.max(0, finite(dom.brier, 0));
+    m.domains[d] = { knowledge: dom.knowledge, confidence: dom.confidence,
+      predictions: dom.predictions, hits: Math.min(dom.hits, dom.predictions),
+      brier: dom.brier,
+      lastOutcome: ["worked", "failed", "mixed"].includes(dom.lastOutcome)
+        ? dom.lastOutcome : null };
+  }
+  for (const key of Object.keys(m.domains)) {
+    if (!INTEL_DOMAINS.includes(key)) delete m.domains[key];
   }
   if (!Array.isArray(m.heuristics) || !m.heuristics.length) {
     m.heuristics = SEED_HEURISTICS.map(h => ({
@@ -136,17 +145,30 @@ export function ensureIntelligence(c, w) {
       lastUsedAt: 0, lastResult: null,
     }));
   }
-  m.heuristics = m.heuristics.filter(h => h && h.id && h.rule).slice(0, CAPS.heuristics);
+  m.heuristics = m.heuristics.filter(h => isObj(h) && h.id && h.rule).slice(0, CAPS.heuristics);
   for (const h of m.heuristics) {
+    h.id = short(h.id, 48);
+    h.domain = INTEL_DOMAINS.includes(h.domain) ? h.domain : domainForKind(h.kind);
+    h.kind = short(h.kind || "learn", 24);
+    h.rule = short(h.rule, 180);
+    h.context = short(h.context || "", 120);
     h.strength = clamp(finite(h.strength, 0.55), 0.05, 0.95);
     h.tries = Math.max(0, Math.floor(finite(h.tries, 0)));
     h.successes = Math.max(0, Math.floor(finite(h.successes, 0)));
     h.failures = Math.max(0, Math.floor(finite(h.failures, 0)));
     h.revisions = Math.max(0, Math.floor(finite(h.revisions, 0)));
+    h.lastUsedAt = Math.max(0, Math.floor(finite(h.lastUsedAt, 0)));
+    h.lastResult = ["worked", "failed", "mixed"].includes(h.lastResult)
+      ? h.lastResult : null;
   }
-  for (const key of ["deliberations", "predictions", "biasEvents", "lessons", "conflicts"]) {
+  for (const key of ["deliberations", "predictions", "biasEvents", "conflicts"]) {
     if (!Array.isArray(m[key])) m[key] = [];
+    m[key] = m[key].filter(isObj);
   }
+  if (!Array.isArray(m.lessons)) m.lessons = [];
+  m.lessons = m.lessons.filter(x => typeof x === "string");
+  m.predictions = m.predictions.filter(pr =>
+    INTEL_DOMAINS.includes(pr.domain) && typeof pr.kind === "string");
   m.stats = (m.stats && typeof m.stats === "object") ? m.stats : {};
   for (const key of ["system1", "system2", "conflicts", "overrides",
     "deliberations", "satisficed", "biasCaught", "biasCorrected",
@@ -158,6 +180,10 @@ export function ensureIntelligence(c, w) {
   m.lastLesson = typeof m.lastLesson === "string" ? m.lastLesson : "";
   m.timer = finite(m.timer, 2);
   m.reviewTimer = finite(m.reviewTimer, 30);
+  m.studyCooldown = Math.max(0, finite(m.studyCooldown, 0));
+  m.lastBiasAt = finite(m.lastBiasAt, -9999);
+  m.weakestDomain = INTEL_DOMAINS.includes(m.weakestDomain)
+    ? m.weakestDomain : "planning";
   m.awakened = !!m.awakened;
   if (!had && w && (w.simTime || 0) > 60 && !m.awakened) {
     m.awakened = true;
@@ -172,19 +198,112 @@ export function ensureIntelligence(c, w) {
   return m;
 }
 
+const STAT_KEYS = ["system1", "system2", "conflicts", "overrides",
+  "deliberations", "satisficed", "biasCaught", "biasCorrected",
+  "errors", "corrections", "studiesChosen", "asksChosen"];
+
+function cleanDeliberationRecord(r) {
+  if (!isObj(r)) return null;
+  return {
+    at: Math.floor(finite(r.at, 0)),
+    mode: r.mode === "system2" ? "system2" : "system1",
+    reason: short(r.reason, 120),
+    stakes: Math.round(clamp(finite(r.stakes, 0), 0, 1) * 100) / 100,
+    chose: short(r.chose, 24),
+    goal: short(r.goal, 90),
+    confidence: Math.round(clamp(finite(r.confidence, 0.5), 0, 1) * 100) / 100,
+    conflict: !!r.conflict, override: !!r.override,
+    satisficed: !!r.satisficed,
+    options: (Array.isArray(r.options) ? r.options : []).filter(isObj)
+      .slice(0, 4).map(o => ({
+        kind: short(o.kind, 24),
+        gut: Math.round(finite(o.gut, 0)),
+        slow: Math.round(finite(o.slow, 0)),
+        pros: (Array.isArray(o.pros) ? o.pros : [])
+          .filter(x => typeof x === "string").slice(0, 2).map(x => short(x, 90)),
+        cons: (Array.isArray(o.cons) ? o.cons : [])
+          .filter(x => typeof x === "string").slice(0, 2).map(x => short(x, 90)),
+      })),
+    reward: r.reward === null || r.reward === undefined
+      ? null : Math.round(finite(r.reward, 0) * 100) / 100,
+    reviewed: !!r.reviewed,
+  };
+}
+
+/** Cap predictions by dropping RESOLVED ones first; an unresolved
+ * prediction is never evicted to make room while resolved ones remain. */
+function trimPredictions(predictions) {
+  const list = (Array.isArray(predictions) ? predictions : []).filter(isObj);
+  if (list.length <= CAPS.predictions) return list;
+  const unresolved = list.filter(pr => !pr.resolved);
+  const resolved = list.filter(pr => pr.resolved);
+  const keepResolved = resolved.slice(
+    -Math.max(0, CAPS.predictions - unresolved.length));
+  const keep = new Set([...unresolved.slice(0, CAPS.predictions), ...keepResolved]);
+  return list.filter(pr => keep.has(pr)).slice(0, CAPS.predictions);
+}
+
 export function pruneIntelligence(c) {
-  const m = c?.completeIntelligence;
+  if (!c?.completeIntelligence) return;
+  const m = ensureIntelligence(c);
   if (!m) return;
-  m.heuristics = (m.heuristics || []).slice(0, CAPS.heuristics);
-  m.deliberations = (m.deliberations || []).slice(-CAPS.deliberations);
-  m.predictions = (m.predictions || []).slice(-CAPS.predictions);
-  m.biasEvents = (m.biasEvents || []).slice(-CAPS.biasEvents);
-  m.lessons = (m.lessons || []).slice(-CAPS.lessons);
-  m.conflicts = (m.conflicts || []).slice(-CAPS.conflicts);
-  if (m.lastDecision) {
-    m.lastDecision = { ...m.lastDecision,
-      options: (m.lastDecision.options || []).slice(0, 4) };
-  }
+  // Whitelist rebuild: no field outside the known schema is retained.
+  c.completeIntelligence = {
+    version: 1,
+    mode: m.mode,
+    modeReason: short(m.modeReason, 120),
+    load: Math.round(clamp(finite(m.load, 20), 0, 100) * 10) / 10,
+    fatigue: Math.round(clamp(finite(m.fatigue, 10), 0, 100) * 10) / 10,
+    uncertainty: Math.round(clamp(finite(m.uncertainty, 0.4), 0, 1) * 1000) / 1000,
+    thoughtQuality: Math.round(clamp(finite(m.thoughtQuality, 55), 0, 100) * 10) / 10,
+    domains: Object.fromEntries(INTEL_DOMAINS.map(d => [d, {
+      knowledge: Math.round(clamp(finite(m.domains[d].knowledge, 35), 0, 100) * 10) / 10,
+      confidence: Math.round(clamp(finite(m.domains[d].confidence, 0.5), 0.05, 0.98) * 1000) / 1000,
+      predictions: m.domains[d].predictions,
+      hits: m.domains[d].hits,
+      brier: Math.round(Math.max(0, finite(m.domains[d].brier, 0)) * 1000) / 1000,
+      lastOutcome: m.domains[d].lastOutcome,
+    }])),
+    heuristics: m.heuristics.slice(0, CAPS.heuristics).map(h => ({
+      id: h.id, domain: h.domain, kind: h.kind, rule: h.rule,
+      context: h.context, strength: Math.round(h.strength * 1000) / 1000,
+      tries: h.tries, successes: h.successes, failures: h.failures,
+      revisions: h.revisions, lastUsedAt: h.lastUsedAt,
+      lastResult: h.lastResult,
+    })),
+    deliberations: m.deliberations.map(cleanDeliberationRecord)
+      .filter(Boolean).slice(-CAPS.deliberations),
+    predictions: trimPredictions(m.predictions).map(pr => ({
+      domain: pr.domain, kind: short(pr.kind, 24),
+      confidence: Math.round(clamp(finite(pr.confidence, 0.5), 0, 1) * 1000) / 1000,
+      at: Math.floor(finite(pr.at, 0)),
+      resolved: !!pr.resolved,
+      ...(pr.resolved ? { outcome: pr.outcome ? 1 : 0 } : {}),
+    })),
+    biasEvents: m.biasEvents.slice(-CAPS.biasEvents).map(e => ({
+      bias: short(e.bias, 60), note: short(e.note, 160),
+      at: Math.floor(finite(e.at, 0)), corrected: !!e.corrected,
+    })),
+    lessons: m.lessons.slice(-CAPS.lessons).map(x => short(x, 180)),
+    conflicts: m.conflicts.slice(-CAPS.conflicts).map(x => ({
+      gut: short(x.gut, 24), slow: short(x.slow, 24),
+      chose: short(x.chose, 24),
+      mode: x.mode === "system2" ? "system2" : "system1",
+      at: Math.floor(finite(x.at, 0)), reason: short(x.reason, 120),
+    })),
+    stats: Object.fromEntries(STAT_KEYS.map(k =>
+      [k, Math.max(0, Math.floor(finite(m.stats[k], 0)))])),
+    lastDecision: cleanDeliberationRecord(m.lastDecision),
+    lastBias: short(m.lastBias, 60),
+    lastLesson: short(m.lastLesson, 180),
+    timer: finite(m.timer, 2),
+    reviewTimer: finite(m.reviewTimer, 30),
+    studyCooldown: Math.max(0, finite(m.studyCooldown, 0)),
+    lastBiasAt: finite(m.lastBiasAt, -9999),
+    weakestDomain: m.weakestDomain,
+    awakened: !!m.awakened,
+  };
+  return c.completeIntelligence;
 }
 
 /* ------------------------------------------------ metacognition */
@@ -200,7 +319,8 @@ function refreshDomainKnowledge(c, m) {
   // Knowledge estimates are grounded in what his other systems hold.
   const set = (domain, value) => {
     const d = m.domains[domain];
-    d.knowledge = clamp(d.knowledge * 0.92 + clamp(value, 0, 100) * 0.08, 0, 100);
+    d.knowledge = clamp(finite(d.knowledge, 35) * 0.92
+      + clamp(finite(value, 35), 0, 100) * 0.08, 0, 100);
   };
   set("study", 25 + (c.internet?.facts?.length || 0) * 4
     + (c.internet?.vocabulary?.length || c.internet?.vocab?.length || 0));
@@ -281,36 +401,92 @@ export function selfCheck(c, w, forcedBias = null) {
   m.lastBiasAt = nowT;
   m.stats.biasCaught += 1;
   m.lastBias = found.label;
-  // Correction is concrete, not decorative: soften the offending
-  // heuristic/confidence so the next decision is measurably different.
+  // Correction is concrete, not decorative: each bias adjusts the
+  // state that produced it, so the next decision is measurably
+  // different. It is only CLAIMED when an adjustment actually applied.
+  let corrected = false;
   if (found.id === "confirmation") {
     for (const h of m.heuristics) {
       if (h.failures >= 2 && h.strength > 0.6) {
         h.strength = clamp(h.strength - 0.18, 0.05, 0.95);
         h.revisions += 1;
+        corrected = true;
       }
     }
   }
   if (found.id === "overconfidence" || found.id === "anchoring") {
     for (const d of Object.values(m.domains)) {
       if (d.predictions >= 4) {
+        const before = d.confidence;
         d.confidence = clamp(d.confidence * 0.8
           + (d.hits / d.predictions) * 0.2, 0.05, 0.98);
+        if (d.confidence !== before) corrected = true;
       }
     }
+    if (found.id === "anchoring" && m.lastDecision
+        && Number.isFinite(m.lastDecision.confidence)) {
+      m.lastDecision.confidence = clamp(m.lastDecision.confidence * 0.8, 0, 1);
+      corrected = true;
+    }
   }
-  m.stats.biasCorrected += 1;
-  m.thoughtQuality = clamp(m.thoughtQuality + 1.4, 0, 100);
+  if (found.id === "recency") {
+    // One loud outcome: discount the last decision's confidence and
+    // admit more uncertainty until more evidence arrives.
+    if (m.lastDecision && Number.isFinite(m.lastDecision.confidence)) {
+      m.lastDecision.confidence = clamp(m.lastDecision.confidence * 0.85, 0, 1);
+      corrected = true;
+    }
+    const before = m.uncertainty;
+    m.uncertainty = clamp(m.uncertainty + 0.05, 0, 1);
+    if (m.uncertainty !== before) corrected = true;
+  }
+  if (found.id === "mood") {
+    // Sad/scared thinking: slow down and widen uncertainty rather
+    // than trusting the gloomy estimate.
+    const before = m.uncertainty;
+    const beforeMode = m.mode;
+    m.uncertainty = clamp(m.uncertainty + 0.06, 0, 1);
+    m.mode = "system2";
+    m.modeReason = "my mood is colouring my judgement, so I am thinking slowly";
+    corrected = m.uncertainty !== before || m.mode !== beforeMode;
+  }
+  if (found.id === "availability") {
+    // A vivid memory is not odds: pull exploration/weather confidence
+    // back toward their measured record.
+    for (const name of ["exploration", "weather"]) {
+      const d = m.domains[name];
+      const target = d.predictions >= 4 ? d.hits / d.predictions : 0.45;
+      const before = d.confidence;
+      d.confidence = clamp(d.confidence * 0.75 + target * 0.25, 0.05, 0.98);
+      if (d.confidence !== before) corrected = true;
+    }
+  }
+  if (found.id === "sunk-cost") {
+    // Rest is not waste: shed cognitive load/fatigue pressure so the
+    // next choice can actually be to stop.
+    const beforeLoad = m.load, beforeFatigue = m.fatigue;
+    m.load = clamp(m.load - 12, 0, 100);
+    m.fatigue = clamp(m.fatigue + 6, 0, 100);
+    m.modeReason = "sunk cost noticed; rest is allowed";
+    corrected = m.load !== beforeLoad || m.fatigue !== beforeFatigue;
+  }
+  if (corrected) m.stats.biasCorrected += 1;
+  m.thoughtQuality = clamp(m.thoughtQuality + (corrected ? 1.4 : 0.4), 0, 100);
   const event = { bias: found.label, note: found.note,
-    at: Math.round(w?.simTime || 0), corrected: true };
+    at: Math.round(w?.simTime || 0), corrected };
   m.biasEvents.push(event);
   m.biasEvents = m.biasEvents.slice(-CAPS.biasEvents);
   m.lastLesson = `Caught my ${found.label}: ${found.note}`;
   m.lessons.push(m.lastLesson);
   m.lessons = m.lessons.slice(-CAPS.lessons);
-  journalPush(c, `Metacognition check: I caught my ${found.label}. ${found.note} I have corrected for it.`);
+  journalPush(c, corrected
+    ? `Metacognition check: I caught my ${found.label}. ${found.note} I have corrected for it.`
+    : `Metacognition check: I caught my ${found.label}. ${found.note} I have not corrected it yet; I will watch for it.`);
   episode(c, w, "metacognition",
-    `I caught and corrected my ${found.label}. ${found.note}`, 0.7, 0.65);
+    corrected
+      ? `I caught and corrected my ${found.label}. ${found.note}`
+      : `I caught my ${found.label} and am watching for it. ${found.note}`,
+    0.7, 0.65);
   return event;
 }
 
@@ -369,15 +545,76 @@ function setMode(c, m, arb, record = true) {
 
 /* ------------------------------------------------ heuristics */
 
+/** The heuristic's stated context gates it: a rule learned for rain
+ * does not fire in sunshine, and a narrowed ("only when it truly
+ * fits") rule needs its strongest form of the situation. */
+function contextApplies(h, c, w) {
+  const ctx = String(h.context || "").toLowerCase();
+  if (!ctx) return true;
+  const env = envOf(w), body = bodyOf(c), f = c.feelings || {};
+  const narrowed = /only when it truly fits/.test(ctx);
+  const checks = [];
+  if (/rain|wet|soak|shiver/.test(ctx)) {
+    checks.push(env.weather === "rain" || (body.wetness || 0) > (narrowed ? 0.4 : 0.15));
+  }
+  if (/dark|night|evening|dusk/.test(ctx)) {
+    checks.push((env.light ?? 0.8) < (narrowed ? 0.25 : 0.4));
+  }
+  if (/cold|freez|winter/.test(ctx)) {
+    checks.push((env.temperature ?? 16) < (narrowed ? 5 : 9));
+  }
+  if (/hunger|hungry|stores low|food/.test(ctx)) {
+    checks.push(finite(c.hunger, 60) < (narrowed ? 45 : 68)
+      || (c.home?.storage?.food || 0) < 2);
+  }
+  if (/thirst|river/.test(ctx)) checks.push((body.thirst || 0) > (narrowed ? 60 : 45));
+  if (/\brested\b/.test(ctx)) checks.push(finite(c.energy, 60) > 55);
+  if (/tired|fatigue|heavy eyes|body signals/.test(ctx)) {
+    checks.push(finite(c.energy, 60) < (narrowed ? 32 : 48)
+      || (body.fatigue || 0) > 60 || body.shivering
+      || (c.tv?.eyeFatigue || 0) > 60);
+  }
+  if (/inside|at home|home-longing|just left home/.test(ctx)) {
+    checks.push(!!c.insideHouseId || (c.home?.satiation || 0) > 0.5
+      || ((w?.simTime || 0) - (c.justLeftHomeAt ?? -9999) < 140));
+  }
+  if (/outside|worsening weather|fresh air/.test(ctx)) {
+    checks.push(!c.insideHouseId);
+  }
+  if (/curious|question|new places|explor/.test(ctx)) {
+    checks.push(finite(c.curiosity, 50) > (narrowed ? 60 : 45));
+  }
+  if (/caretaker/.test(ctx)) checks.push(true);
+  if (/project under way|project/.test(ctx)) checks.push(!!c.autonomy?.project);
+  if (/bored|play|joy/.test(ctx)) {
+    checks.push(finite(c.boredom, 30) > 45 || (f.joy || 0) > 60);
+  }
+  if (/film|tv|episode|watching/.test(ctx)) {
+    checks.push((c.tv?.desire || 0) > 0.3 || !!c.tv?.watching);
+  }
+  if (/needs met/.test(ctx)) {
+    checks.push(finite(c.hunger, 60) > 45 && finite(c.energy, 60) > 40);
+  }
+  if (/lonely|solitude|company/.test(ctx)) {
+    checks.push((f.loneliness || 0) > 45 || finite(c.social, 50) < 45);
+  }
+  if (!checks.length) return true; // unrecognised context: no extra gate
+  // "A or B" contexts need either; listed conditions need all of them,
+  // and a narrowed rule always needs all of them in stronger form.
+  return (narrowed || !/\bor\b/.test(ctx))
+    ? checks.every(Boolean) : checks.some(Boolean);
+}
+
 function heuristicApplies(h, c, w, kind) {
   if (h.kind !== kind) return false;
+  if (!contextApplies(h, c, w)) return false;
   const env = envOf(w), body = bodyOf(c);
   switch (h.id) {
     case "weather-home":
       return !c.insideHouseId && (env.weather === "rain"
         || (env.light ?? 0.8) < 0.35 || (env.temperature ?? 16) < 8);
     case "berry-reserve":
-      return c.hunger < 68 || (c.home?.storage?.food || 0) < 2;
+      return finite(c.hunger, 60) < 68 || (c.home?.storage?.food || 0) < 2;
     case "river-bank":
       return (body.thirst || 0) > 45;
     case "home-satiation":
@@ -386,14 +623,14 @@ function heuristicApplies(h, c, w, kind) {
     case "tv-balance":
       return (c.tv?.desire || 0) > 0.35 && (c.tv?.eyeFatigue || 0) < 75;
     case "study-little-often":
-      return (c.curiosity || 50) > 45;
+      return finite(c.curiosity, 50) > 45;
     case "caretaker-honesty":
       return true;
     case "explore-edges":
-      return c.hunger > 45 && c.energy > 40;
+      return finite(c.hunger, 60) > 45 && finite(c.energy, 60) > 40;
     case "body-first":
-      return c.energy < 45 || c.hunger < 45 || body.shivering
-        || (body.fatigue || 0) > 60;
+      return finite(c.energy, 60) < 45 || finite(c.hunger, 60) < 45
+        || body.shivering || (body.fatigue || 0) > 60;
     case "finish-then-switch":
       return !!c.autonomy?.project;
     default:
@@ -418,10 +655,12 @@ export function heuristicBias(c, w, kind) {
   return clamp(bias, -14, 16);
 }
 
-export function intelligenceActionBias(c, w, kind) {
+/** Domain/mode/fatigue bias WITHOUT the heuristic component, so
+ * deliberation can count heuristics exactly once. */
+function intelligenceContextBias(c, w, kind) {
   const m = ensureIntelligence(c, w);
   if (!m) return 0;
-  let bias = heuristicBias(c, w, kind);
+  let bias = 0;
   const domain = m.domains[domainForKind(kind)];
   // Known-weak domains get a small exploration/study pull; known-strong
   // domains are trusted a little more. Confidence without knowledge
@@ -441,46 +680,55 @@ export function intelligenceActionBias(c, w, kind) {
   return clamp(bias, -18, 20);
 }
 
+export function intelligenceActionBias(c, w, kind) {
+  const m = ensureIntelligence(c, w);
+  if (!m) return 0;
+  return clamp(heuristicBias(c, w, kind)
+    + intelligenceContextBias(c, w, kind), -18, 20);
+}
+
 /* ------------------------------------------------ deliberation */
 
 function analyticAdjustment(c, w, option) {
   const env = envOf(w), body = bodyOf(c), f = c.feelings || {};
   const kind = option.kind;
+  const hunger = finite(c.hunger, 60), energy = finite(c.energy, 60);
+  const curiosity = finite(c.curiosity, 50), boredom = finite(c.boredom, 30);
   let adj = 0; const pros = [], cons = [];
   const need = (label, value, pro, con) => {
     adj += value;
     if (value > 3 && pro) pros.push(pro);
     if (value < -3 && con) cons.push(con);
   };
-  if (kind === "forage") need("food", (70 - c.hunger) * 0.72,
+  if (kind === "forage") need("food", (70 - hunger) * 0.72,
     "my body needs food soon", "I am not very hungry yet");
   if (kind === "drink") need("thirst", ((body.thirst || 0) - 45) * 0.6,
     "I am thirsty", "thirst can wait");
   if (kind === "house" || kind === "home") {
     const harsh = env.weather === "rain" || (env.light ?? 0.8) < 0.3
       || (env.temperature ?? 16) < 8 || body.shivering;
-    need("home", (52 - c.energy) * 0.45 + (harsh ? 16 : -4)
+    need("home", (52 - energy) * 0.45 + (harsh ? 16 : -4)
       - ((c.home?.satiation || 0) > 0.6 ? 14 : 0),
       harsh ? "shelter and warmth are worth it now" : "home would restore me",
       "I have only just left home; outside still has things to teach me");
   }
   if (kind === "explore") need("explore",
-    (c.curiosity || 50) * 0.22 - (c.energy < 40 ? 14 : 0)
+    curiosity * 0.22 - (energy < 40 ? 14 : 0)
     - (env.weather === "rain" ? 10 : 0),
     "novelty teaches me", "exploring tired or wet is poor value");
   if (kind === "learn" || kind === "research") need("learn",
-    (c.curiosity || 50) * 0.2 + (100 - (c.completeIntelligence?.domains?.study?.knowledge || 40)) * 0.12,
+    curiosity * 0.2 + (100 - (c.completeIntelligence?.domains?.study?.knowledge || 40)) * 0.12,
     "knowledge compounds", "study can wait until needs are met");
-  if (kind === "play") need("play", (c.boredom || 0) * 0.24 - (c.energy < 40 ? 12 : 0) - (c.hunger < 45 ? 20 : 0),
+  if (kind === "play") need("play", boredom * 0.24 - (energy < 40 ? 12 : 0) - (hunger < 45 ? 20 : 0),
     "joy is a need too", "play while exhausted costs more than it gives");
   if (kind === "comfort" || kind === "sleep") need("rest",
-    (48 - c.energy) * 0.6 + ((body.fatigue || 0) > 60 ? 12 : 0),
+    (48 - energy) * 0.6 + ((body.fatigue || 0) > 60 ? 12 : 0),
     "rest restores my thinking", "I am not tired enough to stop yet");
   if (kind === "project" || kind === "create" || kind === "invent")
     need("project", c.autonomy?.project ? 10 : 2,
       "finishing my own project matters to me", "a new project can wait");
   if (kind === "social" || kind === "care") need("social",
-    (48 - (c.social ?? 50)) * 0.4 + (f.loneliness || 0) * 0.18,
+    (48 - finite(c.social, 50)) * 0.4 + (f.loneliness || 0) * 0.18,
     "company would lift me", "solitude is peaceful right now");
   if (kind === "meaning") need("meaning", (f.wonder || 0) * 0.16,
     "I want to understand who I am becoming", "meaning can ripen while I act");
@@ -495,7 +743,8 @@ function analyticAdjustment(c, w, option) {
 export function deliberateOptions(c, w, options, ctx = {}) {
   const m = ensureIntelligence(c, w);
   const list = (Array.isArray(options) ? options : [])
-    .filter(o => o && o.kind && Number.isFinite(o.score));
+    .filter(o => o && typeof o.kind === "string" && o.kind
+      && Number.isFinite(o.score));
   if (!m || !list.length) return null;
   const arb = arbitrate(c, w, ctx);
   setMode(c, m, arb);
@@ -503,15 +752,17 @@ export function deliberateOptions(c, w, options, ctx = {}) {
     // Gut is genuinely different from analysis: it weights habit,
     // affect and rules of thumb heavily and the full score lightly,
     // so gut-vs-logic conflicts really happen and must be arbitrated.
-    const habit = (c.brain?.actionStats?.[o.kind]?.success || 0) * 1.6
-      - (c.brain?.actionStats?.[o.kind]?.failures || 0) * 1.2;
+    const habit = finite(c.brain?.actionStats?.[o.kind]?.success, 0) * 1.6
+      - finite(c.brain?.actionStats?.[o.kind]?.failures, 0) * 1.2;
     const gut = o.score * 0.58 + heuristicBias(c, w, o.kind) * 1.7
-      + habit + ((c.feelings?.joy || 40) - 45) * 0.14
-      + (o.kind === "play" ? (c.boredom || 0) * 0.16 : 0)
-      + (o.kind === "house" ? (c.feelings?.comfort || 40) * 0.1 : 0);
+      + habit + (finite(c.feelings?.joy, 40) - 45) * 0.14
+      + (o.kind === "play" ? finite(c.boredom, 30) * 0.16 : 0)
+      + (o.kind === "house" ? finite(c.feelings?.comfort, 40) * 0.1 : 0);
     const analytic = analyticAdjustment(c, w, o);
+    // Heuristics are counted once (in the gut); slow thinking adds the
+    // analytic weighing and the domain/mode context, not heuristics again.
     const slow = o.score + analytic.adj
-      + intelligenceActionBias(c, w, o.kind) * 0.6;
+      + intelligenceContextBias(c, w, o.kind) * 0.6;
     return { ...o, gut, slow, pros: analytic.pros, cons: analytic.cons,
       final: arb.mode === "system2" ? slow : gut };
   }).sort((a, b) => b.final - a.final);
@@ -564,9 +815,18 @@ export function deliberateOptions(c, w, options, ctx = {}) {
   m.deliberations = m.deliberations.slice(-CAPS.deliberations);
   m.stats.deliberations += 1;
   m.lastDecision = record;
-  m.predictions.push({ domain, kind: chosen.kind, confidence,
-    at: record.at, resolved: false });
-  m.predictions = m.predictions.slice(-CAPS.predictions);
+  // Store the prediction without evicting an unresolved one: resolved
+  // predictions make room first; if every slot is an open prediction,
+  // this one simply is not stored.
+  m.predictions = trimPredictions(m.predictions);
+  if (m.predictions.length < CAPS.predictions) {
+    m.predictions.push({ domain, kind: chosen.kind, confidence,
+      at: record.at, resolved: false });
+  } else if (m.predictions.some(pr => pr.resolved)) {
+    m.predictions.splice(m.predictions.findIndex(pr => pr.resolved), 1);
+    m.predictions.push({ domain, kind: chosen.kind, confidence,
+      at: record.at, resolved: false });
+  }
   if (conflict && Math.random() < 0.5) {
     c.thoughtText = arb.mode === "system2"
       ? `My gut said ${gutTop.kind}, but slow thinking says ${slowTop.kind}. ${arb.reason} — I choose ${chosen.kind}.`
@@ -586,9 +846,11 @@ export function noteIntelligenceOutcome(c, w, kind, reward) {
   const failure = r < 0;
   const domainName = domainForKind(kind);
   const domain = m.domains[domainName];
-  // Calibration: resolve the oldest open prediction for this kind.
-  const pred = m.predictions.find(p => !p.resolved && p.kind === kind)
-    || m.predictions.find(p => !p.resolved);
+  // Calibration: resolve only the oldest open prediction for THIS
+  // action/domain. An outcome for a different action must never be
+  // scored against an unrelated prediction.
+  const pred = m.predictions.find(p => !p.resolved && p.kind === kind
+    && p.domain === domainName);
   if (pred) {
     pred.resolved = true;
     pred.outcome = success ? 1 : 0;
@@ -661,6 +923,7 @@ export function intelligenceCycle(c, w, dt) {
   const m = ensureIntelligence(c, w);
   if (!m) return null;
   const step = clamp(finite(dt, 0), 0, 30);
+  m.studyCooldown = Math.max(0, finite(m.studyCooldown, 0) - step);
   // Cognitive load and fatigue: System 2 costs, rest and home restore.
   const resting = c.state === "sleep" || c.insideHouseId;
   m.load = clamp(m.load - step * (resting ? 2.4 : 0.55), 0, 100);
@@ -678,7 +941,6 @@ export function intelligenceCycle(c, w, dt) {
   // Metacognitive routing: weak knowledge + curiosity -> study;
   // high uncertainty about caretaker matters -> ask, honestly.
   const weak = m.domains[m.weakestDomain];
-  m.studyCooldown = Math.max(0, finite(m.studyCooldown, 0) - step);
   if (weak && weak.knowledge < 42 && (c.curiosity || 50) > 55
       && m.studyCooldown <= 0 && Math.random() < 0.3) {
     m.studyCooldown = 240;

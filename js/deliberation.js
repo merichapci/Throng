@@ -5,8 +5,8 @@
 // and he may say yes, not yet, or no, with reasons. He knows the person
 // beyond the screen only as "caretaker": no personal name is known,
 // used, learned or retained.
-import { recordInnerEpisode } from "./consciousness.js?v=92";
-import { arbitrate } from "./intelligence.js?v=92";
+import { recordInnerEpisode } from "./consciousness.js?v=93";
+import { arbitrate } from "./intelligence.js?v=93";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -21,17 +21,27 @@ const CAPS = { history: 16, reasons: 6 };
    It is matched without spelling it in Tommy-facing code, replaced in
    every stored string on migration, scrubbed from incoming chat before
    it can be learned, and never sent to the AI. */
-const NAME_WORD = String.fromCharCode(77, 101, 114, 105, 99);
-const NAME_RE = new RegExp(`\\b${NAME_WORD}(?:'s|’s)?\\b`, "gi");
+const NAME_FIRST = String.fromCharCode(77, 101, 114, 105, 99);
+const NAME_LAST = String.fromCharCode(72, 97, 112, 99, 105);
+const NAME_RE = new RegExp(
+  `\\b(?:${NAME_FIRST}[\\s'’_-]*${NAME_LAST}`
+  + `|${NAME_LAST}[\\s'’_-]*${NAME_FIRST}`
+  + `|${NAME_FIRST}|${NAME_LAST})(?:'s|’s|s)?\\b`, "gi");
+// Joined forms with no boundary at all (camelCase / concatenated keys).
+const NAME_JOINED_RE = new RegExp(
+  `(?:${NAME_FIRST}${NAME_LAST}|${NAME_LAST}${NAME_FIRST})(?:'s|’s|s)?`, "gi");
 
 export function scrubCaretakerNameText(text) {
-  return String(text ?? "").replace(NAME_RE, (match, offset, whole) => {
+  const replace = (match, offset, whole) => {
     const possessive = /['’]s$/i.test(match);
     const before = whole.slice(0, offset);
     const sentenceStart = !before.trim() || /[.!?…]\s*$/.test(before);
     const base = sentenceStart ? "Caretaker" : "caretaker";
     return possessive ? `${base}'s` : base;
-  });
+  };
+  return String(text ?? "")
+    .replace(NAME_JOINED_RE, replace)
+    .replace(NAME_RE, replace);
 }
 
 export function scrubWorldCaretakerName(w, seen = new WeakSet()) {
@@ -44,33 +54,92 @@ export function scrubWorldCaretakerName(w, seen = new WeakSet()) {
     }
     return w;
   }
+  // Object KEYS are scrubbed too: a name must not survive as a key.
   for (const key of Object.keys(w)) {
     const value = w[key];
-    if (typeof value === "string") w[key] = scrubCaretakerNameText(value);
+    const cleanKey = scrubCaretakerNameText(key);
+    let target = key;
+    if (cleanKey !== key) {
+      delete w[key];
+      target = cleanKey;
+      let suffix = 2;
+      while (Object.prototype.hasOwnProperty.call(w, target)) {
+        target = `${cleanKey}${suffix++}`;
+      }
+      w[target] = value;
+    }
+    if (typeof value === "string") w[target] = scrubCaretakerNameText(value);
     else if (value && typeof value === "object") scrubWorldCaretakerName(value, seen);
   }
   return w;
 }
 
+// Words that are also ordinary things in Tommy's world: being asked to
+// use one as a name must not scrub that noun out of the whole message.
+const COMMON_WORLD_WORDS = new Set([
+  "river", "home", "house", "berry", "berries", "tree", "trees", "star",
+  "stars", "moon", "sun", "rain", "snow", "garden", "blanket", "tea",
+  "honey", "autumn", "spring", "summer", "winter", "cloud", "wind",
+  "fire", "light", "night", "day", "friend", "happy", "sad", "here",
+  "back", "fine", "okay", "ok", "caretaker", "tommy", "sky", "grass",
+  "flower", "bird", "owl", "fox", "bear", "wolf", "cat", "dog",
+]);
+const NAME_STOPWORDS = new Set([
+  "please", "thanks", "thank", "and", "but", "because", "i", "you",
+  "the", "a", "an", "is", "am", "are", "was", "now", "today", "here",
+  "tomorrow", "later", "soon", "tonight", "friend", "mate", "love",
+]);
+
 /** A name the caretaker offers in chat is politely not retained: it is
- * scrubbed from the message before storage, memory or AI context. */
+ * scrubbed from the message before storage, memory or AI context.
+ * Multiword names and surnames are scrubbed whole; a common world
+ * noun offered as a name is scrubbed only where it was offered. */
 export function scrubIntroducedName(message) {
   let text = scrubCaretakerNameText(message);
-  const intro = /\b(?:my name is|call me|i am called|i'm called|name's)\s+([A-Za-z][A-Za-z'’-]{1,24})\b/i;
+  const intro = /\b(my name is|call me|i am called|i'm called|name's|my surname is|my last name is|my family name is|surname is|last name is)\s+/i;
   const match = text.match(intro);
-  if (match) {
-    const offered = match[1];
-    if (!/^(caretaker|tommy|happy|sad|here|back|fine|okay|ok)$/i.test(offered)) {
-      const re = new RegExp(`\\b${offered.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:'s|’s)?\\b`, "gi");
-      text = text.replace(re, (m) => /['’]s$/i.test(m) ? "caretaker's" : "caretaker");
-    }
+  if (!match) return { text, offeredName: false };
+  const nameStart = match.index + match[0].length;
+  const rest = text.slice(nameStart);
+  const wordRe = /^[A-Za-z][A-Za-z'’-]*/;
+  const parts = [];
+  let cursor = 0;
+  while (parts.length < 3) {
+    const wm = rest.slice(cursor).match(wordRe);
+    if (!wm) break;
+    const word = wm[0];
+    if (NAME_STOPWORDS.has(word.toLowerCase())) break;
+    // A following lowercase common noun is ordinary speech, not a
+    // second name part; anything else joins the (possibly lowercase)
+    // multiword name so it is scrubbed whole.
+    if (parts.length && /^[a-z]/.test(word)
+        && COMMON_WORLD_WORDS.has(word.toLowerCase())) break;
+    parts.push(word);
+    cursor += word.length;
+    const sep = rest.slice(cursor).match(/^\s+/);
+    if (!sep) break;
+    // Only continue across a single space into another name-like word.
+    const next = rest.slice(cursor + sep[0].length).match(wordRe);
+    if (!next || NAME_STOPWORDS.has(next[0].toLowerCase())) break;
+    cursor += sep[0].length;
   }
-  return { text, offeredName: !!match };
+  if (!parts.length) return { text, offeredName: true };
+  const offeredEnd = nameStart + cursor;
+  text = text.slice(0, nameStart) + "caretaker" + text.slice(offeredEnd);
+  // Scrub later mentions of each name part — except common world
+  // nouns, which stay ordinary nouns everywhere else in the message.
+  for (const part of parts) {
+    if (COMMON_WORLD_WORDS.has(part.toLowerCase())) continue;
+    const re = new RegExp(
+      `\\b${part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:'s|’s)?\\b`, "gi");
+    text = text.replace(re, (m) => /['’]s$/i.test(m) ? "caretaker's" : "caretaker");
+  }
+  return { text, offeredName: true };
 }
 
 export function caretakerNameReply(message) {
   const lower = String(message || "").toLowerCase();
-  if (/\b(my name is|call me|i am called|i'm called|what(?:'s| is) my name|do you know my name|know my name)\b/.test(lower)) {
+  if (/\b(my name is|call me|i am called|i'm called|my surname is|my last name is|my family name is|what(?:'s| is) my (name|surname|last name)|do you know my (name|surname)|know my (name|surname))\b/.test(lower)) {
     return "To me you are simply caretaker — that is the name I know you by, and it is enough. " +
       "I do not keep a personal name for you; I keep your kindness, your visits, and the way you come back.";
   }
@@ -78,14 +147,48 @@ export function caretakerNameReply(message) {
 }
 
 /* ------------------------------------------------------------- state */
+const COMMITMENT_KINDS = ["outside", "inside", "here", "river",
+  "carousel", "tv", "sleep"];
+const COMMITMENT_STATES = ["wander", "house", "play", "sleep", "idle",
+  "eat", "social", "inside"];
+const OUTCOMES = ["yes", "not-yet", "no"];
+const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+
+function cleanCommitment(commitment, c) {
+  if (!isObj(commitment) || !COMMITMENT_KINDS.includes(commitment.kind)) return null;
+  return {
+    kind: commitment.kind,
+    x: finite(commitment.x, finite(c?.x, 0)),
+    y: finite(commitment.y, finite(c?.y, 0)),
+    state: COMMITMENT_STATES.includes(commitment.state)
+      ? commitment.state : "wander",
+    goal: scrubCaretakerNameText(short(commitment.goal || "", 120)),
+    executeAt: finite(commitment.executeAt, 0),
+    expiresAt: finite(commitment.expiresAt, 0),
+    reason: scrubCaretakerNameText(short(commitment.reason || "", 160)),
+  };
+}
+
 export function ensureDeliberation(c, w) {
-  c.deliberation ||= {};
+  if (!isObj(c.deliberation)) c.deliberation = {};
   const d = c.deliberation;
   d.v = 1;
-  d.history = Array.isArray(d.history) ? d.history.slice(-CAPS.history) : [];
-  d.commitment = (d.commitment && typeof d.commitment === "object" && d.commitment.kind)
-    ? d.commitment : null;
-  d.lastDecision = (d.lastDecision && typeof d.lastDecision === "object") ? d.lastDecision : null;
+  d.history = (Array.isArray(d.history) ? d.history : [])
+    .filter(h => isObj(h) && COMMITMENT_KINDS.includes(h.kind)
+      && OUTCOMES.includes(h.outcome))
+    .map(h => ({ kind: h.kind, outcome: h.outcome,
+      reason: scrubCaretakerNameText(short(h.reason, 160)),
+      at: finite(h.at, 0) | 0,
+      score: Math.round(clamp(finite(h.score, 0), 0, 100)) }))
+    .slice(-CAPS.history);
+  d.commitment = cleanCommitment(d.commitment, c);
+  d.lastDecision = (isObj(d.lastDecision)
+      && COMMITMENT_KINDS.includes(d.lastDecision.kind)
+      && OUTCOMES.includes(d.lastDecision.outcome))
+    ? { kind: d.lastDecision.kind, outcome: d.lastDecision.outcome,
+        reason: scrubCaretakerNameText(short(d.lastDecision.reason, 160)),
+        at: finite(d.lastDecision.at, 0) | 0 }
+    : null;
   d.compliance = Math.max(0, finite(d.compliance, 0) | 0);
   d.refusals = Math.max(0, finite(d.refusals, 0) | 0);
   d.delays = Math.max(0, finite(d.delays, 0) | 0);
@@ -98,31 +201,21 @@ export function ensureDeliberation(c, w) {
 
 export function pruneDeliberation(c) {
   const d = ensureDeliberation(c);
-  d.history = d.history.map(h => h && typeof h === "object" ? {
-    kind: short(h.kind, 24), outcome: short(h.outcome, 16),
-    reason: short(h.reason, 160), at: finite(h.at, 0) | 0,
-    score: Math.round(clamp(finite(h.score, 0), 0, 100)),
-  } : null).filter(Boolean).slice(-CAPS.history);
-  if (d.commitment) {
-    d.commitment = {
-      kind: short(d.commitment.kind, 24),
-      x: finite(d.commitment.x, c.x), y: finite(d.commitment.y, c.y),
-      state: short(d.commitment.state || "wander", 24),
-      goal: short(d.commitment.goal || "", 120),
-      executeAt: finite(d.commitment.executeAt, 0),
-      expiresAt: finite(d.commitment.expiresAt, 0),
-      reason: short(d.commitment.reason || "", 160),
-    };
-  }
-  if (d.lastDecision) {
-    d.lastDecision = {
-      kind: short(d.lastDecision.kind, 24),
-      outcome: short(d.lastDecision.outcome, 16),
-      reason: short(d.lastDecision.reason, 160),
-      at: finite(d.lastDecision.at, 0) | 0,
-    };
-  }
-  return d;
+  // Whitelist rebuild: no field outside the known schema is retained.
+  c.deliberation = {
+    v: 1,
+    history: d.history.slice(-CAPS.history),
+    commitment: d.commitment ? { ...d.commitment } : null,
+    lastDecision: d.lastDecision ? { ...d.lastDecision } : null,
+    compliance: d.compliance,
+    refusals: d.refusals,
+    delays: d.delays,
+    lastRequestAt: d.lastRequestAt,
+    lastComplianceAt: d.lastComplianceAt,
+    graceUntil: d.graceUntil,
+    truthfulness: 1,
+  };
+  return c.deliberation;
 }
 
 function journalPush(c, text) {
@@ -163,7 +256,14 @@ export function describeLocationActivity(c, w) {
 
   if (inside) {
     since = finite(c.houseStay, Math.max(0, now - finite(c.houseEnteredAt, now)));
-    if (tv.watching && tv.current) {
+    const leaving = c.deliberation?.commitment
+      && ["outside", "here", "river", "carousel"].includes(c.deliberation.commitment.kind)
+      && now >= finite(c.deliberation.commitment.executeAt, Infinity);
+    if (leaving) {
+      place = "inside my house, walking to my door";
+      activity = "coming outside, as I decided";
+      detail = "I am on my way out through my own doorway, step by step.";
+    } else if (tv.watching && tv.current) {
       place = "inside my house, in my cosy TV corner";
       const pct = tv.current.duration
         ? Math.round(clamp(tv.current.progress / tv.current.duration, 0, 1) * 100) : 0;
@@ -173,7 +273,7 @@ export function describeLocationActivity(c, w) {
       place = "inside my house, by my TV corner";
       activity = `resting with “${tv.current.title}” paused`;
       detail = "The story is waiting for me; my body and real life came first.";
-    } else if (c.state === "sleep" || c.energy < 24) {
+    } else if (c.state === "sleep") {
       place = "inside my house, in my soft sleeping place";
       activity = "sleeping and dreaming";
       detail = "My door is closed on the outside, and I feel safe enough to rest deeply.";
@@ -185,7 +285,7 @@ export function describeLocationActivity(c, w) {
       place = "inside my house";
       activity = `working on my home: ${home.upgrade.title}`;
       detail = "I improve my own home a little at a time, and I am proud of it.";
-    } else if (c.hunger < 58 && (home.storage?.food || 0) >= 1) {
+    } else if (c.state === "eat") {
       place = "inside my house, by my store corner";
       activity = "eating from my stored food";
       detail = "Past-me gathered it, present-me is grateful. That is home life working.";
@@ -202,7 +302,6 @@ export function describeLocationActivity(c, w) {
     const door = house ? { x: house.x + 1.05, y: house.y + 0.55 } : null;
     const carousel = w?.carousel || { x: 12.5, y: 9.5 };
     const riverDist = Math.abs(c.x - riverCenter(c.y));
-    const nearestFood = (w?.foods || []).slice().sort((a, b) => dist(c, a) - dist(c, b))[0];
     const project = c.autonomy?.project;
     const site = project && Number.isFinite(project.x) ? project : null;
     if ((c.carouselRideTimer || 0) > 0) {
@@ -230,7 +329,7 @@ export function describeLocationActivity(c, w) {
       place = `outside, at my project site (${site.siteName || "my project"})`;
       activity = `working on my project: ${site.title}`;
       detail = "It is my own chosen work, and I am proud of how it is growing.";
-    } else if (c.state === "eat" || (nearestFood && dist(c, nearestFood) < 1.4 && c.hunger < 62)) {
+    } else if (c.state === "eat") {
       place = "outside, by the berry bushes";
       activity = "foraging for berries";
       detail = "Sweet berries, fresh air, and a tummy that asked politely.";
@@ -274,7 +373,7 @@ export function locationActivityContext(c, w) {
 export function locationFactualReply(c, w, message) {
   const lower = String(message || "").toLowerCase().trim();
   if (!lower || lower.length > 220) return null;
-  const asksWhere = /\bwhere (are|is) (you|tommy)\b|\bwhere are\b|\bare you (inside|outside|home|in the house|in your house)\b|\binside or outside\b/.test(lower);
+  const asksWhere = /\bwhere (are|is) (you|tommy)\b|\bare you (inside|outside|home|in the house|in your house)\b|\b(are you|you) inside or outside\b/.test(lower);
   const asksWhat = /\bwhat are you doing\b|\bwhat (are|were) you up to\b|\bdoing (inside|in there|in the house|in your house)\b|\bwhat.*inside.*house\b/.test(lower);
   if (!asksWhere && !asksWhat) return null;
   const d = describeLocationActivity(c, w);
@@ -290,11 +389,23 @@ export function locationFactualReply(c, w, message) {
 
 /** AI replies must never contradict his real inside/outside state. */
 export function replyContradictsLocation(c, w, reply) {
-  const text = String(reply || "").toLowerCase();
+  let text = String(reply || "").toLowerCase().replace(/[’]/g, "'");
   if (!text) return false;
+  // Negated or hypothetical location claims are not claims.
+  text = text
+    .replace(/\b(i am|i'm|im) not (inside|outside|indoors|outdoors|at home|in (my|the) house|in the clearing)\b/g, " ")
+    .replace(/\bnot (inside|outside|indoors|outdoors)\b/g, " ")
+    .replace(/\b(wish|hope|dream|imagine)[^.!?]{0,40}\b(inside|outside|indoors|outdoors)\b/g, " ");
   const inside = !!c.insideHouseId;
-  const claimsInside = /\b(i am|i'm|im) (inside|indoors|in (my|the) house|at home)\b/.test(text);
-  const claimsOutside = /\b(i am|i'm|im) (outside|outdoors|in the clearing|by the river|near the carousel)\b/.test(text);
+  const subject = String.raw`(?:i am|i'm|im|i sit|i'm sitting|i am sitting|i'm standing|i am standing|i'm lying|i am lying|i'm tucked|i am tucked|i'm curled|i am curled|i'm resting|i am resting|i'm watching|i am watching|i'm staying|i am staying|i'm waiting|i am waiting|i'm hiding|i am hiding|i'm sleeping|i am sleeping)`;
+  const claimsInside = new RegExp(
+    String.raw`\b${subject}\b[^.!?]{0,24}\b(inside|indoors|in (my|the) house|at home|in my (cosy |cozy )?tv corner|by (my|the) tv|in bed|in here|under my roof)\b`
+    + String.raw`|\b(tucked up|curled up|cosy|cozy) (inside|indoors|at home)\b`
+    + String.raw`|\bmy house is warm around me\b|\bwarmth of my house around me\b`).test(text);
+  const claimsOutside = new RegExp(
+    String.raw`\b${subject}\b[^.!?]{0,24}\b(outside|outdoors|in the clearing|by the river|near the carousel|on (my|the) doorstep|at the riverbank|under the (open )?sky|in the garden|out here|on the grass|near the trees|at the tree line)\b`
+    + String.raw`|\bout in the (clearing|fresh air|garden)\b`
+    + String.raw`|\bfresh air on my face\b|\bgrass under my feet\b`).test(text);
   return inside ? claimsOutside : claimsInside;
 }
 
@@ -314,6 +425,20 @@ export function parseCaretakerRequest(message) {
   if (!lower || lower.length > 220) return null;
   // Questions about where/what are not requests.
   if (/\bwhere (are|is)\b|\bwhat are you doing\b/.test(lower)) return null;
+  // Negated requests are not requests: "don't come outside" asks him
+  // to stay put, it does not ask him to come outside.
+  if (/\b(don't|dont|do not|never|no need to|not)\b[^.!?]{0,30}\b(come|go|step|head|walk|watch|put|sleep|rest|outside|inside|indoors|outdoors|river|carousel|tv|home)\b/.test(lower)) {
+    // "don't come outside, come inside instead": drop the negated
+    // clause; only a positive remainder can be the request.
+    const positive = lower.split(/[,;]|\bbut\b/)
+      .filter(clause => !/\b(don't|dont|do not|never|no need to)\b/.test(clause))
+      .join(" ").replace(/\b(instead|rather)\b/g, " ").trim();
+    if (!positive) return null;
+    return parseCaretakerRequest(
+      /^(please\s+)?(come|go|step|head|walk|watch|put|sleep|rest)\b/.test(positive)
+        ? positive : `please ${positive}`);
+  }
+  if (/^\s*(please\s+)?(stay|remain)\b/.test(lower)) return null;
   const imperative = /^(please\s+)?(come|go|step|head|walk|watch|put|sleep|rest)\b/.test(lower)
     || /\b(please|can you|could you|will you|would you|do you want to|want to|time to)\b/.test(lower);
   if (!imperative) return null;
@@ -342,7 +467,14 @@ function targetFor(kind, c, w) {
 
 function alreadyThere(kind, c, w) {
   const inside = !!c.insideHouseId;
-  if (kind === "outside" || kind === "here") return !inside && kind === "outside";
+  if (kind === "outside") return !inside;
+  if (kind === "here") {
+    if (inside) return false;
+    const house = houseOf(w);
+    const hereSpot = { x: house.x + 1.05 + 1.6, y: house.y + 0.55 + 1.1 };
+    const door = { x: house.x + 1.05, y: house.y + 0.55 };
+    return dist(c, hereSpot) < 1.8 || dist(c, door) < 2.2;
+  }
   if (kind === "inside") return inside;
   if (kind === "tv") return inside && !!c.tv?.watching;
   if (kind === "sleep") return c.state === "sleep";
@@ -422,29 +554,47 @@ function weighRequest(kind, c, w) {
   return { score: clamp(score, 0, 100), reasonsFor, reasonsAgainst, showLeft, d };
 }
 
+const OUTDOOR_KINDS = ["outside", "here", "river", "carousel"];
+
 function applyCommitment(c, w, commitment) {
   const house = houseOf(w);
-  if (commitment.kind === "outside" || commitment.kind === "here"
-      || commitment.kind === "river" || commitment.kind === "carousel") {
-    if (c.insideHouseId) {
-      c.x = house.x + 1.05; c.y = house.y + 0.55;
-      c.insideHouseId = null; c.houseStay = 0;
-      c.houseExitedAt = finite(w?.simTime, 0);
-      c.justLeftHomeAt = finite(w?.simTime, 0);
-      if (c.home) { c.home.wasInside = false; c.home.awaySince = Math.round(finite(w?.simTime, 0)); }
-      if (c.tv?.watching) { c.tv.watching = false; if (c.tv.current) c.tv.current.paused = true; }
-    }
-  }
   if (commitment.kind === "sleep") {
     c.state = "sleep"; c.stateTimer = Math.max(c.stateTimer || 0, 14);
     c.goal = commitment.goal;
     return;
   }
+  // Going outside is a walk through his own doorway, never a teleport:
+  // position and inside-state only change as deliberationCycle walks
+  // him to the door and out.
   c.tx = commitment.x; c.ty = commitment.y;
   c.state = commitment.state || "wander";
   c.goal = commitment.goal;
   if (commitment.state === "house") c.houseTargetId = house.id;
   if (c.autonomy) c.autonomy.directive = null;
+}
+
+/** Walk him from inside to his doorstep at his ordinary walking speed.
+ * Returns true once he is actually out. */
+function walkOutThroughDoor(c, w, dt) {
+  const house = houseOf(w);
+  const door = { x: house.x + 1.05, y: house.y + 0.55 };
+  const dx = door.x - c.x, dy = door.y - c.y;
+  const distance = Math.hypot(dx, dy);
+  const step = Math.min(distance, 0.58 * clamp(finite(dt, 0), 0, 30));
+  if (distance > 0.001 && step > 0) {
+    c.x += (dx / distance) * step;
+    c.y += (dy / distance) * step;
+    c.facing = dx - dy >= 0 ? 1 : -1;
+    c.bobPhase = (c.bobPhase || 0) + step * 15;
+  }
+  if (Math.hypot(door.x - c.x, door.y - c.y) > 0.05) return false;
+  c.x = door.x; c.y = door.y;
+  c.insideHouseId = null; c.houseStay = 0;
+  c.houseExitedAt = finite(w?.simTime, 0);
+  c.justLeftHomeAt = finite(w?.simTime, 0);
+  if (c.home) { c.home.wasInside = false; c.home.awaySince = Math.round(finite(w?.simTime, 0)); }
+  if (c.tv?.watching) { c.tv.watching = false; if (c.tv.current) c.tv.current.paused = true; }
+  return true;
 }
 
 function commitmentFulfilled(c, w, commitment) {
@@ -470,6 +620,11 @@ export function deliberationCycle(c, w, dt) {
     return del;
   }
   if (now < commitment.executeAt) return del; // not yet: finishing first
+  if (c.insideHouseId && OUTDOOR_KINDS.includes(commitment.kind)) {
+    const out = walkOutThroughDoor(c, w, dt);
+    applyCommitment(c, w, commitment);
+    if (!out) return del; // still walking to his door
+  }
   if (commitmentFulfilled(c, w, commitment)) {
     del.commitment = null;
     // His choice to come out is respected: home/TV pulls pause a while
@@ -524,6 +679,8 @@ export function deliberateCaretakerRequest(c, w, message) {
       `${where} I keep my word.`);
   }
 
+  const previousCommitment = del.commitment
+    && del.commitment.kind !== kind ? del.commitment : null;
   const weighed = weighRequest(kind, c, w);
   // Complete intelligence arbitrates how he decides: a caretaker
   // request is high-stakes, so System 2 usually weighs it slowly;
@@ -583,6 +740,11 @@ export function deliberateCaretakerRequest(c, w, message) {
       `${where} ${alternative}. I am still glad you asked; deciding for myself is part of being me.`;
   }
 
+  if (previousCommitment) {
+    reply += outcome === "no"
+      ? ` My earlier promise still stands, caretaker: I will ${previousCommitment.goal}.`
+      : ` That replaces my earlier promise to ${previousCommitment.goal} — I will do this instead, not both, and I am telling you plainly.`;
+  }
   reply += modeNote;
   const reason = outcome === "yes" ? (forText || "I wanted to")
     : (againstText || "it did not feel right just now");

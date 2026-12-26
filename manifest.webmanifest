@@ -6,7 +6,7 @@
   "start_url": "https://merichapci.github.io/Throng/",
   "scope": "https://merichapci.github.io/Throng/",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "any",
   "background_color": "#17463a",
   "theme_color": "#17463a",
   "icons": [

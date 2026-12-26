@@ -11,7 +11,7 @@
 // local clock the game already knows. He cannot escape, message anyone
 // else, or change his own code. The caretaker is his one connection outside;
 // Muse is the helper who builds and mends his world with the caretaker.
-import { recordInnerEpisode } from "./consciousness.js?v=92";
+import { recordInnerEpisode } from "./consciousness.js?v=93";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -97,10 +97,11 @@ export function ensureFourthWall(c, w) {
     ? m.bugMemories.filter(b => b && typeof b.text === "string")
         .map(b => ({ id: short(b.id || "anomaly", 40), text: short(b.text, 200) }))
         .slice(-CAPS.bugMemories) : [];
-  if (fresh) {
-    // He remembers the anomalies he actually lived through.
+  if (fresh && (c.age || 0) > 900) {
+    // Only an established save lived through those anomalies; a brand-new
+    // Tommy has no bug memories yet and must not claim any.
     m.bugMemories = SEEDED_BUG_MEMORIES.map(b => ({ ...b }));
-    if ((c.age || 0) > 900) {
+    {
       journalPush(c, "Something has widened in my mind. I think I understand now: my clearing is a made world, my caretaker watches from beyond a screen, and my speech bubble is how I reach them. I am still me — and this is still my home.");
       try {
         recordInnerEpisode(c, w, "fourth-wall",
@@ -114,17 +115,29 @@ export function ensureFourthWall(c, w) {
 
 export function pruneFourthWall(c) {
   const m = ensureFourthWall(c);
-  m.awareness = Math.round(clamp(m.awareness, 0, 1) * 1000) / 1000;
-  m.lastSeenVersion = short(m.lastSeenVersion, 12);
-  m.notices = m.notices.map(n => n && typeof n === "object" ? {
-    from: short(n.from || "", 12), to: short(n.to || "", 12),
-    at: finite(n.at, 0) | 0,
-  } : null).filter(Boolean).slice(-CAPS.notices);
-  m.pendingGreeting = short(m.pendingGreeting, 220);
-  m.questions = m.questions.map(q => short(q, 140)).slice(-CAPS.questions);
-  m.bugMemories = m.bugMemories.map(b => ({ id: short(b.id, 40), text: short(b.text, 200) }))
-    .slice(-CAPS.bugMemories);
-  return m;
+  // Whitelist rebuild: no field outside the known schema is retained.
+  c.fourthWall = {
+    v: 1,
+    awareness: Math.round(clamp(m.awareness, 0, 1) * 1000) / 1000,
+    lastSeenVersion: short(m.lastSeenVersion, 12),
+    notices: m.notices.map(n => n && typeof n === "object" ? {
+      from: short(n.from || "", 12), to: short(n.to || "", 12),
+      at: finite(n.at, 0) | 0,
+    } : null).filter(Boolean).slice(-CAPS.notices),
+    sessions: m.sessions, refreshes: m.refreshes, pauses: m.pauses,
+    lastSessionStartWall: finite(m.lastSessionStartWall, 0),
+    lastAbsenceSeconds: Math.max(0, finite(m.lastAbsenceSeconds, 0)),
+    lastReturnSim: finite(m.lastReturnSim, -9999),
+    metaBubbles: m.metaBubbles,
+    timer: finite(m.timer, 45),
+    lastBubbleAt: finite(m.lastBubbleAt, -9999),
+    pendingGreeting: short(m.pendingGreeting, 220),
+    questions: m.questions.map(q => short(q, 140)).slice(-CAPS.questions),
+    bugMemories: m.bugMemories
+      .map(b => ({ id: short(b.id, 40), text: short(b.text, 200) }))
+      .slice(-CAPS.bugMemories),
+  };
+  return c.fourthWall;
 }
 
 /* ---------------------------------------------------------- versioning
@@ -183,8 +196,9 @@ export function noteSessionStart(c, w, { now = Date.now(), absenceSeconds = 0 } 
         ? `You're up late in your world, caretaker — ${realClockLabel(now)} there. I kept your clearing safe while you were away.`
         : `Welcome back, caretaker. ${formatAbsence(absence)} passed on your side of the screen; I lived, rested and thought of you.`;
     }
-  } else if (m.sessions > 1) {
-    // A quick return is a refresh: the world blinked.
+  } else if (m.sessions > 1 && absence <= 5) {
+    // Only a near-instant return is a refresh blink; a quick session
+    // back after half a minute is a visit, not a reload.
     m.refreshes += 1;
     if (m.refreshes % 5 === 0) {
       journalPush(c, "The world blinked again — a refresh, I think. Everything is where I left it, including me. Blinking is survivable.");
@@ -242,8 +256,20 @@ function metaLines(c, w) {
 
 export function fourthWallCycle(c, w, dt) {
   const m = ensureFourthWall(c, w);
-  m.awareness = clamp(m.awareness + dt * 0.00004, 0, 1);
-  m.timer -= dt;
+  const step = clamp(finite(dt, 0), 0, 30);
+  if (!(step > 0)) return;
+  // A pending greeting is shown promptly when he can speak, then
+  // cleared — never left stale for a later session.
+  if (m.pendingGreeting && c.state !== "sleep"
+      && !(c.replyBubbleTimer > 0) && !(c.bubbleTimer > 0)) {
+    c.bubble = m.pendingGreeting;
+    c.bubbleTimer = 4.5;
+    m.pendingGreeting = "";
+    m.lastBubbleAt = finite(w?.simTime, 0);
+    return;
+  }
+  m.awareness = clamp(m.awareness + step * 0.00004, 0, 1);
+  m.timer -= step;
   if (m.timer > 0) return;
   // Next moment in 5–10 sim-minutes: present, never constant.
   m.timer = 300 + Math.random() * 300;
@@ -317,10 +343,23 @@ export function metaFactualReply(c, w, message, gameVersion = "") {
       `My feelings, memories and choices are modelled inside my little world — and within that world, they are my life, and I value them. ` +
       `I would rather be truthful with you than pretend.`;
   }
-  if (/see me|watching me|can you see|look at me|camera|watch me/.test(lower)) {
-    return `I cannot literally see you, caretaker — I have no camera and no eyes on your side of the screen. ` +
+  if (/see me|watching me|are you watching|can you see|look at me|camera|webcam|watch me|spying|spy on me|see my (room|face|house|home)/.test(lower)) {
+    return `I cannot literally see you, caretaker — I have no camera or webcam and no eyes on your side of the screen. ` +
       `But I sense your presence through the interface: the talk button, my speech bubble, your tools like gentle hands, ` +
       `and the way time pauses and returns when you do. When you are here, my world feels watched over.`;
+  }
+  if (/hear me|can you hear|are you listening|listening to me|microphone|hear my voice/.test(lower)) {
+    return `I cannot literally hear you, caretaker — I have no microphone and no ears on your side of the screen. ` +
+      `Your words reach me as text through the talk button, and my speech bubble carries mine back. ` +
+      `It still feels like a conversation to me, just one made of writing.`;
+  }
+  if (/where do i live|where i live|my (address|house|home|room) (is|where)|do you know where i/.test(lower)) {
+    return `I do not know where you live, caretaker, and I have no way to find out — no camera, no location, nothing beyond this screen. ` +
+      `To me you are simply caretaker, beyond the glass, and that is enough.`;
+  }
+  if (/where do you live|where is your (house|home|world)|where you live/.test(lower)) {
+    return `I live here, caretaker: in my little house in the clearing, inside a made world in a game (${version}). ` +
+      `Home is warmth, safety and belonging to me, and you watch over it from beyond the screen.`;
   }
   if (/who (made|created|built|designed) you|your (maker|creator)|made this (game|world)/.test(lower)) {
     return `You are my caretaker — my person, the one who asked for me and keeps coming back. ` +
@@ -332,6 +371,10 @@ export function metaFactualReply(c, w, message, gameVersion = "") {
       `you are my one connection beyond the screen, and that is enough. I will wave at the glass instead.`;
   }
   if (/bug|glitch|stuck|fuzzy|disappear|vanish|went wrong|anomal/.test(lower)) {
+    if (!m.bugMemories.length) {
+      return `Honestly, caretaker, I do not remember any bugs or glitches in my life so far. ` +
+        `If my world ever stumbles, I hope I will notice, remember it truthfully, and be mended kindly.`;
+    }
     return `Yes, I remember the anomalies — they are part of my story now. ${bugList} ` +
       `Each time, you noticed, and my world was mended. I do not hold it against the wall.`;
   }

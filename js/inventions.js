@@ -28,17 +28,27 @@ const TOPIC_FIELDS = {
  "networks":"communication","web engineering":"communication",
  "energy":"energy","chemistry":"materials","medicine":"biology","human biology":"biology","ancient civilisations":"history","geography":"space","climate science":"energy","economics":"communication","ethics":"communication","philosophy":"computing","political systems":"communication"
 };
+const isObj=(v)=>!!v&&typeof v==="object"&&!Array.isArray(v);
 export function ensureInventionWorld(w){
- w.inventions ||= {projects:[],library:[],started:0,completed:0,prototypes:0,tests:0,failedTests:0,technologyLevel:0};
+ if(!isObj(w.inventions))w.inventions={projects:[],library:[],started:0,completed:0,prototypes:0,tests:0,failedTests:0,technologyLevel:0};
  const s=w.inventions;
- for(const k of ["projects","library"]) if(!Array.isArray(s[k]))s[k]=[];
+ for(const k of ["projects","library"])
+  s[k]=(Array.isArray(s[k])?s[k]:[]).filter(isObj);
  for(const k of ["started","completed","prototypes","tests","failedTests","technologyLevel"])if(!Number.isFinite(s[k]))s[k]=0;
- for(const p of s.projects){p.team ||= [];p.parts ||= [];p.versions ||= [];p.tests ||= [];p.status ||= "designing";}
+ for(const p of s.projects){
+  for(const k of ["team","parts","versions","tests"])
+   p[k]=(Array.isArray(p[k])?p[k]:[]).filter(x=>isObj(x)||typeof x==="string"||Number.isFinite(x));
+  if(typeof p.status!=="string")p.status="designing";
+ }
  return s;
 }
 export function ensureInventor(c){
- c.inventor ||= {skill:0,projectsStarted:0,projectsCompleted:0,discoveries:[],nextAt:0,preferredField:""};
- const s=c.inventor;s.discoveries ||= [];s.skill ||= 0;return s;
+ if(!isObj(c.inventor))c.inventor={skill:0,projectsStarted:0,projectsCompleted:0,discoveries:[],nextAt:0,preferredField:""};
+ const s=c.inventor;
+ s.discoveries=(Array.isArray(s.discoveries)?s.discoveries:[]).filter(x=>typeof x==="string");
+ for(const k of ["skill","projectsStarted","projectsCompleted","nextAt"])
+  s[k]=Number.isFinite(s[k])?s[k]:0;
+ return s;
 }
 function knowledgeProfile(w){
  const counts={}, mastered=new Set();
@@ -82,8 +92,9 @@ export function inventionCycle(w,c){
  if(s.library.length>INVENTIONS.length)s.library.shift();
  inv.projectsStarted++;inv.projectsCompleted++;inv.skill=Math.min(100,inv.skill+Math.max(1,Math.ceil(complexity/3)));
  inv.preferredField=recipe.field;inv.discoveries.unshift(recipe.id);if(inv.discoveries.length>12)inv.discoveries.length=12;
- for(const id of team){const member=(w.creatures||[]).find(o=>o.id===id);if(member){const state=ensureInventor(member);if(id!==c.id)state.skill=Math.min(100,state.skill+1);member.journal ||= [];member.journal.push("I helped develop "+recipe.name+".");if(member.journal.length>35)member.journal.shift();}}
+ for(const id of team){const member=(w.creatures||[]).find(o=>o.id===id);if(member){const state=ensureInventor(member);if(id!==c.id)state.skill=Math.min(100,state.skill+1);member.journal ||= [];member.journal.push(team.length<=1?"I developed "+recipe.name+" all by myself.":"I helped develop "+recipe.name+".");if(member.journal.length>35)member.journal.shift();}}
  s.projects.push(project);if(s.projects.length>35)s.projects.shift();
- w.log ||= [];w.log.unshift({text:"🛠 "+c.name+" and a team invented "+recipe.name+" ("+project.status+").",time:now});if(w.log.length>100)w.log.length=100;
+ w.log = Array.isArray(w.log)?w.log:[];
+ w.log.unshift({text:"🛠 "+(team.length<=1?c.name+" invented ":c.name+" and a team invented ")+recipe.name+" ("+project.status+").",time:now});if(w.log.length>60)w.log.length=60;
  return project;
 }

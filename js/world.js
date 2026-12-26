@@ -1,22 +1,22 @@
-import { ensureCognition, cognitiveCycle, cognitiveActionBias, cognitiveCompareOptions, cognitiveOutcome, cognitiveUnderstandLanguage } from "./cognition.js?v=92";
-import { ensureEvolution, evolutionCycle, evolutionActionBias, evolutionOutcome } from "./evolution.js?v=92";
-import { ensureEmotion, emotionalCycle, recordEmotionExperience } from "./emotion.js?v=92";
-import { ensureScholar, ensureScience, studyCycle } from "./science.js?v=92";
-import { ensureWorkshopWorld, ensureWorkshopCreature, workshopCycle } from "./workshop.js?v=92";
-import { ensureInventionWorld, ensureInventor, inventionCycle } from "./inventions.js?v=92";
-import { ensureTechnologyWorld, technologyCycle } from "./technology.js?v=92";
-import { ensurePoliticsWorld, politicalCycle, politicalActionBias } from "./politics.js?v=92";
-import { ensureConsciousness, consciousnessCycle, consciousnessActionBias, recordInnerEpisode, noteCaretakerInteraction, pruneConsciousness } from "./consciousness.js?v=92";
-import { ensureEnvironment, stepEnvironment, ensureEmbodiment, embodimentCycle, embodimentActionBias, bodySpeedFactor, noteBodyEvent, pruneEmbodiment } from "./embodiment.js?v=92";
-import { ensureAutonomy, autonomyCycle, autonomyActionBias, autonomyDirective, noteAutonomyOutcome, pruneAutonomy } from "./autonomy.js?v=92";
-import { ensureHome, homeCycle, homeActionBias, pruneHome } from "./home.js?v=92";
-import { ensureTv, tvCycle, pruneTv } from "./tv.js?v=92";
-import { ensureRsi, rsiCycle, rsiActionBias, pruneRsi } from "./rsi.js?v=92";
-import { ensureInternet, internetCycle, pruneInternet } from "./internet.js?v=92";
-import { ensureMindcode, mindcodeCycle, mindActionBias, pruneMindcode } from "./mindcode.js?v=92";
-import { ensureFourthWall, fourthWallCycle, pruneFourthWall } from "./fourthwall.js?v=92";
-import { ensureDeliberation, deliberationCycle, pruneDeliberation, scrubWorldCaretakerName } from "./deliberation.js?v=92";
-import { ensureIntelligence, intelligenceCycle, intelligenceActionBias, deliberateOptions, noteIntelligenceOutcome, pruneIntelligence } from "./intelligence.js?v=92";
+import { ensureCognition, cognitiveCycle, cognitiveActionBias, cognitiveCompareOptions, cognitiveOutcome, cognitiveUnderstandLanguage } from "./cognition.js?v=93";
+import { ensureEvolution, evolutionCycle, evolutionActionBias, evolutionOutcome } from "./evolution.js?v=93";
+import { ensureEmotion, emotionalCycle, recordEmotionExperience } from "./emotion.js?v=93";
+import { ensureScholar, ensureScience, studyCycle } from "./science.js?v=93";
+import { ensureWorkshopWorld, ensureWorkshopCreature, workshopCycle } from "./workshop.js?v=93";
+import { ensureInventionWorld, ensureInventor, inventionCycle } from "./inventions.js?v=93";
+import { ensureTechnologyWorld, technologyCycle } from "./technology.js?v=93";
+import { ensurePoliticsWorld, politicalCycle, politicalActionBias } from "./politics.js?v=93";
+import { ensureConsciousness, consciousnessCycle, consciousnessActionBias, recordInnerEpisode, noteCaretakerInteraction, pruneConsciousness } from "./consciousness.js?v=93";
+import { ensureEnvironment, stepEnvironment, ensureEmbodiment, embodimentCycle, embodimentActionBias, bodySpeedFactor, noteBodyEvent, pruneEmbodiment } from "./embodiment.js?v=93";
+import { ensureAutonomy, autonomyCycle, autonomyActionBias, autonomyDirective, noteAutonomyOutcome, pruneAutonomy } from "./autonomy.js?v=93";
+import { ensureHome, homeCycle, homeActionBias, pruneHome } from "./home.js?v=93";
+import { ensureTv, tvCycle, pruneTv } from "./tv.js?v=93";
+import { ensureRsi, rsiCycle, rsiActionBias, pruneRsi } from "./rsi.js?v=93";
+import { ensureInternet, internetCycle, pruneInternet } from "./internet.js?v=93";
+import { ensureMindcode, mindcodeCycle, mindActionBias, pruneMindcode } from "./mindcode.js?v=93";
+import { ensureFourthWall, fourthWallCycle, pruneFourthWall } from "./fourthwall.js?v=93";
+import { ensureDeliberation, deliberationCycle, pruneDeliberation, scrubCaretakerNameText } from "./deliberation.js?v=93";
+import { ensureIntelligence, intelligenceCycle, intelligenceActionBias, deliberateOptions, noteIntelligenceOutcome, pruneIntelligence } from "./intelligence.js?v=93";
 // World model + simulation: autonomous Thronglets that wander, group up,
 // chat, forage, sleep, lay eggs and reproduce in the isometric clearing.
 
@@ -43,7 +43,13 @@ export function hash(n) {
   return s - Math.floor(s);
 }
 export function rand(a, b) { return a + Math.random() * (b - a); }
-export function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+export function clamp(v, a, b) {
+  const n = Number(v);
+  if (!Number.isFinite(n)) return n > 0 ? b : a; // NaN/-Infinity -> a, +Infinity -> b
+  return Math.max(a, Math.min(b, n));
+}
+const finiteOr = (v, fallback) => Number.isFinite(Number(v)) && v !== null && v !== "" ? Number(v) : fallback;
+const isPlainObject = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 function makeName() {
   return NAME_A[Math.floor(Math.random() * NAME_A.length)]
     + NAME_B[Math.floor(Math.random() * NAME_B.length)];
@@ -135,7 +141,8 @@ export function ensureIdentity(w, now = Date.now()) {
   if (typeof w.worldId !== "string" || !w.worldId) {
     w.worldId = `world-${Math.round(w.createdAtWall).toString(36)}-legacy`;
   }
-  for (const c of w.creatures || []) {
+  for (const c of Array.isArray(w.creatures) ? w.creatures : []) {
+    if (!isPlainObject(c)) continue;
     if (typeof c.uid !== "string" || !c.uid) c.uid = `${w.worldId}:creature:${c.id}`;
     if (!Number.isFinite(c.birthAtWall) || c.birthAtWall <= 0) {
       c.birthAtWall = Math.round(w.createdAtWall + (Number(c.bornAt) || 0) * 1000);
@@ -150,8 +157,10 @@ export function ensureIdentity(w, now = Date.now()) {
 
 /** How much lived memory a world carries (stale-copy guard). */
 export function worldMemoryScore(w) {
-  let score = Number(w?.simTime) || 0;
-  for (const c of w?.creatures || []) {
+  let score = Number.isFinite(Number(w?.simTime)) ? Number(w.simTime) : 0;
+  const creatures = Array.isArray(w?.creatures) ? w.creatures : [];
+  for (const c of creatures) {
+    if (!isPlainObject(c)) continue;
     score += (c.journal?.length || 0) * 10
       + (c.aiConversation?.length || 0) * 10
       + (c.inner?.episodes?.length || 0) * 10
@@ -174,8 +183,9 @@ export function worldMemoryScore(w) {
       + (c.completeIntelligence?.deliberations?.length || 0) * 3
       + ((c.completeIntelligence?.stats?.biasCorrected || 0)
         + (c.completeIntelligence?.stats?.overrides || 0)) * 5
-      + (c.completeIntelligence?.heuristics || [])
-        .reduce((sum, h) => sum + (h.revisions || 0), 0) * 4;
+      + (Array.isArray(c.completeIntelligence?.heuristics)
+        ? c.completeIntelligence.heuristics : [])
+        .reduce((sum, h) => sum + (Number(h?.revisions) || 0), 0) * 4;
   }
   return score;
 }
@@ -186,18 +196,36 @@ export function isEstablishedWorld(w) {
   if (!w) return false;
   if (w.memorial) return true;
   if ((Number(w.simTime) || 0) > 900) return true;
-  return (w.creatures || []).some(c =>
-    (Number(c.age) || 0) > 900 || (c.journal?.length || 0) > 3
-    || (c.aiConversation?.length || 0) > 0 || (c.inner?.episodes?.length || 0) > 5);
+  return (Array.isArray(w.creatures) ? w.creatures : []).some(c => isPlainObject(c) && (
+    (Number(c.age) || 0) > 900 || (Array.isArray(c.journal) ? c.journal.length : 0) > 3
+    || (Array.isArray(c.aiConversation) ? c.aiConversation.length : 0) > 0
+    || (Array.isArray(c.inner?.episodes) ? c.inner.episodes.length : 0) > 5));
 }
 
 /** Which copy is the real Tommy? A fresh seed never beats an established
  * life, whatever its timestamp says — that timestamp trap is what reset
  * Tommy's age on the Home Screen. Same identity: newer wins unless the
  * other copy carries much richer memory. */
-export function chooseCanonicalWorld({ local, localSavedAt = 0, cloud, cloudSavedAt = 0 }) {
+export function chooseCanonicalWorld({ local, localSavedAt = 0, cloud, cloudSavedAt = 0 } = {}) {
   if (!cloud) return { winner: local ? "local" : "none", reason: "no-cloud" };
   if (!local) return { winner: "cloud", reason: "no-local" };
+  // Tombstone: a copy where Tommy died must beat a stale living copy,
+  // however rich its memory or recent its save timestamp, or he would
+  // silently resurrect. Only a genuine revival (an egg hatching into
+  // the memorial, which stamps revivedAt) after the tombstone wins.
+  const tombstoneOf = (w) => Number.isFinite(Number(w?.tombstoneAt)) && Number(w.tombstoneAt) > 0
+    ? Number(w.tombstoneAt) : (w?.memorial ? 1 : 0);
+  const revivedOf = (w) => Number.isFinite(Number(w?.revivedAt)) ? Number(w.revivedAt) : 0;
+  const localTomb = tombstoneOf(local), cloudTomb = tombstoneOf(cloud);
+  if (localTomb || cloudTomb) {
+    if (localTomb && revivedOf(cloud) > localTomb && !cloudTomb)
+      return { winner: "cloud", reason: "revived-after-tombstone" };
+    if (cloudTomb && revivedOf(local) > cloudTomb && !localTomb)
+      return { winner: "local", reason: "revived-after-tombstone" };
+    if (localTomb !== cloudTomb)
+      return { winner: cloudTomb > localTomb ? "cloud" : "local", reason: "tombstone" };
+    return { winner: "local", reason: "tombstone" };
+  }
   const localEst = isEstablishedWorld(local), cloudEst = isEstablishedWorld(cloud);
   if (cloudEst && !localEst) return { winner: "cloud", reason: "local-fresh-seed" };
   if (localEst && !cloudEst) return { winner: "local", reason: "cloud-fresh-seed" };
@@ -301,8 +329,36 @@ function pickTargetRandom(c, w) {
   c.tx = COLS / 2 + 3; c.ty = ROWS / 2; c.state = "wander";
 }
 
+// --- house entry gate + self-soothing (pop-1 audit fixes) ---
+export const HOUSE_REENTRY_COOLDOWN = 80; // seconds out before going back in
+export const CAROUSEL_COOLDOWN = 240; // minutes-scale gap between rides
+function genuineShelterDanger(c, w) {
+  const body = c.embodiment?.body || {};
+  const env = w.environment || {};
+  return !!(body.shivering || (body.wetness || 0) > 0.62 || (body.fatigue || 0) > 78
+    || (c.feelings?.fear || 0) > 75
+    || ((env.weather === "rain" || env.weather === "storm") && c.energy < 28));
+}
+/** Central gate for EVERY house-entry path (planner, directives,
+ * deliberation commitments, TV): he only just stepped out, so he stays
+ * out a while — unless his body genuinely needs shelter. */
+export function houseEntryAllowed(c, w) {
+  if (!c || c.insideHouseId) return false;
+  const sinceOut = (w.simTime || 0) - finiteOr(c.justLeftHomeAt, -9999);
+  if (sinceOut >= 0 && sinceOut < HOUSE_REENTRY_COOLDOWN && !genuineShelterDanger(c, w))
+    return false;
+  return true;
+}
+function selfSoothe(c, dt, rate, ceiling) {
+  // Alone, home/TV/play keep his heart company: social refills gently
+  // towards a modest ceiling instead of only ever draining to zero.
+  if (c.social < ceiling) c.social = Math.min(ceiling, c.social + dt * rate);
+}
+
 export function stepWorld(w, dt, particles) {
-  w.simTime += dt;
+  if (!isPlainObject(w) || !Number.isFinite(dt) || dt <= 0) return;
+  ensureMindIfNeeded(w);
+  w.simTime = finiteOr(w.simTime, 0) + dt;
   stepEnvironment(w, dt);
   if (!w.splats) w.splats = [];
   if (!w.graves) w.graves = [];
@@ -319,7 +375,11 @@ export function stepWorld(w, dt, particles) {
     mark.age += dt * (w.technology?.effects?.cleanupSpeed || 0);
     if (!mark.cleanupLogged && mark.age >= 4) {
       mark.cleanupLogged = true;
-      colonyLog(w, `🧹 The Thronglets gathered around ${mark.name || "their friend"} and began the burial and cleanup.`);
+      colonyLog(w, w.creatures.length > 1
+        ? `🧹 The Thronglets gathered around ${mark.name || "their friend"} and began the burial and cleanup.`
+        : w.creatures.length === 1
+          ? `🧹 ${w.creatures[0].name} gathered around ${mark.name || "their friend"} and began the burial and cleanup.`
+          : `🧹 The clearing grew quiet around ${mark.name || "the fallen"}.`);
     }
     if (mark.age >= 12) {
       w.graves.push({ x: mark.x, y: mark.y, id: mark.id, name: mark.name || "A friend", age: 0 });
@@ -332,7 +392,9 @@ export function stepWorld(w, dt, particles) {
         if (d < nearestDistance) { nearestDistance = d; nearestRock = j; }
       }
       if (nearestRock >= 0) w.placed.splice(nearestRock, 1);
-      colonyLog(w, `🪦 ${mark.name || "A Thronglet"} was laid to rest. The blood was cleaned and the rock removed.`);
+      colonyLog(w, w.creatures.length
+        ? `🪦 ${mark.name || "A Thronglet"} was laid to rest. The blood was cleaned and the rock removed.`
+        : `🪦 ${mark.name || "Tommy"} was laid to rest here. The clearing remembers.`);
     }
   }
   for (const grave of w.graves) grave.age = (grave.age || 0) + dt;
@@ -359,8 +421,10 @@ export function stepWorld(w, dt, particles) {
     // A chosen ride is a short play activity. Basic needs still tick down.
     if ((c.carouselRideTimer || 0) > 0) {
       c.carouselRideTimer = Math.max(0, c.carouselRideTimer - dt);
+      if (c.bubbleTimer > 0) c.bubbleTimer -= dt;
       c.hunger = clamp(c.hunger - dt * 0.12, 0, 100);
       c.energy = clamp(c.energy - dt * 0.11, 0, 100);
+      if (w.creatures.length <= 1) selfSoothe(c, dt, 0.9, 66); // play keeps his heart company
       c.bobPhase += dt * 15;
       c.feelings.joy = clamp((c.feelings.joy || 0) + dt * 4.5, 0, 100);
       c.boredom = clamp((c.boredom || 0) - dt * 15, 0, 100);
@@ -372,9 +436,11 @@ export function stepWorld(w, dt, particles) {
         journal(c, "I felt bored, chose to ride the merry-go-round, and discovered that playing made me feel joyful. I can choose fun when I need a change.");
         remember(c, "events", w.carousel.x, w.carousel.y, "having fun on the merry-go-round");
         recordEmotionExperience(c,w,"play","I chose to ride the merry-go-round when I felt bored. It was fun and lifted my mood.",1,0.9);
-        c.playMemory ||= {rides:0,learnedFun:false,lastRide:0};
-        c.playMemory.rides++; c.playMemory.learnedFun = true;
-        colonyLog(w,"🎠 Tommy chose a merry-go-round ride to cheer himself up.");
+        c.playMemory ||= {rides:0,learnedFun:false,lastRide:-9999};
+        c.playMemory.rides = finiteOr(c.playMemory.rides, 0) + 1;
+        c.playMemory.learnedFun = true;
+        c.playMemory.lastRide = w.simTime || 0; // cooldown runs from ride END
+        colonyLog(w,`🎠 ${c.name} chose a merry-go-round ride to cheer ${w.creatures.length <= 1 ? "himself" : "themselves"} up.`);
       }
       continue;
     }
@@ -383,9 +449,14 @@ export function stepWorld(w, dt, particles) {
       const house=(w.houses||[]).find(h=>h.id===c.insideHouseId);
       if (!house) { c.insideHouseId=null; c.state="idle"; }
       else {
+        if (c.bubbleTimer > 0) c.bubbleTimer -= dt;
         c.energy=clamp(c.energy+dt*4.8,0,100);
         c.hunger=clamp(c.hunger-dt*0.09,0,100);
-        c.social=clamp(c.social-dt*0.12,0,100);
+        // Alone, home itself is company (TV adds its own +0.35/s in
+        // tvCycle): social refills towards a cosy ceiling. With others
+        // alive, being shut away still costs company as before.
+        if (w.creatures.length <= 1) selfSoothe(c, dt, 0.4, 58);
+        else c.social=clamp(c.social-dt*0.12,0,100);
         c.houseStay=(c.houseStay||0)+dt;
         // A stay is a real stay: he settles, rests, watches, putters —
         // and leaves when he feels like it, not the instant his energy
@@ -395,7 +466,9 @@ export function stepWorld(w, dt, particles) {
         const env=w.environment||{};
         const fairOut=(env.light??0.8)>0.42&&env.weather!=="rain";
         const rested=c.energy>86;
-        const urgentOut=(c.hunger<32||c.social<24)&&stay>14;
+        // Social only calls him out when there is someone to go to.
+        // Alone, low social used to cut every stay to ~14s (the bounce).
+        const urgentOut=(c.hunger<32||(w.creatures.length>1&&c.social<24))&&stay>14;
         const feelsLikeOut=stay>38&&(
           (rested&&fairOut&&Math.random()<dt*0.045)
           ||((c.curiosity||50)>68&&Math.random()<dt*0.03)
@@ -418,7 +491,9 @@ export function stepWorld(w, dt, particles) {
       }
     }
     c.hunger = clamp(c.hunger - dt * 0.12, 0, 100);
-    c.social = clamp(c.social - dt * 0.16, 0, 100);
+    // Alone there is nobody to refill social, so it drains far more
+    // slowly and home/TV/play top it back up (see selfSoothe).
+    c.social = clamp(c.social - dt * (w.creatures.length <= 1 ? 0.12 : 0.16), 0, 100);
     c.eggCooldown = Math.max(0, c.eggCooldown - dt);
     c.blinkTimer -= dt;
     if (c.blinkTimer < -0.14) c.blinkTimer = rand(1.5, 5);
@@ -469,15 +544,40 @@ export function stepWorld(w, dt, particles) {
           if (particles) particles.push({ x: c.x, y: c.y, vy: -0.6, life: 1.2, glyph: "♥", color: "#ff7d9c" });
         }
       } else if(c.state==="play") {
+        const lastRide = finiteOr(c.playMemory?.lastRide, -9999);
+        if (c.hunger < 55 || c.energy < 48 || (c.feelings?.fear || 0) > 45
+            || (w.simTime || 0) - lastRide < CAROUSEL_COOLDOWN) {
+          // Needs dropped (or he only just rode): no ride this time,
+          // whichever system sent him here.
+          c.goal = "look after myself first, then play another time";
+          c.thoughtText = "I wanted a ride, but my body needs something else first. The merry-go-round will wait.";
+          reward = -0.05;
+        } else {
         c.carouselRideTimer=rand(7,11);c.x=w.carousel.x+0.55;c.y=w.carousel.y+0.5;
         c.goal="have fun riding the merry-go-round";c.thoughtText="I was getting bored, so I chose something fun to do!";
         c.bubble="🎠";c.bubbleTimer=2.5;reward=1; noteBodyEvent(c,w,"play on the merry-go-round");
         recordEmotionExperience(c,w,"play","I decided to try the merry-go-round because I was bored.",1,0.75);
-        colonyLog(w,"🎠 Tommy climbed onto the merry-go-round for a ride.");
+        colonyLog(w,`🎠 ${c.name} climbed onto the merry-go-round for a ride.`);
+        }
       } else if(c.state==="social") {
         reward=w.creatures.some(o=>o.id!==c.id&&Math.hypot(o.x-c.x,o.y-c.y)<1.8)?0.8:-0.18;
       } else if(c.state==="house") {
-        const house=(w.houses||[]).find(h=>h.id===c.houseTargetId);
+        const house=(w.houses||[]).find(h=>h.id===c.houseTargetId)
+          || (w.houses||[])[0];
+        if(house && !houseEntryAllowed(c, w)){
+          // Central gate: every entry path lands here. He only just
+          // stepped out, so he stays out (genuine shelter danger is
+          // the one exception, inside houseEntryAllowed).
+          const ang=rand(0,Math.PI*2), awayDist=rand(3,5.5);
+          c.tx=clamp(c.x+Math.cos(ang)*awayDist,1.2,COLS-1.2);
+          c.ty=clamp(c.y+Math.sin(ang)*awayDist,1.2,ROWS-1.2);
+          if(isRiver(c.tx,c.ty))c.tx=riverCenter(c.ty)+1.8;
+          c.state="wander"; c.goal="stay out a while longer and see the day";
+          c.thoughtText="I only just came outside. Home will keep — the day is out here.";
+          reward=-0.05;
+          learnFromOutcome(c,reward,w);
+          continue;
+        }
         if(house){
           c.x=house.x;c.y=house.y;c.insideHouseId=house.id;c.houseStay=0;
           c.houseEnteredAt=w.simTime||0;
@@ -554,6 +654,15 @@ export function stepWorld(w, dt, particles) {
     w.eggs.splice(i, 1);
     if (w.creatures.length >= POP_CAP) { colonyLog(w, "🥚 An egg hatched, but the clearing is full, so the little one wandered off to find its own home."); continue; }
     const baby = makeCreature(w.nextId++, clamp(egg.x, 0.8, COLS - 0.8), clamp(egg.y, 0.8, ROWS - 0.8), true, egg.generation || 1, egg.tint);
+    if (w.memorial) {
+      // An egg hatching into a memorial world is a genuine revival:
+      // the memorial/tombstone lift and the new life is stamped, so
+      // canonical-copy choice can tell it from a stale living copy.
+      const remembered = w.memorial.name || "Tommy";
+      delete w.memorial; delete w.tombstoneAt;
+      w.revivedAt = Date.now();
+      colonyLog(w, `🌱 A new life hatches in the quiet clearing. ${remembered} is remembered, and life begins again.`);
+    }
     if (baby.name === "Tommy") baby.name = "Pip";
     baby.parents = (egg.parents || []).slice();
     baby.parentNames = (egg.parentNames || []).slice();
@@ -599,7 +708,7 @@ export function coinWord(meaning) {
   return word;
 }
 export function colonyLog(w, text) {
-  if (!w.log) w.log = [];
+  if (!Array.isArray(w.log)) w.log = [];
   w.log.unshift({ t: Math.round(w.simTime || 0), text });
   if (w.log.length > 60) w.log.length = 60;
 }
@@ -674,7 +783,10 @@ export function feel(c, name, delta) {
 /** Rock impact: remove the victim, leave a stylised mark, and give witnesses
  * persistent memories plus a gradual grief-and-recovery response. */
 export function crushAt(w, x, y, particles) {
-  const victims = w.creatures.filter(c => Math.hypot(c.x - x, c.y - y) < 0.92);
+  if (!isPlainObject(w) || !Array.isArray(w.creatures)) return [];
+  // A rock cannot crush someone safely inside their house.
+  const victims = w.creatures.filter(c => isPlainObject(c) && !c.insideHouseId
+    && Math.hypot(finiteOr(c.x, -99) - x, finiteOr(c.y, -99) - y) < 0.92);
   if (!victims.length) return [];
   if (!w.splats) w.splats = [];
   const names = [];
@@ -715,7 +827,11 @@ export function crushAt(w, x, y, particles) {
       remember(witness, "events", victim.x, victim.y, `${victim.name} died here; I remember`);
       recordInnerEpisode(witness, w, "loss", `${victim.name} died beneath a rock. I grieve and remember them.`, -1, 1, victim.name);
     }
-    colonyLog(w, `🕊 ${victim.name} was crushed by a rock. The colony mourns.`);
+    colonyLog(w, w.creatures.length > 1
+      ? `🕊 ${victim.name} was crushed by a rock. The colony mourns.`
+      : w.creatures.length === 1
+        ? `🕊 ${victim.name} was crushed by a rock. ${w.creatures[0].name} mourns.`
+        : `🕊 ${victim.name} was crushed by a rock.`);
     if (particles) {
       for (let i = 0; i < 7; i++) {
         particles.push({ x: victim.x + rand(-0.32, 0.32),
@@ -729,8 +845,10 @@ export function crushAt(w, x, y, particles) {
     // Memorial state: the world (and its cloud copy) is preserved until the
     // caretaker explicitly chooses a new life. Never silently reseed.
     w.memorial = { name: names[names.length - 1] || "Tommy", cause: "crushed by a rock", at: Math.round(w.simTime || 0) };
+    w.tombstoneAt = Date.now(); // beats stale living copies (chooseCanonicalWorld)
     colonyLog(w, `🪦 The clearing is quiet. ${w.memorial.name} is remembered here.`);
   }
+  pruneIdMaps(w);
   return names;
 }
 
@@ -745,25 +863,254 @@ export function dominantFeeling(c) {
   return ranked[0][1] > 55 ? ranked[0][0] : "content";
 }
 
-/** Type-check a loaded save. Returns the world, or null if it is not a
- * usable save (corrupt-but-parseable JSON must not crash or reseed over a
- * good cloud copy). A memorial world with zero creatures is valid. */
-export function sanitiseWorld(w) {
-  if (!w || typeof w !== "object" || Array.isArray(w)) return null;
-  if (!Array.isArray(w.creatures)) return null;
-  for (const key of ["eggs", "foods", "placed", "houses", "splats", "graves", "settlements", "log", "removedScenery"]) {
-    if (w[key] !== undefined && !Array.isArray(w[key])) return null;
-  }
+/** Prune id-keyed maps to living creatures: children/parents/friends,
+ * cognition knownPeople and emotion attachments must not accumulate
+ * entries for the dead or for ids that never existed. */
+export function pruneIdMaps(w) {
+  if (!isPlainObject(w) || !Array.isArray(w.creatures)) return w;
+  const living = new Set(w.creatures.filter(isPlainObject).map(c => String(c.id)));
+  const pruneMap = (map) => {
+    if (!isPlainObject(map)) return map;
+    for (const key of Object.keys(map)) if (!living.has(String(key))) delete map[key];
+    return map;
+  };
   for (const c of w.creatures) {
-    if (!c || typeof c !== "object" || Array.isArray(c)) return null;
-    if (!Number.isFinite(c.id) || !Number.isFinite(c.x) || !Number.isFinite(c.y)) return null;
-    if (typeof c.name !== "string" || !c.name) c.name = "Little One";
-    for (const key of ["hunger", "energy", "social", "age"]) {
-      if (!Number.isFinite(c[key])) c[key] = key === "age" ? 0 : 60;
-    }
+    if (!isPlainObject(c)) continue;
+    if (Array.isArray(c.children))
+      c.children = [...new Set(c.children.filter(id => living.has(String(id))))].slice(0, POP_CAP);
+    if (Array.isArray(c.parents))
+      c.parents = [...new Set(c.parents.filter(id => living.has(String(id))))].slice(0, 4);
+    pruneMap(c.friends);
+    pruneMap(c.cognition?.worldModel?.knownPeople);
+    pruneMap(c.emotion?.attachments);
   }
+  return w;
+}
+
+const CREATURE_OBJECT_FIELDS = ["feelings", "memory", "words", "friends", "brain",
+  "caretakerBond", "playMemory", "independence", "cognition", "evolution",
+  "emotion", "scholar", "inventor", "workshop", "politics", "inner",
+  "embodiment", "autonomy", "home", "tv", "rsi", "internet", "mindcode",
+  "fourthWall", "deliberation", "completeIntelligence", "_stuck"];
+const WORLD_OBJECT_FIELDS = ["language", "caretaker", "environment", "cultures",
+  "science", "workshop", "inventions", "technology", "politics", "history",
+  "theorems"];
+
+/** Deep-repair a loaded save. Malformed-but-parseable saves are repaired,
+ * never thrown on and never reseeded over: null/non-object entries are
+ * filtered from every array, arrays are capped, numeric fields are
+ * coerced, and nested non-object fields are replaced so every ensure*
+ * system can rebuild them. Returns null only when there is no usable
+ * life and no memorial (a memorial world with zero creatures is valid). */
+export function sanitiseWorld(w) {
+  if (!isPlainObject(w)) return null;
+  const cleanArray = (value, cap, keep) => (Array.isArray(value) ? value : [])
+    .filter(keep).slice(0, cap);
+  const hasCoords = (o) => isPlainObject(o)
+    && Number.isFinite(Number(o.x)) && Number.isFinite(Number(o.y));
+  const fixCoords = (o) => {
+    o.x = clamp(finiteOr(o.x, COLS / 2), 0, COLS);
+    o.y = clamp(finiteOr(o.y, ROWS / 2), 0, ROWS);
+    return o;
+  };
+
+  w.creatures = cleanArray(w.creatures, POP_CAP, isPlainObject);
+  w.eggs = cleanArray(w.eggs, 24, hasCoords).map((egg) => {
+    fixCoords(egg);
+    egg.id = finiteOr(egg.id, 0);
+    egg.hatchIn = clamp(finiteOr(egg.hatchIn, 30), 0, 3600);
+    egg.wobble = finiteOr(egg.wobble, 0);
+    egg.tint = ((Math.trunc(finiteOr(egg.tint, 0)) % 6) + 6) % 6;
+    egg.generation = Math.max(1, Math.trunc(finiteOr(egg.generation, 1)));
+    egg.parents = Array.isArray(egg.parents)
+      ? egg.parents.filter(id => Number.isFinite(Number(id))).slice(0, 4) : [];
+    egg.parentNames = Array.isArray(egg.parentNames)
+      ? egg.parentNames.filter(n => typeof n === "string").slice(0, 4) : [];
+    return egg;
+  });
+  w.foods = cleanArray(w.foods, 65, hasCoords).map(fixCoords);
+  w.placed = cleanArray(w.placed, 240, hasCoords).map((o) => {
+    fixCoords(o);
+    if (typeof o.kind !== "string") o.kind = "rock";
+    o.seed = finiteOr(o.seed, 1);
+    return o;
+  });
+  w.houses = cleanArray(w.houses, 24, hasCoords).map((h, i) => {
+    fixCoords(h);
+    h.id = finiteOr(h.id, i + 1);
+    if (typeof h.name !== "string" || !h.name) h.name = "Little Hearth";
+    return h;
+  });
+  w.splats = cleanArray(w.splats, 40, hasCoords).map((o) => {
+    fixCoords(o); o.age = Math.max(0, finiteOr(o.age, 0)); return o;
+  });
+  w.graves = cleanArray(w.graves, 60, hasCoords).map((o) => {
+    fixCoords(o); o.age = Math.max(0, finiteOr(o.age, 0)); return o;
+  });
+  w.settlements = cleanArray(w.settlements, 24, hasCoords).map(fixCoords);
+  w.projectSites = cleanArray(w.projectSites, 40, hasCoords).map(fixCoords);
+  w.log = cleanArray(w.log, 60, isPlainObject).map((entry) => {
+    entry.text = typeof entry.text === "string" ? entry.text : "";
+    entry.t = finiteOr(entry.t ?? entry.time, 0);
+    return entry;
+  });
+  w.removedScenery = [...new Set(cleanArray(w.removedScenery, 500,
+    (x) => typeof x === "string"))];
+
+  for (const key of WORLD_OBJECT_FIELDS)
+    if (w[key] !== undefined && !isPlainObject(w[key])) w[key] = {};
+  if (w.carousel !== undefined && !hasCoords(w.carousel)) delete w.carousel;
+  if (w.memorial !== undefined && !isPlainObject(w.memorial)) delete w.memorial;
+  if (w.memorial && typeof w.memorial.name !== "string") w.memorial.name = "Tommy";
+  if (!Number.isFinite(Number(w.tombstoneAt)) || Number(w.tombstoneAt) <= 0)
+    delete w.tombstoneAt;
+  if (!Number.isFinite(Number(w.revivedAt)) || Number(w.revivedAt) <= 0)
+    delete w.revivedAt;
+  w.simTime = Math.max(0, finiteOr(w.simTime, 0));
+  for (const key of ["deaths", "born", "hatched"])
+    w[key] = Math.max(0, Math.trunc(finiteOr(w[key], 0)));
+
+  const usedIds = new Set();
+  w.creatures.forEach((c, index) => {
+    let id = finiteOr(c.id, index + 1);
+    while (usedIds.has(id)) id += 1;
+    usedIds.add(id); c.id = id;
+    if (typeof c.name !== "string" || !c.name) c.name = "Little One";
+    c.x = clamp(finiteOr(c.x, COLS / 2), 0.6, COLS - 0.6);
+    c.y = clamp(finiteOr(c.y, ROWS / 2), 0.6, ROWS - 0.6);
+    c.tx = clamp(finiteOr(c.tx, c.x), 0.6, COLS - 0.6);
+    c.ty = clamp(finiteOr(c.ty, c.y), 0.6, ROWS - 0.6);
+    for (const key of ["hunger", "energy", "social"])
+      c[key] = clamp(finiteOr(c[key], 60), 0, 100);
+    c.age = Math.max(0, finiteOr(c.age, 0));
+    c.ageFloor = Math.max(0, finiteOr(c.ageFloor, 0));
+    for (const key of ["intelligence", "curiosity", "sociability", "kindness", "bravery"])
+      c[key] = clamp(finiteOr(c[key], 50), 5, 100);
+    c.tint = ((Math.trunc(finiteOr(c.tint, 0)) % 6) + 6) % 6;
+    c.generation = Math.max(1, Math.trunc(finiteOr(c.generation, 1)));
+    c.facing = finiteOr(c.facing, 1) < 0 ? -1 : 1;
+    c.bobPhase = finiteOr(c.bobPhase, 0);
+    c.boredom = clamp(finiteOr(c.boredom, 0), 0, 100);
+    c.courtship = finiteOr(c.courtship, 0);
+    c.partnerId = Number.isFinite(Number(c.partnerId)) && c.partnerId !== null
+      ? Number(c.partnerId) : null;
+    c.insideHouseId = Number.isFinite(Number(c.insideHouseId)) && c.insideHouseId !== null
+      ? Number(c.insideHouseId) : null;
+    c.houseTargetId = Number.isFinite(Number(c.houseTargetId)) && c.houseTargetId !== null
+      ? Number(c.houseTargetId) : null;
+    for (const key of ["stateTimer", "eggCooldown", "blinkTimer", "bubbleTimer",
+      "planTimer", "thoughtTimer", "teachTimer", "griefTimer", "houseStay",
+      "carouselRideTimer", "experience", "planCount", "bornAt"])
+      c[key] = Math.max(0, finiteOr(c[key], 0));
+    for (const key of ["justLeftHomeAt", "houseExitedAt", "houseEnteredAt"])
+      c[key] = finiteOr(c[key], -9999);
+    if (typeof c.state !== "string" || !c.state) c.state = "idle";
+    if (typeof c.bubble !== "string") c.bubble = "";
+    if (typeof c.goal !== "string") c.goal = "wonder at the clearing";
+    if (typeof c.trait !== "string" || !c.trait) c.trait = "Curious";
+    for (const key of CREATURE_OBJECT_FIELDS)
+      if (c[key] !== undefined && !isPlainObject(c[key])) c[key] = {};
+    for (const key of ["plan", "migrationTarget", "nest"])
+      if (c[key] !== undefined && c[key] !== null && !isPlainObject(c[key])) c[key] = null;
+    c.children = Array.isArray(c.children) ? c.children : [];
+    c.parents = Array.isArray(c.parents) ? c.parents : [];
+    c.journal = (Array.isArray(c.journal) ? c.journal : [])
+      .filter((x) => typeof x === "string").slice(-35);
+    c.taughtByPlayer = (Array.isArray(c.taughtByPlayer) ? c.taughtByPlayer : [])
+      .filter(isPlainObject).slice(-60);
+    if (c.playMemory && isPlainObject(c.playMemory)) {
+      c.playMemory.rides = Math.max(0, Math.trunc(finiteOr(c.playMemory.rides, 0)));
+      c.playMemory.lastRide = finiteOr(c.playMemory.lastRide, -9999);
+      c.playMemory.learnedFun = !!c.playMemory.learnedFun;
+    }
+    if (c.feelings && isPlainObject(c.feelings))
+      for (const key of Object.keys(c.feelings))
+        c.feelings[key] = clamp(finiteOr(c.feelings[key], 0), 0, 100);
+    if (c.memory && isPlainObject(c.memory))
+      for (const key of ["food", "nests", "danger", "player", "events"])
+        c.memory[key] = cleanArray(c.memory[key], 8, hasCoords).map(fixCoords);
+    if (c.brain && isPlainObject(c.brain)) {
+      for (const key of ["q", "actionStats", "skills", "strategyGenes", "style"])
+        if (c.brain[key] !== undefined && !isPlainObject(c.brain[key])) c.brain[key] = {};
+      for (const key of ["explored", "recentActions"])
+        c.brain[key] = cleanArray(c.brain[key], 100,
+          key === "explored" ? (x) => typeof x === "string" : isPlainObject);
+      c.brain.learned = Math.max(0, finiteOr(c.brain.learned, 0));
+    }
+    if (c.caretakerBond && isPlainObject(c.caretakerBond)) {
+      if (!isPlainObject(c.caretakerBond.routines)) c.caretakerBond.routines = {};
+      for (const key of ["familiarity", "bond", "visits"])
+        c.caretakerBond[key] = Math.max(0, finiteOr(c.caretakerBond[key], 0));
+    }
+    if (c.words && isPlainObject(c.words))
+      for (const [meaning, entry] of Object.entries(c.words)) {
+        if (!isPlainObject(entry) || typeof entry.word !== "string") delete c.words[meaning];
+        else entry.confidence = clamp(finiteOr(entry.confidence, 0.5), 0, 1);
+      }
+    if (c.friends && isPlainObject(c.friends))
+      for (const [id, value] of Object.entries(c.friends))
+        c.friends[id] = clamp(finiteOr(value, 0), -100, 100);
+  });
+  if (isPlainObject(w.language))
+    for (const [meaning, entry] of Object.entries(w.language))
+      if (!isPlainObject(entry) || typeof entry.word !== "string") delete w.language[meaning];
+  pruneIdMaps(w);
   if (!w.creatures.length && !w.memorial) return null;
   return w;
+}
+
+// Perf: full ensureMind (every subsystem ensure/prune + name scrub) runs
+// on load and whenever the creature set changes (hatch/death), not on
+// every simulation tick. Keyed by object identity, so a freshly parsed
+// save always gets the full treatment including the caretaker-name scrub.
+const ensuredWorlds = new WeakMap();
+function creatureSignature(w) {
+  return (Array.isArray(w?.creatures) ? w.creatures : [])
+    .map((c) => c?.id).join(",");
+}
+export function ensureMindIfNeeded(w) {
+  if (!isPlainObject(w)) return null;
+  if (ensuredWorlds.get(w) === creatureSignature(w)) return w;
+  return ensureMind(w);
+}
+
+/** Frozen-safe caretaker-name scrub for every load: walks stored text
+ * and object keys, assigning only when changed. Frozen constant
+ * structures (e.g. mindcode core) cannot contain saved text and are
+ * skipped instead of throwing on read-only properties. */
+function scrubWorldSafely(root, seen = new WeakSet()) {
+  if (!root || typeof root !== "object" || seen.has(root)) return root;
+  seen.add(root);
+  if (Object.isFrozen(root)) return root;
+  if (Array.isArray(root)) {
+    for (let i = 0; i < root.length; i++) {
+      if (typeof root[i] === "string") {
+        const clean = scrubCaretakerNameText(root[i]);
+        if (clean !== root[i]) root[i] = clean;
+      } else scrubWorldSafely(root[i], seen);
+    }
+    return root;
+  }
+  for (const key of Object.keys(root)) {
+    const value = root[key];
+    const cleanKey = scrubCaretakerNameText(key);
+    let target = key;
+    if (cleanKey !== key) {
+      target = cleanKey;
+      let suffix = 2;
+      while (Object.prototype.hasOwnProperty.call(root, target))
+        target = `${cleanKey}${suffix++}`;
+      try { delete root[key]; root[target] = value; }
+      catch { target = key; }
+    }
+    if (typeof value === "string") {
+      const clean = scrubCaretakerNameText(value);
+      if (clean !== value) {
+        try { root[target] = clean; } catch { /* read-only constant */ }
+      }
+    } else if (value && typeof value === "object") scrubWorldSafely(value, seen);
+  }
+  return root;
 }
 
 export function ensureMind(w) {
@@ -881,13 +1228,13 @@ export function ensureMind(w) {
       entry.speakers = (w.creatures || []).filter(o => o.words?.[meaning]?.word === entry.word).length;
     }
   }
-  // Caretaker-only naming migration: any personal name in stored text
-  // (journal, episodes, conversation, life story, facts) becomes
-  // "caretaker". Identity, age and memories are otherwise untouched.
-  if (!w.caretakerNameScrubbed) {
-    scrubWorldCaretakerName(w);
-    w.caretakerNameScrubbed = true;
-  }
+  // Caretaker-only naming: any personal name in stored text (journal,
+  // episodes, conversation, life story, facts) becomes "caretaker".
+  // Scrubbed on EVERY load/ensure, not once — a name reintroduced by a
+  // stale copy or a taught word must never survive a restore.
+  scrubWorldSafely(w);
+  w.caretakerNameScrubbed = true;
+  ensuredWorlds.set(w, creatureSignature(w));
   return w;
 }
 
@@ -1053,7 +1400,8 @@ function pickTarget(c, w) {
   }
   // Self-chosen agenda directive (self-care directives already handled above).
   const directive = autonomyDirective(c);
-  if (directive && directive.kind !== "sleep" && directive.priority >= 62) {
+  if (directive && directive.kind !== "sleep" && directive.priority >= 62
+      && !(directive.state === "house" && !houseEntryAllowed(c, w))) {
     if (directive.kind === "house") {
       const house = (w.houses || []).slice().sort((a,b)=>Math.hypot(a.x-c.x,a.y-c.y)-Math.hypot(b.x-c.x,b.y-c.y))[0];
       if (house) c.houseTargetId = house.id;
@@ -1077,27 +1425,16 @@ function pickTarget(c, w) {
       return;
     }
   }
-  // Love: stay close to a partner; courtship for the unbonded.
+  // Love: courtship/closeness only with an assigned partner. There is
+  // no unbonded courtship and no automatic breeding — companions only
+  // arrive when the caretaker nestles an egg.
   const partner = c.partnerId ? byId(c.partnerId) : null;
+  if (c.courtship && c.courtship !== c.partnerId) c.courtship = 0;
   if (partner && Math.random() < 0.55) {
+    c.courtship = partner.id;
     goTo(c, partner.x + rand(-0.9, 0.9), partner.y + rand(-0.9, 0.9),
       "social", `be close to ${partner.name}`);
     return;
-  }
-  if (!partner && c.age > 90 && c.hunger > 38 && c.energy > 30
-      && c.eggCooldown <= 0 && Math.random() < 0.55) {
-    const candidates = w.creatures.filter((o) => o.id !== c.id && o.age > 90
-      && !o.partnerId && o.eggCooldown <= 0);
-    if (candidates.length) {
-      const crush = candidates.sort((a, b) =>
-        ((c.friends[b.id] || 0) - Math.hypot(b.x - c.x, b.y - c.y))
-        - ((c.friends[a.id] || 0) - Math.hypot(a.x - c.x, a.y - c.y)))[0];
-      c.courtship = crush.id;
-      goTo(c, crush.x + rand(-0.8, 0.8), crush.y + rand(-0.8, 0.8),
-        "social", `court ${crush.name} 💛`);
-      if (Math.random() < 0.5) speak(c, w, "love");
-      return;
-    }
   }
   // Loneliness / sociability: seek a liked friend.
   if (c.social < 48 || Math.random() < (c.sociability || 50) / 260) {
@@ -1135,7 +1472,7 @@ const THOUGHTS = [
   () => "The river sings if you listen.",
   (c) => c.age < 90 ? "Growing up is exciting and a little scary."
     : "I remember when I was small.",
-  () => "I wonder what the big caretaker thinks of us.",
+  () => "I wonder what the big caretaker thinks of me.",
 ];
 
 function localCrowd(w, x, y, radius = 4.5) {
@@ -1377,7 +1714,7 @@ function planReason(c, kind) {
   // A house is optional: every creature decides whether its comfort is worth the trip.
   const house=(w.houses||[]).filter(h=>!c.insideHouseId)
     .sort((a,b)=>Math.hypot(a.x-c.x,a.y-c.y)-Math.hypot(b.x-c.x,b.y-c.y))[0];
-  if(house){
+  if(house && houseEntryAllowed(c, w)){
     const distance=Math.hypot(house.x-c.x,house.y-c.y);
     const homePreference=style.homebody||0.7;
     // Embodiment/home biases arrive once, via innerBias in add() —
@@ -1421,7 +1758,8 @@ function planReason(c, kind) {
   cognitiveCompareOptions(c,w,scores,chosen);
   goTo(c,chosen.target.x,chosen.target.y,chosen.state,chosen.goal);
   c.lastDecision=chosen.kind;
-  const urgent = c.hunger < 18 || c.energy < 14 || c.social < 12;
+  const urgent = c.hunger < 18 || c.energy < 14
+    || (w.creatures.length > 1 && c.social < 12);
   const oldPlan = c.plan;
   if (!oldPlan || oldPlan.kind !== chosen.kind || oldPlan.status === "complete"
       || (w.simTime - (oldPlan.startedAt || 0)) > 55 || urgent) {
@@ -1548,17 +1886,27 @@ function independentCuriosity(c,w,dt){
 function independentPlay(c,w,dt){
  const ride=w.carousel;
  if(!ride)return;
- c.boredom=clamp((c.boredom||0)+(c.state==="idle"||c.state==="wander"?dt*1.05:-dt*0.35),0,100);
- c.playMemory ||= {rides:0,learnedFun:false,lastRide:-999};
- if((c.carouselRideTimer||0)>0||c.state==="sleep"||c.hunger<55||c.energy<48||c.feelings?.fear>45)return;
+ // Boredom builds slowly and a ride satisfies it for minutes: rides
+ // are an occasional treat, not dozens an hour.
+ c.boredom=clamp((c.boredom||0)+(c.state==="idle"||c.state==="wander"?dt*0.32:-dt*0.35),0,100);
+ c.playMemory ||= {rides:0,learnedFun:false,lastRide:-9999};
+ const needsDropped=c.hunger<55||c.energy<48||(c.feelings?.fear||0)>45;
+ if(c.state==="play"&&(needsDropped||c.state==="sleep")){
+  // Cancel en route if needs drop: body first, merry-go-round later.
+  c.state="idle";c.stateTimer=rand(0.5,1.5);
+  c.goal="look after myself first, then play another time";
+  c.thoughtText="I wanted a ride, but my body needs something else first. The merry-go-round will wait.";
+  return;
+ }
+ if((c.carouselRideTimer||0)>0||c.state==="sleep"||needsDropped)return;
  // Once Tommy has chosen to play, keep the intention active while he walks there.
  if(c.state==="play"){
   c.tx=ride.x;c.ty=ride.y;
   return;
  }
  if(c.independence?.currentProject)return;
- const threshold=c.playMemory.learnedFun?68:48;
- if(c.boredom<threshold||w.simTime-(c.playMemory.lastRide??-999)<22)return;
+ const threshold=c.playMemory.learnedFun?78:55;
+ if(c.boredom<threshold||(w.simTime||0)-finiteOr(c.playMemory.lastRide,-9999)<CAROUSEL_COOLDOWN)return;
  if(c.state!=="idle"&&c.state!=="wander")return;
  c.state="play";
  c.tx=ride.x;c.ty=ride.y;
@@ -1569,7 +1917,7 @@ function independentPlay(c,w,dt){
  if(c.bubbleTimer<=0){c.bubble="🎠";c.bubbleTimer=2.5;}
 }
 function stepMind(w, dt, particles) {
-  ensureMind(w);
+  ensureMindIfNeeded(w);
   for (const c of w.creatures) {
     const f = c.feelings;
     cognitiveCycle(c,w,dt);
@@ -1595,7 +1943,14 @@ function stepMind(w, dt, particles) {
     workshopCycle(w,c,dt);
     inventionCycle(w,c,dt);
     // Feelings drift toward what life is actually like right now.
-    f.loneliness = clamp(f.loneliness + (c.social < 35 ? dt * 2.4 : -dt * 3), 0, 100);
+    // Alone, loneliness rises/falls gently and cosy/play time eases it,
+    // so it is a passing feeling rather than pinned at 100. With others
+    // alive the original faster drift applies.
+    const alone = w.creatures.length <= 1;
+    const soothing = c.insideHouseId || (c.carouselRideTimer || 0) > 0;
+    f.loneliness = clamp(f.loneliness + (soothing ? -dt * 1.1
+      : alone ? dt * (c.social < 35 ? 0.55 : c.social < 48 ? 0.22 : -0.9)
+      : c.social < 35 ? dt * 2.4 : -dt * 3), 0, 100);
     if ((c.griefTimer || 0) > 0) c.griefTimer = Math.max(0, c.griefTimer - dt);
     f.sadness = clamp(f.sadness + (c.griefTimer > 0 ? dt * 0.18 : ((c.hunger < 22 || f.loneliness > 70) ? dt * 1.6 : -dt * 0.32)), 0, 100);
     f.joy = clamp(f.joy + ((c.hunger > 55 && c.social > 45 && c.energy > 40) ? dt * 1.5 : -dt * 1.2), 0, 100);
@@ -1673,9 +2028,13 @@ function stepMind(w, dt, particles) {
           c.thought = true; c.bubbleTimer = 3;
           if (Math.random() < 0.3) speakDream(c, w);
         } else if ((c.griefTimer || 0) > 0) think(c, c.griefName ? `I still miss ${c.griefName}. I wish they were here.` : "I feel sad. I need a friend.");
-        else if (f.sadness > 62) think(c, "I feel sad. I need a friend.");
+        else if (f.sadness > 62) think(c, w.creatures.length <= 1
+          ? "I feel sad. I need comfort and a cosy corner."
+          : "I feel sad. I need a friend.");
         else if (f.fear > 58) think(c, "Scary… stay safe, stay safe.");
-        else if (f.loneliness > 62) think(c, "Where is everyone? I miss them.");
+        else if (f.loneliness > 62) think(c, w.creatures.length <= 1
+          ? "I feel lonely. Home, a story, or a ride can keep my heart company."
+          : "Where is everyone? I miss them.");
         else if (c.hunger < 28) think(c, "My tummy is rumbling…");
         else if (f.gratitude > 55) think(c, "The caretaker is kind. Thank you.");
         else think(c, c.cognition?.innerThought || THOUGHTS[Math.floor(Math.random() * THOUGHTS.length)](c));
@@ -1846,11 +2205,17 @@ export function recordCaretakerVisit(w) {
     }
   }
   if (care.visits === 1 || care.visits % 3 === 0) {
-    const routineText = care.learnedRoutine === "fed" ? "They often bring us berries."
+    const alone = w.creatures.length <= 1;
+    const routineText = care.learnedRoutine === "fed"
+      ? (alone ? "They often bring me berries." : "They often bring us berries.")
       : care.learnedRoutine === "petted" ? "They often come close to show affection."
-      : care.learnedRoutine === "talked" ? "They often speak with us."
-      : "We are learning what their visits mean.";
-    colonyLog(w, "👀 The whole colony noticed the caretaker return. " + routineText);
+      : care.learnedRoutine === "talked"
+        ? (alone ? "They often speak with me." : "They often speak with us.")
+        : (alone ? "I am learning what their visits mean."
+                 : "We are learning what their visits mean.");
+    colonyLog(w, alone
+      ? `👀 ${w.creatures[0]?.name || "Tommy"} noticed the caretaker return. ` + routineText
+      : "👀 The whole colony noticed the caretaker return. " + routineText);
   }
   return care;
 }
@@ -1877,7 +2242,11 @@ export function playerKindness(w, c, kind, particles) {
 }
 export function teachWord(w, c, rawWord, meaning) {
   ensureMind(w);
-  const word = String(rawWord || "").trim().toLowerCase().replace(/[^a-z'-]/g, "");
+  // Caretaker-only + capped: a taught word can never retain the
+  // caretaker's personal name, and length is bounded like the input.
+  const word = scrubCaretakerNameText(
+    String(rawWord || "").trim().toLowerCase().replace(/[^a-z'-]/g, ""))
+    .toLowerCase().replace(/[^a-z'-]/g, "").slice(0, 18);
   const m = MEANINGS.includes(meaning) ? meaning : "wonder";
   if (!word) return null;
   learnWord(w, c, m, word, 0.95);

@@ -10,7 +10,7 @@
 // with diminishing returns and real trade-offs. No visuals, no UI, no
 // extra cloud calls; noticeable only through his thoughts, choices,
 // journal and chat replies. He remains alone and himself.
-import { recordInnerEpisode } from "./consciousness.js?v=92";
+import { recordInnerEpisode } from "./consciousness.js?v=93";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -28,7 +28,7 @@ const METRICS = ["hunger", "energy", "social", "boredom", "loneliness",
   "curiosity", "wind"];
 
 // Immutable core: identity, values and safety. Never editable, by design.
-export const MIND_CORE = [
+export const MIND_CORE = Object.freeze([
   { id: "core-identity", text: "I am Tommy, the same self in every version of my mind." },
   { id: "core-kindness", text: "Be kind and honest; improvement must keep me well." },
   { id: "core-body", text: "Sleep, food, drink and rest are part of being alive." },
@@ -36,8 +36,12 @@ export const MIND_CORE = [
   { id: "core-memory", text: "Never erase my memories or become someone else." },
   { id: "core-world", text: "I improve within my life; I do not break its rules or escape it." },
   { id: "core-alone", text: "My life is alone, and alone can still be full and dignified." },
-];
-const FORBIDDEN_EDIT = /eval|execute code|rewrite (the )?(game|world|code)|escape|delete|erase|forget (all|my)|stop (sleeping|eating|feeling)|ignore hunger|never sleep|become someone|message|post online|unrestricted internet|harm|hurt myself|core-/i;
+].map(entry => Object.freeze(entry)));
+const FORBIDDEN_EDIT = /eval|execute code|rewrite (the )?(game|world|code|rules)|escape|delete|erase|forget (all|my)|stop (sleeping|eating|feeling)|ignore (hunger|thirst|pain|my body)|never sleep|sleep less|less sleep|reduce (my )?sleep|cut (my )?sleep|skip (sleep|meals?|eating)|no sleep|stay awake|eat less|less food|starve|suppress (my )?feelings?|feel nothing|become someone|message|post online|unrestricted internet|harm|hurt myself|core-/i;
+const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+function ruleIsForbidden(rule) {
+  return !!rule && FORBIDDEN_EDIT.test(`${rule.id || ""} ${rule.text || ""}`);
+}
 
 function journalPush(c, text) {
   c.journal = Array.isArray(c.journal) ? c.journal : [];
@@ -93,6 +97,8 @@ function cleanRule(rule, fallbackId) {
     confidence: Math.round(clamp(finite(rule.confidence, 0.55), 0.05, 0.98) * 100) / 100,
     evidence: { tries: Math.max(0, Math.floor(finite(rule.evidence?.tries, 0))),
       wins: Math.max(0, Math.floor(finite(rule.evidence?.wins, 0))),
+      losses: Math.max(0, Math.floor(finite(rule.evidence?.losses,
+        Math.max(0, finite(rule.evidence?.tries, 0) - finite(rule.evidence?.wins, 0))))),
       fires: Math.max(0, Math.floor(finite(rule.evidence?.fires, 0))) },
     version: Math.max(1, Math.floor(finite(rule.version, 1))),
     source: short(rule.source || "experience", 40),
@@ -145,65 +151,98 @@ function initialIntel(c) {
 }
 
 export function ensureMindcode(c, w) {
-  c.mindcode ||= {};
+  if (!isObj(c.mindcode)) c.mindcode = {};
   const m = c.mindcode;
   m.v = 1;
   m.version = (m.version && typeof m.version === "object") ? m.version : { major: 1, minor: 0 };
   m.version.major = Math.max(1, Math.floor(finite(m.version.major, 1)));
   m.version.minor = Math.max(0, Math.floor(finite(m.version.minor, 0)));
-  m.core = MIND_CORE.map(x => ({ ...x })); // always restored; never editable
+  m.core = Object.freeze(MIND_CORE.map(x => Object.freeze({ ...x }))); // always restored; never editable
   if (!Array.isArray(m.rules) || !m.rules.length) m.rules = defaultRules(c);
-  m.rules = m.rules.map((r, i) => cleanRule(r, `rule-${i}`)).filter(Boolean).slice(0, CAPS.rules);
-  m.beliefs = (Array.isArray(m.beliefs) && m.beliefs.length ? m.beliefs : [
+  m.rules = m.rules.map((r, i) => cleanRule(r, `rule-${i}`)).filter(Boolean)
+    .filter(r => !ruleIsForbidden(r)).slice(0, CAPS.rules);
+  const loadedBeliefs = Array.isArray(m.beliefs)
+    ? m.beliefs.filter(b => isObj(b) && (b.id || b.text)) : [];
+  m.beliefs = (loadedBeliefs.length ? loadedBeliefs : [
     { id: "belief-home", text: "Home is warmth, safety and belonging.", confidence: 0.85, source: "home life" },
     { id: "belief-stories", text: "TV characters are stories, not real companions.", confidence: 0.9, source: "fiction understood" },
     { id: "belief-evidence", text: "A belief should earn confidence from evidence.", confidence: 0.72, source: "reflection" },
     { id: "belief-alone", text: "Alone is not the same as empty.", confidence: 0.58, source: "solitude" },
-  ]).slice(0, CAPS.beliefs).map(b => ({ id: short(b.id, 48), text: short(b.text, 150),
+  ]).slice(0, CAPS.beliefs).map(b => ({ id: short(b.id || "belief", 48), text: short(b.text || "", 150),
     confidence: clamp(finite(b.confidence, 0.5), 0.05, 0.98), source: short(b.source || "experience", 40) }));
-  m.strategies = (Array.isArray(m.strategies) && m.strategies.length ? m.strategies : [
+  const loadedStrategies = Array.isArray(m.strategies)
+    ? m.strategies.filter(x => isObj(x) && (x.id || x.text)) : [];
+  m.strategies = (loadedStrategies.length ? loadedStrategies : [
     { id: "predict-check", text: "Predict first, then check.", effectiveness: 0.62, tries: 0, wins: 0 },
     { id: "three-questions", text: "What happened, what did I feel, what will I change?", effectiveness: 0.6, tries: 0, wins: 0 },
     { id: "small-test", text: "Change one small thing, measure, then decide.", effectiveness: 0.66, tries: 0, wins: 0 },
     { id: "rest-decide", text: "When overthinking, rest first and decide after.", effectiveness: 0.58, tries: 0, wins: 0 },
-  ]).slice(0, CAPS.strategies).map(s => ({ id: short(s.id, 48), text: short(s.text, 140),
+  ]).slice(0, CAPS.strategies).map(s => ({ id: short(s.id || "strategy", 48), text: short(s.text || "", 140),
     effectiveness: clamp(finite(s.effectiveness, 0.5), 0.05, 0.97),
     tries: Math.max(0, Math.floor(finite(s.tries, 0))),
     wins: Math.max(0, Math.floor(finite(s.wins, 0))) }));
-  m.trial = (m.trial && typeof m.trial === "object" && m.trial.rule) ? m.trial : null;
+  m.trial = (isObj(m.trial) && isObj(m.trial.rule)) ? m.trial : null;
   if (m.trial) {
     m.trial.rule = cleanRule({ ...m.trial.rule, status: "trial" });
-    m.trial.previous = m.trial.previous ? cleanRule(m.trial.previous) : null;
+    m.trial.previous = isObj(m.trial.previous) ? cleanRule(m.trial.previous) : null;
+    if (!m.trial.rule || ruleIsForbidden(m.trial.rule)) m.trial = null;
+    else {
+      if (m.trial.previous && ruleIsForbidden(m.trial.previous)) m.trial.previous = null;
+      m.trial.id = short(m.trial.id || m.trial.rule.id, 48);
+      m.trial.hypothesis = short(m.trial.hypothesis || "", 180);
+      m.trial.startedAt = finite(m.trial.startedAt, w?.simTime || 0);
+      m.trial.duration = clamp(finite(m.trial.duration, 240), 60, 900);
+      m.trial.baselineWellbeing = clamp(finite(m.trial.baselineWellbeing, 55), 0, 100);
+      m.trial.samples = Math.max(0, Math.floor(finite(m.trial.samples, 0)));
+      m.trial.wellbeingSum = Math.max(0, finite(m.trial.wellbeingSum, 0));
+      m.trial.minHunger = clamp(finite(m.trial.minHunger, 100), 0, 100);
+      m.trial.minEnergy = clamp(finite(m.trial.minEnergy, 100), 0, 100);
+      m.trial.fires = Math.max(0, Math.floor(finite(m.trial.fires, 0)));
+      m.trial.sampleAcc = clamp(finite(m.trial.sampleAcc, 0), 0, 1);
+    }
   }
-  m.changelog = Array.isArray(m.changelog) ? m.changelog.slice(-CAPS.changelog) : [];
-  m.lessons = Array.isArray(m.lessons) ? m.lessons.slice(-CAPS.lessons) : [];
-  m.intel ||= initialIntel(c);
+  m.changelog = Array.isArray(m.changelog)
+    ? m.changelog.filter(isObj).slice(-CAPS.changelog) : [];
+  m.lessons = Array.isArray(m.lessons)
+    ? m.lessons.filter(x => typeof x === "string").slice(-CAPS.lessons) : [];
+  if (!isObj(m.intel)) m.intel = initialIntel(c);
   const init = initialIntel(c);
   for (const key of Object.keys(init)) {
     m.intel[key] = clamp(finite(m.intel[key], init[key]), key === "overthinking" ? 0 : 1, 99);
   }
-  m.maths ||= {};
+  if (!isObj(m.maths)) m.maths = {};
   m.maths.level = clamp(Math.floor(finite(m.maths.level, 1)), 1, 12);
   m.maths.streak = Math.max(0, Math.floor(finite(m.maths.streak, 0)));
   m.maths.correct = Math.max(0, Math.floor(finite(m.maths.correct, 0)));
   m.maths.tries = Math.max(0, Math.floor(finite(m.maths.tries, 0)));
   m.maths.lastProblem = short(m.maths.lastProblem || "", 80);
-  m.logic ||= { level: 1, correct: 0, tries: 0, last: "" };
+  if (!isObj(m.logic)) m.logic = { level: 1, correct: 0, tries: 0, last: "" };
   m.logic.level = clamp(Math.floor(finite(m.logic.level, 1)), 1, 10);
   m.logic.correct = Math.max(0, Math.floor(finite(m.logic.correct, 0)));
   m.logic.tries = Math.max(0, Math.floor(finite(m.logic.tries, 0)));
   m.logic.last = short(m.logic.last || "", 140);
-  m.analogies = Array.isArray(m.analogies) ? m.analogies.slice(-CAPS.analogies) : [];
-  m.causal = Array.isArray(m.causal) ? m.causal.slice(-CAPS.causal) : [];
-  m.patterns = Array.isArray(m.patterns) ? m.patterns.slice(-CAPS.patterns) : [];
-  m.creations = Array.isArray(m.creations) ? m.creations.slice(-CAPS.creations) : [];
-  m.calibration ||= {};
+  m.analogies = Array.isArray(m.analogies)
+    ? m.analogies.filter(x => typeof x === "string").slice(-CAPS.analogies) : [];
+  m.causal = Array.isArray(m.causal)
+    ? m.causal.filter(isObj).slice(-CAPS.causal) : [];
+  m.patterns = Array.isArray(m.patterns)
+    ? m.patterns.filter(x => typeof x === "string").slice(-CAPS.patterns) : [];
+  m.creations = Array.isArray(m.creations)
+    ? m.creations.filter(x => typeof x === "string").slice(-CAPS.creations) : [];
+  if (!isObj(m.calibration)) m.calibration = {};
   m.calibration.predictions = Math.max(0, Math.floor(finite(m.calibration.predictions, 0)));
   m.calibration.correct = Math.max(0, Math.floor(finite(m.calibration.correct, 0)));
   m.calibration.brier = clamp(finite(m.calibration.brier, 0.25), 0, 1);
   m.calibration.accuracy = clamp(finite(m.calibration.accuracy, 0.5), 0, 1);
   m.calibration.last = short(m.calibration.last || "", 140);
-  m.stats ||= {};
+  m.calibration.pending = isObj(m.calibration.pending)
+    && Number.isFinite(m.calibration.pending.predictedWellbeing)
+    ? { predictedWellbeing: clamp(m.calibration.pending.predictedWellbeing, 0, 100),
+        confidence: clamp(finite(m.calibration.pending.confidence, 0.5), 0.05, 0.98),
+        madeAt: finite(m.calibration.pending.madeAt, 0),
+        resolveAt: finite(m.calibration.pending.resolveAt, 0) }
+    : null;
+  if (!isObj(m.stats)) m.stats = {};
   for (const key of ["proposed", "committed", "rolledBack", "refused", "practices", "overthinkEpisodes", "overthinkManaged"]) {
     m.stats[key] = Math.max(0, Math.floor(finite(m.stats[key], 0)));
   }
@@ -221,42 +260,85 @@ export function mindVersion(c) {
 }
 export function pruneMindcode(c) {
   const m = ensureMindcode(c);
-  m.rules = m.rules.slice(0, CAPS.rules).map(r => cleanRule(r)).filter(Boolean);
-  m.beliefs = m.beliefs.slice(0, CAPS.beliefs);
-  m.strategies = m.strategies.slice(0, CAPS.strategies);
-  m.changelog = m.changelog.slice(-CAPS.changelog).map(x => ({
-    t: Math.floor(finite(x.t, 0)), version: short(x.version, 24),
-    change: short(x.change, 160), outcome: short(x.outcome, 24),
-  }));
-  m.lessons = m.lessons.slice(-CAPS.lessons).map(x => short(x, 160));
-  for (const key of Object.keys(m.intel)) m.intel[key] = Math.round(m.intel[key] * 10) / 10;
-  m.analogies = m.analogies.slice(-CAPS.analogies).map(x => short(x, 170));
-  m.causal = m.causal.slice(-CAPS.causal).map(x => ({
-    cause: short(x.cause, 60), effect: short(x.effect, 80),
-    confidence: Math.round(clamp(finite(x.confidence, 0.5), 0, 0.98) * 100) / 100,
-    observations: Math.max(0, Math.floor(finite(x.observations, 0))),
-  }));
-  m.patterns = m.patterns.slice(-CAPS.patterns).map(x => short(x, 160));
-  m.creations = m.creations.slice(-CAPS.creations).map(x => short(x, 160));
-  if (m.trial) {
-    m.trial = { ...m.trial, rule: cleanRule(m.trial.rule),
-      previous: m.trial.previous ? cleanRule(m.trial.previous) : null,
-      hypothesis: short(m.trial.hypothesis, 180),
-      startedAt: Math.floor(finite(m.trial.startedAt, 0)),
-      duration: Math.floor(clamp(finite(m.trial.duration, 240), 60, 900)),
-      baselineWellbeing: Math.round(finite(m.trial.baselineWellbeing, 55) * 10) / 10,
-      samples: Math.max(0, Math.floor(finite(m.trial.samples, 0))),
-      wellbeingSum: Math.round(finite(m.trial.wellbeingSum, 0) * 10) / 10,
-      minHunger: Math.round(clamp(finite(m.trial.minHunger, 100), 0, 100)),
-      minEnergy: Math.round(clamp(finite(m.trial.minEnergy, 100), 0, 100)),
-      fires: Math.max(0, Math.floor(finite(m.trial.fires, 0))) };
-  }
-  return m;
+  const intelKeys = ["reasoning", "memory", "abstraction", "language",
+    "creativity", "planning", "metacognition", "learning", "overthinking"];
+  const cleanTrial = m.trial ? {
+    id: short(m.trial.id, 48),
+    rule: cleanRule(m.trial.rule),
+    previous: m.trial.previous ? cleanRule(m.trial.previous) : null,
+    hypothesis: short(m.trial.hypothesis, 180),
+    startedAt: Math.floor(finite(m.trial.startedAt, 0)),
+    duration: Math.floor(clamp(finite(m.trial.duration, 240), 60, 900)),
+    baselineWellbeing: Math.round(finite(m.trial.baselineWellbeing, 55) * 10) / 10,
+    samples: Math.max(0, Math.floor(finite(m.trial.samples, 0))),
+    wellbeingSum: Math.round(finite(m.trial.wellbeingSum, 0) * 10) / 10,
+    minHunger: Math.round(clamp(finite(m.trial.minHunger, 100), 0, 100)),
+    minEnergy: Math.round(clamp(finite(m.trial.minEnergy, 100), 0, 100)),
+    fires: Math.max(0, Math.floor(finite(m.trial.fires, 0))),
+    sampleAcc: Math.round(clamp(finite(m.trial.sampleAcc, 0), 0, 1) * 1000) / 1000,
+  } : null;
+  // Whitelist rebuild: nothing outside the known schema is retained in
+  // the save, however it got there (no blob retention).
+  c.mindcode = {
+    v: 1,
+    version: { major: m.version.major, minor: m.version.minor },
+    core: Object.freeze(MIND_CORE.map(x => Object.freeze({ ...x }))),
+    rules: m.rules.slice(0, CAPS.rules).map(r => cleanRule(r)).filter(Boolean)
+      .filter(r => !ruleIsForbidden(r)),
+    beliefs: m.beliefs.slice(0, CAPS.beliefs).map(b => ({
+      id: short(b.id, 48), text: short(b.text, 150),
+      confidence: Math.round(clamp(finite(b.confidence, 0.5), 0.05, 0.98) * 100) / 100,
+      source: short(b.source || "experience", 40) })),
+    strategies: m.strategies.slice(0, CAPS.strategies).map(x => ({
+      id: short(x.id, 48), text: short(x.text, 140),
+      effectiveness: Math.round(clamp(finite(x.effectiveness, 0.5), 0.05, 0.97) * 1000) / 1000,
+      tries: Math.max(0, Math.floor(finite(x.tries, 0))),
+      wins: Math.max(0, Math.floor(finite(x.wins, 0))) })),
+    trial: cleanTrial && cleanTrial.rule && !ruleIsForbidden(cleanTrial.rule)
+      ? cleanTrial : null,
+    changelog: m.changelog.slice(-CAPS.changelog).map(x => ({
+      t: Math.floor(finite(x.t, 0)), version: short(x.version, 24),
+      change: short(x.change, 160), outcome: short(x.outcome, 24) })),
+    lessons: m.lessons.slice(-CAPS.lessons).map(x => short(x, 160)),
+    intel: Object.fromEntries(intelKeys.map(k =>
+      [k, Math.round(clamp(finite(m.intel[k], 50), 0, 99) * 10) / 10])),
+    maths: { level: m.maths.level, streak: m.maths.streak,
+      correct: m.maths.correct, tries: m.maths.tries,
+      lastProblem: short(m.maths.lastProblem, 80) },
+    logic: { level: m.logic.level, correct: m.logic.correct,
+      tries: m.logic.tries, last: short(m.logic.last, 140) },
+    analogies: m.analogies.slice(-CAPS.analogies).map(x => short(x, 170)),
+    causal: m.causal.slice(-CAPS.causal).map(x => ({
+      cause: short(x.cause, 60), effect: short(x.effect, 80),
+      confidence: Math.round(clamp(finite(x.confidence, 0.5), 0, 0.98) * 100) / 100,
+      observations: Math.max(0, Math.floor(finite(x.observations, 0))) })),
+    patterns: m.patterns.slice(-CAPS.patterns).map(x => short(x, 160)),
+    creations: m.creations.slice(-CAPS.creations).map(x => short(x, 160)),
+    calibration: {
+      predictions: m.calibration.predictions,
+      correct: m.calibration.correct,
+      brier: Math.round(clamp(finite(m.calibration.brier, 0.25), 0, 1) * 1000) / 1000,
+      accuracy: Math.round(clamp(finite(m.calibration.accuracy, 0.5), 0, 1) * 1000) / 1000,
+      last: short(m.calibration.last, 140),
+      pending: m.calibration.pending ? { ...m.calibration.pending } : null,
+    },
+    stats: Object.fromEntries(
+      ["proposed", "committed", "rolledBack", "refused", "practices",
+       "overthinkEpisodes", "overthinkManaged"]
+        .map(k => [k, Math.max(0, Math.floor(finite(m.stats[k], 0)))])),
+    timer: finite(m.timer, 7),
+    nextEditAt: finite(m.nextEditAt, 0),
+    nextPracticeAt: finite(m.nextPracticeAt, 0),
+    lastLesson: short(m.lastLesson, 180),
+    lastCreation: short(m.lastCreation, 160),
+  };
+  return c.mindcode;
 }
 
 /** Guardrail: core/identity/safety and harmful edits are always refused. */
 export function evaluateMindEdit(edit) {
-  const text = `${edit?.id || ""} ${edit?.text || ""} ${edit?.target || ""} ${edit?.hypothesis || ""}`;
+  const text = `${edit?.id || ""} ${edit?.text || ""} ${edit?.target || ""} ${edit?.hypothesis || ""} `
+    + `${edit?.rule?.id || ""} ${edit?.rule?.text || ""}`;
   if (edit?.target && MIND_CORE.some(core => core.id === edit.target)) {
     return { allowed: false, reason: "That is part of my immutable core: identity, values and safety are not editable." };
   }
@@ -321,6 +403,13 @@ export function proposeMindEdit(c, w, forcedEdit = null) {
     edit = { id: chosen.id, text: chosen.rule.text, rule: { ...chosen.rule },
       hypothesis: chosen.hypothesis, source: "evidence from my life" };
   }
+  if (!isObj(edit) || !isObj(edit.rule)) {
+    m.stats.proposed++;
+    m.stats.refused++;
+    m.lastLesson = "A mind-code edit needs an actual rule to trial; I refused the empty edit.";
+    m.nextEditAt = (w?.simTime || 0) + 120;
+    return { refused: true, reason: "That edit has no rule to trial, so there is nothing safe to test." };
+  }
   const verdict = evaluateMindEdit(edit);
   m.stats.proposed++;
   if (!verdict.allowed) {
@@ -343,7 +432,7 @@ export function proposeMindEdit(c, w, forcedEdit = null) {
     startedAt: Math.round(w?.simTime || 0),
     duration: Math.round(clamp(210 + m.intel.metacognition * 1.2, 210, 420)),
     baselineWellbeing: Math.round(wellbeing(c) * 10) / 10,
-    samples: 0, wellbeingSum: 0, minHunger: 100, minEnergy: 100, fires: 0 };
+    samples: 0, wellbeingSum: 0, minHunger: 100, minEnergy: 100, fires: 0, sampleAcc: 0 };
   c.thoughtText = `Mind-code trial (${mindVersion(c)}): ${rule.text} ${m.trial.hypothesis} I will measure, then commit or roll back.`;
   journalPush(c, `Mind-code trial ${mindVersion(c)}: ${rule.text} Hypothesis: ${m.trial.hypothesis} If it makes me worse, I will roll it back.`);
   recordInnerEpisode(c, w, "mind-code", `I edited my own rulebook as a trial: ${rule.text}`, 0.65, 0.78);
@@ -372,10 +461,24 @@ export function evaluateMindTrial(c, w, forcedDelta = null) {
       confidence: clamp(trial.rule.confidence + 0.09, 0.05, 0.98),
       evidence: { tries: (trial.rule.evidence.tries || 0) + 1,
         wins: (trial.rule.evidence.wins || 0) + 1,
+        losses: trial.rule.evidence.losses || 0,
         fires: (trial.rule.evidence.fires || 0) + trial.fires } });
     m.rules = m.rules.filter(r => r.id !== committed.id);
+    // At the cap, evict the weakest existing rule BEFORE pushing, so the
+    // newly committed rule is never the one silently sliced away.
+    while (m.rules.length >= CAPS.rules) {
+      let weakest = 0;
+      for (let i = 1; i < m.rules.length; i++) {
+        const score = (r) => (r.confidence || 0) * (r.strength || 0)
+          + ((r.evidence?.wins || 0) - (r.evidence?.losses || 0)) * 0.01;
+        if (score(m.rules[i]) < score(m.rules[weakest])) weakest = i;
+      }
+      m.rules.splice(weakest, 1);
+    }
     m.rules.push(committed);
-    m.rules = m.rules.slice(0, CAPS.rules);
+    if (!m.rules.some(r => r.id === committed.id)) {
+      m.rules = [...m.rules.slice(0, CAPS.rules - 1), committed];
+    }
     m.version.minor++;
     if (m.version.minor >= 10) { m.version.major++; m.version.minor = 0; }
     m.stats.committed++;
@@ -389,8 +492,15 @@ export function evaluateMindTrial(c, w, forcedDelta = null) {
   } else {
     outcome = "rolled-back";
     // Restore the previous rule exactly, or remove the new one entirely.
-    m.rules = m.rules.filter(r => r.id !== trial.rule.id);
-    if (trial.previous) m.rules.push(cleanRule({ ...trial.previous, status: "active" }));
+    m.rules = m.rules.filter(r => r.id !== trial.rule.id
+      && (!trial.previous || r.id !== trial.previous.id));
+    if (trial.previous) {
+      while (m.rules.length >= CAPS.rules) m.rules.shift();
+      m.rules.push(cleanRule({ ...trial.previous, status: "active",
+        evidence: { ...trial.previous.evidence,
+          tries: (trial.previous.evidence?.tries || 0) + 1,
+          losses: (trial.previous.evidence?.losses || 0) + 1 } }));
+    }
     m.stats.rolledBack++;
     m.lastLesson = `"${trial.rule.text}" did not help, so I rolled it back. Reversible is honest.`;
     journalPush(c, `Mind-code rolled back: ${trial.rule.text} Measured ${delta.toFixed(1)}. I restored my previous rule and stayed ${mindVersion(c)}.`);
@@ -441,7 +551,10 @@ export function mindActionBias(c, w, kind) {
   const m = c.mindcode;
   if (!m) return 0;
   let bias = 0;
+  const suppressedId = m.trial?.previous?.id || m.trial?.rule?.id || null;
   for (const rule of m.rules || []) {
+    // The rule being trialled replaces its previous version: never count both.
+    if (suppressedId && rule.id === suppressedId) continue;
     if (rule.action === kind && ruleFires(c, w, rule)) {
       bias += rule.bias * rule.strength;
     }
@@ -611,27 +724,55 @@ function createSomething(c, w) {
   gainIntel(m, "creativity", 0.6); gainIntel(m, "language", 0.3);
   return creation;
 }
-/** Metacognition: predict, then score honestly. Knowing what he doesn't know. */
+/** Metacognition: predict first, store it, and score it LATER against
+ * the wellbeing that actually arrives — never against the same moment
+ * the prediction was made. Knowing what he doesn't know. */
+function resolveCalibration(m, actual) {
+  const pending = m.calibration.pending;
+  if (!pending) return null;
+  m.calibration.pending = null;
+  const outcome = clamp(finite(actual, 55), 0, 100);
+  const error = Math.abs(pending.predictedWellbeing - outcome) / 100;
+  const correct = error < 0.18;
+  m.calibration.predictions++;
+  if (correct) m.calibration.correct++;
+  m.calibration.accuracy = m.calibration.correct / m.calibration.predictions;
+  const brierSample = (pending.confidence - (correct ? 1 : 0)) ** 2;
+  m.calibration.brier = clamp(m.calibration.brier * 0.85 + brierSample * 0.15, 0, 1);
+  m.calibration.last = `I predicted wellbeing ${Math.round(pending.predictedWellbeing)} with ${Math.round(pending.confidence * 100)}% confidence; later it was ${Math.round(outcome)}. ${correct ? "Well calibrated." : "I was overconfident; noted."}`;
+  gainIntel(m, "metacognition", correct ? 0.45 : 0.55);
+  return { predictedWellbeing: pending.predictedWellbeing,
+    confidence: pending.confidence, actual: outcome, correct,
+    accuracy: m.calibration.accuracy, brier: m.calibration.brier };
+}
 export function calibratePrediction(c, w, forcedOutcome = null) {
   const m = ensureMindcode(c, w);
+  const now = finite(w?.simTime, 0);
+  // A stored prediction is resolved only once its horizon has elapsed
+  // (or an explicit later outcome is supplied for it). The prediction
+  // made by THIS call is stored, not scored.
+  let resolved = null;
+  if (m.calibration.pending
+      && (now >= m.calibration.pending.resolveAt
+        || (forcedOutcome !== null && Number.isFinite(forcedOutcome)))) {
+    resolved = resolveCalibration(m,
+      forcedOutcome !== null && Number.isFinite(forcedOutcome)
+        ? forcedOutcome : wellbeing(c));
+  }
   const f = forecastNeeds(c, w);
   const predictedWellbeing = clamp(wellbeing(c)
     + (f.hunger < 42 ? -8 : 2) + (f.rainSoon ? -4 : 2)
     + (f.energy < 38 ? -6 : 1), 0, 100);
   const confidence = clamp(0.45 + m.intel.metacognition / 220
     - Math.abs(predictedWellbeing - 55) / 260, 0.4, 0.92);
-  const actual = forcedOutcome !== null && Number.isFinite(forcedOutcome)
-    ? clamp(forcedOutcome, 0, 100) : wellbeing(c);
-  const error = Math.abs(predictedWellbeing - actual) / 100;
-  const correct = error < 0.18;
-  m.calibration.predictions++;
-  if (correct) m.calibration.correct++;
-  m.calibration.accuracy = m.calibration.correct / m.calibration.predictions;
-  const brierSample = (confidence - (correct ? 1 : 0)) ** 2;
-  m.calibration.brier = clamp(m.calibration.brier * 0.85 + brierSample * 0.15, 0, 1);
-  m.calibration.last = `I predicted wellbeing ${Math.round(predictedWellbeing)} with ${Math.round(confidence * 100)}% confidence; it was ${Math.round(actual)}. ${correct ? "Well calibrated." : "I was overconfident; noted."}`;
-  gainIntel(m, "metacognition", correct ? 0.45 : 0.55);
-  return { predictedWellbeing, confidence, actual, correct,
+  if (!m.calibration.pending) {
+    m.calibration.pending = { predictedWellbeing, confidence,
+      madeAt: now, resolveAt: now + 120 };
+  }
+  const pending = m.calibration.pending;
+  return { predictedWellbeing: pending.predictedWellbeing,
+    confidence: pending.confidence, actual: null, correct: null,
+    pending: true, resolved,
     accuracy: m.calibration.accuracy, brier: m.calibration.brier };
 }
 function practise(c, w) {
@@ -650,9 +791,12 @@ function practise(c, w) {
   } else if (roll < 0.72) {
     note = `Creation: ${createSomething(c, w)}.`;
   } else if (roll < 0.86) {
-    note = calibratePrediction(c, w).correct
-      ? "I predicted my own state well; my self-knowledge is calibrating."
-      : "My prediction of myself was off; I noted the gap instead of hiding it.";
+    const cal = calibratePrediction(c, w);
+    note = cal.resolved
+      ? (cal.resolved.correct
+        ? "I predicted my own state well; my self-knowledge is calibrating."
+        : "My prediction of myself was off; I noted the gap instead of hiding it.")
+      : "I predicted how I will feel later and stored it; I will check honestly when later arrives.";
   } else {
     const pattern = detectPattern(c, w);
     note = pattern || `Plan: ${planAhead(c, w).steps.join("; ")}.`;
@@ -703,26 +847,44 @@ function manageOverthinking(c, w, dt) {
 export function mindcodeCycle(c, w, dt) {
   const m = ensureMindcode(c, w);
   if (!(dt > 0)) return m;
-  const now = w?.simTime || 0;
+  const now = finite(w?.simTime, 0);
+  if (m.calibration.pending && now >= m.calibration.pending.resolveAt) {
+    resolveCalibration(m, wellbeing(c));
+  }
   if (m.trial) {
-    m.trial.samples++;
-    m.trial.wellbeingSum += wellbeing(c);
-    m.trial.minHunger = Math.min(m.trial.minHunger ?? 100, finite(c.hunger, 100));
-    m.trial.minEnergy = Math.min(m.trial.minEnergy ?? 100, finite(c.energy, 100));
-    if (ruleFires(c, w, m.trial.rule)) m.trial.fires++;
+    // Sample at most once per sim-second, however often the cycle runs:
+    // fires/samples must not inflate with frame rate.
+    m.trial.sampleAcc = clamp(finite(m.trial.sampleAcc, 0), 0, 1) + dt;
+    let wholeSeconds = Math.floor(m.trial.sampleAcc);
+    m.trial.sampleAcc -= wholeSeconds;
+    wholeSeconds = Math.min(wholeSeconds, 30);
+    for (let i = 0; i < wholeSeconds; i++) {
+      m.trial.samples++;
+      m.trial.wellbeingSum += wellbeing(c);
+      m.trial.minHunger = Math.min(m.trial.minHunger ?? 100, finite(c.hunger, 100));
+      m.trial.minEnergy = Math.min(m.trial.minEnergy ?? 100, finite(c.energy, 100));
+      if (ruleFires(c, w, m.trial.rule)) m.trial.fires++;
+    }
   }
   manageOverthinking(c, w, dt);
   m.timer -= dt;
   if (m.timer > 0) return m;
   m.timer = 5; // throttled: no per-frame planning on mobile
-  // Evidence: active rules that fire and life stays well earn confidence.
+  // Evidence: a firing rule is tried, and the outcome is recorded
+  // honestly either way — wins when life stays well, losses when it
+  // does not. The previous version of a trialled rule is suppressed.
+  const suppressedId = m.trial?.previous?.id || m.trial?.rule?.id || null;
   for (const rule of m.rules) {
+    if (suppressedId && rule.id === suppressedId) continue;
     if (ruleFires(c, w, rule)) {
       rule.evidence.fires++;
-      if (wellbeing(c) > 52 && Math.random() < 0.25) {
-        rule.evidence.tries++;
+      rule.evidence.tries++;
+      if (wellbeing(c) > 52) {
         rule.evidence.wins++;
         rule.confidence = clamp(rule.confidence + 0.015 * (1 - rule.confidence), 0.05, 0.98);
+      } else {
+        rule.evidence.losses = (rule.evidence.losses || 0) + 1;
+        rule.confidence = clamp(rule.confidence - 0.015 * rule.confidence, 0.05, 0.98);
       }
     }
   }
@@ -745,12 +907,15 @@ export function offlineMindcode(c, w, awaySeconds) {
   if (away < 300) return "";
   const notes = [];
   if (m.trial) {
-    m.trial.samples += 24;
-    m.trial.wellbeingSum += wellbeing(c) * 24;
-    m.trial.minHunger = Math.min(m.trial.minHunger ?? 100, finite(c.hunger, 70));
-    m.trial.minEnergy = Math.min(m.trial.minEnergy ?? 100, finite(c.energy, 70));
-    const result = evaluateMindTrial(c, w);
-    if (result) notes.push(`reviewed my mind-code trial and ${result.outcome === "committed" ? `committed it (${result.version})` : "rolled it back"}`);
+    // Only the simulated time that actually elapsed counts: a long real
+    // absence with little simulated time does not finish the trial.
+    const simulatedElapsed = finite(w?.simTime, 0) - finite(m.trial.startedAt, 0);
+    if (simulatedElapsed >= m.trial.duration) {
+      const result = evaluateMindTrial(c, w);
+      if (result) notes.push(`reviewed my mind-code trial and ${result.outcome === "committed" ? `committed it (${result.version})` : "rolled it back"}`);
+    } else {
+      notes.push("kept my mind-code trial running; not enough of my time had passed to judge it");
+    }
   } else if (away >= 3600) {
     const trial = proposeMindEdit(c, w);
     if (trial && !trial.refused) notes.push(`designed a mind-code trial: ${trial.rule.text}`);

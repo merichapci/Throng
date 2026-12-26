@@ -1,17 +1,19 @@
 // Cognitive Evolution Engine: integrates observation, causal evidence,
 // counterfactual action scoring and outcome-based reflection. This is a
 // deterministic/heuristic simulation, not a conscious or general AI system.
-const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const clamp=(v,a,b)=>{const n=Number(v);return Number.isFinite(n)?Math.max(a,Math.min(b,n)):(n>0?b:a);};
+const isObj=(v)=>!!v&&typeof v==="object"&&!Array.isArray(v);
 const dist=(a,b)=>Math.hypot((a.x||0)-(b.x||0),(a.y||0)-(b.y||0));
 
 export function ensureEvolution(c){
-  c.evolution ||= {};
+  if(!isObj(c.evolution))c.evolution={};
   const e=c.evolution;
-  e.model ||= {cells:{},causes:{},observations:0};
-  e.model.cells ||= {}; e.model.causes ||= {}; e.model.observations ||= 0;
-  e.goals ||= [];
-  e.predictions ||= [];
-  e.reflections ||= [];
+  if(!isObj(e.model))e.model={cells:{},causes:{},observations:0};
+  if(!isObj(e.model.cells))e.model.cells={};
+  if(!isObj(e.model.causes))e.model.causes={};
+  e.model.observations=Number.isFinite(e.model.observations)?e.model.observations:0;
+  for(const key of ["goals","predictions","reflections"])
+    e[key]=(Array.isArray(e[key])?e[key]:[]).filter(isObj);
   e.comparisons ||= 0;
   e.decisionsReviewed ||= 0;
   e.nextThink=e.nextThink||0;
@@ -51,7 +53,7 @@ export function evolutionCycle(c,w,dt){
   const priorities=[
     {kind:"forage",text:"find food and protect my energy",value:(65-c.hunger)/65},
     {kind:"house",text:"rest somewhere safe",value:(55-c.energy)/55},
-    {kind:"social",text:"strengthen a friendship",value:(48-c.social)/48},
+    {kind:"social",text:(w.creatures||[]).length<=1?"keep my own heart company":"strengthen a friendship",value:(48-c.social)/48},
     {kind:"explore",text:"investigate a place I do not know",value:(c.curiosity||50)/115}
   ].filter(g=>g.value>0.22).sort((a,b)=>b.value-a.value);
   const chosen=priorities[0];

@@ -18,13 +18,20 @@ const BLUEPRINTS = {
  "builder-bot": {structures:[["robot-workshop",14.2,5.2]],robots:[{role:"builder",name:"Construction worker"}]},
  "advanced-battery": {structures:[["advanced-storage",17.2,14.2]],effects:{energyEfficiency:0.12,researchBonus:0.04}}
 };
+const isObj=(v)=>!!v&&typeof v==="object"&&!Array.isArray(v);
 export function ensureTechnologyWorld(w){
- w.technology ||= {installed:[],structures:[],effects:{},installations:0,automationTicks:0,farmTimer:0,researchTimer:0,robots:[],robotTimer:0,resources:{materials:0,foodCollected:0,cleanups:0,research:0,builds:0}};
+ if(!isObj(w.technology))w.technology={installed:[],structures:[],effects:{},installations:0,automationTicks:0,farmTimer:0,researchTimer:0,robots:[],robotTimer:0,resources:{materials:0,foodCollected:0,cleanups:0,research:0,builds:0}};
  const t=w.technology;
- for(const k of ["installed","structures","robots"])if(!Array.isArray(t[k]))t[k]=[];
- t.resources ||= {materials:0,foodCollected:0,cleanups:0,research:0,builds:0};
+ t.installed=(Array.isArray(t.installed)?t.installed:[]).filter(x=>typeof x==="string");
+ for(const k of ["structures","robots"])
+  t[k]=(Array.isArray(t[k])?t[k]:[]).filter(isObj);
+ for(const robot of t.robots)
+  for(const k of ["x","y","tx","ty","taskTimer","work","cycles"])
+   robot[k]=Number.isFinite(robot[k])?robot[k]:(k==="x"||k==="tx"?12:k==="y"||k==="ty"?10:0);
+ if(!isObj(t.resources))t.resources={materials:0,foodCollected:0,cleanups:0,research:0,builds:0};
  for(const k of ["materials","foodCollected","cleanups","research","builds"])if(!Number.isFinite(t.resources[k]))t.resources[k]=0;
- t.effects ||= {};
+ if(!isObj(t.effects))t.effects={};
+ for(const [k,v] of Object.entries(t.effects))if(!Number.isFinite(v))delete t.effects[k];
  for(const k of ["installations","automationTicks","farmTimer","researchTimer","robotTimer"])if(!Number.isFinite(t[k]))t[k]=0;
 
  return t;
@@ -41,11 +48,12 @@ export function technologyCycle(w,dt){
   for(const spec of (blueprint.robots||[])){
    if(!t.robots.some(r=>r.role===spec.role)){
     t.robots.push({id:"worker-"+spec.role,name:spec.name,role:spec.role,x:12+Math.random()*2,y:10+Math.random()*2,tx:12,ty:10,task:"initialising",taskTimer:0,work:0,cycles:0});
-    w.log.unshift({text:"🤖 "+spec.name+" has been assembled. A specialised robotic worker is joining the colony.",time:w.simTime||0});
+    w.log.unshift({text:"🤖 "+spec.name+" has been assembled. A specialised robotic worker is joining "+((w.creatures||[]).length<=1?"the clearing.":"the colony."),time:w.simTime||0});
    }
   }
-  w.log ||= [];w.log.unshift({text:"⚙️ "+invention.name+" is now working in the colony. Its technology has changed the world.",time:w.simTime||0});
-  if(w.log.length>100)w.log.length=100;
+  w.log = Array.isArray(w.log)?w.log:[];
+  w.log.unshift({text:"⚙️ "+invention.name+" is now working in "+((w.creatures||[]).length<=1?"the clearing":"the colony")+". Its technology has changed the world.",time:w.simTime||0});
+  if(w.log.length>60)w.log.length=60;
  }
  if(t.effects.farmProduction){
   t.farmTimer+=dt;

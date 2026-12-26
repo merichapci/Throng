@@ -51,7 +51,8 @@ export const PALETTE = {
 // Gentle individual variation: only the tunic shade shifts a touch.
 export const SHIRT_TINTS = ["#5d90bd", "#6398c4", "#5788b5", "#6a9cc6", "#5a8ab8", "#6192ba"];
 export function shirtOf(tint) {
-  return SHIRT_TINTS[((tint % SHIRT_TINTS.length) + SHIRT_TINTS.length) % SHIRT_TINTS.length];
+  const t = Number.isFinite(Number(tint)) ? Math.trunc(Number(tint)) : 0;
+  return SHIRT_TINTS[((t % SHIRT_TINTS.length) + SHIRT_TINTS.length) % SHIRT_TINTS.length];
 }
 
 /**
@@ -101,7 +102,7 @@ export function drawThrongletSprite(ctx, sx, sy, px, opts) {
     }
   }
   if (opts.lookUp) {
-    // A tiny upward eye shift makes the whole colony visibly look toward the caretaker.
+    // A tiny upward eye shift makes Tommy visibly look toward the caretaker.
     ctx.fillStyle = "#e4b542";
     ctx.fillRect(x0 + 12 * px, y0 + 17 * px, 4 * px + 0.6, 3 * px);
     ctx.fillRect(x0 + 19 * px, y0 + 17 * px, 4 * px + 0.6, 3 * px);

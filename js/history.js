@@ -4,21 +4,35 @@
 const YEAR_SECONDS = 3600;
 const MAX_YEARS_PER_ADVANCE = 5000;
 
+const SEEN_CAP = 200;
 export function ensureCivilisationHistory(w) {
-  w.history ||= {};
+  if (!w.history || typeof w.history !== "object" || Array.isArray(w.history)) w.history = {};
   const h = w.history;
   h.year = Number.isFinite(h.year) ? Math.max(0, h.year) : 0;
   h.yearRemainder = Number.isFinite(h.yearRemainder) ? Math.max(0, h.yearRemainder) : 0;
-  h.events = Array.isArray(h.events) ? h.events : [];
-  h.institutions = Array.isArray(h.institutions) ? h.institutions : [];
-  h.seen = h.seen && typeof h.seen === "object" ? h.seen : { inventions: [], discoveries: [], settlements: [], traditions: [], words: [] };
-  for (const key of ["inventions","discoveries","settlements","traditions","words"]) h.seen[key] ||= [];
-  h.era ||= "The First Clearing";
+  const isObj = (x) => !!x && typeof x === "object" && !Array.isArray(x);
+  h.events = (Array.isArray(h.events) ? h.events : []).filter(isObj).slice(-600);
+  h.institutions = (Array.isArray(h.institutions) ? h.institutions : []).filter(isObj).slice(-60);
+  if (!isObj(h.seen)) h.seen = {};
+  // Seen-lists are capped and de-duplicated so they cannot grow forever.
+  for (const key of ["inventions","discoveries","settlements","traditions","words"]) {
+    const list = Array.isArray(h.seen[key]) ? h.seen[key] : [];
+    h.seen[key] = [...new Set(list
+      .filter(x => typeof x === "string" || Number.isFinite(x))
+      .map(String))].slice(-SEEN_CAP);
+  }
+  if (typeof h.era !== "string" || !h.era) h.era = "The First Clearing";
   h.lastCensusYear = Number.isFinite(h.lastCensusYear) ? h.lastCensusYear : -1;
-  if (!h.events.length) addEvent(w, "founding", "The First Clearing", "The first recorded chapter of the Thronglet civilisation begins.", 0);
+  if (!h.events.length) addEvent(w, "founding", "The First Clearing",
+    (w.creatures || []).length <= 1
+      ? "The first recorded chapter of Tommy's story begins."
+      : "The first recorded chapter of the Thronglet civilisation begins.", 0);
   return h;
 }
 
+function capSeen(list) {
+  if (list.length > SEEN_CAP) list.splice(0, list.length - SEEN_CAP);
+}
 function addEvent(w, category, title, detail, year) {
   const h = w.history;
   const key = category + "|" + title + "|" + year;
@@ -48,24 +62,30 @@ function observeDevelopments(w, year) {
   const h = w.history;
   const inventions = w.inventions?.library || [];
   for (const item of inventions) {
+    if (!item || typeof item !== "object") continue;
     const id = item.id || item.name;
-    if (id && !h.seen.inventions.includes(id)) {
-      h.seen.inventions.push(id);
+    if (id && !h.seen.inventions.includes(String(id))) {
+      h.seen.inventions.push(String(id)); capSeen(h.seen.inventions);
       addEvent(w, "invention", item.name || "A new invention", (item.benefit || "A new design entered the shared invention library.") + (item.inventedBy ? " Invented by " + item.inventedBy + "." : ""), year);
     }
   }
   const discoveries = w.science?.discoveries || [];
   for (const item of discoveries) {
+    if (!item || typeof item !== "object") continue;
     const id = item.id || item.title;
-    if (id && !h.seen.discoveries.includes(id)) {
-      h.seen.discoveries.push(id);
-      addEvent(w, "science", item.title || "A scientific discovery", "The colony recorded a discovery in " + (item.topic || "research") + ".", year);
+    if (id && !h.seen.discoveries.includes(String(id))) {
+      h.seen.discoveries.push(String(id)); capSeen(h.seen.discoveries);
+      addEvent(w, "science", item.title || "A scientific discovery",
+        ((w.creatures || []).length <= 1
+          ? ((w.creatures || [])[0]?.name || "Tommy") + " recorded a discovery in "
+          : "The colony recorded a discovery in ") + (item.topic || "research") + ".", year);
     }
   }
   for (const settlement of w.settlements || []) {
+    if (!settlement || typeof settlement !== "object") continue;
     const id = String(settlement.id);
     if (!h.seen.settlements.includes(id)) {
-      h.seen.settlements.push(id);
+      h.seen.settlements.push(id); capSeen(h.seen.settlements);
       addEvent(w, "settlement", "The settlement of " + (settlement.name || "a new home"), "A distinct settlement entered the civilisation's recorded geography.", year);
     }
   }
@@ -73,7 +93,7 @@ function observeDevelopments(w, year) {
     for (const tradition of culture.traditions || []) {
       const id = cultureId + ":" + tradition;
       if (!h.seen.traditions.includes(id)) {
-        h.seen.traditions.push(id);
+        h.seen.traditions.push(id); capSeen(h.seen.traditions);
         addEvent(w, "culture", "A tradition takes root: " + tradition, (culture.name || "A local culture") + " adopted a shared tradition.", year);
       }
     }
@@ -81,7 +101,7 @@ function observeDevelopments(w, year) {
   for (const [meaning, word] of Object.entries(w.language || {})) {
     const id = meaning + ":" + word.word;
     if (!h.seen.words.includes(id)) {
-      h.seen.words.push(id);
+      h.seen.words.push(id); capSeen(h.seen.words);
       addEvent(w, "language", "A word enters the common tongue", "The word “" + word.word + "” became associated with " + meaning + ".", year);
     }
   }

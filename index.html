@@ -13,17 +13,17 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Throng">
 <link rel="apple-touch-icon" href="assets/thronglet.svg">
-<link rel="stylesheet" href="css/styles.css?v=92">
+<link rel="stylesheet" href="css/styles.css?v=93">
 </head>
 <body>
 <main id="stage">
-  <canvas id="game" role="img" aria-label="Thronglets clearing — tap creatures and grass to play"></canvas>
-  <div id="loading" role="status" aria-live="polite"><span class="loading-spinner"></span><strong>Waking the Thronglets…</strong><small>Preparing their little world</small></div>
+  <canvas id="game" role="img" aria-label="Tommy's clearing — tap Tommy and the grass to play"></canvas>
+  <div id="loading" role="status" aria-live="polite"><span class="loading-spinner"></span><strong>Waking Tommy…</strong><small>Preparing his little world</small></div>
 
   <div id="toolbar" role="toolbar" aria-label="Caretaker tools">
     <div id="t-badge" aria-hidden="true"><span>T</span></div>
     <div id="tools">
-      <button type="button" data-tool="inspect" class="tool active" aria-label="Inspect a Thronglet" aria-pressed="true" title="Inspect / pet">
+      <button type="button" data-tool="inspect" class="tool active" aria-label="Inspect Tommy" aria-pressed="true" title="Inspect / pet">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="M15 15 L21 21" stroke-linecap="round"/></svg>
       </button>
       <button type="button" data-tool="feed" class="tool" aria-label="Feed berries" aria-pressed="false" title="Feed berries">
@@ -53,7 +53,7 @@
   <div id="bottom-bar">
     <p id="hint">Tap Tommy to meet him</p>
     <button type="button" id="journal-btn">Tommy's journal</button>
-    <button type="button" id="log-btn">Colony log</button>
+    <button type="button" id="log-btn">Tommy's log</button>
     <button type="button" id="reset">New life</button>
     <span id="sync-status" role="status" aria-label="Cloud sync status">☁ Restoring Tommy…</span>
     <button type="button" id="sync-btn" aria-label="Sync Tommy with the cloud now">☁ Sync</button>
@@ -87,12 +87,12 @@
 
   <section id="log-panel" hidden role="dialog" aria-modal="false" aria-labelledby="log-title">
     <div id="log-head">
-      <h2 id="log-title">📜 Colony log</h2>
-      <button type="button" id="log-close" aria-label="Close colony log">✕</button>
+      <h2 id="log-title">📜 Tommy's log</h2>
+      <button type="button" id="log-close" aria-label="Close Tommy's log">✕</button>
     </div>
     <div id="language"></div>
     <div id="history"></div>
-    <h3 class="log-subheading">Recent colony activity</h3>
+    <h3 class="log-subheading">Recent activity</h3>
     <ul id="log-list"></ul>
   </section>
   <section id="journal-panel" hidden role="dialog" aria-modal="false" aria-labelledby="journal-title">
@@ -120,6 +120,22 @@
   </section>
 </main>
 <button type="button" id="talk-quick" aria-label="Talk to Tommy" title="Talk to Tommy">💬</button>
-<script type="module" src="js/main.js?v=92"></script>
+<script>
+/* Boot watchdog: if the module fails to load/run, say so with a retry
+   instead of spinning forever. Restore-choice buttons mean the game
+   did boot and is waiting on the caretaker, so leave those alone. */
+window.__throngBootWatchdog = setTimeout(function () {
+  if (window.__throngletsFirstFrame) return;
+  var loading = document.getElementById("loading");
+  if (!loading || loading.hidden || loading.querySelector("button")) return;
+  loading.innerHTML = "<strong>Tommy is taking a long time to wake up.</strong>" +
+    "<small>Your saved world has not been changed. Check your connection, then try again.</small>" +
+    '<button type="button" id="loading-retry">Try again</button>';
+  document.getElementById("loading-retry").addEventListener("click", function () {
+    window.location.reload();
+  });
+}, 15000);
+</script>
+<script type="module" src="js/main.js?v=93"></script>
 </body>
 </html>
