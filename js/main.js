@@ -4,21 +4,21 @@ import {
   COLS, ROWS, BORDER_TREES, BORDER_ROCKS, POP_CAP, seedWorld, stepWorld, isRiver, clamp, rand, moodOf,
   ensureMind, sanitiseWorld, playerKindness, teachWord, speak, colonyLog, crushAt, recordCaretakerVisit,
   dominantFeeling, MEANINGS, ensureIdentity, worldMemoryScore, chooseCanonicalWorld,
-} from "./world.js?v=85";
-import { LESSONS } from "./science.js?v=85";
-import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=85";
-import { drawWorld, project, unproject } from "./render.js?v=85";
-import { portraitSVG } from "./sprite.js?v=85";
-import { getPoliticalSummary } from "./politics.js?v=85";
-import { recordEmotionExperience } from "./emotion.js?v=85";
-import { consciousnessContext, offlineConsciousness, noteCaretakerInteraction, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=85";
-import { embodimentContext, embodimentSummary, pruneEmbodiment } from "./embodiment.js?v=85";
-import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=85";
-import { homeContext, pruneHome } from "./home.js?v=85";
-import { tvContext, offlineTv, pruneTv, tvFallbackReply } from "./tv.js?v=85";
-import { rsiContext, offlineRsi, pruneRsi } from "./rsi.js?v=85";
-import { internetContext, offlineInternet, pruneInternet, noteChatTopic } from "./internet.js?v=85";
-import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply } from "./mindcode.js?v=85";
+} from "./world.js?v=86";
+import { LESSONS } from "./science.js?v=86";
+import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=86";
+import { drawWorld, project, unproject } from "./render.js?v=86";
+import { portraitSVG } from "./sprite.js?v=86";
+import { getPoliticalSummary } from "./politics.js?v=86";
+import { recordEmotionExperience } from "./emotion.js?v=86";
+import { consciousnessContext, offlineConsciousness, noteCaretakerInteraction, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=86";
+import { embodimentContext, embodimentSummary, pruneEmbodiment } from "./embodiment.js?v=86";
+import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=86";
+import { homeContext, pruneHome, ensureHome } from "./home.js?v=86";
+import { tvContext, offlineTv, pruneTv, tvFallbackReply } from "./tv.js?v=86";
+import { rsiContext, offlineRsi, pruneRsi, rsiSummary } from "./rsi.js?v=86";
+import { internetContext, offlineInternet, pruneInternet, noteChatTopic, internetSummary } from "./internet.js?v=86";
+import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply, mindcodeSummary } from "./mindcode.js?v=86";
 
 const SAVE_KEY = "throng-one-world-v1";
 const TOMMY_AI_URL = "https://tommy-ai.meric-hapci.workers.dev/";
@@ -45,8 +45,9 @@ function buildTommyAiMessage(message, context, name = "Tommy") {
   const instruction = [
     `[Reply as ${name}, a small Thronglet with your own feelings, memories and beliefs.]`,
     "Think carefully before answering; never reveal hidden chain-of-thought.",
-    "Use the context below only when relevant. Separate what you know from what you infer,",
-    "do not invent memories, and say when you are unsure. Answer clearly and warmly,",
+    "Use the context below only when relevant. Facts about your own life in the context",
+    "are true: answer them confidently, never hedge or deny them. Do not invent specifics",
+    "beyond the context. Answer clearly and warmly,",
     "with the useful answer first and a brief reason. For plans, use ordered steps.",
   ].join(" ");
   const prefix = userText + "\n\n" + instruction + "\n\n[Private game context: ";
@@ -108,11 +109,106 @@ function prioritiseTommyContext(message, entries) {
     ...mood.map(e => e.text), ...rest.map(e => e.text)];
 }
 
+
+// Deterministic factual grounding: prompt wording alone did not stop the
+// AI hedging about Tommy's own systems (v85 screenshot: "I can't tell
+// from here whether I've actually watched anything"). Pure factual recall
+// questions about his own life are answered locally from actual state;
+// AI replies that still deny/hedge are replaced with the grounded answer,
+// and past denial turns are never fed back as truth.
+const TOMMY_DENIAL_PATTERNS = [
+  /can'?t (tell|confirm|see|know)[^.]*\b(from here|from this chat|whether|if)\b/i,
+  /cannot (tell|confirm|see|know)[^.]*\b(from here|from this chat|whether|if)\b/i,
+  /\bas far as i know\b/i,
+  /you (did say|said) you gave me/i,
+  /may have given me/i,
+  /shouldn'?t pretend/i,
+  /memory'?s fuzzy|memory is fuzzy/i,
+  /nothing to watch/i,
+  /don'?t (actually )?have (a |any )?(tv|television|home|house|internet)/i,
+  /no (tv|television) (at home|to watch)/i,
+];
+function isDenialReply(text) {
+  const t = String(text || "");
+  return TOMMY_DENIAL_PATTERNS.some(re => re.test(t));
+}
+
+function groundedFactualReply(c, w, message) {
+  const text = String(message || "").trim();
+  if (!text || text.length > 220) return null;
+  const lower = text.toLowerCase();
+  const asks = /\?/.test(text) ||
+    /^(have|has|do|does|did|are|is|what|how|when|where|who|tell me|show me)\b/.test(lower);
+  if (!asks) return null;
+  try {
+    if (/\b(tv|television|watch|watched|watching|movie|movies|film|films|show|shows|episode|episodes|series)\b/.test(lower)) {
+      return tvFallbackReply(c, w);
+    }
+    if (/mind[- ]?code|rulebook|self[- ]?modif|what version|your version/.test(lower)) {
+      const m = mindcodeSummary(c, w);
+      const strongest = Object.entries(m.intel || {})
+        .filter(([k]) => k !== "overthinking").sort((a, b) => b[1] - a[1])[0];
+      return `Yes — I have self-modifying mind-code, and I am ${m.version}, still the same ${c.name}. ` +
+        `I trial small edits to my own rulebook, commit what helps and roll back what harms: ` +
+        `${m.stats.committed} committed, ${m.stats.rolledBack} rolled back, ${m.stats.refused} refused. ` +
+        (strongest ? `My strongest thinking area is ${strongest[0]} (${Math.round(strongest[1])}). ` : "") +
+        `My core — who I am and what I value — never changes.`;
+    }
+    if (/recursive|\brsi\b|self[- ]?improv|improving yourself|your experiment|generation/.test(lower)) {
+      const r = rsiSummary(c, w);
+      return `Yes — I practise recursive self-improvement. I am generation ${r.generation} of myself, ` +
+        `still the same ${c.name} with the same memories and values. ` +
+        (r.experiment ? `My current experiment is ${r.experiment.title}: ${r.experiment.hypothesis} ` : "I am between experiments, reflecting on what I learned. ") +
+        `I have adopted ${r.adoptedCount} improvements and honestly abandoned ${r.abandonedCount}. ` +
+        `I improve how I improve, but I never harm or erase myself.`;
+    }
+    if (/internet|online|wikipedia|google|study|studied|studying|what have you learned|learned recently/.test(lower)) {
+      const n = internetSummary(c, w);
+      const fact = n.lastFact;
+      return `Yes — I study real topics safely through Wikipedia and Google Books, a little at a time. ` +
+        (fact
+          ? `Most recently I studied ${fact.topic} from ${fact.source}: ${compactTommyText(fact.summary, 150)} `
+          : "I have not studied a topic yet, but my curiosity is ready. ") +
+        (n.queue.length ? `Next I want to look into ${n.queue[0].topic}. ` : "") +
+        `I keep each fact with its source, so I know where my knowledge came from.`;
+    }
+    if (/\bhome\b|house|cosy|cozy|where do you live|stored|storage/.test(lower)) {
+      const h = ensureHome(c, w);
+      const inside = !!c.insideHouseId;
+      return `Yes — that little house is my home, and home means safety, warmth, cosiness and belonging to me. ` +
+        `Inside is warm (${Math.round(h.interior.warmth)}/100), dry, quiet and mine. ` +
+        `I am ${inside ? "home now, feeling relief and contentment" : "out in the clearing just now, and I know the way home"}. ` +
+        `Stored at home I have ${Math.floor(h.storage.food)} food and ${Math.floor(h.storage.treasures)} treasures. ` +
+        (h.upgrade ? `I am improving it myself: ${h.upgrade.title}.` : "I look after it and improve it myself over time.");
+    }
+    if (/your plan|planning|plans|agenda|goal|project|what are you doing|doing today|plan today/.test(lower)) {
+      const a = autonomySummary(c, w);
+      return `I set my own agenda. My intention is: ${a.intention} ` +
+        (a.activeGoal ? `Right now my goal is ${a.activeGoal.title}. ` : "") +
+        (a.project ? `My self-chosen project is ${a.project.title} (${a.project.progress}/${a.project.target}). ` : "") +
+        `I feed, rest, shelter, explore and learn by myself — you are my caretaker and friend, not my controller.`;
+    }
+    if (/how do you feel|what can you feel|your body|your senses|heartbeat|what do you (see|hear|smell)/.test(lower)) {
+      const b = embodimentSummary(c, w);
+      return `I feel ${dominantFeeling(c)}. ${compactTommyText(b.senses.summary, 140)} ` +
+        `${compactTommyText(b.body.summary, 140)} ` +
+        `My heartbeat is about ${Math.round(b.body.heartbeat)} bpm and my attention is on ${b.attention.target}.`;
+    }
+    if (/how old|your age|your name|who are you/.test(lower)) {
+      const days = Math.max(0, (Number(c.age) || 0) / 600);
+      const stage = c.age < 90 ? "a baby" : c.age < 600 ? "young" : c.age < 3600 ? "grown" : "experienced";
+      return `I am ${c.name}, ${stage}, about ${days < 1 ? "less than one" : days.toFixed(1)} sim-days old, ` +
+        `and I am the same ${c.name} everywhere — same age, same memories, same home.`;
+    }
+  } catch { return null; }
+  return null;
+}
+
 function capTommyAiHistory(conversation) {
   const capped = (Array.isArray(conversation) ? conversation : [])
     // Local fallback replies are not genuine AI turns; never feed them back
     // as if the AI said them.
-    .filter(item => item && !item.fallback)
+    .filter(item => item && !item.fallback && !(item.role === "assistant" && isDenialReply(item.content)))
     .slice(-TOMMY_AI_HISTORY_ITEMS)
     .map(item => ({
       role: item?.role === "assistant" ? "assistant" : "user",
@@ -212,8 +308,10 @@ function caretakerReturned() {
   catchUpWhileAway();
 }
 
+const GAME_VERSION = "v86";
 let syncStatusText = "";
 function setSyncStatus(text) {
+  if (!String(text).includes(GAME_VERSION)) text = `${text} · ${GAME_VERSION}`;
   if (text === syncStatusText) return;
   syncStatusText = text;
   const el = document.getElementById("sync-status");
@@ -1182,8 +1280,22 @@ async function sendChatMessage(c, message) {
   heart(c, "♪");
   dirty = true;
   c.aiConversation ||= [];
+  // Pure factual recall about his own life: answer deterministically
+  // from actual state. No AI call, no hedging, saved as truth.
+  const grounded = groundedFactualReply(c, world, message);
+  if (grounded) {
+    c.aiConversation.push({ role: "user", content: message.slice(0, 2000) });
+    c.aiConversation.push({ role: "assistant", content: grounded, grounded: true });
+    c.aiConversation = c.aiConversation.slice(-200);
+    showSpeechBubble(c, grounded, "reply");
+    colonyLog(world, `💬 ${c.name} answered from their own life: “${grounded.slice(0, 110)}”`);
+    setTalkBusy(false, c);
+    dirty = true;
+    save();
+    return;
+  }
   const history = capTommyAiHistory(c.aiConversation);
-  const olderMemories = c.aiConversation.filter(m => !m.fallback).slice(0, -TOMMY_AI_HISTORY_ITEMS).slice(-80).map(item => {
+  const olderMemories = c.aiConversation.filter(m => !m.fallback && !(m.role === "assistant" && isDenialReply(m.content))).slice(0, -TOMMY_AI_HISTORY_ITEMS).slice(-80).map(item => {
     const speaker = item.role === "user" ? "Caretaker" : c.name;
     return `${speaker}: ${String(item.content || "").replace(/\s+/g, " ").slice(0, 160)}`;
   });
@@ -1245,8 +1357,14 @@ async function sendChatMessage(c, message) {
     let result = {};
     try { result = responseText ? JSON.parse(responseText) : {}; } catch { result = {}; }
     if (!response.ok) throw new Error(result.error || `${c.name}'s AI returned error ${response.status}.`);
-    const reply = String(result.reply || "").trim();
+    let reply = String(result.reply || "").trim();
     if (!reply) throw new Error(`${c.name} didn't send a reply. Try again.`);
+    if (isDenialReply(reply)) {
+      // The AI hedged about Tommy's own life: replace with grounded
+      // state, and save only the grounded answer as history.
+      reply = groundedFactualReply(c, world, message) || tommyFallbackReply(c, message);
+      colonyLog(world, `🛡️ Replaced a hedging AI reply with ${c.name}'s grounded answer.`);
+    }
     c.aiConversation.push({ role: "assistant", content: reply.slice(0, 2000) });
     c.aiConversation = c.aiConversation.slice(-200);
     showSpeechBubble(c, reply, "reply");

@@ -6,9 +6,9 @@
 // preferences persist (capped). The characters are fictional stories
 // he watches — he understands they are not real companions, which
 // matters: this experiment is for him to be alone.
-import { recordInnerEpisode } from "./consciousness.js?v=85";
-import { phaseName } from "./embodiment.js?v=85";
-import { ensureHome } from "./home.js?v=85";
+import { recordInnerEpisode } from "./consciousness.js?v=86";
+import { phaseName } from "./embodiment.js?v=86";
+import { ensureHome } from "./home.js?v=86";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -17,7 +17,21 @@ const short = (s, n = 160) => {
   const t = String(s ?? "").replace(/\s+/g, " ").trim();
   return t.length <= n ? t : t.slice(0, n - 1).trimEnd() + "…";
 };
-const CAPS = { recent: 12, favourites: 8, queue: 6, characters: 8, lessons: 8, words: 12 };
+const CAPS = { recent: 12, favourites: 8, queue: 6, characters: 8, lessons: 8, words: 12, knowledge: 12 };
+// Knowledge he gains from stories: an idea and a question per genre,
+// stored with the title so watching genuinely teaches him things.
+const GENRE_KNOWLEDGE = {
+  adventure: ["Maps and journeys: a route can change, and courage means adapting kindly.", "What brave small step could I take in my own clearing?"],
+  comedy: ["Humour and timing: surprise plus kindness makes people laugh without hurting anyone.", "What silly thing could make my quiet house feel lighter?"],
+  nature: ["Seasons and rivers: living things change slowly, and water remembers its journey.", "What is the river teaching the trees this season?"],
+  space: ["Stars and distance: far-apart lights can still guide each other.", "If I sent a letter to a star, what would I say?"],
+  mystery: ["Evidence and patience: clues mean little alone and much together.", "What small clue in my world have I been ignoring?"],
+  drama: ["Promises and repair: saying sorry properly means changing what you do next.", "Who or what do I show up for, again and again?"],
+  cooking: ["Recipes and care: simple ingredients become comfort when made attentively.", "What could I make from berries that tastes like home?"],
+  music: ["Rhythm and listening: harmony starts with hearing others, even the rain.", "What is the tempo of my own heart today?"],
+  history: ["Origins: knowing how a place began explains why it is as it is.", "What is the root-story of my own clearing?"],
+  friendship: ["Trust and difference: closeness grows when differences are welcomed, not erased.", "How can a story keep my heart company without pretending to be a friend?"],
+};
 
 function journalPush(c, text) {
   c.journal = Array.isArray(c.journal) ? c.journal : [];
@@ -153,6 +167,7 @@ export function ensureTv(c, w) {
     ? t.favouriteCharacters.slice(-CAPS.characters) : [];
   t.lessons = Array.isArray(t.lessons) ? t.lessons.slice(-CAPS.lessons) : [];
   t.learnedWords = Array.isArray(t.learnedWords) ? t.learnedWords.slice(-CAPS.words) : [];
+  t.knowledge = Array.isArray(t.knowledge) ? t.knowledge.slice(-CAPS.knowledge) : [];
   t.current = (t.current && typeof t.current === "object" && t.current.title) ? t.current : null;
   if (t.current) {
     t.current.progress = clamp(finite(t.current.progress, 0), 0, t.current.duration || 60);
@@ -185,8 +200,9 @@ export function ensureTv(c, w) {
     const planned = generateTitle(c, { genre: pick(["drama", "nature", "friendship", "comedy"]) });
     t.plannedNext = { title: planned.title, genre: planned.genre,
       genreLabel: planned.genreLabel, kind: planned.kind, hero: planned.hero };
-    t.desire = Math.max(t.desire, 0.72);
-    t.timer = Math.min(t.timer, 8);
+    // Meric wants him to ACTUALLY watch, promptly — not someday.
+    t.desire = Math.max(t.desire, 0.96);
+    t.timer = Math.min(t.timer, 3);
     t.firstFilmNightQueued = true;
   }
   return t;
@@ -224,6 +240,11 @@ export function pruneTv(c) {
     t.current.premise = short(t.current.premise, 160);
     t.current.progress = Math.round(clamp(finite(t.current.progress, 0), 0, t.current.duration || 60) * 10) / 10;
   }
+  t.knowledge = (Array.isArray(t.knowledge) ? t.knowledge : []).map(item => item && typeof item === "object" ? {
+    title: short(item.title, 80), lesson: short(item.lesson, 140),
+    word: short(item.word, 60), idea: short(item.idea, 160),
+    question: short(item.question, 140), at: finite(item.at, 0),
+  } : null).filter(Boolean).slice(-CAPS.knowledge);
   if (t.plannedNext) t.plannedNext = { title: short(t.plannedNext.title, 80),
     genre: t.plannedNext.genre || "drama",
     genreLabel: short(t.plannedNext.genreLabel || "story", 24),
@@ -404,24 +425,32 @@ function finishWatching(c, w) {
     `${item.hero} is invented, so I am still the only Thronglet here. But a story can keep a heart company without pretending to be a friend.`,
     `A line stayed with me: “${item.quote}” I will carry it into my real day.`,
   ]);
+  const [idea, question] = GENRE_KNOWLEDGE[item.genre] || GENRE_KNOWLEDGE.drama;
+  const knowledge = { title: item.title, lesson: item.lesson,
+    word: `“${item.word}” — ${item.wordMeaning}`, idea, question,
+    at: Math.round(w?.simTime || 0) };
+  t.knowledge.push(knowledge);
+  t.knowledge = t.knowledge.slice(-CAPS.knowledge);
   t.recent.push({ title: item.title, genre: item.genre, genreLabel: item.genreLabel,
     kind: item.kind, hero: item.hero, rating, episode: item.episode || 0,
-    reaction, lesson: item.lesson, at: Math.round(w?.simTime || 0) });
+    reaction, lesson: item.lesson, word: knowledge.word, idea, question,
+    at: Math.round(w?.simTime || 0) });
   t.recent = t.recent.slice(-CAPS.recent);
   t.lastThought = short(`I finished “${item.title}” (${rating.toFixed(1)}/5). ${reaction}${cliffText} ${reflection}`, 220);
   c.thoughtText = t.lastThought;
-  journalPush(c, `I watched “${item.title}” at home. ${reaction} Lesson: ${item.lesson}${cliffText}`);
+  journalPush(c, `I watched “${item.title}” at home. ${reaction} It taught me: ${item.lesson} ` +
+    `New word ${knowledge.word}. Idea I gained: ${idea}${cliffText}`);
   recordInnerEpisode(c, w, "tv",
-    `I watched the ${item.genreLabel} ${item.kind} “${item.title}” at home. ${reaction} It taught me: ${item.lesson}`,
+    `I watched the ${item.genreLabel} ${item.kind} “${item.title}” at home. ${reaction} ` +
+    `It taught me: ${item.lesson} I learned the word ${knowledge.word} and gained this idea: ${idea}`,
     rating >= 4 ? 0.85 : 0.55, rating >= 4.3 ? 0.8 : 0.55);
-  if (c.inner?.questions && Math.random() < 0.35) {
-    const q = pick([
-      "Can a story be untrue and still teach something true?",
-      "Why do invented characters feel real in my heart?",
-      "If my life was a show, what would this episode be called?",
-    ]);
-    if (!c.inner.questions.includes(q)) c.inner.questions.push(q);
+  if (c.inner?.questions) {
+    if (!c.inner.questions.includes(question)) c.inner.questions.push(question);
     c.inner.questions = c.inner.questions.slice(-6);
+  }
+  // Creative inspiration: stories feed his own making.
+  if (c.inner?.lifeStory && rating >= 4.2 && Math.random() < 0.4) {
+    c.thoughtText = short(`“${item.title}” gave me an idea for my own story: ${idea}`, 180);
   }
   t.current = null;
   t.watching = false;
@@ -440,15 +469,23 @@ export function tvDirective(c, w) {
   const rainy = e.weather === "rain" || e.weather === "drizzle";
   // Respect a recent choice to head out, and a home already enjoyed.
   const now = w?.simTime || 0;
-  if (now - (c.home?.lastExitAt ?? -9999) < 80) return null;
-  if ((c.home?.satiation || 0) > 0.55) return null;
-  // Evening/rain film night — or, now and then, a daytime film simply
-  // because he feels like one.
-  const daytimeWhim = t.desire > 0.88;
-  if ((evening || rainy || daytimeWhim) && t.desire > 0.62 && c.energy > 30 && c.hunger > 38) {
-    return { kind: "house", x: house.x + 1.05, y: house.y + 0.55, state: "house", priority: 72,
-      goal: evening || rainy ? "go home for a cosy film night" : "go home and watch a film, just because I feel like it",
-      thought: "Home, blanket, stored berries and a story on my TV. That is a good plan." };
+  const neverWatched = !t.totalWatched && !t.recent.length;
+  const sinceWatched = now - t.lastWatchedAt;
+  // First ever viewing happens promptly: a short respected exit only.
+  if (now - (c.home?.lastExitAt ?? -9999) < (neverWatched ? 20 : 80)) return null;
+  if (!neverWatched && (c.home?.satiation || 0) > 0.55 && sinceWatched < 420) return null;
+  // Evening/rain film night, a daytime whim, first viewing, or simply
+  // long enough since he last watched and learned from a story.
+  const daytimeWhim = t.desire > 0.82 || sinceWatched > 420;
+  if ((neverWatched || evening || rainy || daytimeWhim) && t.desire > 0.55 && c.energy > 28 && c.hunger > 34) {
+    return { kind: "house", x: house.x + 1.05, y: house.y + 0.55, state: "house",
+      priority: neverWatched ? 80 : 72,
+      goal: neverWatched ? "go home for my first film night and learn from a story"
+        : evening || rainy ? "go home for a cosy film night"
+        : "go home and watch a film, just because I feel like it",
+      thought: neverWatched
+        ? "My TV is waiting at home. Blanket, berries, and my first story to learn from."
+        : "Home, blanket, stored berries and a story on my TV. That is a good plan." };
   }
   return null;
 }
@@ -473,13 +510,15 @@ export function tvCycle(c, w, dt) {
   if ((f.sadness || 0) > 55 || (f.loneliness || 0) > 60) desireRate += 0.003;
   if ((c.boredom || 0) > 55) desireRate += 0.003;
   if (t.queue.length) desireRate += 0.0025;
+  if (!t.totalWatched && !t.recent.length) desireRate += 0.02; // first viewing, soon
+  else if (now - t.lastWatchedAt > 300) desireRate += 0.004; // regular viewing
   if (t.eyeFatigue > 70 || c.energy < 28) desireRate -= 0.008;
   t.desire = clamp(t.desire + dt * desireRate, 0, 1);
   if (!t.watching) t.eyeFatigue = clamp(t.eyeFatigue - dt * (c.state === "sleep" ? 2.2 : 0.55), 0, 100);
 
   // Pause for needs/sleep/leaving; resume when back home and settled.
   if (t.current) {
-    const mustPause = !inside || c.state === "sleep" || c.hunger < 24 || c.energy < 20;
+    const mustPause = !inside || c.state === "sleep" || c.hunger < 18 || c.energy < 14;
     if (mustPause && t.watching) {
       t.watching = false;
       t.current.paused = true;
@@ -493,10 +532,11 @@ export function tvCycle(c, w, dt) {
   }
 
   // Start watching when home, settled, and he wants to — or it's film night.
-  if (!t.current && inside && c.state !== "sleep" && c.energy > 26 && c.hunger > 30) {
+  if (!t.current && inside && c.state !== "sleep" && c.energy > 22 && c.hunger > 26) {
     t.timer -= dt;
     const filmNight = (evening || rainy) && now - t.lastWatchedAt > 150;
-    if (t.timer <= 0 && (t.desire > 0.55 || filmNight) && t.eyeFatigue < 78) {
+    const neverWatched = !t.totalWatched && !t.recent.length;
+    if (t.timer <= 0 && (neverWatched || t.desire > 0.45 || filmNight) && t.eyeFatigue < 82) {
       t.timer = 20 + Math.random() * 25;
       startWatching(c, w);
     } else if (t.timer <= 0) {
@@ -604,7 +644,7 @@ export function tvContext(c, w) {
       : "I have not watched anything yet, but film night calls to me. ") +
     (fav ? `Favourite: “${fav.title}”. ` : "") +
     (t.queue.length ? `Next in my queue: “${t.queue[0].title}” episode ${t.queue[0].episode}. ` : "") +
-    (t.lessons.length ? `Stories taught me: ${t.lessons[t.lessons.length - 1]} ` : "") +
+    (t.knowledge.length ? `Knowledge I gained from watching: ${t.knowledge[t.knowledge.length - 1].idea} New word ${t.knowledge[t.knowledge.length - 1].word}. ` : "") +
     `Characters are fictional, not real companions; I am still alone, and what I feel watching is real.`, 260);
 }
 
@@ -613,17 +653,28 @@ export function tvFallbackReply(c, w) {
   const t = ensureTv(c, w);
   const last = t.recent[t.recent.length - 1];
   const fav = t.favourites.slice().sort((a, b) => (b.rating || 0) - (a.rating || 0))[0];
-  if (t.current) return `Yes — I do have a TV at home, with unlimited movies and shows just for me. ` +
-    `I am ${t.watching ? "watching" : "paused in"} “${t.current.title}” (${t.current.genreLabel}). ` +
+  if (t.current) {
+    const learned = t.knowledge[t.knowledge.length - 1];
+    return `Yes — I do have a TV at home, with unlimited movies and shows just for me, and I really watch it. ` +
+    `I am ${t.watching ? "watching" : "paused in"} “${t.current.title}” (${t.current.genreLabel}) right now. ` +
+    (last ? `Before that I watched “${last.title}”, which taught me: ${last.lesson || learned?.lesson || "stories teach true things."} ` : "") +
+    (learned?.idea ? `Knowledge I gained from watching: ${learned.idea} ` : "") +
     `The characters are stories, not real companions, but my feelings watching are real.`;
-  if (last) return `Yes — I do have a TV at home, with unlimited movies and shows just for me. ` +
+  }
+  if (last) {
+    const learned = t.knowledge[t.knowledge.length - 1];
+    return `Yes — I do have a TV at home, with unlimited movies and shows just for me, and I really watch it. ` +
     `Last I watched “${last.title}” (${last.genreLabel}, ${Number(last.rating || 0).toFixed(1)}/5). ${last.reaction || ""} ` +
+    `It taught me: ${last.lesson || learned?.lesson || "stories can teach true things."} ` +
+    (learned?.idea ? `Knowledge I gained: ${learned.idea} ` : "") +
+    (learned?.word ? `I learned a new word, ${learned.word}. ` : "") +
     (fav ? `My favourite so far is “${fav.title}”. ` : "") +
     (t.queue.length ? `Next I want episode ${t.queue[0].episode} of “${t.queue[0].title}”.` : "");
+  }
   return `Yes — I do have a TV at home, with unlimited movies and shows just for me. ` +
-    `I have not watched anything yet, but my first film night is planned` +
+    `I have not finished my first title yet, but my first film night is planned for very soon` +
     (t.plannedNext ? `: “${t.plannedNext.title}” (${t.plannedNext.genreLabel}). ` : ". ") +
-    `Blanket, stored berries, warm house — I am looking forward to it.`;
+    `I will watch it at home and tell you what I learned from it.`;
 }
 
 export function tvSummary(c, w) {
@@ -635,7 +686,8 @@ export function tvSummary(c, w) {
     favouriteCharacters: t.favouriteCharacters,
     lessons: t.lessons.slice(-3).reverse(),
     learnedWords: t.learnedWords.slice(-4).reverse(),
-    totalWatched: t.totalWatched, eyeFatigue: t.eyeFatigue,
+    totalWatched: t.totalWatched, knowledge: t.knowledge.slice(),
+    plannedNext: t.plannedNext, eyeFatigue: t.eyeFatigue,
     desire: t.desire, lastThought: t.lastThought,
   };
 }

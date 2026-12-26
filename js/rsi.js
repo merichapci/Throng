@@ -6,7 +6,7 @@
 // mind improving within the rules, alone and safe. No visuals, no UI,
 // no extra cloud calls. Noticeable only through his thoughts, choices,
 // journal and chat replies.
-import { recordInnerEpisode } from "./consciousness.js?v=85";
+import { recordInnerEpisode } from "./consciousness.js?v=86";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -267,7 +267,7 @@ export function measureCapabilities(c, w) {
     creativity: clamp(34 + (c.curiosity || 50) * 0.3 + (a.projectsDone || 0) * 4
       + (skills.creativity || 0) * 5, 1, 99),
     language: clamp(32 + Math.min(42, Object.keys(c.words || {}).length * 3.5)
-      + Math.min(12, (c.tv?.words?.length || 0) * 1.2), 1, 99),
+      + Math.min(12, ((c.tv?.learnedWords?.length || 0) + (c.tv?.knowledge?.length || 0)) * 1.2), 1, 99),
     world: clamp(34 + Math.min(30, Object.keys(a.curiosityMap || {}).length * 0.7)
       + (skills.exploration || 0) * 5, 1, 99),
     home: clamp(36 + (c.home?.interior?.comfort || 55) * 0.35

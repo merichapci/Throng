@@ -10,7 +10,7 @@
 // with diminishing returns and real trade-offs. No visuals, no UI, no
 // extra cloud calls; noticeable only through his thoughts, choices,
 // journal and chat replies. He remains alone and himself.
-import { recordInnerEpisode } from "./consciousness.js?v=85";
+import { recordInnerEpisode } from "./consciousness.js?v=86";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -661,7 +661,7 @@ function practise(c, w) {
   updateCausal(c, w);
   // Language grows from words, TV vocabulary and studied facts.
   const vocab = Object.keys(c.words || {}).length
-    + (c.tv?.words?.length || 0) + (c.internet?.vocab?.length || 0);
+    + ((c.tv?.learnedWords?.length || 0) + (c.tv?.knowledge?.length || 0)) + (c.internet?.vocab?.length || 0);
   m.intel.language = clamp(m.intel.language
     + (clamp(38 + vocab * 1.5, 1, 98) - m.intel.language) * 0.03, 1, 99);
   // Earned intelligence: the headline trait follows the mind, slowly.
