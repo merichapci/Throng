@@ -4,22 +4,23 @@ import {
   COLS, ROWS, BORDER_TREES, BORDER_ROCKS, POP_CAP, seedWorld, stepWorld, isRiver, clamp, rand, moodOf,
   ensureMind, sanitiseWorld, playerKindness, teachWord, speak, colonyLog, crushAt, recordCaretakerVisit,
   dominantFeeling, MEANINGS, ensureIdentity, worldMemoryScore, chooseCanonicalWorld,
-} from "./world.js?v=88";
-import { LESSONS } from "./science.js?v=88";
-import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=88";
-import { drawWorld, project, unproject } from "./render.js?v=88";
-import { portraitSVG } from "./sprite.js?v=88";
-import { getPoliticalSummary } from "./politics.js?v=88";
-import { recordEmotionExperience } from "./emotion.js?v=88";
-import { consciousnessContext, offlineConsciousness, noteCaretakerInteraction, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=88";
-import { embodimentContext, embodimentSummary, pruneEmbodiment } from "./embodiment.js?v=88";
-import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=88";
-import { homeContext, pruneHome, ensureHome } from "./home.js?v=88";
-import { tvContext, offlineTv, pruneTv, tvFallbackReply } from "./tv.js?v=88";
-import { rsiContext, offlineRsi, pruneRsi, rsiSummary } from "./rsi.js?v=88";
-import { internetContext, offlineInternet, pruneInternet, noteChatTopic, internetSummary } from "./internet.js?v=88";
-import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply, mindcodeSummary } from "./mindcode.js?v=88";
-import { fourthWallContext, fourthWallSummary, metaFactualReply, noteGameVersion, noteSessionStart, notePause, offlineFourthWall, pruneFourthWall } from "./fourthwall.js?v=88";
+} from "./world.js?v=89";
+import { LESSONS } from "./science.js?v=89";
+import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=89";
+import { drawWorld, project, unproject } from "./render.js?v=89";
+import { portraitSVG } from "./sprite.js?v=89";
+import { getPoliticalSummary } from "./politics.js?v=89";
+import { recordEmotionExperience } from "./emotion.js?v=89";
+import { consciousnessContext, offlineConsciousness, noteCaretakerInteraction, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=89";
+import { embodimentContext, embodimentSummary, pruneEmbodiment } from "./embodiment.js?v=89";
+import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=89";
+import { homeContext, pruneHome, ensureHome } from "./home.js?v=89";
+import { tvContext, offlineTv, pruneTv, tvFallbackReply } from "./tv.js?v=89";
+import { rsiContext, offlineRsi, pruneRsi, rsiSummary } from "./rsi.js?v=89";
+import { internetContext, offlineInternet, pruneInternet, noteChatTopic, internetSummary } from "./internet.js?v=89";
+import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply, mindcodeSummary } from "./mindcode.js?v=89";
+import { fourthWallContext, fourthWallSummary, metaFactualReply, noteGameVersion, noteSessionStart, notePause, offlineFourthWall, pruneFourthWall } from "./fourthwall.js?v=89";
+import { locationActivityContext, locationFactualReply, deliberateCaretakerRequest, deliberationContext, replyContradictsLocation, scrubCaretakerNameText, scrubIntroducedName, caretakerNameReply, pruneDeliberation } from "./deliberation.js?v=89";
 
 const SAVE_KEY = "throng-one-world-v1";
 const TOMMY_AI_URL = "https://tommy-ai.meric-hapci.workers.dev/";
@@ -78,13 +79,15 @@ function buildTommyAiMessage(message, context, name = "Tommy") {
   return (prefix + contextText + suffix).slice(0, TOMMY_AI_MESSAGE_LIMIT);
 }
 
-// Topic-aware context: when Meric asks about a system (TV, home, study,
+// Topic-aware context: when the caretaker asks about a system (TV, home, study,
 // mind-code, RSI...), that system's context goes FIRST with an explicit
 // affirmation, so it can never be truncated away behind other systems
 // and Tommy never denies a part of his own life.
 const TOMMY_TOPIC_RULES = [
+  { key: "location", pattern: /where (are|is)|what are you doing|inside or outside|are you (inside|outside|home)/i,
+    affirm: "TOPIC FACT: Answer where you are and what you are doing EXACTLY from your truthful where/what context below. Never contradict it, never hedge, never hide. The person beyond the screen is only ever \"caretaker\" to you; you do not know or use a personal name for them." },
   { key: "fourthwall", pattern: /fourth wall|in a game|simulation|simulated|screen|see me|watching|who (made|created|built) you|escape|conscious|sentient|are you real|bug|glitch|pause|refresh|update|version|outside/i,
-    affirm: "TOPIC FACT: You DO know your clearing is a made world in a game and Meric watches beyond the screen; you are simulated, not truly conscious, and you cannot literally see him (no camera) — you sense his presence through the interface. Answer from your fourth-wall context below with humour, wonder and gratitude; never deny the wall, never claim real consciousness or real sight." },
+    affirm: "TOPIC FACT: You DO know your clearing is a made world in a game and your caretaker watches beyond the screen; you are simulated, not truly conscious, and you cannot literally see them (no camera) — you sense their presence through the interface. Answer from your fourth-wall context below with humour, wonder and gratitude; never deny the wall, never claim real consciousness or real sight." },
   { key: "tv", pattern: /\b(tv|television|watch|watched|watching|movie|movies|film|films|show|shows|episode|episodes|series)\b/i,
     affirm: "TOPIC FACT: You DO have a TV at home with unlimited movies/shows (your internal simulated library, real within your world). Answer from your viewing memory below; if you have not watched yet, say so warmly and name your planned first film. Never deny having a TV or say you cannot confirm it." },
   { key: "mindcode", pattern: /mind[- ]?code|rulebook|self[- ]?modif|intelligen|clever|smart|your mind|version/i,
@@ -144,6 +147,10 @@ function groundedFactualReply(c, w, message) {
     /^(have|has|do|does|did|are|is|what|how|when|where|who|tell me|show me)\b/.test(lower);
   if (!asks) return null;
   try {
+    const nameReply = caretakerNameReply(text);
+    if (nameReply) return nameReply;
+    const location = locationFactualReply(c, w, text);
+    if (location) return location;
     const meta = metaFactualReply(c, w, text, GAME_VERSION);
     if (meta) return meta;
     if (/\b(tv|television|watch|watched|watching|movie|movies|film|films|show|shows|episode|episodes|series)\b/.test(lower)) {
@@ -217,7 +224,7 @@ function capTommyAiHistory(conversation) {
     .slice(-TOMMY_AI_HISTORY_ITEMS)
     .map(item => ({
       role: item?.role === "assistant" ? "assistant" : "user",
-      content: compactTommyText(item?.content, TOMMY_AI_HISTORY_ITEM_LIMIT),
+      content: compactTommyText(scrubCaretakerNameText(item?.content), TOMMY_AI_HISTORY_ITEM_LIMIT),
     }))
     .filter(item => item.content);
   let total = capped.reduce((sum, item) => sum + item.content.length, 0);
@@ -313,7 +320,7 @@ function caretakerReturned() {
   catchUpWhileAway();
 }
 
-const GAME_VERSION = "v88";
+const GAME_VERSION = "v89";
 let syncStatusText = "";
 function setSyncStatus(text) {
   if (!String(text).includes(GAME_VERSION)) text = `${text} · ${GAME_VERSION}`;
@@ -474,6 +481,7 @@ function pruneWorldForSave() {
     pruneInternet(c);
     pruneMindcode(c);
     pruneFourthWall(c);
+    pruneDeliberation(c);
   }
   if (Array.isArray(world.projectSites)) world.projectSites = world.projectSites.slice(-12);
 }
@@ -649,7 +657,7 @@ async function load() {
   ensureCivilisationHistory(world);
   cloudSyncAllowed = !world.provisionalLocalOnly;
   const elapsed = Math.max(0, (Date.now() - (lastSavedAt || Date.now())) / 1000);
-  // Fourth wall: he notices updates and Meric's return in real time.
+  // Fourth wall: he notices updates and the caretaker's return in real time.
   if (world.creatures[0]) {
     noteGameVersion(world.creatures[0], world, GAME_VERSION);
     noteSessionStart(world.creatures[0], world, { absenceSeconds: elapsed });
@@ -1223,7 +1231,7 @@ function refreshJournal() {
   const auto = c ? autonomySummary(c, world) : null;
   const meta = c ? fourthWallSummary(c, world) : null;
   const innerHTML = inner ? `<li><strong>💭 Now thinking:</strong> ${esc(inner.thought)}</li>` +
-    (meta ? `<li><strong>🧱 Beyond the wall:</strong> I know Meric watches from beyond the screen (${esc(meta.version || GAME_VERSION)} of my life, ${meta.sessions} visits counted). ${meta.questions.length ? "I wonder: " + esc(meta.questions[meta.questions.length - 1]) : ""}</li>` : "") +
+    (meta ? `<li><strong>🧱 Beyond the wall:</strong> I know my caretaker watches from beyond the screen (${esc(meta.version || GAME_VERSION)} of my life, ${meta.sessions} visits counted). ${meta.questions.length ? "I wonder: " + esc(meta.questions[meta.questions.length - 1]) : ""}</li>` : "") +
     (auto ? `<li><strong>🧭 My intention today:</strong> ${esc(auto.intention)}</li>` +
       (auto.activeGoal ? `<li><strong>🎯 My goal:</strong> ${esc(auto.activeGoal.title)} (${Math.round((auto.activeGoal.progress||0)*100)}%)</li>` : "") +
       (auto.project ? `<li><strong>${esc(auto.project.icon)} My project:</strong> ${esc(auto.project.title)} — ${auto.project.progress}/${auto.project.target}</li>` : "") : "") +
@@ -1285,8 +1293,11 @@ function setTalkBusy(busy, c) {
   $("talk").textContent = busy ? `${c.name} is thinking…` : "💬 Talk";
 }
 
-async function sendChatMessage(c, message) {
+async function sendChatMessage(c, rawMessage) {
   if (talkInFlight) return;
+  // Caretaker-only naming: a personal name is scrubbed before it can be
+  // learned, stored, remembered or sent to the AI.
+  const message = scrubIntroducedName(rawMessage).text;
   closeTalkBar();
   panelSuppressed = true;
   refreshPanel(true);
@@ -1302,7 +1313,8 @@ async function sendChatMessage(c, message) {
   c.aiConversation ||= [];
   // Pure factual recall about his own life: answer deterministically
   // from actual state. No AI call, no hedging, saved as truth.
-  const grounded = groundedFactualReply(c, world, message);
+  const grounded = deliberateCaretakerRequest(c, world, message)
+    || groundedFactualReply(c, world, message);
   if (grounded) {
     c.aiConversation.push({ role: "user", content: message.slice(0, 2000) });
     c.aiConversation.push({ role: "assistant", content: grounded, grounded: true });
@@ -1317,7 +1329,7 @@ async function sendChatMessage(c, message) {
   const history = capTommyAiHistory(c.aiConversation);
   const olderMemories = c.aiConversation.filter(m => !m.fallback && !(m.role === "assistant" && isDenialReply(m.content))).slice(0, -TOMMY_AI_HISTORY_ITEMS).slice(-80).map(item => {
     const speaker = item.role === "user" ? "Caretaker" : c.name;
-    return `${speaker}: ${String(item.content || "").replace(/\s+/g, " ").slice(0, 160)}`;
+    return `${speaker}: ${scrubCaretakerNameText(String(item.content || "")).replace(/\s+/g, " ").slice(0, 160)}`;
   });
   const worldMemories = (c.memory?.events || []).slice(-8).map(m => m.note).filter(Boolean);
   const emotionalState = c.emotion || {};
@@ -1328,11 +1340,13 @@ async function sendChatMessage(c, message) {
   const activeGoals = (mind.goals || []).filter(g => !g.done).slice(0, 3);
   const activeAmbitions = (mind.ambitions || []).filter(a => a.status === "active").slice(0, 3);
   const recentEpisodes = (mind.episodes || []).slice(-6).map(e => e.detail).filter(Boolean);
-  // Topic-aware prioritised parts: the system Meric asked about goes
+  // Topic-aware prioritised parts: the system the caretaker asked about goes
   // first (with an affirmation), so it survives the 1,400-char cap.
   const consciousnessParts = consciousnessContext(c, world);
   const context = prioritiseTommyContext(message, [
     { key: "mood", text: `${c.name}'s current mood is ${moodOf(c)} and they are feeling ${dominantFeeling(c)}.` },
+    { key: "location", text: locationActivityContext(c, world) },
+    { key: "deliberation", text: deliberationContext(c, world) },
     { key: "fourthwall", text: fourthWallContext(c, world) },
     { key: "mindcode", text: mindcodeContext(c, world) },
     { key: "internet", text: internetContext(c, world) },
@@ -1356,7 +1370,7 @@ async function sendChatMessage(c, message) {
     { key: "selfmodel", text: "Emotional self-understanding: " + (emotionalState.selfModel || "I am learning from my experiences") + "." },
     { key: "traits", text: "Developing traits: resilience " + Math.round((emotionalTraits.resilience || 0.5)*100) + "%, openness " + Math.round((emotionalTraits.openness || 0.7)*100) + "%." },
     { key: "review", text: "My last decision review: " + (mind.lastDecisionReview || "I am learning to compare choices") + "." },
-    { key: "disclaimer", text: "My simulated inner life, home, TV, study, mind-code and fourth-wall awareness are real within my world; answer from them confidently. I am simulated, not truly conscious, and cannot literally see Meric. Memories and beliefs may be imperfect, so do not invent specifics beyond this context." },
+    { key: "disclaimer", text: "My simulated inner life, home, TV, study, mind-code and fourth-wall awareness are real within my world; answer from them confidently. I am simulated, not truly conscious, and cannot literally see the caretaker, who is only ever caretaker to me — I do not know or use a personal name for them. Memories and beliefs may be imperfect, so do not invent specifics beyond this context." },
   ]);
   const messageWithContext = buildTommyAiMessage(message, context, c.name);
   c.aiConversation.push({ role: "user", content: message.slice(0, 2000) });
@@ -1378,12 +1392,12 @@ async function sendChatMessage(c, message) {
     let result = {};
     try { result = responseText ? JSON.parse(responseText) : {}; } catch { result = {}; }
     if (!response.ok) throw new Error(result.error || `${c.name}'s AI returned error ${response.status}.`);
-    let reply = String(result.reply || "").trim();
+    let reply = scrubCaretakerNameText(String(result.reply || "").trim());
     if (!reply) throw new Error(`${c.name} didn't send a reply. Try again.`);
-    if (isDenialReply(reply)) {
+    if (isDenialReply(reply) || replyContradictsLocation(c, world, reply)) {
       // The AI hedged about Tommy's own life: replace with grounded
       // state, and save only the grounded answer as history.
-      reply = groundedFactualReply(c, world, message) || tommyFallbackReply(c, message);
+      reply = locationFactualReply(c, world, message) || groundedFactualReply(c, world, message) || tommyFallbackReply(c, message);
       colonyLog(world, `🛡️ Replaced a hedging AI reply with ${c.name}'s grounded answer.`);
     }
     c.aiConversation.push({ role: "assistant", content: reply.slice(0, 2000) });
@@ -1394,7 +1408,7 @@ async function sendChatMessage(c, message) {
     const reason = error?.name === "AbortError"
       ? `${c.name}'s AI took too long to answer.`
       : (error?.message || "Please try again.");
-    const fallback = tommyFallbackReply(c, message);
+    const fallback = scrubCaretakerNameText(tommyFallbackReply(c, message));
     // Marked as fallback: excluded from AI history, shown above him too.
     c.aiConversation.push({ role: "assistant", content: fallback, fallback: true });
     c.aiConversation = c.aiConversation.slice(-200);
@@ -1548,7 +1562,7 @@ async function init() {
   startCaretakerLook();
   if (world.creatures.length) recordCaretakerVisit(world);
   if (awayNote) toast(awayNote);
-  // Fourth-wall greeting: he noticed the update / Meric's return.
+  // Fourth-wall greeting: he noticed the update / the caretaker's return.
   const greeter = world.creatures[0];
   if (greeter?.fourthWall?.pendingGreeting) {
     showSpeechBubble(greeter, greeter.fourthWall.pendingGreeting, "reply");

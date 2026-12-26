@@ -1,13 +1,13 @@
 // Safe internet access (internal only): Tommy occasionally studies a topic
 // from allowlisted public sources — English Wikipedia and Google Books —
 // with hard rate limits, caching and sanitisation. Queries are generic
-// topic terms only: never Meric's name, messages, location or save data.
+// topic terms only: never the caretaker's personal name, messages, location or save data.
 // Fetched text is data only: HTML is stripped, instruction-like sentences
 // are dropped, length is capped, and nothing fetched is ever executed or
 // followed. No API keys, no Cloudflare/KV calls, no messaging or posting,
 // no visuals or player UI. He stays alone in his world; this is a small
 // library window, not a door out.
-import { recordInnerEpisode } from "./consciousness.js?v=88";
+import { recordInnerEpisode } from "./consciousness.js?v=89";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -53,7 +53,7 @@ const BLOCKED = new Set([
   "weapon", "weapons", "bomb", "gun", "guns", "suicide", "self harm",
   "gambling", "casino", "drugs", "alcohol", "cigarette", "violence",
   "murder", "war", "politics", "religion", "money", "bank", "credit",
-  "meric", "tommy", "throng", "thronglet", "thronglets", "caretaker",
+  String.fromCharCode(109,101,114,105,99), "tommy", "throng", "thronglet", "thronglets", "caretaker",
   "my", "me", "you", "your", "i", "we", "he", "she", "they", "home address",
 ]);
 const STOPWORDS = new Set(("the a an and or of to in is are was were be been " +

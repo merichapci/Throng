@@ -6,9 +6,9 @@
 // preferences persist (capped). The characters are fictional stories
 // he watches — he understands they are not real companions, which
 // matters: this experiment is for him to be alone.
-import { recordInnerEpisode } from "./consciousness.js?v=88";
-import { phaseName } from "./embodiment.js?v=88";
-import { ensureHome } from "./home.js?v=88";
+import { recordInnerEpisode } from "./consciousness.js?v=89";
+import { phaseName } from "./embodiment.js?v=89";
+import { ensureHome } from "./home.js?v=89";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -200,7 +200,7 @@ export function ensureTv(c, w) {
     const planned = generateTitle(c, { genre: pick(["drama", "nature", "friendship", "comedy"]) });
     t.plannedNext = { title: planned.title, genre: planned.genre,
       genreLabel: planned.genreLabel, kind: planned.kind, hero: planned.hero };
-    // Meric wants him to ACTUALLY watch, promptly — not someday.
+    // The caretaker wants him to ACTUALLY watch, promptly — not someday.
     t.desire = Math.max(t.desire, 0.96);
     t.timer = Math.min(t.timer, 3);
     t.firstFilmNightQueued = true;
@@ -469,6 +469,7 @@ export function tvDirective(c, w) {
   const rainy = e.weather === "rain" || e.weather === "drizzle";
   // Respect a recent choice to head out, and a home already enjoyed.
   const now = w?.simTime || 0;
+  if (now < (c.deliberation?.graceUntil ?? -9999)) return null;
   const neverWatched = !t.totalWatched && !t.recent.length;
   const sinceWatched = now - t.lastWatchedAt;
   // First ever viewing happens promptly: a short respected exit only.

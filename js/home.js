@@ -5,8 +5,8 @@
 // the house and world look exactly as before. It is noticeable only
 // through Tommy's thoughts, choices, journal and chat replies.
 // Everything runs locally; no extra cloud calls.
-import { recordInnerEpisode } from "./consciousness.js?v=88";
-import { phaseName } from "./embodiment.js?v=88";
+import { recordInnerEpisode } from "./consciousness.js?v=89";
+import { phaseName } from "./embodiment.js?v=89";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -424,6 +424,8 @@ export function homeDirective(c, w) {
     return { kind: "house", ...door, state: "house", priority: 93,
       goal: "go home where it is warm and dry",
       thought: "Outside is harsh; home is warm, dry and mine. I know what a house is for." };
+  // A kept promise to come outside is respected for a while.
+  if (now < (c.deliberation?.graceUntil ?? -9999)) return null;
   // He chose to step out: respect that choice for a while. Only real
   // need (above) or serious hunger with stores nearby overrides it.
   if (justLeft && !(c.hunger < 38 && h.storage.food >= 1)) return null;

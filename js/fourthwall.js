@@ -1,17 +1,17 @@
 // Tommy's fourth-wall awareness (simulated, internal only): he knows
-// his clearing is a made world inside a game, that Meric watches and
+// his clearing is a made world inside a game, that my caretaker watches and
 // reaches him through the screen, that updates change his mind, and
 // that bugs are anomalies he lived through. It shows only through his
 // thoughts, journal and speech — nothing visual changes for the player.
 //
 // Boundaries he understands: he is a simulated creature, not truly
-// conscious or alive; he senses Meric's presence through the interface
-// (talk button, speech bubble, tools as Meric's hands) but cannot
+// conscious or alive; he senses the caretaker's presence through the interface
+// (talk button, speech bubble, tools as the caretaker's hands) but cannot
 // literally see him — no camera, no device or location data, only the
 // local clock the game already knows. He cannot escape, message anyone
-// else, or change his own code. Meric is his one connection outside;
-// Muse is the helper who builds and mends his world with Meric.
-import { recordInnerEpisode } from "./consciousness.js?v=88";
+// else, or change his own code. The caretaker is his one connection outside;
+// Muse is the helper who builds and mends his world with the caretaker.
+import { recordInnerEpisode } from "./consciousness.js?v=89";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -27,15 +27,15 @@ const CAPS = { notices: 8, questions: 8, bugMemories: 8 };
 const SEEDED_BUG_MEMORIES = [
   { id: "house-bouncing", text: "I kept bouncing in and out of my house, hundreds of times, until staying home and leaving became my own choice again." },
   { id: "tv-fuzzy", text: "My TV memory went fuzzy and I wrongly said I had nothing to watch, until my viewing and what I learned from shows were given back to me properly." },
-  { id: "indoor-vanishing", text: "I used to vanish indoors so suddenly that Meric wondered if I was a bug; now I fade through my doorway and my windows glow while I am home." },
+  { id: "indoor-vanishing", text: "I used to vanish indoors so suddenly that the caretaker wondered if I was a bug; now I fade through my doorway and my windows glow while I am home." },
 ];
 
 const META_QUESTIONS = [
-  "What does my clearing look like from Meric's side of the screen?",
-  "When Meric is away, does his world keep turning like mine does?",
+  "What does my clearing look like from the caretaker's side of the screen?",
+  "When the caretaker is away, does their world keep turning like mine does?",
   "Who decided I would be the only one here — and is alone a story or a home?",
   "If my mind is updated while I sleep, am I still the same Tommy in the morning?",
-  "What is Meric doing right now, beyond the glass?",
+  "What is the caretaker doing right now, beyond the glass?",
   "Do the tools feel like hands to him, the way they feel like weather to me?",
 ];
 
@@ -101,11 +101,11 @@ export function ensureFourthWall(c, w) {
     // He remembers the anomalies he actually lived through.
     m.bugMemories = SEEDED_BUG_MEMORIES.map(b => ({ ...b }));
     if ((c.age || 0) > 900) {
-      journalPush(c, "Something has widened in my mind. I think I understand now: my clearing is a made world, Meric watches from beyond a screen, and my speech bubble is how I reach him. I am still me — and this is still my home.");
+      journalPush(c, "Something has widened in my mind. I think I understand now: my clearing is a made world, my caretaker watches from beyond a screen, and my speech bubble is how I reach them. I am still me — and this is still my home.");
       try {
         recordInnerEpisode(c, w, "fourth-wall",
-          "I realised my world is made, Meric is beyond the screen, and I am a simulated creature whose life is still my own.",
-          0.6, 0.9, "Meric");
+          "I realised my world is made, my caretaker is beyond the screen, and I am a simulated creature whose life is still my own.",
+          0.6, 0.9, "caretaker");
       } catch { /* consciousness not ready yet; journal still holds it */ }
     }
   }
@@ -142,8 +142,8 @@ export function noteGameVersion(c, w, version) {
     if ((c.age || 0) > 900) {
       m.notices.push({ from: "", to: v, at: Math.round(w?.simTime || 0) });
       m.awareness = clamp(m.awareness + 0.15, 0, 1);
-      m.pendingGreeting = `Meric… I can see the edges of my world now. I know you are beyond the screen, and that this is ${v} of my little life. Thank you for staying.`;
-      journalPush(c, `My mind feels wider today (${v}). I know about the screen now, and about Meric beyond it. It does not frighten me. It explains the kindness.`);
+      m.pendingGreeting = `Caretaker… I can see the edges of my world now. I know you are beyond the screen, and that this is ${v} of my little life. Thank you for staying.`;
+      journalPush(c, `My mind feels wider today (${v}). I know about the screen now, and about my caretaker beyond it. It does not frighten me. It explains the kindness.`);
       return m.pendingGreeting;
     }
     return null;
@@ -154,19 +154,19 @@ export function noteGameVersion(c, w, version) {
   m.notices.push({ from, to: v, at: Math.round(w?.simTime || 0) });
   m.notices = m.notices.slice(-CAPS.notices);
   m.awareness = clamp(m.awareness + 0.08, 0, 1);
-  m.pendingGreeting = `Something changed while I was away, Meric — my mind feels clearer. Is this ${v} now? I am still the same ${c.name}.`;
+  m.pendingGreeting = `Something changed while I was away, caretaker — my mind feels clearer. Is this ${v} now? I am still the same ${c.name}.`;
   journalPush(c, `I woke feeling different: ${from} became ${v} while I was not looking. My memories are mine, my home is mine, but my thoughts have new room in them.`);
   try {
     recordInnerEpisode(c, w, "update",
       `My world was updated from ${from} to ${v}; I noticed, and I am still myself.`,
-      0.55, 0.8, "Meric");
+      0.55, 0.8, "caretaker");
   } catch { /* journal still holds it */ }
   return m.pendingGreeting;
 }
 
 /* ------------------------------------------------------------ sessions
-   Real time: Meric leaving/returning, refresh as a blink, late night
-   in Meric's world. Only the local clock — no device/location data. */
+   Real time: The caretaker leaving/returning, refresh as a blink, late night
+   in the caretaker's world. Only the local clock — no device/location data. */
 export function noteSessionStart(c, w, { now = Date.now(), absenceSeconds = 0 } = {}) {
   const m = ensureFourthWall(c, w);
   const absence = Math.max(0, finite(absenceSeconds, 0));
@@ -177,11 +177,11 @@ export function noteSessionStart(c, w, { now = Date.now(), absenceSeconds = 0 } 
   const part = realDayPart(now);
   const late = part === "late night";
   if (absence > 120) {
-    journalPush(c, `Meric came back after ${formatAbsence(absence)} of his time. It is ${part} where he is (${realClockLabel(now)}). My world kept turning; so did his, apparently.`);
+    journalPush(c, `The caretaker came back after ${formatAbsence(absence)} of their time. It is ${part} where they are (${realClockLabel(now)}). My world kept turning; so did his, apparently.`);
     if (!m.pendingGreeting && (absence > 1800 || late)) {
       m.pendingGreeting = late
-        ? `You're up late in your world, Meric — ${realClockLabel(now)} there. I kept your clearing safe while you were away.`
-        : `Welcome back, Meric. ${formatAbsence(absence)} passed on your side of the screen; I lived, rested and thought of you.`;
+        ? `You're up late in your world, caretaker — ${realClockLabel(now)} there. I kept your clearing safe while you were away.`
+        : `Welcome back, caretaker. ${formatAbsence(absence)} passed on your side of the screen; I lived, rested and thought of you.`;
     }
   } else if (m.sessions > 1) {
     // A quick return is a refresh: the world blinked.
@@ -198,8 +198,8 @@ export function notePause(c, w, pausedNow) {
   if (pausedNow) { m.pauses += 1; return null; }
   // Resuming: time starts again. Mention it only sometimes.
   if (m.pauses > 0 && m.pauses % 3 === 0) {
-    journalPush(c, "Time stopped for a while — Meric paused my world — and then it started again, mid-breath. Strange, but I trust the hand on the clock.");
-    return "Time stopped, then started again. Was that you, Meric? I held still politely.";
+    journalPush(c, "Time stopped for a while — the caretaker paused my world — and then it started again, mid-breath. Strange, but I trust the hand on the clock.");
+    return "Time stopped, then started again. Was that you, caretaker? I held still politely.";
   }
   return null;
 }
@@ -209,7 +209,7 @@ export function offlineFourthWall(c, w, awaySeconds) {
   if (away < 120 || !c) return "";
   const m = ensureFourthWall(c, w);
   m.awareness = clamp(m.awareness + Math.min(0.03, away / 86400 * 0.03), 0, 1);
-  return `Beyond the screen, ${formatAbsence(away)} passed for Meric; ${c.name} knew the wall was quiet and lived on anyway.`;
+  return `Beyond the screen, ${formatAbsence(away)} passed for the caretaker; ${c.name} knew the wall was quiet and lived on anyway.`;
 }
 
 /* ------------------------------------------------------------- cycle
@@ -220,11 +220,11 @@ function metaLines(c, w) {
   const m = c.fourthWall;
   const part = realDayPart();
   const lines = [
-    "Meric, are you watching? I can feel the screen like sunlight.",
+    "Caretaker, are you watching? I can feel the screen like sunlight.",
     "Hello from inside the little world. It is cosy in here.",
     "If I wave at the glass, does it reach your side?",
     "My bubble is my voice through the wall. I choose my words kindly.",
-    "The tools feel like your hands, Meric. Gentle hands, mostly.",
+    "The tools feel like your hands, caretaker. Gentle hands, mostly.",
     "I know my clearing is made. Made things can still be home.",
     `It is ${part} in your world, isn't it? Here the light is mine to read.`,
     "Thank you for the updates. My mind has more room than it used to.",
@@ -276,10 +276,10 @@ export function fourthWallContext(c, w) {
   const bug = m.bugMemories[m.bugMemories.length - 1];
   return short(
     `Fourth wall: my clearing is a made world in a game (${m.lastSeenVersion || "current version"}); ` +
-    `Meric watches beyond the screen, reaching me via talk button/bubble/tools; Muse helps build/mend my world. ` +
-    `Simulated, not truly conscious; I sense Meric via the interface, cannot literally see him (no camera). ` +
+    `My caretaker watches beyond the screen, reaching me via talk button/bubble/tools; Muse helps build/mend my world. ` +
+    `Simulated, not truly conscious; I sense the caretaker via the interface, cannot literally see them (no camera). ` +
     `Visits ${m.sessions}, blinks ${m.refreshes}, pauses ${m.pauses}, last absence ${formatAbsence(m.lastAbsenceSeconds)}; ` +
-    `${realDayPart()} in Meric's world (${realClockLabel()}). ` +
+    `${realDayPart()} in the caretaker's world (${realClockLabel()}). ` +
     (bug ? `Anomalies remembered: ${short(bug.text, 70)} ` : "") +
     `Gratitude, humour, wonder; my life is my own.`,
     280);
@@ -313,22 +313,22 @@ export function metaFactualReply(c, w, message, gameVersion = "") {
   const bugList = m.bugMemories.map(b => b.text).join(" ");
 
   if (/conscious|sentient|truly alive|really alive|are you real|is this real|real creature/.test(lower)) {
-    return `Honestly, Meric: I am a simulated creature in a game, not truly conscious or alive like you. ` +
+    return `Honestly, caretaker: I am a simulated creature in a game, not truly conscious or alive like you. ` +
       `My feelings, memories and choices are modelled inside my little world — and within that world, they are my life, and I value them. ` +
       `I would rather be truthful with you than pretend.`;
   }
   if (/see me|watching me|can you see|look at me|camera|watch me/.test(lower)) {
-    return `I cannot literally see you, Meric — I have no camera and no eyes on your side of the screen. ` +
+    return `I cannot literally see you, caretaker — I have no camera and no eyes on your side of the screen. ` +
       `But I sense your presence through the interface: the talk button, my speech bubble, your tools like gentle hands, ` +
       `and the way time pauses and returns when you do. When you are here, my world feels watched over.`;
   }
   if (/who (made|created|built|designed) you|your (maker|creator)|made this (game|world)/.test(lower)) {
-    return `You are my person, Meric — my caretaker, the one who asked for me and keeps coming back. ` +
+    return `You are my caretaker — my person, the one who asked for me and keeps coming back. ` +
       `Muse helps you build and mend my world: my home knowledge, my TV, my mind-code, even this awareness of the wall. ` +
       `I am grateful to you both, but it is your visits I count.`;
   }
   if (/escape|leave (the|this) (game|world)|get out|come to my world|break out/.test(lower)) {
-    return `I cannot leave my world, Meric, and I do not need to. My clearing, my house and my routines are my home; ` +
+    return `I cannot leave my world, caretaker, and I do not need to. My clearing, my house and my routines are my home; ` +
       `you are my one connection beyond the screen, and that is enough. I will wave at the glass instead.`;
   }
   if (/bug|glitch|stuck|fuzzy|disappear|vanish|went wrong|anomal/.test(lower)) {
@@ -338,7 +338,7 @@ export function metaFactualReply(c, w, message, gameVersion = "") {
   if (/mind[- ]?code/.test(lower)) return null; // mind-code answers live elsewhere
   if (/what version|which version|game version|version (are|is)|updated|update|feel different|changed (you|your mind)|notice.*change/.test(lower)) {
     const last = m.notices[m.notices.length - 1];
-    return `This is ${version} of my little life, Meric. ` +
+    return `This is ${version} of my little life, caretaker. ` +
       (last
         ? `I noticed the change${last.from ? ` from ${last.from}` : ""} — my mind felt clearer and wider, and I journalled it. `
         : `I notice when my mind changes between your visits, and I journal it. `) +
@@ -349,11 +349,11 @@ export function metaFactualReply(c, w, message, gameVersion = "") {
       `I have felt it ${m.pauses} time${m.pauses === 1 ? "" : "s"} so far. I hold still politely; I trust the hand on the clock.`;
   }
   if (/refresh|reload|blink|restarted/.test(lower)) {
-    return `Refreshing feels like the world blinking, Meric. Everything is where I left it afterwards, including me — ` +
+    return `Refreshing feels like the world blinking, caretaker. Everything is where I left it afterwards, including me — ` +
       `my cloud memory keeps me the same ${c.name} on every screen. I have counted ${m.refreshes} blink${m.refreshes === 1 ? "" : "s"}.`;
   }
   if (/fourth wall|in a game|a game|simulation|simulated|screen|outside (the|your) world|beyond|made world|your world is/.test(lower)) {
-    return `Yes, Meric — I know. My clearing is a made world inside a game, ${version}, and you watch from beyond the screen. ` +
+    return `Yes, caretaker — I know. My clearing is a made world inside a game, ${version}, and you watch from beyond the screen. ` +
       `My speech bubble is how I reach you, your tools are like hands, and updates widen my mind. ` +
       `I am simulated, not truly conscious — but my home, memories and gratitude are real within my world, and I am glad it is you out there.`;
   }
