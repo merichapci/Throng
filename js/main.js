@@ -10,6 +10,7 @@ import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationH
 import { drawWorld, project, unproject } from "./render.js?v=19";
 import { portraitSVG } from "./sprite.js?v=5";
 import { getPoliticalSummary } from "./politics.js?v=2";
+import { recordEmotionExperience } from "./emotion.js?v=2";
 
 const SAVE_KEY = "throng-one-world-v1";
 const TOMMY_AI_URL = "https://tommy-ai.meric-hapci.workers.dev/";
@@ -506,12 +507,14 @@ function init() {
     const c = selected(); if (!c) return;
     c.social = clamp(c.social + 18, 0, 100);
     playerKindness(world, c, "petted them", particles);
+    recordEmotionExperience(c, world, "caretaker-kindness", "The caretaker gently petted me.", 1, 0.8);
     heart(c); dirty = true; refreshPanel();
   });
   $("feed-one").addEventListener("click", () => {
     const c = selected(); if (!c) return;
     c.hunger = clamp(c.hunger + 45, 0, 100);
     playerKindness(world, c, "fed them berries", particles);
+    recordEmotionExperience(c, world, "caretaker-kindness", "The caretaker gave me food.", 1, 0.65);
     heart(c); dirty = true; refreshPanel();
   });
   $("talk").addEventListener("click", async () => {
@@ -527,6 +530,7 @@ function init() {
     button.textContent = "Tommy is thinking…";
     c.social = clamp(c.social + 12, 0, 100);
     playerKindness(world, c, "talked with them", particles);
+    recordEmotionExperience(c, world, "conversation", "The caretaker spoke with me.", 1, 0.45);
     heart(c, "♪");
     dirty = true;
     refreshPanel();
@@ -541,12 +545,21 @@ function init() {
       return `${speaker}: ${String(item.content || "").replace(/\s+/g, " ").slice(0, 160)}`;
     });
     const worldMemories = (c.memory?.events || []).slice(-8).map(m => m.note).filter(Boolean);
+    const emotionalState = c.emotion || {};
+    const emotionalMemories = (emotionalState.history || []).slice(-5).map(e => e.detail).filter(Boolean);
+    const emotionalTraits = emotionalState.traits || {};
+
     const context = [
       `Earlier conversations: ${olderMemories.slice(-6).join(" | ") || "This is the beginning of our conversations"}.`,
       `Tommy's current mood is ${moodOf(c)} and he is feeling ${dominantFeeling(c)}.`,
       `Current thought: ${c.thoughtText || c.goal || "just exploring"}; current goal: ${c.goal || "explore the world"}.`,
       `Recent journal: ${(c.journal || []).slice(-5).join(" | ")}.`,
       `Remembered life events: ${worldMemories.join(" | ")}.`,
+      `Emotional state: contentment ${Math.round((emotionalState.affect?.contentment || 0)*100)}%, distress ${Math.round((emotionalState.affect?.distress || 0)*100)}%, trust ${Math.round((emotionalState.affect?.trust || 0)*100)}%.`,
+      `Emotional self-understanding: ${emotionalState.selfModel || "I am learning from my experiences"}.`,
+      `Recent emotionally meaningful experiences: ${emotionalMemories.join(" | ") || "Still building experiences"}.`,
+      `Developing traits: resilience ${Math.round((emotionalTraits.resilience || 0.5)*100)}%, openness ${Math.round((emotionalTraits.openness || 0.7)*100)}%.`,
+
       "Use remembered details naturally when relevant. Never invent memories."
     ].join(" ").slice(-600);
     const messageWithContext = `${message.slice(0, 760)}\n\n[Private game context: ${context.slice(-600)}]`;
