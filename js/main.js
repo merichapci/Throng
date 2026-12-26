@@ -672,7 +672,19 @@ async function init() {
       button.textContent = originalLabel;
     }
   });
-  $("talk-quick").addEventListener("click", () => $("talk").click());
+  $("talk-quick").addEventListener("click", () => {
+    // The floating shortcut must work from the main screen, even before
+    // the caretaker has selected Tommy by tapping his character.
+    const tommy = world.creatures.find(c => String(c.name).toLowerCase() === "tommy")
+      || world.creatures[0];
+    if (!tommy) {
+      toast("Tommy is still waking up. Try again in a moment.");
+      return;
+    }
+    selectedId = tommy.id;
+    refreshPanel(true);
+    $("talk").click();
+  });
   $("teach").addEventListener("submit", (e) => {
     e.preventDefault();
     const c = selected(); if (!c) return;
