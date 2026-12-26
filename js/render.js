@@ -1,7 +1,7 @@
 // Isometric renderer: checkered-green diamond clearing, royal-blue
 // zigzag river down the left, grey-blue rocks, round pixel trees.
-import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=86";
-import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=86";
+import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=87";
+import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=87";
 
 export function project(v, x, y) {
   return { sx: v.ox + (x - y) * (v.tw / 2), sy: v.oy + (x + y) * (v.th / 2) };
@@ -293,7 +293,15 @@ function drawHouse(ctx,sx,sy,s,time,occupied){
   ctx.fillStyle="#9a6741";ctx.fillRect(sx-12*s,sy-18*s+bob,24*s,18*s);
   ctx.fillStyle="#c9824d";ctx.beginPath();ctx.moveTo(sx-16*s,sy-17*s+bob);ctx.lineTo(sx,sy-31*s+bob);ctx.lineTo(sx+16*s,sy-17*s+bob);ctx.closePath();ctx.fill();
   ctx.fillStyle="#5a392c";ctx.fillRect(sx-4*s,sy-11*s+bob,8*s,11*s);
-  ctx.fillStyle="#f7d58a";ctx.fillRect(sx-10*s,sy-13*s+bob,4*s,4*s);ctx.fillRect(sx+6*s,sy-13*s+bob,4*s,4*s);
+  // Warm window glow while Tommy is inside, so his disappearance
+  // reads clearly as "he went in" rather than a bug.
+  if(occupied){
+    const glow=ctx.createRadialGradient(sx,sy-11*s+bob,2*s,sx,sy-11*s+bob,17*s);
+    glow.addColorStop(0,"rgba(255,205,110,0.5)");glow.addColorStop(1,"rgba(255,205,110,0)");
+    ctx.fillStyle=glow;ctx.beginPath();ctx.arc(sx,sy-11*s+bob,17*s,0,Math.PI*2);ctx.fill();
+  }
+  ctx.fillStyle=occupied?"#ffd97a":"#c9b489";
+  ctx.fillRect(sx-10*s,sy-13*s+bob,4*s,4*s);ctx.fillRect(sx+6*s,sy-13*s+bob,4*s,4*s);
   ctx.fillStyle="#ffe8a8";ctx.font=`bold ${Math.max(8,8*s)}px sans-serif`;ctx.textAlign="center";
   ctx.fillText(occupied?"🏠":"⌂",sx,sy-35*s+bob);ctx.restore();
 }
@@ -499,7 +507,23 @@ export function drawWorld(ctx, v, w, particles, time, selectedId, caretakerLooki
       ctx.restore();
     }
     else if (e.k === "egg") { const p = project(v, e.o.x, e.o.y); drawEgg(ctx, p.sx, p.sy, unit * 1.2, e.o); }
-    else if(e.o.insideHouseId) { /* hidden while indoors */ }
+    else if(e.o.insideHouseId) {
+      // Hidden while indoors — he is inside the house, not gone.
+      // Gentle cue only: he fades through the doorway on entry, the
+      // windows glow warm while he is in, and his reply bubble still
+      // shows above the house so talking to him indoors works.
+      const house=(w.houses||[]).find(h=>h.id===e.o.insideHouseId);
+      const door=house?project(v,house.x+1.05,house.y+0.55):project(v,e.o.x,e.o.y);
+      const sinceIn=(w.simTime||0)-(e.o.houseEnteredAt??-99);
+      if(sinceIn<0.7){
+        ctx.save();ctx.globalAlpha=Math.max(0,1-sinceIn/0.7);
+        drawCreature(ctx,door.sx,door.sy,unit*0.92,e.o,time,false,caretakerLooking,false);
+        ctx.restore();
+      }
+      if(e.o.replyBubbleTimer>0&&e.o.replyBubble){
+        drawReplyBubble(ctx,door.sx,door.sy-18*unit,SPRITE_H*unit*0.92,0,e.o,time);
+      }
+    }
     else if((e.o.carouselRideTimer||0)>0 && w.carousel) {
       const base=project(v,w.carousel.x,w.carousel.y),a=time*2.35;
       const riderX=base.sx+Math.cos(a)*18*unit;
@@ -508,7 +532,13 @@ export function drawWorld(ctx, v, w, particles, time, selectedId, caretakerLooki
       drawCreature(ctx,riderX,riderY,unit*0.9,e.o,time,e.o.id===selectedId,caretakerLooking,showBubble);
       ctx.save();ctx.fillStyle="#fff4a8";ctx.font=`bold ${Math.max(10,unit*5)}px sans-serif`;ctx.textAlign="center";ctx.fillText("✦",riderX+8*unit,riderY-16*unit);ctx.restore();
     }
-    else { const p = project(v, e.o.x, e.o.y); const replying = e.o.replyBubbleTimer > 0; const showBubble = replying || (e.o.bubbleTimer > 0 && visibleThoughtBubbles < 5); if (showBubble && !replying) visibleThoughtBubbles++; drawCreature(ctx, p.sx, p.sy, unit * 0.92, e.o, time, e.o.id === selectedId, caretakerLooking, showBubble); }
+    else { const p = project(v, e.o.x, e.o.y); const replying = e.o.replyBubbleTimer > 0; const showBubble = replying || (e.o.bubbleTimer > 0 && visibleThoughtBubbles < 5); if (showBubble && !replying) visibleThoughtBubbles++;
+      // Fade back in through the doorway when he steps out.
+      const sinceOut=(w.simTime||0)-(e.o.houseExitedAt??-99);
+      if(sinceOut<0.7){ctx.save();ctx.globalAlpha=Math.max(0.15,sinceOut/0.7);
+        drawCreature(ctx, p.sx, p.sy, unit * 0.92, e.o, time, e.o.id === selectedId, caretakerLooking, showBubble);
+        ctx.restore();}
+      else drawCreature(ctx, p.sx, p.sy, unit * 0.92, e.o, time, e.o.id === selectedId, caretakerLooking, showBubble); }
   }
   // Small signs mark communities the Thronglets founded on their own.
   for(const settlement of (w.settlements||[])) {

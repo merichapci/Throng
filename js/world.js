@@ -1,19 +1,19 @@
-import { ensureCognition, cognitiveCycle, cognitiveActionBias, cognitiveCompareOptions, cognitiveOutcome, cognitiveUnderstandLanguage } from "./cognition.js?v=86";
-import { ensureEvolution, evolutionCycle, evolutionActionBias, evolutionOutcome } from "./evolution.js?v=86";
-import { ensureEmotion, emotionalCycle, recordEmotionExperience } from "./emotion.js?v=86";
-import { ensureScholar, ensureScience, studyCycle } from "./science.js?v=86";
-import { ensureWorkshopWorld, ensureWorkshopCreature, workshopCycle } from "./workshop.js?v=86";
-import { ensureInventionWorld, ensureInventor, inventionCycle } from "./inventions.js?v=86";
-import { ensureTechnologyWorld, technologyCycle } from "./technology.js?v=86";
-import { ensurePoliticsWorld, politicalCycle, politicalActionBias } from "./politics.js?v=86";
-import { ensureConsciousness, consciousnessCycle, consciousnessActionBias, recordInnerEpisode, noteCaretakerInteraction, pruneConsciousness } from "./consciousness.js?v=86";
-import { ensureEnvironment, stepEnvironment, ensureEmbodiment, embodimentCycle, embodimentActionBias, bodySpeedFactor, noteBodyEvent, pruneEmbodiment } from "./embodiment.js?v=86";
-import { ensureAutonomy, autonomyCycle, autonomyActionBias, autonomyDirective, noteAutonomyOutcome, pruneAutonomy } from "./autonomy.js?v=86";
-import { ensureHome, homeCycle, homeActionBias, pruneHome } from "./home.js?v=86";
-import { ensureTv, tvCycle, pruneTv } from "./tv.js?v=86";
-import { ensureRsi, rsiCycle, rsiActionBias, pruneRsi } from "./rsi.js?v=86";
-import { ensureInternet, internetCycle, pruneInternet } from "./internet.js?v=86";
-import { ensureMindcode, mindcodeCycle, mindActionBias, pruneMindcode } from "./mindcode.js?v=86";
+import { ensureCognition, cognitiveCycle, cognitiveActionBias, cognitiveCompareOptions, cognitiveOutcome, cognitiveUnderstandLanguage } from "./cognition.js?v=87";
+import { ensureEvolution, evolutionCycle, evolutionActionBias, evolutionOutcome } from "./evolution.js?v=87";
+import { ensureEmotion, emotionalCycle, recordEmotionExperience } from "./emotion.js?v=87";
+import { ensureScholar, ensureScience, studyCycle } from "./science.js?v=87";
+import { ensureWorkshopWorld, ensureWorkshopCreature, workshopCycle } from "./workshop.js?v=87";
+import { ensureInventionWorld, ensureInventor, inventionCycle } from "./inventions.js?v=87";
+import { ensureTechnologyWorld, technologyCycle } from "./technology.js?v=87";
+import { ensurePoliticsWorld, politicalCycle, politicalActionBias } from "./politics.js?v=87";
+import { ensureConsciousness, consciousnessCycle, consciousnessActionBias, recordInnerEpisode, noteCaretakerInteraction, pruneConsciousness } from "./consciousness.js?v=87";
+import { ensureEnvironment, stepEnvironment, ensureEmbodiment, embodimentCycle, embodimentActionBias, bodySpeedFactor, noteBodyEvent, pruneEmbodiment } from "./embodiment.js?v=87";
+import { ensureAutonomy, autonomyCycle, autonomyActionBias, autonomyDirective, noteAutonomyOutcome, pruneAutonomy } from "./autonomy.js?v=87";
+import { ensureHome, homeCycle, homeActionBias, pruneHome } from "./home.js?v=87";
+import { ensureTv, tvCycle, pruneTv } from "./tv.js?v=87";
+import { ensureRsi, rsiCycle, rsiActionBias, pruneRsi } from "./rsi.js?v=87";
+import { ensureInternet, internetCycle, pruneInternet } from "./internet.js?v=87";
+import { ensureMindcode, mindcodeCycle, mindActionBias, pruneMindcode } from "./mindcode.js?v=87";
 // World model + simulation: autonomous Thronglets that wander, group up,
 // chat, forage, sleep, lay eggs and reproduce in the isometric clearing.
 
@@ -398,7 +398,7 @@ export function stepWorld(w, dt, particles) {
           c.ty=clamp(c.y+Math.sin(ang)*awayDist,1.2,ROWS-1.2);
           if(isRiver(c.tx,c.ty))c.tx=riverCenter(c.ty)+1.8;
           c.insideHouseId=null;c.houseStay=0;c.state="wander";
-          c.justLeftHomeAt=w.simTime||0;
+          c.justLeftHomeAt=w.simTime||0;c.houseExitedAt=w.simTime||0;
           c.goal="step outside and see what the day holds";
           c.bubble="🏡";c.bubbleTimer=1.5;
         }
@@ -468,6 +468,7 @@ export function stepWorld(w, dt, particles) {
         const house=(w.houses||[]).find(h=>h.id===c.houseTargetId);
         if(house){
           c.x=house.x;c.y=house.y;c.insideHouseId=house.id;c.houseStay=0;
+          c.houseEnteredAt=w.simTime||0;
           c.state="inside";c.stateTimer=0;c.goal="rest inside "+(house.name||"the house");
           c.bubble="🏠";c.bubbleTimer=2;reward=0.7;
         }else reward=-0.2;
