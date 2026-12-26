@@ -1,6 +1,6 @@
 import { ensureCognition, cognitiveCycle, cognitiveActionBias, cognitiveCompareOptions, cognitiveOutcome, cognitiveUnderstandLanguage } from "./cognition.js?v=6";
 import { ensureEvolution, evolutionCycle, evolutionActionBias, evolutionOutcome } from "./evolution.js?v=2";
-import { ensureEmotion, emotionalCycle } from "./emotion.js?v=1";
+import { ensureEmotion, emotionalCycle, recordEmotionExperience } from "./emotion.js?v=2";
 import { ensureScholar, ensureScience, studyCycle } from "./science.js?v=12";
 import { ensureWorkshopWorld, ensureWorkshopCreature, workshopCycle } from "./workshop.js?v=1";
 import { ensureInventionWorld, ensureInventor, inventionCycle } from "./inventions.js?v=1";
@@ -1088,19 +1088,36 @@ function planReason(c, kind) {
 function independentCuriosity(c,w,dt){
  const mind=c.independence ||= {nextInitiative:(w.simTime||0)+rand(8,18),discoveries:0,currentProject:null,lastProject:""};
  const now=w.simTime||0;
+ // A project has a deadline. If a need or obstacle repeatedly interrupts it,
+ // Tommy can let it go and choose a fresh idea later.
  if(mind.currentProject){
   const p=mind.currentProject;
-  if(Math.hypot(c.x-p.x,c.y-p.y)<1.15){
+  const distance=Math.hypot(c.x-p.x,c.y-p.y);
+  if(now-(p.startedAt||now)>85){
+   mind.currentProject=null;
+   c.goal="leave that investigation for another day";
+   c.thoughtText="I couldn't quite reach that place. I can try somewhere else later.";
+   mind.nextInitiative=now+rand(8,14);
+  }else if(distance<1.15){
    const cell=Math.floor(p.x/3)+":"+Math.floor(p.y/3);
    c.brain ||= {};c.brain.explored ||= [];
    const firstVisit=!c.brain.explored.includes(cell);
    if(firstVisit){c.brain.explored.push(cell);if(c.brain.explored.length>100)c.brain.explored.shift();}
    mind.discoveries+=firstVisit?1:0;
    remember(c,"events",p.x,p.y,p.note);
-   journal(c,firstVisit?"I found somewhere new while following my own curiosity: "+p.note+".":"I returned to "+p.note+" to notice something I missed before.");
+   const discovery=firstVisit
+    ?"I found somewhere new while following my own curiosity: "+p.note+"."
+    :"I returned to "+p.note+" and noticed it again.";
+   journal(c,discovery);
    c.cognition ||= {};c.cognition.episodes ||= [];
-   c.cognition.episodes.push({time:now,type:"exploration",detail:p.note,importance:firstVisit?0.62:0.38,place:{x:p.x,y:p.y}});
+   c.cognition.episodes.push({time:now,type:"self-directed-discovery",detail:p.note,importance:firstVisit?0.72:0.42,place:{x:p.x,y:p.y}});
    if(c.cognition.episodes.length>180)c.cognition.episodes.shift();
+   // Discovery is an emotionally meaningful experience in Tommy's simulated
+   // affect model, not a claim of biological feeling or consciousness.
+   recordEmotionExperience(c,w,"discovery",firstVisit?"I chose to explore and found "+p.note+".":"I revisited "+p.note+".",1,firstVisit?0.8:0.42);
+   c.feelings ||= {};
+   c.feelings.wonder=clamp((c.feelings.wonder||0)+(firstVisit?12:5),0,100);
+   c.feelings.pride=clamp((c.feelings.pride||0)+(firstVisit?7:2),0,100);
    c.goal="think about what I discovered";
    c.thoughtText="I decided to explore on my own. "+p.note+" I wonder what else is here.";
    if(c.bubbleTimer<=0){c.bubble="💡";c.bubbleTimer=2.4;}
@@ -1111,7 +1128,7 @@ function independentCuriosity(c,w,dt){
  }
  if(now<mind.nextInitiative)return;
  mind.nextInitiative=now+rand(5,9);
- // Immediate survival and recovery always take priority over curiosity.
+ // Immediate survival and recovery always take priority.
  if(c.state==="sleep"||c.hunger<48||c.energy<32||c.feelings?.fear>60)return;
  if(c.state!=="idle"&&c.state!=="wander")return;
  const cells=c.cognition?.worldModel?.cells||{};
@@ -1119,12 +1136,13 @@ function independentCuriosity(c,w,dt){
  for(let y=3;y<=ROWS-3;y+=3)for(let x=3;x<=COLS-3;x+=3){
   if(isRiver(x,y)||x<=riverCenter(y)+1.35)continue;
   const key=Math.floor(x/3)+":"+Math.floor(y/3);
-  const visits=cells[key]?.visits||0;
+  const visits=Math.max(cells[key]?.visits||0,c.brain?.explored?.includes(key)?3:0);
   const distance=Math.hypot(c.x-x,c.y-y);
   if(distance<2.8||distance>13)continue;
   const novelty=1/(1+visits*0.7);
-  const landmark=(w.placed||[]).some(o=>Math.hypot(o.x-x,o.y-y)<2.5)?0.22:0;
-  const score=novelty*1.7+landmark+Math.random()*0.28-distance*0.018;
+  const landmark=(w.placed||[]).some(o=>Math.hypot(o.x-x,o.y-y)<2.5)?0.32:0;
+  const foodNearby=w.foods.some(f=>Math.hypot(f.x-x,f.y-y)<3)?0.08:0;
+  const score=novelty*1.7+landmark+foodNearby+Math.random()*0.28-distance*0.018;
   options.push({x,y,key,score,visits});
  }
  options.sort((a,b)=>b.score-a.score);
@@ -1132,14 +1150,16 @@ function independentCuriosity(c,w,dt){
  if(!target)return;
  const nearbyLandmark=(w.placed||[]).filter(o=>Math.hypot(o.x-target.x,o.y-target.y)<3)
   .sort((a,b)=>Math.hypot(a.x-target.x,a.y-target.y)-Math.hypot(b.x-target.x,b.y-target.y))[0];
- const note=nearbyLandmark?(nearbyLandmark.kind==="tree"?"a quiet grove of trees":"an interesting rocky patch"):"an unfamiliar corner of the clearing";
+ const nearbyFood=w.foods.some(f=>Math.hypot(f.x-target.x,f.y-target.y)<3);
+ const note=nearbyLandmark
+  ?(nearbyLandmark.kind==="tree"?"a quiet grove of trees":"an interesting rocky patch")
+  :nearbyFood?"a place where berries grow":"an unfamiliar corner of the clearing";
  mind.currentProject={x:target.x,y:target.y,note,startedAt:now};
  c.tx=target.x;c.ty=target.y;c.state="wander";c.stateTimer=0;
  c.goal="follow my curiosity and investigate "+note;
  c.thoughtText="I wonder what is over there. I think I'll go and find out.";
  if(c.bubbleTimer<=0){c.bubble="💭";c.bubbleTimer=2.8;}
 }
-
 function stepMind(w, dt, particles) {
   ensureMind(w);
   for (const c of w.creatures) {
