@@ -154,7 +154,19 @@ async function load() {
   // Check the cloud before starting the simulation. Never replace a healthy
   // local save with an empty or invalid cloud response.
   try {
-    const response = await fetch(TOMMY_AI_URL + "?memory=1", { method: "GET" });
+    // Cloud memory is optional. Never let a slow or unreachable Worker prevent
+    // the game UI and its buttons from initialising.
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 4500);
+    let response;
+    try {
+      response = await fetch(TOMMY_AI_URL + "?memory=1", {
+        method: "GET",
+        signal: controller.signal,
+      });
+    } finally {
+      clearTimeout(timeout);
+    }
     if (!response.ok) throw new Error("Cloud memory unavailable");
     const result = await response.json();
     cloudSyncAllowed = true;
