@@ -1,11 +1,12 @@
-import { ensureCognition, cognitiveCycle, cognitiveActionBias, cognitiveCompareOptions, cognitiveOutcome, cognitiveUnderstandLanguage } from "./cognition.js?v=73";
-import { ensureEvolution, evolutionCycle, evolutionActionBias, evolutionOutcome } from "./evolution.js?v=73";
-import { ensureEmotion, emotionalCycle, recordEmotionExperience } from "./emotion.js?v=73";
-import { ensureScholar, ensureScience, studyCycle } from "./science.js?v=73";
-import { ensureWorkshopWorld, ensureWorkshopCreature, workshopCycle } from "./workshop.js?v=73";
-import { ensureInventionWorld, ensureInventor, inventionCycle } from "./inventions.js?v=73";
-import { ensureTechnologyWorld, technologyCycle } from "./technology.js?v=73";
-import { ensurePoliticsWorld, politicalCycle, politicalActionBias } from "./politics.js?v=73";
+import { ensureCognition, cognitiveCycle, cognitiveActionBias, cognitiveCompareOptions, cognitiveOutcome, cognitiveUnderstandLanguage } from "./cognition.js?v=74";
+import { ensureEvolution, evolutionCycle, evolutionActionBias, evolutionOutcome } from "./evolution.js?v=74";
+import { ensureEmotion, emotionalCycle, recordEmotionExperience } from "./emotion.js?v=74";
+import { ensureScholar, ensureScience, studyCycle } from "./science.js?v=74";
+import { ensureWorkshopWorld, ensureWorkshopCreature, workshopCycle } from "./workshop.js?v=74";
+import { ensureInventionWorld, ensureInventor, inventionCycle } from "./inventions.js?v=74";
+import { ensureTechnologyWorld, technologyCycle } from "./technology.js?v=74";
+import { ensurePoliticsWorld, politicalCycle, politicalActionBias } from "./politics.js?v=74";
+import { ensureConsciousness, consciousnessCycle, consciousnessActionBias, recordInnerEpisode, noteCaretakerInteraction, pruneConsciousness } from "./consciousness.js?v=74";
 // World model + simulation: autonomous Thronglets that wander, group up,
 // chat, forage, sleep, lay eggs and reproduce in the isometric clearing.
 
@@ -408,6 +409,8 @@ export function stepWorld(w, dt, particles) {
       greeter.social = clamp(greeter.social + 25, 0, 100);
       feel(greeter, "joy", 25); feel(greeter, "love", 15); feel(greeter, "loneliness", -30);
       journal(greeter, `A baby named ${baby.name} hatched from the caretaker's egg. I am not alone any more!`);
+      recordInnerEpisode(greeter, w, "friendship", `A baby named ${baby.name} hatched. I am not alone any more.`, 0.95, 0.95, baby.name);
+      recordInnerEpisode(baby, w, "birth", `I hatched into the clearing and ${greeter.name} greeted me.`, 0.8, 0.9, greeter.name);
       colonyLog(w, `🐣 ${baby.name} hatched! ${greeter.name} has a friend at last.`);
     } else {
       colonyLog(w, `🐣 ${baby.name} hatched into the quiet clearing.`);
@@ -548,6 +551,7 @@ export function crushAt(w, x, y, particles) {
         ? `I lost ${victim.name}. I feel heartbroken and I want to stay close to my friends.`
         : `I saw ${victim.name} die beneath a rock. I feel frightened and sad.`);
       remember(witness, "events", victim.x, victim.y, `${victim.name} died here; I remember`);
+      recordInnerEpisode(witness, w, "loss", `${victim.name} died beneath a rock. I grieve and remember them.`, -1, 1, victim.name);
     }
     colonyLog(w, `🕊 ${victim.name} was crushed by a rock. The colony mourns.`);
     if (particles) {
@@ -664,6 +668,8 @@ export function ensureMind(w) {
     mind.causalModel ||= {}; mind.languageModel ||= {understood:0,meanings:{},lastExchange:""}; mind.projects ||= [];
     ensureEvolution(c);
     ensureEmotion(c);
+    ensureConsciousness(c, w);
+    pruneConsciousness(c);
     c.independence ||= { nextInitiative: (w.simTime || 0) + rand(8, 18), discoveries: 0, currentProject: null, lastProject: "" };
     c.independence.discoveries = Number.isFinite(c.independence.discoveries) ? c.independence.discoveries : 0;
     ensureScholar(c);
@@ -1074,7 +1080,8 @@ function planReason(c, kind) {
     const cognitiveBias=cognitiveActionBias(c,kind);
     const evolutionBias=evolutionActionBias(c,kind);
     const politicalBias=politicalActionBias(c,kind);
-    const adjusted=score+learned+skill+uncertainty+learnedPreference+styleBonus+inheritedCulture+localCulture*4+planBonus+cognitiveBias+evolutionBias+politicalBias-repetitionPenalty;
+    const innerBias=consciousnessActionBias(c,kind);
+    const adjusted=score+learned+skill+uncertainty+learnedPreference+styleBonus+inheritedCulture+localCulture*4+planBonus+cognitiveBias+evolutionBias+politicalBias+innerBias-repetitionPenalty;
     if (Number.isFinite(adjusted) && target) scores.push({kind,score:adjusted,target,goal,state});
   };
   const food = w.foods.filter(f => !isRiver(f.x,f.y))
@@ -1238,6 +1245,7 @@ function independentCuriosity(c,w,dt){
    // Discovery is an emotionally meaningful experience in Tommy's simulated
    // affect model, not a claim of biological feeling or consciousness.
    recordEmotionExperience(c,w,"discovery",firstVisit?"I chose to explore and found "+p.note+".":"I revisited "+p.note+".",1,firstVisit?0.8:0.42);
+   recordInnerEpisode(c,w,"discovery",discovery,0.8,firstVisit?0.8:0.45);
    c.feelings ||= {};
    c.feelings.wonder=clamp((c.feelings.wonder||0)+(firstVisit?12:5),0,100);
    c.feelings.pride=clamp((c.feelings.pride||0)+(firstVisit?7:2),0,100);
@@ -1315,6 +1323,7 @@ function stepMind(w, dt, particles) {
     cognitiveCycle(c,w,dt);
     evolutionCycle(c,w,dt);
     emotionalCycle(c,w,dt);
+    consciousnessCycle(c,w,dt);
     independentCuriosity(c,w,dt);
     independentPlay(c,w,dt);
     studyCycle(w,c,dt);
@@ -1553,6 +1562,7 @@ export function recordCaretakerVisit(w) {
     feel(c, "gratitude", 3 + closeness * 5);
     feel(c, "wonder", curious ? 5 : 2);
     remember(c, "player", c.x, c.y, "the caretaker returned");
+    noteCaretakerInteraction(c, w, "returned to see me");
     if (bond.visits === 1 || bond.visits % 4 === 0) journal(c, "The caretaker came back. I " + reaction + ".");
     if (c.state !== "sleep" && (bond.visits === 1 || Math.random() < 0.12)) {
       c.thoughtText = closeness > 0.55 ? "I know this familiar caretaker. They came back!"
@@ -1593,6 +1603,7 @@ export function playerKindness(w, c, kind, particles) {
   feel(c, "gratitude", 30); feel(c, "joy", 20); feel(c, "love", 6);
   feel(c, "sadness", -18); feel(c, "loneliness", -22);
   remember(c, "player", c.x, c.y, `the caretaker ${kind}`);
+  noteCaretakerInteraction(c, w, kind);
   journal(c, `The caretaker ${kind}. I feel loved.`);
   if (Math.random() < 0.75) speak(c, w, "thank-you", particles);
   else { c.bubble = "♥ thank you"; c.thought = false; c.bubbleTimer = 2.2; }
@@ -1613,6 +1624,8 @@ export function teachWord(w, c, rawWord, meaning) {
   bond.bond = clamp((bond.bond || 0) + 8, 0, 100);
   if (w.caretaker) { w.caretaker.routineCounts ||= {}; w.caretaker.routineCounts.taught = (w.caretaker.routineCounts.taught || 0) + 1; }
   journal(c, `The caretaker taught me “${word}” — it means ${m}!`);
+  noteCaretakerInteraction(c, w, "taught me a word");
+  recordInnerEpisode(c, w, "learning", `The caretaker taught me “${word}”, meaning ${m}.`, 0.8, 0.75, "caretaker");
   colonyLog(w, `🎓 The caretaker taught ${c.name} “${word}” (${m}).`);
   c.bubble = `${word} (${m})!`;
   c.thought = false; c.bubbleTimer = 3;

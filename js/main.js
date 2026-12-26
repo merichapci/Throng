@@ -4,13 +4,14 @@ import {
   COLS, ROWS, BORDER_TREES, BORDER_ROCKS, POP_CAP, seedWorld, stepWorld, isRiver, clamp, rand, moodOf,
   ensureMind, sanitiseWorld, playerKindness, teachWord, speak, colonyLog, crushAt, recordCaretakerVisit,
   dominantFeeling, MEANINGS,
-} from "./world.js?v=73";
-import { LESSONS } from "./science.js?v=73";
-import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=73";
-import { drawWorld, project, unproject } from "./render.js?v=73";
-import { portraitSVG } from "./sprite.js?v=73";
-import { getPoliticalSummary } from "./politics.js?v=73";
-import { recordEmotionExperience } from "./emotion.js?v=73";
+} from "./world.js?v=74";
+import { LESSONS } from "./science.js?v=74";
+import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=74";
+import { drawWorld, project, unproject } from "./render.js?v=74";
+import { portraitSVG } from "./sprite.js?v=74";
+import { getPoliticalSummary } from "./politics.js?v=74";
+import { recordEmotionExperience } from "./emotion.js?v=74";
+import { consciousnessContext, offlineConsciousness, noteCaretakerInteraction, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=74";
 
 const SAVE_KEY = "throng-one-world-v1";
 const TOMMY_AI_URL = "https://tommy-ai.meric-hapci.workers.dev/";
@@ -84,7 +85,7 @@ function capTommyAiHistory(conversation) {
 function tommyFallbackReply(c, message) {
   const heard = compactTommyText(message, 90);
   const feeling = dominantFeeling(c);
-  const thought = compactTommyText(c.thoughtText || c.goal || "exploring our clearing", 90);
+  const thought = compactTommyText(c.inner?.currentThought || c.thoughtText || c.goal || "exploring our clearing", 90);
   return `I heard you${heard ? `: “${heard}”` : ""}. My far-away thinking voice went quiet, ` +
     `so I am answering from my own little mind. I feel ${feeling}, and I was just thinking about ${thought}. ` +
     `Stay with me and try again in a moment?`;
@@ -289,6 +290,7 @@ function pruneWorldForSave() {
         .map(m => ({ ...m, content: String(m.content || "").slice(0, 1000) }));
     }
     if (Array.isArray(c.taughtByPlayer)) c.taughtByPlayer = c.taughtByPlayer.slice(-60);
+    pruneConsciousness(c);
   }
 }
 
@@ -414,10 +416,11 @@ async function load() {
     const steps = offlineStepCount(awaySeconds);
     for (let i = 0; i < steps; i++) stepWorld(world, 5, null);
     advanceCivilisationHistory(world, elapsed);
+    const pondered = world.creatures[0] ? offlineConsciousness(world.creatures[0], world, elapsed) : "";
     const gained = world.creatures.length - before;
     awayNote = gained > 0
       ? `While you were away, ${plural(gained, "new Thronglet")} hatched!`
-      : "Welcome back! Your colony has been safely caught up.";
+      : (pondered || "Welcome back! Your colony has been safely caught up.");
     colonyLog(world, "👋 The caretaker returned.");
     for (const c of world.creatures.slice(0, 6)) {
       c.feelings.gratitude = clamp(c.feelings.gratitude + 18, 0, 100);
@@ -461,10 +464,11 @@ function catchUpWhileAway() {
   advanceCivilisationHistory(world, elapsed);
   const steps = offlineStepCount(simulated);
   for (let i = 0; i < steps; i++) stepWorld(world, 5, null);
+  const pondered = world.creatures[0] ? offlineConsciousness(world.creatures[0], world, elapsed) : "";
   lastSavedAt = now;
   dirty = true;
   save();
-  toast("Welcome back! Your colony has been safely caught up.");
+  toast(pondered || "Welcome back! Your colony has been safely caught up.");
   refreshBadge();
 }
 
@@ -707,6 +711,18 @@ function refreshPanel(force) {
       <br><strong>What I remember:</strong> ${esc(c.caretakerBond?.lastReaction || "I am still getting to know the caretaker.")}
       ${c.caretakerExpectation ? `<br><strong>I have learned:</strong> ${esc(c.caretakerExpectation)}` : ""}</p>
       <p><strong>Why I chose this:</strong> ${esc(c.plan?.reason || "I am weighing my options.")}</p></div>
+    ${(() => { const inner = innerLifeSummary(c, world); return `<div><h3>💭 Inner life <small>(simulated)</small></h3>
+      <p><strong>Stream of thought:</strong> ${esc(inner.thought)}</p>
+      ${inner.stream.length > 1 ? `<p><strong>Recent thoughts:</strong> ${inner.stream.slice(1, 4).map(t => esc(t.text)).join(" · ")}</p>` : ""}
+      <p><strong>Self:</strong> ${esc(inner.self.concept)}<br>
+      ${inner.self.alone ? "Alone in the clearing" : `With ${inner.self.company} other(s)`} · ${esc(inner.self.ageStage)} · ${esc(inner.self.place)} · body ${esc(inner.self.body)} · values: ${esc(inner.self.values.join(", "))}</p>
+      ${inner.drives.deliberation ? `<p><strong>Inner conflict:</strong> ${esc(inner.drives.deliberation)}</p>` : ""}
+      ${inner.dream.last ? `<p><strong>Last dream:</strong> ${esc(inner.dream.last)} <em>(${esc(inner.dream.moodEffect)})</em></p>` : ""}
+      ${inner.reflection.lastText ? `<p><strong>Latest reflection:</strong> ${esc(inner.reflection.lastText)}</p>` : ""}
+      ${inner.questions.length ? `<p><strong>Pondering:</strong> ${inner.questions.map(q => esc(q)).join(" · ")}</p>` : ""}
+      ${inner.meta.noticed ? `<p><strong>Noticing myself:</strong> ${esc(inner.meta.noticed)} Confidence ${Math.round(inner.meta.confidence * 100)}%.</p>` : ""}
+      <p><strong>About you:</strong> I think you last meant ${esc(inner.caretaker.lastIntent)} and seemed ${esc(inner.caretaker.moodGuess)} (${Math.round(inner.caretaker.confidence * 100)}% sure — I may be wrong).</p>
+      <p><strong>My life story:</strong> ${esc(inner.story.summary)}</p></div>`; })()}
     <div><h3>Inner world & autobiography</h3>
       <p><strong>Who I think I am:</strong> ${esc(c.cognition?.identity?.selfConcept || "I am still learning about myself.")}<br>
       <strong>Life theme:</strong> ${esc(c.cognition?.identity?.lifeTheme || "discovering who I can become")}<br>
@@ -860,9 +876,15 @@ function refreshJournal() {
   const c = selected() || world.creatures.find(o => String(o.name).toLowerCase() === "tommy") || world.creatures[0];
   $("journal-title").textContent = c ? `${c.name}'s journal` : "Journal";
   const entries = c ? (c.journal || []).slice(-35) : [];
-  setHTML($("journal-list"), entries.length
+  const inner = c ? innerLifeSummary(c, world) : null;
+  const innerHTML = inner ? `<li><strong>💭 Now thinking:</strong> ${esc(inner.thought)}</li>` +
+    (inner.dream.last ? `<li><strong>🌙 Last dream:</strong> ${esc(inner.dream.last)}</li>` : "") +
+    (inner.reflection.lastText ? `<li><strong>🪞 Reflection:</strong> ${esc(inner.reflection.lastText)}</li>` : "") +
+    (inner.questions.length ? `<li><strong>❓ Pondering:</strong> ${inner.questions.map(q => esc(q)).join(" · ")}</li>` : "") +
+    `<li><strong>📖 My life story:</strong> ${esc(inner.story.summary)}</li>` : "";
+  setHTML($("journal-list"), (innerHTML + (entries.length
     ? entries.map(j => `<li>${esc(j)}</li>`).join("")
-    : "<li>No journal entries yet.</li>");
+    : "<li>No journal entries yet.</li>")));
 }
 
 // Tommy's words appear in a speech bubble above him in the world —
@@ -922,6 +944,7 @@ async function sendChatMessage(c, message) {
   showSpeechBubble(c, `${c.name} is thinking`, "thinking");
   c.social = clamp(c.social + 12, 0, 100);
   playerKindness(world, c, "talked with them", particles);
+  noteCaretakerInteraction(c, world, "talked with me", message);
   recordEmotionExperience(c, world, "conversation", "The caretaker spoke with me.", 1, 0.45);
   heart(c, "♪");
   dirty = true;
@@ -944,6 +967,7 @@ async function sendChatMessage(c, message) {
   // always keeps the disclaimer, so memory is not end-truncated away.
   const context = [
     `${c.name}'s current mood is ${moodOf(c)} and they are feeling ${dominantFeeling(c)}.`,
+    ...consciousnessContext(c, world),
     "Current thought: " + (c.thoughtText || c.goal || "just exploring") + "; current goal: " + (c.goal || "explore the world") + ".",
     "Earlier conversations: " + (olderMemories.slice(-6).join(" | ") || "This is the beginning of our conversations") + ".",
     "Recent emotionally meaningful experiences: " + (emotionalMemories.join(" | ") || "Still building experiences") + ".",
