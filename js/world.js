@@ -540,6 +540,11 @@ export function ensureMind(w) {
   w.nextId = Number.isFinite(w.nextId) ? w.nextId : Math.max(0,...w.creatures.map(c=>c.id||0),...w.eggs.map(e=>e.id||0))+1;
   // Upgrade existing saved colonies with the house introduced in v10.
   if (!Array.isArray(w.houses)) w.houses = [{ id: 1, x: COLS - 5.2, y: ROWS / 2 + 1.2, name: "Little Hearth" }];
+  // Make the merry-go-round part of every loaded save immediately, not only after the first simulation tick.
+  if (!w.carousel) w.carousel = { x: 12.5, y: 9.5, name: "The Starspinner" };
+  else if (w.carousel.name === "The Starspinner" && w.carousel.x === 15.1 && w.carousel.y === 6.2) {
+    w.carousel.x = 12.5; w.carousel.y = 9.5;
+  }
   if (w.nextHouseId === undefined) w.nextHouseId = Math.max(0, ...w.houses.map(h => h.id || 0)) + 1;
   if (!w.language) w.language = {};
   if (!w.log) w.log = [];
