@@ -14,6 +14,65 @@ import { recordEmotionExperience } from "./emotion.js?v=2";
 
 const SAVE_KEY = "throng-one-world-v1";
 const TOMMY_AI_URL = "https://tommy-ai.meric-hapci.workers.dev/";
+// TOMMY_CHAT_HELPERS_START
+// The Tommy AI Worker rejects a `message` longer than 1,500 characters.
+// Budget the whole bundled message safely under that limit: the caretaker's
+// own words first, then a compact reasoning instruction, then as much of
+// Tommy's personality/context as still fits.
+const TOMMY_AI_MESSAGE_LIMIT = 1400;
+const TOMMY_AI_USER_MESSAGE_LIMIT = 600;
+const TOMMY_AI_HISTORY_ITEMS = 8;
+const TOMMY_AI_HISTORY_ITEM_LIMIT = 240;
+const TOMMY_AI_HISTORY_TOTAL_LIMIT = 1400;
+const TOMMY_AI_TIMEOUT_MS = 25000;
+
+function compactTommyText(value, limit) {
+  const text = String(value ?? "").replace(/\s+/g, " ").trim();
+  if (text.length <= limit) return text;
+  return text.slice(0, Math.max(0, limit - 1)).trimEnd() + "…";
+}
+
+function buildTommyAiMessage(message, context) {
+  const userText = compactTommyText(message, TOMMY_AI_USER_MESSAGE_LIMIT);
+  const instruction = [
+    "[Reply as Tommy, a small Thronglet with your own feelings, memories and beliefs.]",
+    "Think carefully before answering; never reveal hidden chain-of-thought.",
+    "Use the context below only when relevant. Separate what you know from what you infer,",
+    "do not invent memories, and say when you are unsure. Answer clearly and warmly,",
+    "with the useful answer first and a brief reason. For plans, use ordered steps.",
+  ].join(" ");
+  const prefix = userText + "\n\n" + instruction + "\n\n[Private game context: ";
+  const suffix = "]";
+  const contextBudget = Math.max(0, TOMMY_AI_MESSAGE_LIMIT - prefix.length - suffix.length);
+  const contextText = compactTommyText(context, contextBudget);
+  // Final slice is the hard guarantee, whatever the inputs were.
+  return (prefix + contextText + suffix).slice(0, TOMMY_AI_MESSAGE_LIMIT);
+}
+
+function capTommyAiHistory(conversation) {
+  const capped = (Array.isArray(conversation) ? conversation : [])
+    .slice(-TOMMY_AI_HISTORY_ITEMS)
+    .map(item => ({
+      role: item?.role === "assistant" ? "assistant" : "user",
+      content: compactTommyText(item?.content, TOMMY_AI_HISTORY_ITEM_LIMIT),
+    }))
+    .filter(item => item.content);
+  let total = capped.reduce((sum, item) => sum + item.content.length, 0);
+  while (capped.length && total > TOMMY_AI_HISTORY_TOTAL_LIMIT) {
+    total -= capped.shift().content.length;
+  }
+  return capped;
+}
+
+function tommyFallbackReply(c, message) {
+  const heard = compactTommyText(message, 90);
+  const feeling = dominantFeeling(c);
+  const thought = compactTommyText(c.thoughtText || c.goal || "exploring our clearing", 90);
+  return `I heard you${heard ? `: “${heard}”` : ""}. My far-away thinking voice went quiet, ` +
+    `so I am answering from my own little mind. I feel ${feeling}, and I was just thinking about ${thought}. ` +
+    `Stay with me and try again in a moment?`;
+}
+// TOMMY_CHAT_HELPERS_END
 const MAX_OFFLINE_SIMULATION_STEPS = 120;
 const MAX_OFFLINE_PAIR_CHECKS = 500000;
 
@@ -606,8 +665,8 @@ async function init() {
     // Keep a durable conversation archive inside Tommy's saved world.
     // Older exchanges are sent back as compact memory so Tommy can recall them
     // even when they fall outside the short conversational window.
-    const history = c.aiConversation.slice(-12);
-    const olderMemories = c.aiConversation.slice(0, -12).slice(-80).map(item => {
+    const history = capTommyAiHistory(c.aiConversation);
+    const olderMemories = c.aiConversation.slice(0, -TOMMY_AI_HISTORY_ITEMS).slice(-80).map(item => {
       const speaker = item.role === "user" ? "Caretaker" : "Tommy";
       return `${speaker}: ${String(item.content || "").replace(/\s+/g, " ").slice(0, 160)}`;
     });
@@ -621,47 +680,47 @@ async function init() {
     const activeGoals = (mind.goals || []).filter(g => !g.done).slice(0, 3);
     const activeAmbitions = (mind.ambitions || []).filter(a => a.status === "active").slice(0, 3);
     const recentEpisodes = (mind.episodes || []).slice(-6).map(e => e.detail).filter(Boolean);
+    // Most relevant context first, each part capped, so truncation to fit
+    // the Worker's message limit keeps Tommy's current mind and memories.
     const context = [
-      "Earlier conversations: " + (olderMemories.slice(-6).join(" | ") || "This is the beginning of our conversations") + ".",
       "Tommy's current mood is " + moodOf(c) + " and he is feeling " + dominantFeeling(c) + ".",
       "Current thought: " + (c.thoughtText || c.goal || "just exploring") + "; current goal: " + (c.goal || "explore the world") + ".",
-      "Recent journal: " + (c.journal || []).slice(-5).join(" | ") + ".",
-      "Remembered life events: " + worldMemories.join(" | ") + ".",
-      "Recent experiences: " + (recentEpisodes.join(" | ") || "Still building experiences") + ".",
       "What I currently believe (with confidence): " + (beliefs.map(b => b.statement + " [" + Math.round((b.confidence || 0)*100) + "%]").join(" | ") || "I am still gathering evidence") + ".",
       "My current goals: " + (activeGoals.map(g => g.text).join(" | ") || "understand the world") + ".",
       "My longer ambitions: " + (activeAmbitions.map(a => a.text).join(" | ") || "discover what I can become") + ".",
-      "My last decision review: " + (mind.lastDecisionReview || "I am learning to compare choices") + ".",
+      "Recent journal: " + (c.journal || []).slice(-5).join(" | ") + ".",
+      "Remembered life events: " + worldMemories.join(" | ") + ".",
+      "Recent experiences: " + (recentEpisodes.join(" | ") || "Still building experiences") + ".",
       "Emotional state: contentment " + Math.round((emotionalState.affect?.contentment || 0)*100) + "%, distress " + Math.round((emotionalState.affect?.distress || 0)*100) + "%, trust " + Math.round((emotionalState.affect?.trust || 0)*100) + "%.",
       "Emotional self-understanding: " + (emotionalState.selfModel || "I am learning from my experiences") + ".",
       "Recent emotionally meaningful experiences: " + (emotionalMemories.join(" | ") || "Still building experiences") + ".",
       "Developing traits: resilience " + Math.round((emotionalTraits.resilience || 0.5)*100) + "%, openness " + Math.round((emotionalTraits.openness || 0.7)*100) + "%.",
-      "These are my memories and current beliefs, not guaranteed facts. Use them only when relevant; never invent memories or claim certainty without evidence."
-    ].join(" ").slice(-1500);
-    const reasoningProtocol = [
-      "[Tommy's private reasoning protocol]",
-      "Think carefully before answering, but never reveal hidden chain-of-thought or private scratch work.",
-      "1. Identify what the caretaker is really asking and any ambiguity.",
-      "2. Retrieve relevant facts from the conversation and my supplied memories. Do not fabricate missing details.",
-      "3. Separate what is known, what is a reasonable inference, and what remains uncertain.",
-      "4. Consider at least two plausible explanations or approaches when the question needs problem-solving.",
-      "5. Compare options against the goal, likely consequences, safety and my established values.",
-      "6. Check the proposed answer for contradictions, overlooked details and unsupported assumptions.",
-      "7. If evidence is weak, say so; ask one focused question when essential information is missing.",
-      "8. Give the clearest useful answer first, with a brief explanation of the key reason, not a dump of internal reasoning.",
-      "For plans, break the task into ordered actions and verify prerequisites. For factual questions, favour accuracy over confidence. Correct myself when new evidence changes the answer.",
-      "[End private reasoning protocol]"
-    ].join("\n");
-    const messageWithContext = message.slice(0, 760) + "\n\n" + reasoningProtocol + "\n\n[Private game context: " + context + "]";
+      "My last decision review: " + (mind.lastDecisionReview || "I am learning to compare choices") + ".",
+      "Earlier conversations: " + (olderMemories.slice(-6).join(" | ") || "This is the beginning of our conversations") + ".",
+      "These are my memories and current beliefs, not guaranteed facts. Never invent memories or claim certainty without evidence."
+    ].map(part => compactTommyText(part, 240)).join(" ");
+    const messageWithContext = buildTommyAiMessage(message, context);
 
     try {
-      const response = await fetch(TOMMY_AI_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: messageWithContext, history }),
-      });
-      const result = await response.json();
-      if (!response.ok) throw new Error(result.error || `Tommy's AI returned error ${response.status}.`);
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), TOMMY_AI_TIMEOUT_MS);
+      let response;
+      try {
+        response = await fetch(TOMMY_AI_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: messageWithContext, history }),
+          signal: controller.signal,
+        });
+      } finally {
+        clearTimeout(timeout);
+      }
+      const responseText = await response.text();
+      let result = {};
+      try { result = responseText ? JSON.parse(responseText) : {}; } catch { result = {}; }
+      if (!response.ok) {
+        throw new Error(result.error || `Tommy's AI returned error ${response.status}.`);
+      }
       const reply = String(result.reply || "").trim();
       if (!reply) throw new Error("Tommy didn't send a reply. Try again.");
 
@@ -677,7 +736,24 @@ async function init() {
       save();
       refreshPanel();
     } catch (error) {
-      toast(`Couldn't reach Tommy's AI: ${error.message || "Please try again."}`);
+      // Tommy is never silent: if the AI Worker is unreachable, times out,
+      // or rejects the request, he answers from his own local mind and the
+      // reason is recorded in the colony log for diagnosis.
+      const reason = error?.name === "AbortError"
+        ? "Tommy's AI took too long to answer."
+        : (error?.message || "Please try again.");
+      const fallback = tommyFallbackReply(c, message);
+      c.aiConversation.push(
+        { role: "user", content: message },
+        { role: "assistant", content: fallback }
+      );
+      c.aiConversation = c.aiConversation.slice(-200);
+      think(c, fallback);
+      colonyLog(world, `⚠️ Tommy's AI was unreachable (${reason}); he answered locally: “${fallback.slice(0, 110)}”`);
+      toast(`Tommy: ${fallback}`);
+      dirty = true;
+      save();
+      refreshPanel();
     } finally {
       button.disabled = false;
       button.removeAttribute("aria-busy");
