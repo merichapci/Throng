@@ -652,10 +652,7 @@ async function init() {
       "For plans, break the task into ordered actions and verify prerequisites. For factual questions, favour accuracy over confidence. Correct myself when new evidence changes the answer.",
       "[End private reasoning protocol]"
     ].join("\n");
-    // The Cloudflare Worker rejects messages longer than 1,500 characters.
-    // Keep the caretaker's message and reasoning instructions, then fit context
-    // into the remaining space so Tommy's request passes Worker validation.
-    const messageWithContext = (message.slice(0, 420) + "\n\n" + reasoningProtocol + "\n\n[Private game context: " + context + "]").slice(0, 1450);
+    const messageWithContext = message.slice(0, 760) + "\n\n" + reasoningProtocol + "\n\n[Private game context: " + context + "]";
 
     try {
       const response = await fetch(TOMMY_AI_URL, {
