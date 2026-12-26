@@ -202,20 +202,29 @@ function drawFood(ctx, sx, sy, s, id) {
   ctx.fill();
 }
 
-function drawCarousel(ctx,sx,sy,scale,time){
+function drawCarousel(ctx,sx,sy,scale,time,spinning=false){
+ const angle=spinning?time*2.35:0;
  ctx.save();
- ctx.fillStyle="rgba(20,35,25,.28)";ctx.beginPath();ctx.ellipse(sx,sy+5*scale,24*scale,8*scale,0,0,Math.PI*2);ctx.fill();
- ctx.fillStyle="#c58a42";ctx.fillRect(sx-2.5*scale,sy-17*scale,5*scale,19*scale);
- ctx.fillStyle="#f4d77c";ctx.beginPath();ctx.ellipse(sx,sy-17*scale,22*scale,7*scale,0,0,Math.PI*2);ctx.fill();
- ctx.strokeStyle="#9d5c35";ctx.lineWidth=2*scale;ctx.beginPath();ctx.ellipse(sx,sy-17*scale,22*scale,7*scale,0,0,Math.PI*2);ctx.stroke();
+ ctx.fillStyle="rgba(20,35,25,.3)";ctx.beginPath();ctx.ellipse(sx,sy+5*scale,27*scale,9*scale,0,0,Math.PI*2);ctx.fill();
+ // sturdy centre column and raised golden platform
+ ctx.fillStyle="#85552f";ctx.fillRect(sx-3*scale,sy-20*scale,6*scale,22*scale);
+ ctx.fillStyle="#d79d4e";ctx.beginPath();ctx.ellipse(sx,sy-18*scale,25*scale,8*scale,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle="#f7d77d";ctx.beginPath();ctx.ellipse(sx,sy-20*scale,24*scale,8*scale,0,0,Math.PI*2);ctx.fill();
+ ctx.strokeStyle="#9d5c35";ctx.lineWidth=2*scale;ctx.beginPath();ctx.ellipse(sx,sy-20*scale,24*scale,8*scale,0,0,Math.PI*2);ctx.stroke();
  for(let n=0;n<6;n++){
-  const a=time*1.35+n*Math.PI/3,x=sx+Math.cos(a)*17*scale,y=sy-17*scale+Math.sin(a)*5*scale;
-  ctx.strokeStyle="#f6e8b7";ctx.lineWidth=1.5*scale;ctx.beginPath();ctx.moveTo(sx,sy-17*scale);ctx.lineTo(x,y-8*scale);ctx.stroke();
+  const a=angle+n*Math.PI/3,x=sx+Math.cos(a)*18*scale,y=sy-20*scale+Math.sin(a)*6*scale;
+  ctx.strokeStyle="#f6e8b7";ctx.lineWidth=1.7*scale;ctx.beginPath();ctx.moveTo(sx,sy-20*scale);ctx.lineTo(x,y-9*scale);ctx.stroke();
   ctx.fillStyle=["#e65b68","#5b9ed1","#f2c94c","#8bc47b","#b58bd0","#f19b55"][n];
-  ctx.fillRect(x-3.2*scale,y-10*scale,6.4*scale,10*scale);
-  ctx.fillStyle="#fff1c9";ctx.fillRect(x-1.5*scale,y-8*scale,3*scale,2*scale);
+  ctx.fillRect(x-3.8*scale,y-12*scale,7.6*scale,12*scale);
+  ctx.fillStyle="#fff1c9";ctx.fillRect(x-1.8*scale,y-10*scale,3.6*scale,2.2*scale);
+  ctx.fillStyle="#6e4b35";ctx.fillRect(x-1.2*scale,y-2*scale,2.4*scale,5*scale);
  }
- ctx.fillStyle="#ffe27a";ctx.beginPath();ctx.arc(sx,sy-17*scale,3.5*scale,0,Math.PI*2);ctx.fill();
+ // striped central canopy
+ ctx.fillStyle="#f6e5b4";ctx.beginPath();ctx.moveTo(sx,sy-46*scale);ctx.lineTo(sx-17*scale,sy-29*scale);ctx.lineTo(sx+17*scale,sy-29*scale);ctx.closePath();ctx.fill();
+ ctx.fillStyle="#d95761";ctx.beginPath();ctx.moveTo(sx,sy-46*scale);ctx.lineTo(sx-6*scale,sy-29*scale);ctx.lineTo(sx+2*scale,sy-29*scale);ctx.closePath();ctx.fill();
+ ctx.fillStyle="#ffe27a";ctx.beginPath();ctx.arc(sx,sy-46*scale,3.5*scale,0,Math.PI*2);ctx.fill();
+ // tiny lights around the rim twinkle while it is moving
+ for(let n=0;n<8;n++){const a=n*Math.PI/4+angle;ctx.fillStyle=spinning?"#fff4a8":"#e9c979";ctx.beginPath();ctx.arc(sx+Math.cos(a)*23*scale,sy-20*scale+Math.sin(a)*7*scale,1.3*scale,0,Math.PI*2);ctx.fill();}
  ctx.restore();
 }
 
@@ -285,7 +294,8 @@ export function drawWorld(ctx, v, w, particles, time, selectedId, caretakerLooki
   for (const t of BORDER_TREES) if (!removed.has(`tree:${t.seed}`)) ents.push({ d: t.x + t.y, k: "tree", x: t.x, y: t.y, s: t.s * unit * 1.02, seed: t.seed, dark: t.y < -1.2 || t.x > COLS + 1.2, border: true });
   for (const r of BORDER_ROCKS) if (!removed.has(`rock:${r.seed}`) && r.x >= 0 && r.x <= COLS && r.y >= 0 && r.y <= ROWS) ents.push({ d: r.x + r.y, k: "rock", x: r.x, y: r.y, s: r.s * unit * 0.95, seed: r.seed, border: true });
   for (const p of w.placed) ents.push({ d: p.x + p.y, k: p.kind, x: p.x, y: p.y, s: unit * (p.kind === "tree" ? 1 : 0.9), seed: p.seed, dark: false });
-  for (const house of (w.houses||[])) ents.push({d:house.x+house.y,k:"house",o:house});\n  if(w.carousel) ents.push({d:w.carousel.x+w.carousel.y,k:"carousel",o:w.carousel});
+  for (const house of (w.houses||[])) ents.push({d:house.x+house.y,k:"house",o:house});
+  if(w.carousel) ents.push({d:w.carousel.x+w.carousel.y,k:"carousel",o:w.carousel});
   for (const structure of (w.technology?.structures||[])) ents.push({d:structure.x+structure.y,k:"technology",o:structure});
   for (const robot of (w.technology?.robots||[])) ents.push({d:robot.x+robot.y,k:"robot",o:robot});
   for (const f of w.foods) ents.push({ d: f.x + f.y, k: "food", o: f });
@@ -296,7 +306,8 @@ export function drawWorld(ctx, v, w, particles, time, selectedId, caretakerLooki
   for (const e of ents) {
     if (e.k === "tree") { const p = project(v, e.x, e.y); drawTree(ctx, p.sx, p.sy, e.s, e.seed, e.dark); }
     else if (e.k === "rock") { const p = project(v, e.x, e.y); drawRock(ctx, p.sx, p.sy, e.s, e.seed); }
-    else if (e.k === "house") { const p=project(v,e.o.x,e.o.y); drawHouse(ctx,p.sx,p.sy,unit*1.15,time,(w.creatures||[]).some(c=>c.insideHouseId===e.o.id)); }\n    else if(e.k==="carousel"){const p=project(v,e.o.x,e.o.y);drawCarousel(ctx,p.sx,p.sy,unit*1.05,time);}
+    else if (e.k === "house") { const p=project(v,e.o.x,e.o.y); drawHouse(ctx,p.sx,p.sy,unit*1.15,time,(w.creatures||[]).some(c=>c.insideHouseId===e.o.id)); }
+    else if(e.k==="carousel"){const p=project(v,e.o.x,e.o.y);drawCarousel(ctx,p.sx,p.sy,unit*1.05,time,(w.creatures||[]).some(c=>(c.carouselRideTimer||0)>0));}
     else if (e.k === "robot") {
       const p=project(v,e.o.x,e.o.y),scale=unit;
       ctx.save();ctx.fillStyle="rgba(25,45,34,.25)";ctx.beginPath();ctx.ellipse(p.sx,p.sy+2*scale,7*scale,3*scale,0,0,Math.PI*2);ctx.fill();
@@ -331,6 +342,14 @@ export function drawWorld(ctx, v, w, particles, time, selectedId, caretakerLooki
     else if (e.k === "food") { const p = project(v, e.o.x, e.o.y); drawFood(ctx, p.sx, p.sy, unit * 1.15, e.o.id); }
     else if (e.k === "egg") { const p = project(v, e.o.x, e.o.y); drawEgg(ctx, p.sx, p.sy, unit * 1.2, e.o); }
     else if(e.o.insideHouseId) { /* hidden while indoors */ }
+    else if((e.o.carouselRideTimer||0)>0 && w.carousel) {
+      const base=project(v,w.carousel.x,w.carousel.y),a=time*2.35;
+      const riderX=base.sx+Math.cos(a)*18*unit;
+      const riderY=base.sy-20*unit+Math.sin(a)*6*unit-9*unit;
+      const showBubble=e.o.bubbleTimer>0||true;
+      drawCreature(ctx,riderX,riderY,unit*0.9,e.o,time,e.o.id===selectedId,caretakerLooking,showBubble);
+      ctx.save();ctx.fillStyle="#fff4a8";ctx.font=`bold ${Math.max(10,unit*5)}px sans-serif`;ctx.textAlign="center";ctx.fillText("✦",riderX+8*unit,riderY-16*unit);ctx.restore();
+    }
     else { const p = project(v, e.o.x, e.o.y); const showBubble = e.o.bubbleTimer > 0 && visibleThoughtBubbles < 5; if (showBubble) visibleThoughtBubbles++; drawCreature(ctx, p.sx, p.sy, unit * 0.92, e.o, time, e.o.id === selectedId, caretakerLooking, showBubble); }
   }
   // Small signs mark communities the Thronglets founded on their own.
