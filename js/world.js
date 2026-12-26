@@ -1,21 +1,21 @@
-import { ensureCognition, cognitiveCycle, cognitiveActionBias, cognitiveCompareOptions, cognitiveOutcome, cognitiveUnderstandLanguage } from "./cognition.js?v=89";
-import { ensureEvolution, evolutionCycle, evolutionActionBias, evolutionOutcome } from "./evolution.js?v=89";
-import { ensureEmotion, emotionalCycle, recordEmotionExperience } from "./emotion.js?v=89";
-import { ensureScholar, ensureScience, studyCycle } from "./science.js?v=89";
-import { ensureWorkshopWorld, ensureWorkshopCreature, workshopCycle } from "./workshop.js?v=89";
-import { ensureInventionWorld, ensureInventor, inventionCycle } from "./inventions.js?v=89";
-import { ensureTechnologyWorld, technologyCycle } from "./technology.js?v=89";
-import { ensurePoliticsWorld, politicalCycle, politicalActionBias } from "./politics.js?v=89";
-import { ensureConsciousness, consciousnessCycle, consciousnessActionBias, recordInnerEpisode, noteCaretakerInteraction, pruneConsciousness } from "./consciousness.js?v=89";
-import { ensureEnvironment, stepEnvironment, ensureEmbodiment, embodimentCycle, embodimentActionBias, bodySpeedFactor, noteBodyEvent, pruneEmbodiment } from "./embodiment.js?v=89";
-import { ensureAutonomy, autonomyCycle, autonomyActionBias, autonomyDirective, noteAutonomyOutcome, pruneAutonomy } from "./autonomy.js?v=89";
-import { ensureHome, homeCycle, homeActionBias, pruneHome } from "./home.js?v=89";
-import { ensureTv, tvCycle, pruneTv } from "./tv.js?v=89";
-import { ensureRsi, rsiCycle, rsiActionBias, pruneRsi } from "./rsi.js?v=89";
-import { ensureInternet, internetCycle, pruneInternet } from "./internet.js?v=89";
-import { ensureMindcode, mindcodeCycle, mindActionBias, pruneMindcode } from "./mindcode.js?v=89";
-import { ensureFourthWall, fourthWallCycle, pruneFourthWall } from "./fourthwall.js?v=89";
-import { ensureDeliberation, deliberationCycle, pruneDeliberation, scrubWorldCaretakerName } from "./deliberation.js?v=89";
+import { ensureCognition, cognitiveCycle, cognitiveActionBias, cognitiveCompareOptions, cognitiveOutcome, cognitiveUnderstandLanguage } from "./cognition.js?v=90";
+import { ensureEvolution, evolutionCycle, evolutionActionBias, evolutionOutcome } from "./evolution.js?v=90";
+import { ensureEmotion, emotionalCycle, recordEmotionExperience } from "./emotion.js?v=90";
+import { ensureScholar, ensureScience, studyCycle } from "./science.js?v=90";
+import { ensureWorkshopWorld, ensureWorkshopCreature, workshopCycle } from "./workshop.js?v=90";
+import { ensureInventionWorld, ensureInventor, inventionCycle } from "./inventions.js?v=90";
+import { ensureTechnologyWorld, technologyCycle } from "./technology.js?v=90";
+import { ensurePoliticsWorld, politicalCycle, politicalActionBias } from "./politics.js?v=90";
+import { ensureConsciousness, consciousnessCycle, consciousnessActionBias, recordInnerEpisode, noteCaretakerInteraction, pruneConsciousness } from "./consciousness.js?v=90";
+import { ensureEnvironment, stepEnvironment, ensureEmbodiment, embodimentCycle, embodimentActionBias, bodySpeedFactor, noteBodyEvent, pruneEmbodiment } from "./embodiment.js?v=90";
+import { ensureAutonomy, autonomyCycle, autonomyActionBias, autonomyDirective, noteAutonomyOutcome, pruneAutonomy } from "./autonomy.js?v=90";
+import { ensureHome, homeCycle, homeActionBias, pruneHome } from "./home.js?v=90";
+import { ensureTv, tvCycle, pruneTv } from "./tv.js?v=90";
+import { ensureRsi, rsiCycle, rsiActionBias, pruneRsi } from "./rsi.js?v=90";
+import { ensureInternet, internetCycle, pruneInternet } from "./internet.js?v=90";
+import { ensureMindcode, mindcodeCycle, mindActionBias, pruneMindcode } from "./mindcode.js?v=90";
+import { ensureFourthWall, fourthWallCycle, pruneFourthWall } from "./fourthwall.js?v=90";
+import { ensureDeliberation, deliberationCycle, pruneDeliberation, scrubWorldCaretakerName } from "./deliberation.js?v=90";
 // World model + simulation: autonomous Thronglets that wander, group up,
 // chat, forage, sleep, lay eggs and reproduce in the isometric clearing.
 

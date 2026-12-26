@@ -1,7 +1,7 @@
 // Isometric renderer: checkered-green diamond clearing, royal-blue
 // zigzag river down the left, grey-blue rocks, round pixel trees.
-import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=89";
-import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=89";
+import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=90";
+import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=90";
 
 export function project(v, x, y) {
   return { sx: v.ox + (x - y) * (v.tw / 2), sy: v.oy + (x + y) * (v.th / 2) };
@@ -92,21 +92,43 @@ export function wrapBubbleText(measure, text, maxTextWidth) {
 }
 
 /**
- * Safe insets for the reply bubble: the left T toolbar (x 12–68, down to
- * ~y386) and right population badge must never cover his words on a
- * narrow phone screen. Exported for geometry tests.
+ * Unconditional safe area for every speech/thought bubble.
+ *
+ * The v85 fix only applied insets when it guessed the bubble overlapped
+ * the toolbar, assuming a 40px-tall bubble. A tall reply lower on the
+ * screen (Tommy at ~64% height, bubble spanning ~42–60%) therefore got
+ * NO inset and its left words hid under the toolbar. Guessing from the
+ * bubble's bottom edge is the bug; the safe area now always applies.
+ *
+ * Left 84px clears the T badge + tools column (x 12–68) with margin.
+ * Right 84px clears the population badge (x W-68–W-12) and the round
+ * talk button (x W-78–W-18). Bottom 96px keeps bubbles above the
+ * wrapped bottom button bar. Exported for geometry tests.
  */
-export function replyBubbleSafeInsets(canvasW, bubbleBottomY) {
-  const overlapsToolbar = bubbleBottomY > 12 && bubbleBottomY - 40 < 386;
-  const left = overlapsToolbar ? 76 : 6;
-  const right = overlapsToolbar ? 76 : 6;
-  return { left, right, maxWidth: Math.max(150, Math.min(340, canvasW - left - right)) };
+export function bubbleSafeArea(canvasW, canvasH = 640) {
+  const left = 84, right = 84, top = 8, bottom = 96;
+  return {
+    left, right, top, bottom,
+    maxWidth: Math.max(120, Math.min(340, canvasW - left - right)),
+    maxHeight: Math.max(60, canvasH - top - bottom),
+  };
+}
+export function replyBubbleSafeInsets(canvasW) {
+  const { left, right, maxWidth } = bubbleSafeArea(canvasW);
+  return { left, right, maxWidth };
 }
 export function replyBubbleGeometry(canvasW, canvasH, sx, topY, bw, bh) {
-  const { left, right } = replyBubbleSafeInsets(canvasW, topY);
-  const bx = clamp(sx, left + bw / 2, Math.max(left + bw / 2, canvasW - right - bw / 2));
-  const by = clamp(topY - bh / 2, bh / 2 + 6, Math.max(bh / 2 + 6, canvasH - bh / 2 - 6));
-  return { bx, by, x: bx - bw / 2, y: by - bh / 2, w: bw, h: bh, left, right };
+  const safe = bubbleSafeArea(canvasW, canvasH);
+  const w = Math.min(bw, safe.maxWidth);
+  const h = Math.min(bh, safe.maxHeight);
+  const bx = clamp(sx, safe.left + w / 2,
+    Math.max(safe.left + w / 2, canvasW - safe.right - w / 2));
+  // Desired: bubble bottom sits at topY (above his head). Clamped so the
+  // whole rect stays inside the safe area, above the bottom buttons.
+  const by = clamp(topY - h / 2, safe.top + h / 2,
+    Math.max(safe.top + h / 2, canvasH - safe.bottom - h / 2));
+  const tailX = clamp(sx, bx - w / 2 + 18, bx + w / 2 - 18);
+  return { bx, by, x: bx - w / 2, y: by - h / 2, w, h, tailX, ...safe };
 }
 
 // Tommy's reply bubble: big, readable, above him, clamped on-screen.
@@ -121,10 +143,11 @@ function drawReplyBubble(ctx, sx, sy, spriteH, bob, c, time) {
     ? c.replyBubble + ".".repeat(1 + Math.floor(time * 2) % 3)
     : c.replyBubble;
   const topY0 = sy - bob - spriteH - 14;
-  const maxWidth = replyBubbleSafeInsets(canvasW, topY0).maxWidth;
+  const safe = bubbleSafeArea(canvasW, canvasH);
+  const maxWidth = safe.maxWidth;
   const lines = wrapBubbleText(t => ctx.measureText(t).width, text, maxWidth - 28);
   const lineHeight = fontSize * 1.45;
-  const maxLines = Math.max(4, Math.min(14, Math.floor((canvasH * 0.44) / lineHeight)));
+  const maxLines = Math.max(1, Math.min(14, Math.floor((safe.maxHeight - 44) / lineHeight)));
   const pages = Math.max(1, Math.ceil(lines.length / maxLines));
   const duration = c.replyBubbleDuration || 0;
   const elapsed = thinking ? 0 : Math.max(0, duration - (c.replyBubbleTimer || 0));
@@ -134,19 +157,19 @@ function drawReplyBubble(ctx, sx, sy, spriteH, bob, c, time) {
   const footer = thinking ? "" : c.replyBubbleKind === "fallback"
     ? "(local reply)" : pages > 1 ? `${page + 1}/${pages} · tap to dismiss` : "tap to dismiss";
   const footerH = footer ? fontSize * 1.25 : 0;
-  const bw = Math.min(maxWidth,
+  const wantedW = Math.min(maxWidth,
     Math.max(90, ...shown.map(part => ctx.measureText(part).width + 28),
       footer ? ctx.measureText(footer).width + 28 : 0));
-  const bh = shown.length * lineHeight + footerH + 20;
+  const wantedH = shown.length * lineHeight + footerH + 20;
   const topY = topY0; // bubble bottom sits above his head
-  const geo = replyBubbleGeometry(canvasW, canvasH, sx, topY, bw, bh);
-  const bx = geo.bx, by = geo.by;
+  const geo = replyBubbleGeometry(canvasW, canvasH, sx, topY, wantedW, wantedH);
+  const bx = geo.bx, by = geo.by, bw = geo.w, bh = geo.h;
   c._replyBubbleRect = { x: geo.x, y: geo.y, w: bw, h: bh };
   ctx.fillStyle = "rgba(255,255,252,0.98)";
   ctx.strokeStyle = "rgba(40,60,48,0.75)"; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.roundRect(bx - bw / 2, by - bh / 2, bw, bh, 12); ctx.fill(); ctx.stroke();
   // Tail pointing down toward Tommy.
-  const tailX = clamp(sx, bx - bw / 2 + 18, bx + bw / 2 - 18);
+  const tailX = geo.tailX;
   ctx.beginPath();
   ctx.moveTo(tailX - 8, by + bh / 2 - 1);
   ctx.lineTo(tailX + 8, by + bh / 2 - 1);
@@ -229,7 +252,8 @@ function drawCreature(ctx, sx, sy, s, c, time, selected, caretakerLooking, showB
   } else if (showBubble && c.bubbleTimer > 0 && c.bubble) {
     const text = c.bubble;
     ctx.font = `bold ${Math.max(9, 6.2 * px)}px ui-monospace, monospace`;
-    const maxWidth = Math.max(72, Math.min(148, ctx.canvas.clientWidth - 28));
+    const safe = bubbleSafeArea(ctx.canvas.clientWidth || 360, ctx.canvas.clientHeight || 640);
+    const maxWidth = Math.max(72, Math.min(148, safe.maxWidth));
     const words = text.split(/\s+/), lines = [];
     let line = "";
     for (const word of words) {
@@ -244,8 +268,10 @@ function drawCreature(ctx, sx, sy, s, c, time, selected, caretakerLooking, showB
     }
     const bw = Math.min(maxWidth, Math.max(28, ...lines.map(part => ctx.measureText(part).width + 16)));
     const lineHeight = Math.max(11, 7.2 * px), bh = Math.max(16, lines.length * lineHeight + 8);
-    const bx = clamp(sx, bw / 2 + 4, ctx.canvas.clientWidth - bw / 2 - 4);
-    const by = clamp(sy - bob - spriteH - bh * 0.7, bh / 2 + 4, Math.max(bh / 2 + 4, ctx.canvas.clientHeight - bh / 2 - 4));
+    const bx = clamp(sx, safe.left + bw / 2,
+      Math.max(safe.left + bw / 2, ctx.canvas.clientWidth - safe.right - bw / 2));
+    const by = clamp(sy - bob - spriteH - bh * 0.7, safe.top + bh / 2,
+      Math.max(safe.top + bh / 2, ctx.canvas.clientHeight - safe.bottom - bh / 2));
     ctx.fillStyle = c.thought ? "rgba(240,246,255,0.96)" : "rgba(255,255,252,0.96)";
     ctx.strokeStyle = "rgba(40,60,48,0.65)"; ctx.lineWidth = 1;
     ctx.beginPath(); ctx.roundRect(bx - bw / 2, by - bh / 2, bw, bh, 5); ctx.fill(); ctx.stroke();
