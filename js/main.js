@@ -12,6 +12,7 @@ import { portraitSVG } from "./sprite.js?v=5";
 import { getPoliticalSummary } from "./politics.js?v=2";
 
 const SAVE_KEY = "throng-one-world-v1";
+const TOMMY_AI_URL = "https://tommy-ai.meric-hapci.workers.dev/";
 const MAX_OFFLINE_SIMULATION_STEPS = 120;
 const MAX_OFFLINE_PAIR_CHECKS = 500000;
 
@@ -513,17 +514,64 @@ function init() {
     playerKindness(world, c, "fed them berries", particles);
     heart(c); dirty = true; refreshPanel();
   });
-  $("talk").addEventListener("click", () => {
+  $("talk").addEventListener("click", async () => {
     const c = selected(); if (!c) return;
+    const message = window.prompt("What would you like to say to Tommy?");
+    if (message === null || !message.trim()) return;
+
+    const button = $("talk");
+    if (button.disabled) return;
+    button.disabled = true;
+    button.setAttribute("aria-busy", "true");
+    const originalLabel = button.textContent;
+    button.textContent = "Tommy is thinking…";
     c.social = clamp(c.social + 12, 0, 100);
     playerKindness(world, c, "talked with them", particles);
-    const known = Object.keys(c.words || {});
-    if (known.length && Math.random() < 0.7) {
-      speak(c, world, known[Math.floor(Math.random() * known.length)], particles);
-    } else {
-      think(c, "The caretaker is talking to me. I feel special.");
+    heart(c, "♪");
+    dirty = true;
+    refreshPanel();
+
+    c.aiConversation ||= [];
+    const history = c.aiConversation.slice(-12);
+    const context = [
+      `Tommy's current mood is ${moodOf(c)}.`,
+      `Tommy is feeling: ${dominantFeeling(c)}.`,
+      `Tommy's current thought: ${c.thoughtText || c.goal || "just exploring"}.`,
+      `Tommy's current goal: ${c.goal || "explore the world"}.`,
+      `Recent journal: ${(c.journal || []).slice(-3).join(" | ") || "A new story is beginning"}.`,
+      `Recent memories: ${(c.memory?.events || []).slice(-3).map(m => m.note).join(" | ") || "No major memories yet"}.`,
+    ].join(" ");
+    const messageWithContext = `${message}\n\n[Private game context: ${context} Use this to make your reply feel continuous with Tommy's life.]`;
+
+    try {
+      const response = await fetch(TOMMY_AI_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ message: messageWithContext, history }),
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || `Tommy's AI returned error ${response.status}.`);
+      const reply = String(result.reply || "").trim();
+      if (!reply) throw new Error("Tommy didn't send a reply. Try again.");
+
+      c.aiConversation.push(
+        { role: "user", content: message },
+        { role: "assistant", content: reply }
+      );
+      c.aiConversation = c.aiConversation.slice(-24);
+      think(c, reply);
+      colonyLog(world, `💬 Tommy talked with the caretaker: “${reply.slice(0, 110)}”`);
+      toast(`Tommy: ${reply}`);
+      dirty = true;
+      save();
+      refreshPanel();
+    } catch (error) {
+      toast(`Couldn't reach Tommy's AI: ${error.message || "Please try again."}`);
+    } finally {
+      button.disabled = false;
+      button.removeAttribute("aria-busy");
+      button.textContent = originalLabel;
     }
-    heart(c, "♪"); dirty = true; refreshPanel();
   });
   $("teach").addEventListener("submit", (e) => {
     e.preventDefault();
