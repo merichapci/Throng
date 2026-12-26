@@ -1,14 +1,14 @@
-import { ensureCognition, cognitiveCycle, cognitiveActionBias, cognitiveCompareOptions, cognitiveOutcome, cognitiveUnderstandLanguage } from "./cognition.js?v=77";
-import { ensureEvolution, evolutionCycle, evolutionActionBias, evolutionOutcome } from "./evolution.js?v=77";
-import { ensureEmotion, emotionalCycle, recordEmotionExperience } from "./emotion.js?v=77";
-import { ensureScholar, ensureScience, studyCycle } from "./science.js?v=77";
-import { ensureWorkshopWorld, ensureWorkshopCreature, workshopCycle } from "./workshop.js?v=77";
-import { ensureInventionWorld, ensureInventor, inventionCycle } from "./inventions.js?v=77";
-import { ensureTechnologyWorld, technologyCycle } from "./technology.js?v=77";
-import { ensurePoliticsWorld, politicalCycle, politicalActionBias } from "./politics.js?v=77";
-import { ensureConsciousness, consciousnessCycle, consciousnessActionBias, recordInnerEpisode, noteCaretakerInteraction, pruneConsciousness } from "./consciousness.js?v=77";
-import { ensureEnvironment, stepEnvironment, ensureEmbodiment, embodimentCycle, embodimentActionBias, bodySpeedFactor, noteBodyEvent, pruneEmbodiment } from "./embodiment.js?v=77";
-import { ensureAutonomy, autonomyCycle, autonomyActionBias, autonomyDirective, noteAutonomyOutcome, pruneAutonomy } from "./autonomy.js?v=77";
+import { ensureCognition, cognitiveCycle, cognitiveActionBias, cognitiveCompareOptions, cognitiveOutcome, cognitiveUnderstandLanguage } from "./cognition.js?v=78";
+import { ensureEvolution, evolutionCycle, evolutionActionBias, evolutionOutcome } from "./evolution.js?v=78";
+import { ensureEmotion, emotionalCycle, recordEmotionExperience } from "./emotion.js?v=78";
+import { ensureScholar, ensureScience, studyCycle } from "./science.js?v=78";
+import { ensureWorkshopWorld, ensureWorkshopCreature, workshopCycle } from "./workshop.js?v=78";
+import { ensureInventionWorld, ensureInventor, inventionCycle } from "./inventions.js?v=78";
+import { ensureTechnologyWorld, technologyCycle } from "./technology.js?v=78";
+import { ensurePoliticsWorld, politicalCycle, politicalActionBias } from "./politics.js?v=78";
+import { ensureConsciousness, consciousnessCycle, consciousnessActionBias, recordInnerEpisode, noteCaretakerInteraction, pruneConsciousness } from "./consciousness.js?v=78";
+import { ensureEnvironment, stepEnvironment, ensureEmbodiment, embodimentCycle, embodimentActionBias, bodySpeedFactor, noteBodyEvent, pruneEmbodiment } from "./embodiment.js?v=78";
+import { ensureAutonomy, autonomyCycle, autonomyActionBias, autonomyDirective, noteAutonomyOutcome, pruneAutonomy } from "./autonomy.js?v=78";
 // World model + simulation: autonomous Thronglets that wander, group up,
 // chat, forage, sleep, lay eggs and reproduce in the isometric clearing.
 
@@ -85,7 +85,7 @@ export function makeCreature(id, x, y, baby, generation, tint) {
   };
 }
 
-export function seedWorld() {
+export function seedWorld(now = Date.now()) {
   const tommy = makeCreature(1, COLS * 0.68, ROWS * 0.52, false, 1, 0);
   tommy.name = "Tommy"; tommy.age = 0;
   tommy.intelligence = 100; tommy.curiosity = 100; tommy.sociability = 100;
@@ -94,7 +94,11 @@ export function seedWorld() {
   tommy.trait = "Curious";
   tommy.goal = "discover who I am and how my world works";
   tommy.journal = ["I am Tommy. I am the only Thronglet in this little world, and everything here is waiting to be discovered."];
-  const world = { creatures:[tommy], eggs:[], foods:[], placed:[],
+  tommy.uid = `tommy-${now.toString(36)}-${Math.random().toString(36).slice(2,10)}`;
+  tommy.birthAtWall = now; tommy.ageFloor = 0;
+  const world = { worldId: `world-${now.toString(36)}-${Math.random().toString(36).slice(2,10)}`,
+    createdAtWall: now, identityConfirmed: true,
+    creatures:[tommy], eggs:[], foods:[], placed:[],
     houses:[{id:1,x:COLS-5.2,y:ROWS/2+1.2,name:"Tommy's Hearth"}],
     carousel:{x:12.5,y:9.5,name:"The Starspinner"},
     nextHouseId:2,splats:[],graves:[],removedScenery:[],settlements:[],
@@ -104,6 +108,88 @@ export function seedWorld() {
     learnWord(world,tommy,meaning,coinWord(meaning),0.8,true);
   colonyLog(world,"🌱 Tommy wakes alone in a quiet clearing. His story begins.");
   return world;
+}
+
+
+/** Persistent identity: one Tommy, the same everywhere. The cloud copy is
+ * canonical; every device (Safari, iOS Home Screen app — which has separate
+ * localStorage — or another browser) must restore the same worldId/birth
+ * instead of seeding a lookalike with age 0. Identity fields are additive:
+ * old saves gain them on migration without touching age or memory. */
+export function ensureIdentity(w, now = Date.now()) {
+  if (!w || typeof w !== "object") return w;
+  const simTime = Number.isFinite(w.simTime) ? w.simTime : 0;
+  if (!Number.isFinite(w.createdAtWall) || w.createdAtWall <= 0) {
+    // Estimate from lived sim-time so an old save keeps an old birth date.
+    w.createdAtWall = Math.max(1, Math.round(now - simTime * 1000));
+    w.createdAtEstimated = true;
+  }
+  if (typeof w.worldId !== "string" || !w.worldId) {
+    w.worldId = `world-${Math.round(w.createdAtWall).toString(36)}-legacy`;
+  }
+  for (const c of w.creatures || []) {
+    if (typeof c.uid !== "string" || !c.uid) c.uid = `${w.worldId}:creature:${c.id}`;
+    if (!Number.isFinite(c.birthAtWall) || c.birthAtWall <= 0) {
+      c.birthAtWall = Math.round(w.createdAtWall + (Number(c.bornAt) || 0) * 1000);
+    }
+    // Age is a record of a life lived; it must never go backwards through
+    // migration, restore or a stale copy.
+    c.age = Math.max(Number.isFinite(c.age) ? c.age : 0, Number(c.ageFloor) || 0);
+    c.ageFloor = c.age;
+  }
+  return w;
+}
+
+/** How much lived memory a world carries (stale-copy guard). */
+export function worldMemoryScore(w) {
+  let score = Number(w?.simTime) || 0;
+  for (const c of w?.creatures || []) {
+    score += (c.journal?.length || 0) * 10
+      + (c.aiConversation?.length || 0) * 10
+      + (c.inner?.episodes?.length || 0) * 10
+      + (c.cognition?.episodes?.length || 0)
+      + (c.taughtByPlayer?.length || 0) * 5
+      + ((c.autonomy?.completedGoals || 0) + (c.autonomy?.projectsDone || 0)) * 10
+      + (c.autonomy?.creations?.length || 0) * 10;
+  }
+  return score;
+}
+
+/** An established life vs a just-seeded lookalike (e.g. the fresh world an
+ * iOS Home Screen app creates because its localStorage is separate). */
+export function isEstablishedWorld(w) {
+  if (!w) return false;
+  if (w.memorial) return true;
+  if ((Number(w.simTime) || 0) > 900) return true;
+  return (w.creatures || []).some(c =>
+    (Number(c.age) || 0) > 900 || (c.journal?.length || 0) > 3
+    || (c.aiConversation?.length || 0) > 0 || (c.inner?.episodes?.length || 0) > 5);
+}
+
+/** Which copy is the real Tommy? A fresh seed never beats an established
+ * life, whatever its timestamp says — that timestamp trap is what reset
+ * Tommy's age on the Home Screen. Same identity: newer wins unless the
+ * other copy carries much richer memory. */
+export function chooseCanonicalWorld({ local, localSavedAt = 0, cloud, cloudSavedAt = 0 }) {
+  if (!cloud) return { winner: local ? "local" : "none", reason: "no-cloud" };
+  if (!local) return { winner: "cloud", reason: "no-local" };
+  const localEst = isEstablishedWorld(local), cloudEst = isEstablishedWorld(cloud);
+  if (cloudEst && !localEst) return { winner: "cloud", reason: "local-fresh-seed" };
+  if (localEst && !cloudEst) return { winner: "local", reason: "cloud-fresh-seed" };
+  const localScore = worldMemoryScore(local), cloudScore = worldMemoryScore(cloud);
+  if (local.worldId && cloud.worldId && local.worldId !== cloud.worldId
+      && localEst && cloudEst) {
+    if (Math.abs(localScore - cloudScore) > 50)
+      return { winner: cloudScore > localScore ? "cloud" : "local", reason: "richer-memory" };
+    const localBirth = Number(local.createdAtWall) || Infinity;
+    const cloudBirth = Number(cloud.createdAtWall) || Infinity;
+    if (localBirth !== cloudBirth)
+      return { winner: cloudBirth < localBirth ? "cloud" : "local", reason: "older-birth" };
+  }
+  if (cloudSavedAt > localSavedAt && cloudScore >= localScore - 50)
+    return { winner: "cloud", reason: "cloud-newer" };
+  if (localScore > cloudScore + 50) return { winner: "local", reason: "local-richer" };
+  return { winner: "local", reason: "local-current" };
 }
 
 // Border trees / rocks framing the clearing. Seeded so the forest is the
@@ -244,6 +330,7 @@ export function stepWorld(w, dt, particles) {
 
   for (const c of w.creatures) {
     c.age += dt;
+    if (c.age > (c.ageFloor || 0)) c.ageFloor = c.age;
     // A chosen ride is a short play activity. Basic needs still tick down.
     if ((c.carouselRideTimer || 0) > 0) {
       c.carouselRideTimer = Math.max(0, c.carouselRideTimer - dt);
@@ -618,6 +705,7 @@ export function ensureMind(w) {
   w.placed ||= [];
   w.removedScenery = [...new Set((w.removedScenery || []).filter(x => typeof x === "string"))];
   w.simTime = Number.isFinite(w.simTime) ? w.simTime : 0;
+  ensureIdentity(w);
   w.nextId = Number.isFinite(w.nextId) ? w.nextId : Math.max(0,...w.creatures.map(c=>c.id||0),...w.eggs.map(e=>e.id||0))+1;
   // Upgrade existing saved colonies with the house introduced in v10.
   if (!Array.isArray(w.houses)) w.houses = [{ id: 1, x: COLS - 5.2, y: ROWS / 2 + 1.2, name: "Little Hearth" }];

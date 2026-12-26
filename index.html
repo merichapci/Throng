@@ -6,7 +6,14 @@
 <title>Throng: The One</title>
 <meta name="description" content="One Thronglet. One mind. A whole world to discover.">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/styles.css?v=77">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#17463a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Throng">
+<link rel="apple-touch-icon" href="assets/thronglet.svg">
+<link rel="stylesheet" href="css/styles.css?v=78">
 </head>
 <body>
 <main id="stage">
@@ -48,6 +55,8 @@
     <button type="button" id="journal-btn">Tommy's journal</button>
     <button type="button" id="log-btn">Colony log</button>
     <button type="button" id="reset">New life</button>
+    <span id="sync-status" role="status" aria-label="Cloud sync status">☁ Restoring Tommy…</span>
+    <button type="button" id="sync-btn" aria-label="Sync Tommy with the cloud now">☁ Sync</button>
   </div>
 
   <section id="panel" hidden role="dialog" aria-modal="false" aria-label="Thronglet details">
@@ -111,6 +120,6 @@
   </section>
 </main>
 <button type="button" id="talk-quick" aria-label="Talk to Tommy" title="Talk to Tommy">💬</button>
-<script type="module" src="js/main.js?v=77"></script>
+<script type="module" src="js/main.js?v=78"></script>
 </body>
 </html>

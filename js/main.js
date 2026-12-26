@@ -3,17 +3,17 @@
 import {
   COLS, ROWS, BORDER_TREES, BORDER_ROCKS, POP_CAP, seedWorld, stepWorld, isRiver, clamp, rand, moodOf,
   ensureMind, sanitiseWorld, playerKindness, teachWord, speak, colonyLog, crushAt, recordCaretakerVisit,
-  dominantFeeling, MEANINGS,
-} from "./world.js?v=77";
-import { LESSONS } from "./science.js?v=77";
-import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=77";
-import { drawWorld, project, unproject } from "./render.js?v=77";
-import { portraitSVG } from "./sprite.js?v=77";
-import { getPoliticalSummary } from "./politics.js?v=77";
-import { recordEmotionExperience } from "./emotion.js?v=77";
-import { consciousnessContext, offlineConsciousness, noteCaretakerInteraction, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=77";
-import { embodimentContext, embodimentSummary, pruneEmbodiment } from "./embodiment.js?v=77";
-import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=77";
+  dominantFeeling, MEANINGS, ensureIdentity, worldMemoryScore, chooseCanonicalWorld,
+} from "./world.js?v=78";
+import { LESSONS } from "./science.js?v=78";
+import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=78";
+import { drawWorld, project, unproject } from "./render.js?v=78";
+import { portraitSVG } from "./sprite.js?v=78";
+import { getPoliticalSummary } from "./politics.js?v=78";
+import { recordEmotionExperience } from "./emotion.js?v=78";
+import { consciousnessContext, offlineConsciousness, noteCaretakerInteraction, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=78";
+import { embodimentContext, embodimentSummary, pruneEmbodiment } from "./embodiment.js?v=78";
+import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=78";
 
 const SAVE_KEY = "throng-one-world-v1";
 const TOMMY_AI_URL = "https://tommy-ai.meric-hapci.workers.dev/";
@@ -173,6 +173,19 @@ function caretakerReturned() {
   catchUpWhileAway();
 }
 
+let syncStatusText = "";
+function setSyncStatus(text) {
+  if (text === syncStatusText) return;
+  syncStatusText = text;
+  const el = document.getElementById("sync-status");
+  if (el) el.textContent = text;
+}
+function syncTimeLabel(ts) {
+  if (!ts) return "";
+  try { return new Date(ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }); }
+  catch { return ""; }
+}
+
 function toast(msg) {
   const el = $("toast");
   el.textContent = msg;
@@ -186,20 +199,6 @@ function toast(msg) {
 // How much lived memory a world carries. Used to stop a stale tab/device
 // (which uploads an older world with a fresh timestamp) from rolling back
 // Tommy's memory on load just because its savedAt is newer.
-function worldMemoryScore(w) {
-  let score = Number(w?.simTime) || 0;
-  for (const c of w?.creatures || []) {
-    score += (c.journal?.length || 0) * 10
-      + (c.aiConversation?.length || 0) * 10
-      + (c.inner?.episodes?.length || 0) * 10
-      + (c.cognition?.episodes?.length || 0)
-      + (c.taughtByPlayer?.length || 0) * 5
-      + ((c.autonomy?.completedGoals || 0) + (c.autonomy?.projectsDone || 0)) * 10
-      + (c.autonomy?.creations?.length || 0) * 10;
-  }
-  return score;
-}
-
 function cloudUploadDecision({ force, checkOk, remoteSavedAt, baseSavedAt }) {
   if (force) return "upload";
   if (!checkOk) return "skip-check-failed";
@@ -207,15 +206,20 @@ function cloudUploadDecision({ force, checkOk, remoteSavedAt, baseSavedAt }) {
   return "upload";
 }
 
-function queueCloudSave(force = false) {
-  if (force) cloudForceNext = true;
-  if (!cloudSyncAllowed || !world || cloudSyncTimer) return;
+function queueCloudSave(urgent = false, overwrite = false) {
+  if (overwrite) cloudForceNext = true;
+  if (!world || cloudSyncTimer) return;
+  // A provisional device-only Tommy must never upload over the real cloud
+  // Tommy. Only an explicit new life (overwrite) may replace the cloud.
+  if (world.provisionalLocalOnly && !overwrite) return;
+  if (!cloudSyncAllowed && !overwrite) return;
   const lastAttempt = Math.max(lastCloudUploadAt, lastCloudAttemptAt);
-  const wait = cloudForceNext ? 0
+  const wait = (cloudForceNext || urgent) ? 0
     : Math.max(1800, CLOUD_UPLOAD_MIN_INTERVAL_MS - (Date.now() - lastAttempt));
   cloudSyncTimer = setTimeout(async () => {
     cloudSyncTimer = 0;
-    if (cloudSyncInFlight || !cloudSyncAllowed || !world) return;
+    if (cloudSyncInFlight || !world) return;
+    if (world.provisionalLocalOnly && !cloudForceNext) return;
     // A memorial world (no creatures) is a real save and must be preserved.
     if (!world.creatures?.length && !world.memorial) return;
     cloudSyncInFlight = true;
@@ -256,7 +260,8 @@ function queueCloudSave(force = false) {
       if (decision === "refuse-newer") {
         cloudSyncAllowed = false;
         colonyLog(world, "☁️ A newer cloud copy exists; this tab stopped uploading so it cannot overwrite it.");
-        toast("A newer copy of this world exists in the cloud. Reload to continue from it — this tab will not overwrite it.");
+        setSyncStatus("☁ Newer cloud copy — tap Sync");
+        toast("A newer copy of this world exists in the cloud. Tap Sync to continue from it — this tab will not overwrite it.");
         return;
       }
       pruneWorldForSave();
@@ -288,6 +293,7 @@ function queueCloudSave(force = false) {
       await response.json().catch(() => ({}));
       cloudBaseSavedAt = Math.max(cloudBaseSavedAt, savedAt);
       lastCloudUploadAt = Date.now();
+      setSyncStatus(`☁ Synced ${syncTimeLabel(lastCloudUploadAt)}`);
       if (cloudFailureCount > 0) toast("Cloud backup is working again.");
       cloudFailureCount = 0;
     } catch (e) {
@@ -298,6 +304,7 @@ function queueCloudSave(force = false) {
       colonyLog(world, `☁️ Cloud backup failed (${e?.name || "Error"}: ${e?.message || e}); this device still has the world saved.`);
       if (Date.now() - saveWarnedAt > 300000) {
         saveWarnedAt = Date.now();
+        setSyncStatus("☁ Offline — saved on this device");
         toast("Cloud backup is not working right now. This device still has your world saved.");
       }
     } finally {
@@ -323,7 +330,7 @@ function pruneWorldForSave() {
   if (Array.isArray(world.projectSites)) world.projectSites = world.projectSites.slice(-12);
 }
 
-function save(forceCloud = false) {
+function save(urgentCloud = false, overwriteCloud = false) {
   if (!world) return;
   const write = () => {
     const savedAt = Date.now();
@@ -362,7 +369,48 @@ function save(forceCloud = false) {
     }
   }
   dirty = false;
-  queueCloudSave(forceCloud);
+  if (!world.provisionalLocalOnly) setSyncStatus(syncStatusText.startsWith("☁ Synced") ? syncStatusText : "☁ Saved on this device");
+  queueCloudSave(urgentCloud, overwriteCloud);
+}
+
+async function fetchCloudMemory(timeoutMs = 8000) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(TOMMY_AI_URL + "?memory=1", {
+      method: "GET", signal: controller.signal,
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const result = await response.json();
+    const cloud = result?.memory;
+    if (cloud && sanitiseWorld(cloud.world)) {
+      return { ok: true, world: ensureMind(cloud.world), savedAt: Number(cloud.savedAt) || 0 };
+    }
+    return { ok: true, world: null, savedAt: 0 }; // checked: cloud is empty
+  } catch (e) {
+    return { ok: false, world: null, savedAt: 0, error: e };
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+// No local save and the cloud could not be checked (offline, or Cloudflare's
+// daily limit): never silently seed a replacement Tommy. Wait for the
+// caretaker to retry, or explicitly choose a device-only start that can
+// never upload over the real cloud Tommy.
+function waitForRestoreChoice() {
+  return new Promise((resolve) => {
+    const loading = $("loading");
+    loading.hidden = false;
+    loading.innerHTML =
+      "<strong>Couldn't reach Tommy's cloud memory.</strong>" +
+      "<small>He may already live in the cloud (for example from Safari). " +
+      "Starting fresh here would make a second, younger Tommy, so nothing has been created or overwritten.</small>" +
+      '<button type="button" id="restore-retry">Try restoring again</button>' +
+      '<button type="button" id="restore-local-only">Start a new Tommy on this device only</button>';
+    $("restore-retry").addEventListener("click", () => window.location.reload());
+    $("restore-local-only").addEventListener("click", () => resolve("local-only"));
+  });
 }
 
 async function load() {
@@ -385,66 +433,69 @@ async function load() {
     }
   } catch (e) { localState = "corrupt"; world = null; }
 
-  // Check the cloud before seeding or uploading anything. A valid cloud save
-  // always wins over a missing/corrupt local save, and a fresh seed is never
-  // uploaded over an existing cloud world.
-  let cloudChecked = false;
-  let cloudWorld = null;
-  let cloudSavedAt = 0;
-  try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 4500);
-    let response;
-    try {
-      response = await fetch(TOMMY_AI_URL + "?memory=1", {
-        method: "GET",
-        signal: controller.signal,
-      });
-    } finally {
-      clearTimeout(timeout);
+  // The cloud copy is canonical identity: check it before seeding or
+  // uploading anything. iOS Home Screen apps have separate localStorage
+  // from Safari, so an empty local save here usually means "restore the
+  // same Tommy", not "make a new one".
+  setSyncStatus("☁ Restoring Tommy…");
+  const cloud = await fetchCloudMemory();
+  const cloudWorld = cloud.world;
+  const cloudSavedAt = cloud.savedAt;
+
+  if (!cloud.ok && localState !== "valid") {
+    const choice = await waitForRestoreChoice();
+    if (choice === "local-only") {
+      world = seedWorld();
+      world.provisionalLocalOnly = true;
+      world.identityConfirmed = false;
+      lastSavedAt = Date.now();
+      cloudSyncAllowed = false;
+      ensureCivilisationHistory(world);
+      setSyncStatus("☁ Device only — tap Sync to restore");
+      save();
+      return "This is a new Tommy on this device only. Tap Sync to restore your cloud Tommy instead.";
     }
-    if (!response.ok) throw new Error("Cloud memory unavailable");
-    const result = await response.json();
-    cloudChecked = true;
-    const cloud = result.memory;
-    if (cloud && sanitiseWorld(cloud.world)) {
-      cloudWorld = ensureMind(cloud.world);
-      cloudSavedAt = Number(cloud.savedAt) || 0;
-    }
-  } catch (e) {
-    cloudChecked = false;
   }
 
-  // Cloud wins over missing/corrupt local, or when it is newer AND carries
-  // at least as much lived memory. A stale tab can upload an older world
-  // with a fresh timestamp; that must never erase richer local memory.
-  const cloudRicher = !world || worldMemoryScore(cloudWorld) >= worldMemoryScore(world) - 50;
-  if (cloudWorld && (localState !== "valid" || (cloudSavedAt > localSavedAt && cloudRicher))) {
-    world = cloudWorld;
-    lastSavedAt = cloudSavedAt;
-    cloudBaseSavedAt = cloudSavedAt;
-    awayNote = "Tommy's latest memories have been restored from the cloud.";
-    localState = "valid";
-  } else if (cloudWorld) {
-    cloudBaseSavedAt = cloudSavedAt;
-    if (!cloudRicher) {
-      colonyLog(world, "☁️ Kept this device's richer memory instead of an older cloud copy from another tab.");
+  if (cloud.ok) {
+    const choice = chooseCanonicalWorld({
+      local: localState === "valid" ? world : null, localSavedAt,
+      cloud: cloudWorld, cloudSavedAt,
+    });
+    if (choice.winner === "cloud" && cloudWorld) {
+      world = cloudWorld;
+      delete world.provisionalLocalOnly;
+      lastSavedAt = cloudSavedAt;
+      cloudBaseSavedAt = cloudSavedAt;
+      localState = "valid";
+      awayNote = "Tommy's latest memories have been restored from the cloud.";
+      setSyncStatus(`☁ Synced ${syncTimeLabel(cloudSavedAt)}`);
+    } else if (cloudWorld) {
+      cloudBaseSavedAt = cloudSavedAt;
+      if (choice.reason === "local-richer" || choice.reason === "cloud-fresh-seed") {
+        colonyLog(world, "☁️ Kept this device's richer memory instead of an older cloud copy from another tab.");
+      }
+      setSyncStatus("☁ Saved on this device");
     }
+  } else {
+    // Valid local life, cloud unreachable: play locally. Uploads still run
+    // their pre-upload check, so nothing can blindly overwrite the cloud.
+    setSyncStatus("☁ Offline — saved on this device");
   }
 
   if (localState !== "valid" || !world) {
-    // No usable local or cloud save. Seed fresh, but only allow cloud upload
-    // if the cloud was checked and confirmed empty.
+    // Cloud was checked and confirmed empty: this really is a first Tommy.
     world = seedWorld();
     lastSavedAt = Date.now();
-    cloudSyncAllowed = cloudChecked && !cloudWorld;
+    cloudSyncAllowed = cloud.ok && !cloudWorld;
     ensureCivilisationHistory(world);
     save();
     return awayNote;
   }
 
+  ensureIdentity(world);
   ensureCivilisationHistory(world);
-  cloudSyncAllowed = cloudChecked;
+  cloudSyncAllowed = !world.provisionalLocalOnly;
   const elapsed = Math.max(0, (Date.now() - (lastSavedAt || Date.now())) / 1000);
   if (elapsed > 120 && world.creatures.length) {
     const before = world.creatures.length;
@@ -457,7 +508,7 @@ async function load() {
     const gained = world.creatures.length - before;
     awayNote = gained > 0
       ? `While you were away, ${plural(gained, "new Thronglet")} hatched!`
-      : ([lived, pondered].filter(Boolean).join(" ") || "Welcome back! Your colony has been safely caught up.");
+      : ([lived, pondered].filter(Boolean).join(" ") || awayNote || "Welcome back! Your colony has been safely caught up.");
     colonyLog(world, "👋 The caretaker returned.");
     for (const c of world.creatures.slice(0, 6)) {
       c.feelings.gratitude = clamp(c.feelings.gratitude + 18, 0, 100);
@@ -466,6 +517,62 @@ async function load() {
   }
   save();
   return awayNote;
+}
+
+// Manual sync: restore the canonical cloud Tommy if he is the real/richer
+// life, otherwise upload this device's life. One GET, no polling.
+let syncInFlight = false;
+async function syncNow() {
+  if (syncInFlight || !world) return;
+  syncInFlight = true;
+  setSyncStatus("☁ Syncing…");
+  try {
+    const cloud = await fetchCloudMemory();
+    if (!cloud.ok) {
+      setSyncStatus("☁ Offline — saved on this device");
+      toast("Couldn't reach Tommy's cloud memory. Nothing was changed — try again when you're online.");
+      return;
+    }
+    if (!cloud.world) {
+      // Cloud empty: this device's Tommy becomes the canonical one.
+      delete world.provisionalLocalOnly;
+      world.identityConfirmed = true;
+      cloudSyncAllowed = true;
+      cloudBaseSavedAt = 0;
+      lastCloudUploadAt = 0; lastCloudAttemptAt = 0;
+      save(true);
+      toast("Tommy is now backed up to the cloud — he'll be the same everywhere.");
+      return;
+    }
+    const choice = chooseCanonicalWorld({
+      local: world, localSavedAt: lastSavedAt,
+      cloud: cloud.world, cloudSavedAt: cloud.savedAt,
+    });
+    if (choice.winner === "cloud") {
+      world = cloud.world;
+      delete world.provisionalLocalOnly;
+      lastSavedAt = cloud.savedAt;
+      cloudBaseSavedAt = cloud.savedAt;
+      cloudSyncAllowed = true;
+      selectedId = null;
+      ensureCivilisationHistory(world);
+      save();
+      refreshBadge(); refreshPanel(true); refreshMemorial();
+      const tommy = world.creatures.find(c => c.name === "Tommy") || world.creatures[0];
+      setSyncStatus(`☁ Synced ${syncTimeLabel(cloud.savedAt)}`);
+      toast(tommy
+        ? `Restored your cloud Tommy — ${Math.floor(tommy.age / 60)} min old, memories intact.`
+        : "Restored your world from the cloud.");
+    } else {
+      cloudBaseSavedAt = cloud.savedAt;
+      cloudSyncAllowed = true;
+      lastCloudUploadAt = 0; lastCloudAttemptAt = 0;
+      save(true);
+      toast("This device has the latest Tommy — backing him up to the cloud.");
+    }
+  } finally {
+    syncInFlight = false;
+  }
 }
 
 function tidyAccidentSites(dt) {
@@ -666,7 +773,11 @@ function nameOf(id) {
 function ageLabel(c) {
   const mins = Math.floor(c.age / 60);
   const stage = c.age < 90 ? "baby" : c.age < 600 ? "young adult" : c.age < 3600 ? "adult" : "experienced";
-  return `${stage} · ${mins} min old · no fixed lifespan`;
+  let born = "";
+  if (Number.isFinite(c.birthAtWall) && c.birthAtWall > 0) {
+    try { born = ` · born ${new Date(c.birthAtWall).toLocaleDateString([], { day: "numeric", month: "short" })}`; } catch {}
+  }
+  return `${stage} · ${mins} min old${born} · no fixed lifespan`;
 }
 
 const htmlCache = new Map();
@@ -1185,6 +1296,7 @@ async function init() {
     syncPanelOpenClass();
   });
   $("journal-close").addEventListener("click", () => { $("journal-panel").hidden = true; syncPanelOpenClass(); });
+  $("sync-btn").addEventListener("click", () => syncNow());
   $("memorial-new-life").addEventListener("click", () => {
     // Explicit caretaker choice: only now may a fresh world replace the
     // memorial world locally and in the cloud.
@@ -1192,7 +1304,8 @@ async function init() {
     selectedId = null;
     ensureCivilisationHistory(world);
     $("memorial").hidden = true;
-    dirty = true; save(true); refreshPanel(true); refreshBadge();
+    cloudSyncAllowed = true;
+    dirty = true; save(true, true); refreshPanel(true); refreshBadge();
     toast("A new life begins in the clearing.");
   });
   $("reset").addEventListener("click", () => {
@@ -1214,7 +1327,8 @@ async function init() {
     confirmReset = false;
     $("reset").textContent = "New life";
     $("reset").classList.remove("confirm");
-    dirty = true; save(true); refreshPanel(true); refreshBadge();
+    cloudSyncAllowed = true;
+    dirty = true; save(true, true); refreshPanel(true); refreshBadge();
     toast("Tommy has a fresh new world.");
   });
   document.addEventListener("visibilitychange", () => {
