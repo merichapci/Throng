@@ -672,6 +672,7 @@ async function init() {
       button.textContent = originalLabel;
     }
   });
+  $("talk-quick").addEventListener("click", () => $("talk").click());
   $("teach").addEventListener("submit", (e) => {
     e.preventDefault();
     const c = selected(); if (!c) return;
