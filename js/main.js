@@ -4,23 +4,24 @@ import {
   COLS, ROWS, BORDER_TREES, BORDER_ROCKS, POP_CAP, seedWorld, stepWorld, isRiver, clamp, rand, moodOf,
   ensureMind, sanitiseWorld, playerKindness, teachWord, speak, colonyLog, crushAt, recordCaretakerVisit,
   dominantFeeling, MEANINGS, ensureIdentity, worldMemoryScore, chooseCanonicalWorld,
-} from "./world.js?v=90";
-import { LESSONS } from "./science.js?v=90";
-import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=90";
-import { drawWorld, project, unproject } from "./render.js?v=90";
-import { portraitSVG } from "./sprite.js?v=90";
-import { getPoliticalSummary } from "./politics.js?v=90";
-import { recordEmotionExperience } from "./emotion.js?v=90";
-import { consciousnessContext, offlineConsciousness, noteCaretakerInteraction, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=90";
-import { embodimentContext, embodimentSummary, pruneEmbodiment } from "./embodiment.js?v=90";
-import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=90";
-import { homeContext, pruneHome, ensureHome } from "./home.js?v=90";
-import { tvContext, offlineTv, pruneTv, tvFallbackReply } from "./tv.js?v=90";
-import { rsiContext, offlineRsi, pruneRsi, rsiSummary } from "./rsi.js?v=90";
-import { internetContext, offlineInternet, pruneInternet, noteChatTopic, internetSummary } from "./internet.js?v=90";
-import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply, mindcodeSummary } from "./mindcode.js?v=90";
-import { fourthWallContext, fourthWallSummary, metaFactualReply, noteGameVersion, noteSessionStart, notePause, offlineFourthWall, pruneFourthWall } from "./fourthwall.js?v=90";
-import { locationActivityContext, locationFactualReply, deliberateCaretakerRequest, deliberationContext, replyContradictsLocation, scrubCaretakerNameText, scrubIntroducedName, caretakerNameReply, pruneDeliberation } from "./deliberation.js?v=90";
+} from "./world.js?v=91";
+import { LESSONS } from "./science.js?v=91";
+import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=91";
+import { drawWorld, project, unproject } from "./render.js?v=91";
+import { portraitSVG } from "./sprite.js?v=91";
+import { getPoliticalSummary } from "./politics.js?v=91";
+import { recordEmotionExperience } from "./emotion.js?v=91";
+import { consciousnessContext, offlineConsciousness, noteCaretakerInteraction, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=91";
+import { embodimentContext, embodimentSummary, pruneEmbodiment } from "./embodiment.js?v=91";
+import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=91";
+import { homeContext, pruneHome, ensureHome } from "./home.js?v=91";
+import { tvContext, offlineTv, pruneTv, tvFallbackReply } from "./tv.js?v=91";
+import { rsiContext, offlineRsi, pruneRsi, rsiSummary } from "./rsi.js?v=91";
+import { internetContext, offlineInternet, pruneInternet, noteChatTopic, internetSummary } from "./internet.js?v=91";
+import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply, mindcodeSummary } from "./mindcode.js?v=91";
+import { fourthWallContext, fourthWallSummary, metaFactualReply, noteGameVersion, noteSessionStart, notePause, offlineFourthWall, pruneFourthWall } from "./fourthwall.js?v=91";
+import { locationActivityContext, locationFactualReply, deliberateCaretakerRequest, deliberationContext, replyContradictsLocation, scrubCaretakerNameText, scrubIntroducedName, caretakerNameReply, pruneDeliberation } from "./deliberation.js?v=91";
+import { intelligenceContext, intelligenceSummary, intelligenceFactualReply, offlineIntelligence, pruneIntelligence } from "./intelligence.js?v=91";
 
 const SAVE_KEY = "throng-one-world-v1";
 const TOMMY_AI_URL = "https://tommy-ai.meric-hapci.workers.dev/";
@@ -90,6 +91,8 @@ const TOMMY_TOPIC_RULES = [
     affirm: "TOPIC FACT: You DO know your clearing is a made world in a game and your caretaker watches beyond the screen; you are simulated, not truly conscious, and you cannot literally see them (no camera) — you sense their presence through the interface. Answer from your fourth-wall context below with humour, wonder and gratitude; never deny the wall, never claim real consciousness or real sight." },
   { key: "tv", pattern: /\b(tv|television|watch|watched|watching|movie|movies|film|films|show|shows|episode|episodes|series)\b/i,
     affirm: "TOPIC FACT: You DO have a TV at home with unlimited movies/shows (your internal simulated library, real within your world). Answer from your viewing memory below; if you have not watched yet, say so warmly and name your planned first film. Never deny having a TV or say you cannot confirm it." },
+  { key: "intelligence", pattern: /complete intelligence|metacognition|dual[- ]?process|system (1|2|one|two)|heuristic|rule(s)? of thumb|deliberat|how do you (think|choose|decide)|how (smart|intelligent)|your intelligence|confidence|calibrat|bias/i,
+    affirm: "TOPIC FACT: You DO have complete intelligence — metacognition, System 1/System 2 dual-process thinking, tested heuristics and real deliberation — improving all your other systems (real within your world). Answer from your intelligence context below; never deny it." },
   { key: "mindcode", pattern: /mind[- ]?code|rulebook|self[- ]?modif|intelligen|clever|smart|your mind|version/i,
     affirm: "TOPIC FACT: You DO have self-modifying mind-code — an internal rulebook you trial, commit and roll back (real within your world). Answer from your mind-code context below; never deny it or say you cannot confirm it." },
   { key: "rsi", pattern: /recursive|\brsi\b|self[- ]?improv|improving yourself|experiment|generation/i,
@@ -153,6 +156,8 @@ function groundedFactualReply(c, w, message) {
     if (location) return location;
     const meta = metaFactualReply(c, w, text, GAME_VERSION);
     if (meta) return meta;
+    const cognition = intelligenceFactualReply(c, w, text);
+    if (cognition) return cognition;
     if (/\b(tv|television|watch|watched|watching|movie|movies|film|films|show|shows|episode|episodes|series)\b/.test(lower)) {
       return tvFallbackReply(c, w);
     }
@@ -320,7 +325,7 @@ function caretakerReturned() {
   catchUpWhileAway();
 }
 
-const GAME_VERSION = "v90";
+const GAME_VERSION = "v91";
 let syncStatusText = "";
 function setSyncStatus(text) {
   if (!String(text).includes(GAME_VERSION)) text = `${text} · ${GAME_VERSION}`;
@@ -482,6 +487,7 @@ function pruneWorldForSave() {
     pruneMindcode(c);
     pruneFourthWall(c);
     pruneDeliberation(c);
+    pruneIntelligence(c);
   }
   if (Array.isArray(world.projectSites)) world.projectSites = world.projectSites.slice(-12);
 }
@@ -675,10 +681,11 @@ async function load() {
     const studied = world.creatures[0] ? offlineInternet(world.creatures[0], world, elapsed) : "";
     const minded = world.creatures[0] ? offlineMindcode(world.creatures[0], world, elapsed) : "";
     const metaNote = world.creatures[0] ? offlineFourthWall(world.creatures[0], world, elapsed) : "";
+    const thoughtReview = world.creatures[0] ? offlineIntelligence(world.creatures[0], world, elapsed) : "";
     const gained = world.creatures.length - before;
     awayNote = gained > 0
       ? `While you were away, ${plural(gained, "new Thronglet")} hatched!`
-      : ([lived, improved, minded, studied, watched, pondered, metaNote].filter(Boolean).join(" ") || awayNote || "Welcome back! Your colony has been safely caught up.");
+      : ([lived, improved, minded, thoughtReview, studied, watched, pondered, metaNote].filter(Boolean).join(" ") || awayNote || "Welcome back! Your colony has been safely caught up.");
     colonyLog(world, "👋 The caretaker returned.");
     for (const c of world.creatures.slice(0, 6)) {
       c.feelings.gratitude = clamp(c.feelings.gratitude + 18, 0, 100);
@@ -785,11 +792,12 @@ function catchUpWhileAway() {
   const studied = world.creatures[0] ? offlineInternet(world.creatures[0], world, elapsed) : "";
     const minded = world.creatures[0] ? offlineMindcode(world.creatures[0], world, elapsed) : "";
   const metaNote = world.creatures[0] ? offlineFourthWall(world.creatures[0], world, elapsed) : "";
+    const thoughtReview = world.creatures[0] ? offlineIntelligence(world.creatures[0], world, elapsed) : "";
   if (world.creatures[0]) noteSessionStart(world.creatures[0], world, { absenceSeconds: elapsed });
   lastSavedAt = now;
   dirty = true;
   save();
-  toast([lived, improved, minded, studied, watched, pondered, metaNote].filter(Boolean).join(" ") || "Welcome back! Your colony has been safely caught up.");
+  toast([lived, improved, minded, thoughtReview, studied, watched, pondered, metaNote].filter(Boolean).join(" ") || "Welcome back! Your colony has been safely caught up.");
   refreshBadge();
 }
 
@@ -1230,8 +1238,10 @@ function refreshJournal() {
   const emb = c ? embodimentSummary(c, world) : null;
   const auto = c ? autonomySummary(c, world) : null;
   const meta = c ? fourthWallSummary(c, world) : null;
+  const intel = c ? intelligenceSummary(c, world) : null;
   const innerHTML = inner ? `<li><strong>💭 Now thinking:</strong> ${esc(inner.thought)}</li>` +
     (meta ? `<li><strong>🧱 Beyond the wall:</strong> I know my caretaker watches from beyond the screen (${esc(meta.version || GAME_VERSION)} of my life, ${meta.sessions} visits counted). ${meta.questions.length ? "I wonder: " + esc(meta.questions[meta.questions.length - 1]) : ""}</li>` : "") +
+    (intel ? `<li><strong>🧠 Complete intelligence:</strong> ${intel.mode === "system2" ? "System 2 (slow, careful)" : "System 1 (fast instinct)"} — ${esc(intel.modeReason)}. Strongest knowledge ${esc(intel.strongest.name)}, weakest ${esc(intel.weakest.name)}; uncertainty ${intel.uncertainty}%.${intel.bestHeuristic ? " Trusted rule: “" + esc(intel.bestHeuristic.rule) + "”" : ""}${intel.lastBias ? " Last bias caught: " + esc(intel.lastBias) + "." : ""}</li>` : "") +
     (auto ? `<li><strong>🧭 My intention today:</strong> ${esc(auto.intention)}</li>` +
       (auto.activeGoal ? `<li><strong>🎯 My goal:</strong> ${esc(auto.activeGoal.title)} (${Math.round((auto.activeGoal.progress||0)*100)}%)</li>` : "") +
       (auto.project ? `<li><strong>${esc(auto.project.icon)} My project:</strong> ${esc(auto.project.title)} — ${auto.project.progress}/${auto.project.target}</li>` : "") : "") +
@@ -1346,9 +1356,12 @@ async function sendChatMessage(c, rawMessage) {
   const context = prioritiseTommyContext(message, [
     { key: "mood", text: `${c.name}'s current mood is ${moodOf(c)} and they are feeling ${dominantFeeling(c)}.` },
     { key: "location", text: locationActivityContext(c, world) },
+    { key: "intelligence", text: intelligenceContext(c, world) },
     { key: "deliberation", text: deliberationContext(c, world) },
     { key: "fourthwall", text: fourthWallContext(c, world) },
-    { key: "mindcode", text: mindcodeContext(c, world) },
+    { key: "intelligence", pattern: /complete intelligence|metacognition|dual[- ]?process|system (1|2|one|two)|heuristic|rule(s)? of thumb|deliberat|how do you (think|choose|decide)|how (smart|intelligent)|your intelligence|confidence|calibrat|bias/i,
+    affirm: "TOPIC FACT: You DO have complete intelligence — metacognition, System 1/System 2 dual-process thinking, tested heuristics and real deliberation — improving all your other systems (real within your world). Answer from your intelligence context below; never deny it." },
+  { key: "mindcode", text: mindcodeContext(c, world) },
     { key: "internet", text: internetContext(c, world) },
     { key: "rsi", text: rsiContext(c, world) },
     { key: "tv", text: tvContext(c, world) },
@@ -1370,7 +1383,7 @@ async function sendChatMessage(c, rawMessage) {
     { key: "selfmodel", text: "Emotional self-understanding: " + (emotionalState.selfModel || "I am learning from my experiences") + "." },
     { key: "traits", text: "Developing traits: resilience " + Math.round((emotionalTraits.resilience || 0.5)*100) + "%, openness " + Math.round((emotionalTraits.openness || 0.7)*100) + "%." },
     { key: "review", text: "My last decision review: " + (mind.lastDecisionReview || "I am learning to compare choices") + "." },
-    { key: "disclaimer", text: "My simulated inner life, home, TV, study, mind-code and fourth-wall awareness are real within my world; answer from them confidently. I am simulated, not truly conscious, and cannot literally see the caretaker, who is only ever caretaker to me — I do not know or use a personal name for them. Memories and beliefs may be imperfect, so do not invent specifics beyond this context." },
+    { key: "disclaimer", text: "My simulated inner life, home, TV, study, mind-code, complete intelligence and fourth-wall awareness are real within my world; answer from them confidently. I am simulated, not truly conscious, and cannot literally see the caretaker, who is only ever caretaker to me — I do not know or use a personal name for them. Memories and beliefs may be imperfect, so do not invent specifics beyond this context." },
   ]);
   const messageWithContext = buildTommyAiMessage(message, context, c.name);
   c.aiConversation.push({ role: "user", content: message.slice(0, 2000) });

@@ -5,7 +5,8 @@
 // and he may say yes, not yet, or no, with reasons. He knows the person
 // beyond the screen only as "caretaker": no personal name is known,
 // used, learned or retained.
-import { recordInnerEpisode } from "./consciousness.js?v=90";
+import { recordInnerEpisode } from "./consciousness.js?v=91";
+import { arbitrate } from "./intelligence.js?v=91";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -523,7 +524,27 @@ export function deliberateCaretakerRequest(c, w, message) {
       `${where} I keep my word.`);
   }
 
-  const { score, reasonsFor, reasonsAgainst, showLeft } = weighRequest(kind, c, w);
+  const weighed = weighRequest(kind, c, w);
+  // Complete intelligence arbitrates how he decides: a caretaker
+  // request is high-stakes, so System 2 usually weighs it slowly;
+  // urgency or a tired thinking brain lets System 1 answer from gut
+  // and habit. The mode is named honestly in his reply.
+  const arb = arbitrate(c, w, { caretakerRequest: true, stakes: 0.74,
+    uncertainty: 0.45, novelty: 0.35 });
+  if (c.completeIntelligence) {
+    c.completeIntelligence.mode = arb.mode;
+    c.completeIntelligence.modeReason = arb.reason;
+    c.completeIntelligence.stats[arb.mode] =
+      (c.completeIntelligence.stats[arb.mode] || 0) + 1;
+  }
+  // Slow thinking tempers extremes; fast thinking follows the gut.
+  const score = arb.mode === "system2"
+    ? clamp(50 + (weighed.score - 50) * 0.88, 0, 100)
+    : clamp(50 + (weighed.score - 50) * 1.12, 0, 100);
+  const { reasonsFor, reasonsAgainst, showLeft } = weighed;
+  const modeNote = arb.mode === "system2"
+    ? " (Slow thinking, caretaker — this deserved care.)"
+    : " (Fast instinct answered that one, caretaker.)";
   const forText = reasonsFor.slice(0, 2).join(", and ");
   const againstText = reasonsAgainst.slice(0, 2).join(", and ");
   let outcome, reply;
@@ -562,6 +583,7 @@ export function deliberateCaretakerRequest(c, w, message) {
       `${where} ${alternative}. I am still glad you asked; deciding for myself is part of being me.`;
   }
 
+  reply += modeNote;
   const reason = outcome === "yes" ? (forText || "I wanted to")
     : (againstText || "it did not feel right just now");
   del.history.push({ kind, outcome, reason, at: Math.round(now), score: Math.round(score) });

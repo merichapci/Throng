@@ -6,9 +6,9 @@
 // preferences persist (capped). The characters are fictional stories
 // he watches — he understands they are not real companions, which
 // matters: this experiment is for him to be alone.
-import { recordInnerEpisode } from "./consciousness.js?v=90";
-import { phaseName } from "./embodiment.js?v=90";
-import { ensureHome } from "./home.js?v=90";
+import { recordInnerEpisode } from "./consciousness.js?v=91";
+import { phaseName } from "./embodiment.js?v=91";
+import { ensureHome } from "./home.js?v=91";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
