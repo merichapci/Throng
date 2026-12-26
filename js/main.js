@@ -532,14 +532,24 @@ function init() {
     refreshPanel();
 
     c.aiConversation ||= [];
+    // Keep a durable conversation archive inside Tommy's saved world.
+    // Older exchanges are sent back as compact memory so Tommy can recall them
+    // even when they fall outside the short conversational window.
     const history = c.aiConversation.slice(-12);
+    const olderMemories = c.aiConversation.slice(0, -12).slice(-80).map(item => {
+      const speaker = item.role === "user" ? "Caretaker" : "Tommy";
+      return `${speaker}: ${String(item.content || "").replace(/\\s+/g, " ").slice(0, 240)}`;
+    });
+    const worldMemories = (c.memory?.events || []).slice(-8).map(m => m.note).filter(Boolean);
     const context = [
       `Tommy's current mood is ${moodOf(c)}.`,
       `Tommy is feeling: ${dominantFeeling(c)}.`,
       `Tommy's current thought: ${c.thoughtText || c.goal || "just exploring"}.`,
       `Tommy's current goal: ${c.goal || "explore the world"}.`,
-      `Recent journal: ${(c.journal || []).slice(-3).join(" | ") || "A new story is beginning"}.`,
-      `Recent memories: ${(c.memory?.events || []).slice(-3).map(m => m.note).join(" | ") || "No major memories yet"}.`,
+      `Recent journal: ${(c.journal || []).slice(-5).join(" | ") || "A new story is beginning"}.`,
+      `Tommy's remembered life events: ${worldMemories.join(" | ") || "No major memories yet"}.`,
+      `Long-term conversation memories, oldest first: ${olderMemories.join(" | ") || "This is the beginning of our conversations"}.`,
+      "Use remembered details naturally when relevant. Do not pretend to remember anything that is not in this context."
     ].join(" ");
     const messageWithContext = `${message}\n\n[Private game context: ${context} Use this to make your reply feel continuous with Tommy's life.]`;
 
@@ -558,7 +568,7 @@ function init() {
         { role: "user", content: message },
         { role: "assistant", content: reply }
       );
-      c.aiConversation = c.aiConversation.slice(-24);
+      c.aiConversation = c.aiConversation.slice(-200);
       think(c, reply);
       colonyLog(world, `💬 Tommy talked with the caretaker: “${reply.slice(0, 110)}”`);
       toast(`Tommy: ${reply}`);
