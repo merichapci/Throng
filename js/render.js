@@ -1,7 +1,7 @@
 // Isometric renderer: checkered-green diamond clearing, royal-blue
 // zigzag river down the left, grey-blue rocks, round pixel trees.
-import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=84";
-import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=84";
+import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=85";
+import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=85";
 
 export function project(v, x, y) {
   return { sx: v.ox + (x - y) * (v.tw / 2), sy: v.oy + (x + y) * (v.th / 2) };
@@ -91,6 +91,24 @@ export function wrapBubbleText(measure, text, maxTextWidth) {
   return lines.length ? lines : [""];
 }
 
+/**
+ * Safe insets for the reply bubble: the left T toolbar (x 12–68, down to
+ * ~y386) and right population badge must never cover his words on a
+ * narrow phone screen. Exported for geometry tests.
+ */
+export function replyBubbleSafeInsets(canvasW, bubbleBottomY) {
+  const overlapsToolbar = bubbleBottomY > 12 && bubbleBottomY - 40 < 386;
+  const left = overlapsToolbar ? 76 : 6;
+  const right = overlapsToolbar ? 76 : 6;
+  return { left, right, maxWidth: Math.max(150, Math.min(340, canvasW - left - right)) };
+}
+export function replyBubbleGeometry(canvasW, canvasH, sx, topY, bw, bh) {
+  const { left, right } = replyBubbleSafeInsets(canvasW, topY);
+  const bx = clamp(sx, left + bw / 2, Math.max(left + bw / 2, canvasW - right - bw / 2));
+  const by = clamp(topY - bh / 2, bh / 2 + 6, Math.max(bh / 2 + 6, canvasH - bh / 2 - 6));
+  return { bx, by, x: bx - bw / 2, y: by - bh / 2, w: bw, h: bh, left, right };
+}
+
 // Tommy's reply bubble: big, readable, above him, clamped on-screen.
 // Long replies page automatically over the bubble's display duration.
 function drawReplyBubble(ctx, sx, sy, spriteH, bob, c, time) {
@@ -102,7 +120,8 @@ function drawReplyBubble(ctx, sx, sy, spriteH, bob, c, time) {
   const text = thinking
     ? c.replyBubble + ".".repeat(1 + Math.floor(time * 2) % 3)
     : c.replyBubble;
-  const maxWidth = Math.max(160, Math.min(340, canvasW - 24));
+  const topY0 = sy - bob - spriteH - 14;
+  const maxWidth = replyBubbleSafeInsets(canvasW, topY0).maxWidth;
   const lines = wrapBubbleText(t => ctx.measureText(t).width, text, maxWidth - 28);
   const lineHeight = fontSize * 1.45;
   const maxLines = Math.max(4, Math.min(14, Math.floor((canvasH * 0.44) / lineHeight)));
@@ -119,10 +138,10 @@ function drawReplyBubble(ctx, sx, sy, spriteH, bob, c, time) {
     Math.max(90, ...shown.map(part => ctx.measureText(part).width + 28),
       footer ? ctx.measureText(footer).width + 28 : 0));
   const bh = shown.length * lineHeight + footerH + 20;
-  const bx = clamp(sx, bw / 2 + 6, Math.max(bw / 2 + 6, canvasW - bw / 2 - 6));
-  const topY = sy - bob - spriteH - 14; // bubble bottom sits above his head
-  const by = clamp(topY - bh / 2, bh / 2 + 6, Math.max(bh / 2 + 6, canvasH - bh / 2 - 6));
-  c._replyBubbleRect = { x: bx - bw / 2, y: by - bh / 2, w: bw, h: bh };
+  const topY = topY0; // bubble bottom sits above his head
+  const geo = replyBubbleGeometry(canvasW, canvasH, sx, topY, bw, bh);
+  const bx = geo.bx, by = geo.by;
+  c._replyBubbleRect = { x: geo.x, y: geo.y, w: bw, h: bh };
   ctx.fillStyle = "rgba(255,255,252,0.98)";
   ctx.strokeStyle = "rgba(40,60,48,0.75)"; ctx.lineWidth = 1.5;
   ctx.beginPath(); ctx.roundRect(bx - bw / 2, by - bh / 2, bw, bh, 12); ctx.fill(); ctx.stroke();

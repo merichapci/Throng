@@ -4,21 +4,21 @@ import {
   COLS, ROWS, BORDER_TREES, BORDER_ROCKS, POP_CAP, seedWorld, stepWorld, isRiver, clamp, rand, moodOf,
   ensureMind, sanitiseWorld, playerKindness, teachWord, speak, colonyLog, crushAt, recordCaretakerVisit,
   dominantFeeling, MEANINGS, ensureIdentity, worldMemoryScore, chooseCanonicalWorld,
-} from "./world.js?v=84";
-import { LESSONS } from "./science.js?v=84";
-import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=84";
-import { drawWorld, project, unproject } from "./render.js?v=84";
-import { portraitSVG } from "./sprite.js?v=84";
-import { getPoliticalSummary } from "./politics.js?v=84";
-import { recordEmotionExperience } from "./emotion.js?v=84";
-import { consciousnessContext, offlineConsciousness, noteCaretakerInteraction, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=84";
-import { embodimentContext, embodimentSummary, pruneEmbodiment } from "./embodiment.js?v=84";
-import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=84";
-import { homeContext, pruneHome } from "./home.js?v=84";
-import { tvContext, offlineTv, pruneTv } from "./tv.js?v=84";
-import { rsiContext, offlineRsi, pruneRsi } from "./rsi.js?v=84";
-import { internetContext, offlineInternet, pruneInternet, noteChatTopic } from "./internet.js?v=84";
-import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply } from "./mindcode.js?v=84";
+} from "./world.js?v=85";
+import { LESSONS } from "./science.js?v=85";
+import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=85";
+import { drawWorld, project, unproject } from "./render.js?v=85";
+import { portraitSVG } from "./sprite.js?v=85";
+import { getPoliticalSummary } from "./politics.js?v=85";
+import { recordEmotionExperience } from "./emotion.js?v=85";
+import { consciousnessContext, offlineConsciousness, noteCaretakerInteraction, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=85";
+import { embodimentContext, embodimentSummary, pruneEmbodiment } from "./embodiment.js?v=85";
+import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=85";
+import { homeContext, pruneHome } from "./home.js?v=85";
+import { tvContext, offlineTv, pruneTv, tvFallbackReply } from "./tv.js?v=85";
+import { rsiContext, offlineRsi, pruneRsi } from "./rsi.js?v=85";
+import { internetContext, offlineInternet, pruneInternet, noteChatTopic } from "./internet.js?v=85";
+import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply } from "./mindcode.js?v=85";
 
 const SAVE_KEY = "throng-one-world-v1";
 const TOMMY_AI_URL = "https://tommy-ai.meric-hapci.workers.dev/";
@@ -52,11 +52,10 @@ function buildTommyAiMessage(message, context, name = "Tommy") {
   const prefix = userText + "\n\n" + instruction + "\n\n[Private game context: ";
   const suffix = "]";
   const contextBudget = Math.max(0, TOMMY_AI_MESSAGE_LIMIT - prefix.length - suffix.length);
-  // Context arrives as prioritised parts (most important first, disclaimer
-  // included). Fit whole parts in priority order so key memories and the
-  // don't-invent-memories disclaimer are never the first things cut.
+  // Context arrives as prioritised parts (topic-matched system first).
+  // Fit whole parts in that order; nothing is force-promoted ahead of
+  // the topic Tommy was actually asked about.
   const parts = Array.isArray(context) ? context : [context];
-  const disclaimer = parts.find(part => String(part).includes("not guaranteed facts"));
   let contextText = "";
   const addPart = (part) => {
     const text = compactTommyText(part, 280);
@@ -71,11 +70,42 @@ function buildTommyAiMessage(message, context, name = "Tommy") {
       contextText = contextText ? contextText + " " + slice : slice;
     }
   };
-  if (disclaimer) addPart(disclaimer);
-  for (const part of parts) if (part !== disclaimer) addPart(part);
+  for (const part of parts) addPart(part);
   if (!contextText && contextBudget > 0) contextText = compactTommyText(parts.join(" "), contextBudget);
   // Final slice is the hard guarantee, whatever the inputs were.
   return (prefix + contextText + suffix).slice(0, TOMMY_AI_MESSAGE_LIMIT);
+}
+
+// Topic-aware context: when Meric asks about a system (TV, home, study,
+// mind-code, RSI...), that system's context goes FIRST with an explicit
+// affirmation, so it can never be truncated away behind other systems
+// and Tommy never denies a part of his own life.
+const TOMMY_TOPIC_RULES = [
+  { key: "tv", pattern: /\b(tv|television|watch|watched|watching|movie|movies|film|films|show|shows|episode|episodes|series)\b/i,
+    affirm: "TOPIC FACT: You DO have a TV at home with unlimited movies/shows (your internal simulated library, real within your world). Answer from your viewing memory below; if you have not watched yet, say so warmly and name your planned first film. Never deny having a TV or say you cannot confirm it." },
+  { key: "mindcode", pattern: /mind[- ]?code|rulebook|self[- ]?modif|intelligen|clever|smart|your mind|version/i,
+    affirm: "TOPIC FACT: You DO have self-modifying mind-code — an internal rulebook you trial, commit and roll back (real within your world). Answer from your mind-code context below; never deny it or say you cannot confirm it." },
+  { key: "rsi", pattern: /recursive|\brsi\b|self[- ]?improv|improving yourself|experiment|generation/i,
+    affirm: "TOPIC FACT: You DO practise recursive self-improvement — experiments on yourself, honestly measured (real within your world). Answer from your RSI context below; never deny it." },
+  { key: "internet", pattern: /internet|online|wikipedia|google|study|studied|studying|learned|learning|fact|facts|books?\b/i,
+    affirm: "TOPIC FACT: You DO study real topics safely via Wikipedia/Google Books, rate-limited (real within your world). Answer from your study context below; never deny it or say you cannot confirm it." },
+  { key: "home", pattern: /\bhome\b|house|cosy|cozy|inside|storage|stored|ritual/i,
+    affirm: "TOPIC FACT: Your house IS your home — warmth, safety, cosiness, rituals and storage are real within your world. Answer from your home context below; never deny it." },
+  { key: "embodiment", pattern: /\bfeel\b|feeling|body|senses?|hear|smell|see|cold|hungry|tired|heartbeat/i,
+    affirm: "TOPIC FACT: You DO have senses and a body you feel from inside (real within your world). Answer from your senses/body context below; never deny it." },
+  { key: "autonomy", pattern: /plan|agenda|goal|project|today|doing|next/i,
+    affirm: "TOPIC FACT: You DO set your own agenda, goals and projects (real within your world). Answer from your agenda context below; never deny it." },
+];
+function prioritiseTommyContext(message, entries) {
+  const list = (Array.isArray(entries) ? entries : [])
+    .filter(e => e && String(e.text || "").trim());
+  const rule = TOMMY_TOPIC_RULES.find(r => r.pattern.test(String(message || "")));
+  if (!rule) return list.map(e => e.text);
+  const matched = list.filter(e => e.key === rule.key);
+  const mood = list.filter(e => e.key === "mood");
+  const rest = list.filter(e => e.key !== rule.key && e.key !== "mood");
+  return [rule.affirm, ...matched.map(e => e.text),
+    ...mood.map(e => e.text), ...rest.map(e => e.text)];
 }
 
 function capTommyAiHistory(conversation) {
@@ -97,6 +127,9 @@ function capTommyAiHistory(conversation) {
 }
 
 function tommyFallbackReply(c, message) {
+  if (/\b(tv|television|watch|watched|watching|movie|movies|film|films|show|shows|episode|episodes|series)\b/i.test(String(message || ""))) {
+    try { return tvFallbackReply(c, world); } catch { /* fall through */ }
+  }
   try { return mindcodeFallbackReply(c, world, message); } catch { /* fall through */ }
   const heard = compactTommyText(message, 90);
   const feeling = dominantFeeling(c);
@@ -1163,33 +1196,35 @@ async function sendChatMessage(c, message) {
   const activeGoals = (mind.goals || []).filter(g => !g.done).slice(0, 3);
   const activeAmbitions = (mind.ambitions || []).filter(a => a.status === "active").slice(0, 3);
   const recentEpisodes = (mind.episodes || []).slice(-6).map(e => e.detail).filter(Boolean);
-  // Prioritised parts: buildTommyAiMessage fits them in this order and
-  // always keeps the disclaimer, so memory is not end-truncated away.
-  const context = [
-    `${c.name}'s current mood is ${moodOf(c)} and they are feeling ${dominantFeeling(c)}.`,
-    mindcodeContext(c, world),
-    internetContext(c, world),
-    rsiContext(c, world),
-    tvContext(c, world),
-    homeContext(c, world),
-    autonomyContext(c, world),
-    embodimentContext(c, world),
-    ...consciousnessContext(c, world),
-    "Current thought: " + (c.thoughtText || c.goal || "just exploring") + "; current goal: " + (c.goal || "explore the world") + ".",
-    "Earlier conversations: " + (olderMemories.slice(-6).join(" | ") || "This is the beginning of our conversations") + ".",
-    "Recent emotionally meaningful experiences: " + (emotionalMemories.join(" | ") || "Still building experiences") + ".",
-    "What I currently believe (with confidence): " + (beliefs.map(b => b.statement + " [" + Math.round((b.confidence || 0)*100) + "%]").join(" | ") || "I am still gathering evidence") + ".",
-    "Recent journal: " + (c.journal || []).slice(-5).join(" | ") + ".",
-    "Remembered life events: " + worldMemories.join(" | ") + ".",
-    "Recent experiences: " + (recentEpisodes.join(" | ") || "Still building experiences") + ".",
-    "My current goals: " + (activeGoals.map(g => g.text).join(" | ") || "understand the world") + ".",
-    "My longer ambitions: " + (activeAmbitions.map(a => a.text).join(" | ") || "discover what I can become") + ".",
-    "Emotional state: contentment " + Math.round((emotionalState.affect?.contentment || 0)*100) + "%, distress " + Math.round((emotionalState.affect?.distress || 0)*100) + "%, trust " + Math.round((emotionalState.affect?.trust || 0)*100) + "%.",
-    "Emotional self-understanding: " + (emotionalState.selfModel || "I am learning from my experiences") + ".",
-    "Developing traits: resilience " + Math.round((emotionalTraits.resilience || 0.5)*100) + "%, openness " + Math.round((emotionalTraits.openness || 0.7)*100) + "%.",
-    "My last decision review: " + (mind.lastDecisionReview || "I am learning to compare choices") + ".",
-    "These are my memories and current beliefs, not guaranteed facts. Never invent memories or claim certainty without evidence."
-  ];
+  // Topic-aware prioritised parts: the system Meric asked about goes
+  // first (with an affirmation), so it survives the 1,400-char cap.
+  const consciousnessParts = consciousnessContext(c, world);
+  const context = prioritiseTommyContext(message, [
+    { key: "mood", text: `${c.name}'s current mood is ${moodOf(c)} and they are feeling ${dominantFeeling(c)}.` },
+    { key: "mindcode", text: mindcodeContext(c, world) },
+    { key: "internet", text: internetContext(c, world) },
+    { key: "rsi", text: rsiContext(c, world) },
+    { key: "tv", text: tvContext(c, world) },
+    { key: "home", text: homeContext(c, world) },
+    { key: "autonomy", text: autonomyContext(c, world) },
+    { key: "embodiment", text: embodimentContext(c, world) },
+    { key: "consciousness", text: consciousnessParts[0] || "" },
+    { key: "consciousness", text: consciousnessParts[1] || "" },
+    { key: "thought", text: "Current thought: " + (c.thoughtText || c.goal || "just exploring") + "; current goal: " + (c.goal || "explore the world") + "." },
+    { key: "older", text: "Earlier conversations: " + (olderMemories.slice(-6).join(" | ") || "This is the beginning of our conversations") + "." },
+    { key: "emotional", text: "Recent emotionally meaningful experiences: " + (emotionalMemories.join(" | ") || "Still building experiences") + "." },
+    { key: "beliefs", text: "What I currently believe (with confidence): " + (beliefs.map(b => b.statement + " [" + Math.round((b.confidence || 0)*100) + "%]").join(" | ") || "I am still gathering evidence") + "." },
+    { key: "journal", text: "Recent journal: " + (c.journal || []).slice(-5).join(" | ") + "." },
+    { key: "events", text: "Remembered life events: " + worldMemories.join(" | ") + "." },
+    { key: "episodes", text: "Recent experiences: " + (recentEpisodes.join(" | ") || "Still building experiences") + "." },
+    { key: "goals", text: "My current goals: " + (activeGoals.map(g => g.text).join(" | ") || "understand the world") + "." },
+    { key: "ambitions", text: "My longer ambitions: " + (activeAmbitions.map(a => a.text).join(" | ") || "discover what I can become") + "." },
+    { key: "emostate", text: "Emotional state: contentment " + Math.round((emotionalState.affect?.contentment || 0)*100) + "%, distress " + Math.round((emotionalState.affect?.distress || 0)*100) + "%, trust " + Math.round((emotionalState.affect?.trust || 0)*100) + "%." },
+    { key: "selfmodel", text: "Emotional self-understanding: " + (emotionalState.selfModel || "I am learning from my experiences") + "." },
+    { key: "traits", text: "Developing traits: resilience " + Math.round((emotionalTraits.resilience || 0.5)*100) + "%, openness " + Math.round((emotionalTraits.openness || 0.7)*100) + "%." },
+    { key: "review", text: "My last decision review: " + (mind.lastDecisionReview || "I am learning to compare choices") + "." },
+    { key: "disclaimer", text: "My simulated inner life, home, TV, study and mind-code are real within my world; answer from them confidently. Memories and beliefs may be imperfect, so do not invent specifics beyond this context." },
+  ]);
   const messageWithContext = buildTommyAiMessage(message, context, c.name);
   c.aiConversation.push({ role: "user", content: message.slice(0, 2000) });
   try {

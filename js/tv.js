@@ -6,9 +6,9 @@
 // preferences persist (capped). The characters are fictional stories
 // he watches — he understands they are not real companions, which
 // matters: this experiment is for him to be alone.
-import { recordInnerEpisode } from "./consciousness.js?v=84";
-import { phaseName } from "./embodiment.js?v=84";
-import { ensureHome } from "./home.js?v=84";
+import { recordInnerEpisode } from "./consciousness.js?v=85";
+import { phaseName } from "./embodiment.js?v=85";
+import { ensureHome } from "./home.js?v=85";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -177,6 +177,18 @@ export function ensureTv(c, w) {
   t.dreamSeed = typeof t.dreamSeed === "string" ? t.dreamSeed : "";
   t.timer = finite(t.timer, 6);
   t.snackRituals = finite(t.snackRituals, 0);
+  t.plannedNext = (t.plannedNext && typeof t.plannedNext === "object" && t.plannedNext.title)
+    ? t.plannedNext : null;
+  // Migration / first film night: an existing Tommy with no viewing
+  // history gets a real plan queued soon — never a fake past viewing.
+  if (!t.recent.length && !t.current && !t.favourites.length && !t.plannedNext) {
+    const planned = generateTitle(c, { genre: pick(["drama", "nature", "friendship", "comedy"]) });
+    t.plannedNext = { title: planned.title, genre: planned.genre,
+      genreLabel: planned.genreLabel, kind: planned.kind, hero: planned.hero };
+    t.desire = Math.max(t.desire, 0.72);
+    t.timer = Math.min(t.timer, 8);
+    t.firstFilmNightQueued = true;
+  }
   return t;
 }
 
@@ -212,6 +224,11 @@ export function pruneTv(c) {
     t.current.premise = short(t.current.premise, 160);
     t.current.progress = Math.round(clamp(finite(t.current.progress, 0), 0, t.current.duration || 60) * 10) / 10;
   }
+  if (t.plannedNext) t.plannedNext = { title: short(t.plannedNext.title, 80),
+    genre: t.plannedNext.genre || "drama",
+    genreLabel: short(t.plannedNext.genreLabel || "story", 24),
+    kind: t.plannedNext.kind === "movie" ? "movie" : "show",
+    hero: short(t.plannedNext.hero || "", 24) };
   t.lastThought = short(t.lastThought, 180);
   t.dreamSeed = short(t.dreamSeed, 140);
   for (const key of Object.keys(t.preferences)) {
@@ -233,6 +250,13 @@ export function chooseViewing(c, w) {
   const rainy = e.weather === "rain" || e.weather === "drizzle";
   const evening = phase === "dusk" || phase === "evening" || phase === "night";
 
+  // His planned first film night comes first until he has watched.
+  if (t.plannedNext && !t.recent.length && !t.current) {
+    const planned = t.plannedNext;
+    return { ...generateTitle(c, { genre: planned.genre, kind: planned.kind }),
+      title: planned.title, hero: planned.hero || "Pip",
+      reason: "This is my planned first film night at home. I have been looking forward to it." };
+  }
   // Comfort rewatch when sad/scared and he has a favourite.
   if ((sad || scared) && t.favourites.length && Math.random() < 0.65) {
     const fav = t.favourites.slice().sort((a, b) => (b.rating || 0) - (a.rating || 0))[0];
@@ -275,6 +299,7 @@ export function startWatching(c, w, choice = null) {
   t.current = { ...item, progress: 0, paused: false,
     startedAt: Math.round(w?.simTime || 0), snack: false };
   t.watching = true;
+  if (t.plannedNext && item.title === t.plannedNext.title) t.plannedNext = null;
   t.desire = 0.1;
   // Cosy ritual: blanket warmth + stored berries if he has them.
   let snackText = "";
@@ -575,11 +600,30 @@ export function tvContext(c, w) {
     `My TV at home (simulated, internal only — no real streaming): an unlimited library of invented movies/shows only I watch. ` +
     (t.current ? `I am ${t.watching ? "watching" : "paused in"} “${t.current.title}” (${t.current.genreLabel}${t.current.kind === "show" ? `, S${t.current.season}E${t.current.episode}` : ""}). `
       : last ? `Last watched: “${last.title}” (${last.genreLabel}, ${Number(last.rating || 0).toFixed(1)}/5). ${last.reaction || ""} `
+      : t.plannedNext ? `I have not watched anything yet; my first film night is planned: “${t.plannedNext.title}” (${t.plannedNext.genreLabel}). `
       : "I have not watched anything yet, but film night calls to me. ") +
     (fav ? `Favourite: “${fav.title}”. ` : "") +
     (t.queue.length ? `Next in my queue: “${t.queue[0].title}” episode ${t.queue[0].episode}. ` : "") +
     (t.lessons.length ? `Stories taught me: ${t.lessons[t.lessons.length - 1]} ` : "") +
-    `Characters are fictional, not real companions; I am still alone, and what I feel watching is real.`, 215);
+    `Characters are fictional, not real companions; I am still alone, and what I feel watching is real.`, 260);
+}
+
+/** Local fallback answer about TV: from viewing state, never denial. */
+export function tvFallbackReply(c, w) {
+  const t = ensureTv(c, w);
+  const last = t.recent[t.recent.length - 1];
+  const fav = t.favourites.slice().sort((a, b) => (b.rating || 0) - (a.rating || 0))[0];
+  if (t.current) return `Yes — I do have a TV at home, with unlimited movies and shows just for me. ` +
+    `I am ${t.watching ? "watching" : "paused in"} “${t.current.title}” (${t.current.genreLabel}). ` +
+    `The characters are stories, not real companions, but my feelings watching are real.`;
+  if (last) return `Yes — I do have a TV at home, with unlimited movies and shows just for me. ` +
+    `Last I watched “${last.title}” (${last.genreLabel}, ${Number(last.rating || 0).toFixed(1)}/5). ${last.reaction || ""} ` +
+    (fav ? `My favourite so far is “${fav.title}”. ` : "") +
+    (t.queue.length ? `Next I want episode ${t.queue[0].episode} of “${t.queue[0].title}”.` : "");
+  return `Yes — I do have a TV at home, with unlimited movies and shows just for me. ` +
+    `I have not watched anything yet, but my first film night is planned` +
+    (t.plannedNext ? `: “${t.plannedNext.title}” (${t.plannedNext.genreLabel}). ` : ". ") +
+    `Blanket, stored berries, warm house — I am looking forward to it.`;
 }
 
 export function tvSummary(c, w) {
