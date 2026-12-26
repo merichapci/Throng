@@ -4,16 +4,17 @@ import {
   COLS, ROWS, BORDER_TREES, BORDER_ROCKS, POP_CAP, seedWorld, stepWorld, isRiver, clamp, rand, moodOf,
   ensureMind, sanitiseWorld, playerKindness, teachWord, speak, colonyLog, crushAt, recordCaretakerVisit,
   dominantFeeling, MEANINGS, ensureIdentity, worldMemoryScore, chooseCanonicalWorld,
-} from "./world.js?v=78";
-import { LESSONS } from "./science.js?v=78";
-import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=78";
-import { drawWorld, project, unproject } from "./render.js?v=78";
-import { portraitSVG } from "./sprite.js?v=78";
-import { getPoliticalSummary } from "./politics.js?v=78";
-import { recordEmotionExperience } from "./emotion.js?v=78";
-import { consciousnessContext, offlineConsciousness, noteCaretakerInteraction, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=78";
-import { embodimentContext, embodimentSummary, pruneEmbodiment } from "./embodiment.js?v=78";
-import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=78";
+} from "./world.js?v=79";
+import { LESSONS } from "./science.js?v=79";
+import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=79";
+import { drawWorld, project, unproject } from "./render.js?v=79";
+import { portraitSVG } from "./sprite.js?v=79";
+import { getPoliticalSummary } from "./politics.js?v=79";
+import { recordEmotionExperience } from "./emotion.js?v=79";
+import { consciousnessContext, offlineConsciousness, noteCaretakerInteraction, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=79";
+import { embodimentContext, embodimentSummary, pruneEmbodiment } from "./embodiment.js?v=79";
+import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=79";
+import { homeContext, pruneHome } from "./home.js?v=79";
 
 const SAVE_KEY = "throng-one-world-v1";
 const TOMMY_AI_URL = "https://tommy-ai.meric-hapci.workers.dev/";
@@ -326,6 +327,7 @@ function pruneWorldForSave() {
     pruneConsciousness(c);
     pruneEmbodiment(c);
     pruneAutonomy(c);
+    pruneHome(c);
   }
   if (Array.isArray(world.projectSites)) world.projectSites = world.projectSites.slice(-12);
 }
@@ -1147,6 +1149,7 @@ async function sendChatMessage(c, message) {
   // always keeps the disclaimer, so memory is not end-truncated away.
   const context = [
     `${c.name}'s current mood is ${moodOf(c)} and they are feeling ${dominantFeeling(c)}.`,
+    homeContext(c, world),
     autonomyContext(c, world),
     embodimentContext(c, world),
     ...consciousnessContext(c, world),

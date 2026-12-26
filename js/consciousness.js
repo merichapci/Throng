@@ -237,6 +237,11 @@ function generateThought(c, w) {
   if (c.embodiment?.lastSensoryThought) candidates.push(["senses", c.embodiment.lastSensoryThought]);
   if (c.embodiment?.senses?.summary) candidates.push(["senses",
     `Right now, ${c.embodiment.senses.summary.replace(/^I /, "I ")}`]);
+  if (c.home?.lastThought) candidates.push(["home", c.home.lastThought]);
+  if (c.home && !c.insideHouseId && (c.home.feelings?.homesickness || 0) > 0.45)
+    candidates.push(["home", "I miss home itself — the warmth, the quiet, the belonging. I know where it waits for me."]);
+  if (c.home && c.insideHouseId)
+    candidates.push(["home", "Inside my house, the outside cannot follow me. Warm, dry, safe, mine. This is what home means."]);
   if (c.embodiment?.attention?.target) candidates.push(["attention",
     `My attention keeps returning to ${c.embodiment.attention.target}, because ${c.embodiment.attention.why}.`]);
   if (c.hunger < 35) candidates.push(["body", "My tummy is rumbling. My body is asking for food, and I should listen."]);

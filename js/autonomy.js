@@ -3,8 +3,9 @@
 // initiative — all locally, with no extra cloud calls. The caretaker is
 // a friend and helper, not a controller. This simulates self-direction;
 // it is not a claim of real consciousness or free will.
-import { recordInnerEpisode } from "./consciousness.js?v=78";
-import { phaseName } from "./embodiment.js?v=78";
+import { recordInnerEpisode } from "./consciousness.js?v=79";
+import { phaseName } from "./embodiment.js?v=79";
+import { ensureHome, homeDirective, storeAtHome } from "./home.js?v=79";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -114,8 +115,8 @@ function agendaGoals(c, w) {
   const goals = [
     { id: "survival", category: "survival", title: "look after my body before it gets urgent",
       steps: ["Notice hunger, thirst and tiredness early", "Eat, drink, rest or shelter in good time", "Check how my body feels afterwards"] },
-    { id: "comfort", category: "comfort", title: weather === "rain" ? "stay warm and dry, then enjoy the clearing" : "find comfort and a favourite spot",
-      steps: ["Choose a comfortable place", "Settle, groom and breathe slowly", "Remember what felt good"] },
+    { id: "comfort", category: "comfort", title: weather === "rain" ? "be cosy at home while the rain stays outside" : "tend my home and enjoy its cosiness",
+      steps: ["Go home and settle into the warmth", "Tidy, store treasures or improve a corner", "Remember what home feels like"] },
     { id: "curiosity", category: "curiosity", title: "explore somewhere I have not been",
       steps: ["Pick an unfamiliar place", "Travel there carefully", "Notice and remember what I find"] },
     { id: "mastery", category: "mastery", title: "get better at something by practising",
@@ -271,6 +272,8 @@ export function noteAutonomyOutcome(c, w, kind, reward, place = null) {
   if (r > 0.25) entry.success++;
   entry.reward = clamp(entry.reward * 0.75 + r * 0.25, -2, 2);
   a.preferences[kind] = clamp((a.preferences[kind] || 0) + r * 0.06, -0.8, 0.8);
+  if (r > 0.25 && ["forage", "eat"].includes(kind)) storeAtHome(c, w, "food", 0.6);
+  if (r > 0.25 && kind === "project") { storeAtHome(c, w, "treasure", 0.5); storeAtHome(c, w, "materials", 0.5); }
   if (r < -0.25) noteLearning(c, `That ${kind} attempt did not work well; next time I will choose differently.`);
   else if (r > 0.6 && Math.random() < 0.4) noteLearning(c, `${kind} worked well here. I am getting better at looking after myself.`);
   return a;
@@ -395,6 +398,8 @@ function exploreTarget(c, w) {
 
 function selfCareDirective(c, w) {
   const a = c.autonomy;
+  const homePull = homeDirective(c, w);
+  if (homePull && homePull.priority >= 88) return homePull;
   const body = c.embodiment?.body || {};
   const skill = a.skills.selfCare || 0;
   // Competence means acting earlier, before needs become critical.
@@ -478,8 +483,10 @@ function agendaDirective(c, w) {
         goal: goal.title, thought: "I can keep myself company with my thoughts.", goalId: goal.id };
     }
     case "comfort": {
+      if (house) return { kind: "house", x: house.x, y: house.y, state: "house", priority: 64,
+        goal: goal.title, thought: "Home is warm, dry and mine. I will tend it and be cosy there.", goalId: goal.id };
       const spot = a.routines.favouriteSpots[0];
-      const target = spot ? { x: spot.x, y: spot.y } : house || { x: c.x, y: c.y };
+      const target = spot ? { x: spot.x, y: spot.y } : { x: c.x, y: c.y };
       return { kind: "comfort", x: target.x, y: target.y, state: "wander", priority: 56,
         goal: goal.title, thought: "I know a comfortable place. I will settle there for a while.", goalId: goal.id };
     }
