@@ -1,13 +1,14 @@
-import { ensureCognition, cognitiveCycle, cognitiveActionBias, cognitiveCompareOptions, cognitiveOutcome, cognitiveUnderstandLanguage } from "./cognition.js?v=76";
-import { ensureEvolution, evolutionCycle, evolutionActionBias, evolutionOutcome } from "./evolution.js?v=76";
-import { ensureEmotion, emotionalCycle, recordEmotionExperience } from "./emotion.js?v=76";
-import { ensureScholar, ensureScience, studyCycle } from "./science.js?v=76";
-import { ensureWorkshopWorld, ensureWorkshopCreature, workshopCycle } from "./workshop.js?v=76";
-import { ensureInventionWorld, ensureInventor, inventionCycle } from "./inventions.js?v=76";
-import { ensureTechnologyWorld, technologyCycle } from "./technology.js?v=76";
-import { ensurePoliticsWorld, politicalCycle, politicalActionBias } from "./politics.js?v=76";
-import { ensureConsciousness, consciousnessCycle, consciousnessActionBias, recordInnerEpisode, noteCaretakerInteraction, pruneConsciousness } from "./consciousness.js?v=76";
-import { ensureEnvironment, stepEnvironment, ensureEmbodiment, embodimentCycle, embodimentActionBias, bodySpeedFactor, noteBodyEvent, pruneEmbodiment } from "./embodiment.js?v=76";
+import { ensureCognition, cognitiveCycle, cognitiveActionBias, cognitiveCompareOptions, cognitiveOutcome, cognitiveUnderstandLanguage } from "./cognition.js?v=77";
+import { ensureEvolution, evolutionCycle, evolutionActionBias, evolutionOutcome } from "./evolution.js?v=77";
+import { ensureEmotion, emotionalCycle, recordEmotionExperience } from "./emotion.js?v=77";
+import { ensureScholar, ensureScience, studyCycle } from "./science.js?v=77";
+import { ensureWorkshopWorld, ensureWorkshopCreature, workshopCycle } from "./workshop.js?v=77";
+import { ensureInventionWorld, ensureInventor, inventionCycle } from "./inventions.js?v=77";
+import { ensureTechnologyWorld, technologyCycle } from "./technology.js?v=77";
+import { ensurePoliticsWorld, politicalCycle, politicalActionBias } from "./politics.js?v=77";
+import { ensureConsciousness, consciousnessCycle, consciousnessActionBias, recordInnerEpisode, noteCaretakerInteraction, pruneConsciousness } from "./consciousness.js?v=77";
+import { ensureEnvironment, stepEnvironment, ensureEmbodiment, embodimentCycle, embodimentActionBias, bodySpeedFactor, noteBodyEvent, pruneEmbodiment } from "./embodiment.js?v=77";
+import { ensureAutonomy, autonomyCycle, autonomyActionBias, autonomyDirective, noteAutonomyOutcome, pruneAutonomy } from "./autonomy.js?v=77";
 // World model + simulation: autonomous Thronglets that wander, group up,
 // chat, forage, sleep, lay eggs and reproduce in the isometric clearing.
 
@@ -350,7 +351,8 @@ export function stepWorld(w, dt, particles) {
           c.state="inside";c.stateTimer=0;c.goal="rest inside "+(house.name||"the house");
           c.bubble="🏠";c.bubbleTimer=2;reward=0.7;
         }else reward=-0.2;
-      } else if(["explore","migrate"].includes(c.lastDecision)) reward=0.45;
+      } else if(["project","comfort","meaning","play","learn"].includes(c.lastDecision)) reward=0.65;
+      else if(["explore","migrate"].includes(c.lastDecision)) reward=0.45;
       else if(["care","learn"].includes(c.lastDecision)) reward=0.65;
       learnFromOutcome(c,reward,w);
       c.state = "idle";
@@ -633,6 +635,7 @@ export function ensureMind(w) {
   if (w.deaths === undefined) w.deaths = 0;
   w.caretaker ||= { visits: 0, familiarity: 0, lastVisitAt: 0, routineCounts: {}, learnedRoutine: null, discussions: 0 };
   ensureEnvironment(w);
+  if (!Array.isArray(w.projectSites)) w.projectSites = [];
   ensureScience(w);
   ensureWorkshopWorld(w);
   ensureInventionWorld(w);
@@ -674,8 +677,10 @@ export function ensureMind(w) {
     ensureEmotion(c);
     ensureConsciousness(c, w);
     ensureEmbodiment(c, w);
+    ensureAutonomy(c, w);
     pruneConsciousness(c);
     pruneEmbodiment(c);
+    pruneAutonomy(c);
     c.independence ||= { nextInitiative: (w.simTime || 0) + rand(8, 18), discoveries: 0, currentProject: null, lastProject: "" };
     c.independence.discoveries = Number.isFinite(c.independence.discoveries) ? c.independence.discoveries : 0;
     ensureScholar(c);
@@ -862,7 +867,17 @@ function pickTarget(c, w) {
     if (house) { c.houseTargetId = house.id; goTo(c, house.x, house.y, "house", "get warm and dry inside"); return; }
   }
   if (body && body.thirst > 68 && c.hunger > 30) {
-    goTo(c, riverCenter(c.y) + 1.8, c.y, "wander", "drink from the riverbank");
+    goTo(c, riverCenter(c.y) + 1.55, c.y, "wander", "drink from the riverbank");
+    return;
+  }
+  // Self-chosen agenda directive (self-care directives already handled above).
+  const directive = autonomyDirective(c);
+  if (directive && directive.kind !== "sleep" && directive.priority >= 62) {
+    if (directive.kind === "house") {
+      const house = (w.houses || []).slice().sort((a,b)=>Math.hypot(a.x-c.x,a.y-c.y)-Math.hypot(b.x-c.x,b.y-c.y))[0];
+      if (house) c.houseTargetId = house.id;
+    }
+    goTo(c, directive.x, directive.y, directive.state || "wander", directive.goal);
     return;
   }
   // Hunger: use remembered food places first — learning pays off.
@@ -1032,6 +1047,7 @@ function learnFromOutcome(c, reward, w) {
   if(b.recentActions.length>12)b.recentActions.shift();
   evolutionOutcome(c,w,b.lastAction,reward);
   cognitiveOutcome(c,w,b.lastAction,reward);
+  noteAutonomyOutcome(c,w,b.lastAction,reward);
   b.lastState=null; b.lastAction=null;
 }
 
@@ -1046,7 +1062,11 @@ function stepsForPlan(kind, goal) {
     migrate: ["Look for a safer, roomier place", "Travel to the new site", "Help establish a new home"],
     join: ["Choose a welcoming settlement", "Travel to the community", "Settle in and meet neighbours"],
     house: ["Find a suitable place to rest", "Go inside and recover", "Leave when I feel ready"],
-    drink: ["Follow the sound of the river", "Sip from the bank", "Feel the dryness wash away"]
+    drink: ["Follow the sound of the river", "Sip from the bank", "Feel the dryness wash away"],
+    project: ["Go to my project", "Do a little work on it", "Admire the progress and decide what is next"],
+    comfort: ["Choose a comfortable place", "Settle and breathe slowly", "Remember what felt good"],
+    meaning: ["Find a quiet place", "Think about who I am becoming", "Write it in my journal"],
+    play: ["Choose something joyful", "Play properly", "Notice how my mood changes"]
   };
   return (steps[kind] || [goal, "Try the next useful action", "Review what happened"]).slice();
 }
@@ -1059,6 +1079,10 @@ function planReason(c, kind) {
   if (kind === "migrate" || kind === "join") return "Crowding makes a different home worth considering.";
   if (kind === "house") return "My body needs warmth, dryness or rest.";
   if (kind === "drink") return "My mouth is dry and I can hear the river.";
+  if (kind === "project") return "This is my own project. I chose it, and I want to finish it.";
+  if (kind === "comfort") return "My body and heart both want comfort.";
+  if (kind === "meaning") return "I want to understand who I am becoming.";
+  if (kind === "play") return "Joy is a need too, and I can choose it myself.";
   return "This seems like the most useful next thing to try.";
 }
 
@@ -1100,7 +1124,7 @@ function planReason(c, kind) {
     const cognitiveBias=cognitiveActionBias(c,kind);
     const evolutionBias=evolutionActionBias(c,kind);
     const politicalBias=politicalActionBias(c,kind);
-    const innerBias=consciousnessActionBias(c,kind)+embodimentActionBias(c,kind);
+    const innerBias=consciousnessActionBias(c,kind)+embodimentActionBias(c,kind)+autonomyActionBias(c,kind);
     const adjusted=score+learned+skill+uncertainty+learnedPreference+styleBonus+inheritedCulture+localCulture*4+planBonus+cognitiveBias+evolutionBias+politicalBias+innerBias-repetitionPenalty;
     if (Number.isFinite(adjusted) && target) scores.push({kind,score:adjusted,target,goal,state});
   };
@@ -1113,7 +1137,7 @@ function planReason(c, kind) {
   }
   if ((c.embodiment?.body?.thirst || 0) > 52) {
     add("drink", (c.embodiment.body.thirst - 40) * 0.9,
-      {x: riverCenter(c.y) + 1.8, y: c.y}, "drink from the riverbank", "wander");
+      {x: riverCenter(c.y) + 1.55, y: c.y}, "drink from the riverbank", "wander");
   }
   const peers = w.creatures.filter(o => o.id!==c.id && o.state!=="sleep");
   const friend = peers.sort((a,b) =>
@@ -1160,6 +1184,12 @@ function planReason(c, kind) {
   if(openSettlement&&crowd>8&&!c.migrationTarget)
     add("join",22+(crowd-8)*2+c.sociability*0.12,{x:openSettlement.x+rand(-1.1,1.1),y:openSettlement.y+rand(-1.1,1.1)},
       "join the growing community at "+openSettlement.name,"wander");
+  // The autonomy agenda proposes its current directive as a strong option.
+  const directive = autonomyDirective(c);
+  if (directive && directive.kind !== "sleep") {
+    add(directive.kind, 46 + (directive.priority || 60) * 0.55,
+      {x:directive.x, y:directive.y}, directive.goal, directive.state || "wander");
+  }
   // A house is optional: every creature decides whether its comfort is worth the trip.
   const house=(w.houses||[]).filter(h=>!c.insideHouseId)
     .sort((a,b)=>Math.hypot(a.x-c.x,a.y-c.y)-Math.hypot(b.x-c.x,b.y-c.y))[0];
@@ -1349,8 +1379,12 @@ function stepMind(w, dt, particles) {
     emotionalCycle(c,w,dt);
     embodimentCycle(c,w,dt);
     consciousnessCycle(c,w,dt);
-    independentCuriosity(c,w,dt);
-    independentPlay(c,w,dt);
+    autonomyCycle(c,w,dt);
+    const autoDirective = autonomyDirective(c);
+    if (!autoDirective || autoDirective.priority < 62) {
+      independentCuriosity(c,w,dt);
+      independentPlay(c,w,dt);
+    }
     studyCycle(w,c,dt);
     workshopCycle(w,c,dt);
     inventionCycle(w,c,dt);

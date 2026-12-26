@@ -1,7 +1,7 @@
 // Isometric renderer: checkered-green diamond clearing, royal-blue
 // zigzag river down the left, grey-blue rocks, round pixel trees.
-import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=76";
-import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=76";
+import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=77";
+import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=77";
 
 export function project(v, x, y) {
   return { sx: v.ox + (x - y) * (v.tw / 2), sy: v.oy + (x + y) * (v.th / 2) };
@@ -414,6 +414,7 @@ export function drawWorld(ctx, v, w, particles, time, selectedId, caretakerLooki
   for (const structure of (w.technology?.structures||[])) ents.push({d:structure.x+structure.y,k:"technology",o:structure});
   for (const robot of (w.technology?.robots||[])) ents.push({d:robot.x+robot.y,k:"robot",o:robot});
   for (const f of w.foods) ents.push({ d: f.x + f.y, k: "food", o: f });
+  for (const site of (w.projectSites || [])) ents.push({ d: site.x + site.y - 0.01, k: "projectSite", o: site });
   for (const e of w.eggs) ents.push({ d: e.x + e.y, k: "egg", o: e });
   for (const c of w.creatures) ents.push({ d: c.x + c.y, k: "creature", o: c });
   ents.sort((a, b) => a.d - b.d);
@@ -455,6 +456,29 @@ export function drawWorld(ctx, v, w, particles, time, selectedId, caretakerLooki
       ctx.restore();
     }
     else if (e.k === "food") { const p = project(v, e.o.x, e.o.y); drawFood(ctx, p.sx, p.sy, unit * 1.15, e.o.id); }
+    else if (e.k === "projectSite") {
+      const p = project(v, e.o.x, e.o.y), scale = unit;
+      ctx.save();
+      ctx.fillStyle = "rgba(60,45,25,.28)";
+      ctx.beginPath(); ctx.ellipse(p.sx, p.sy + 2*scale, 11*scale, 4.5*scale, 0, 0, Math.PI*2); ctx.fill();
+      // Little tended patch: soil, sprouts/stones grow with progress.
+      ctx.fillStyle = e.o.kind === "garden" ? "#6d4c2f" : "#7a6a4d";
+      ctx.beginPath(); ctx.ellipse(p.sx, p.sy, 10*scale, 4*scale, 0, 0, Math.PI*2); ctx.fill();
+      const pips = Math.max(1, Math.min(5, e.o.progress || 1));
+      for (let n = 0; n < pips; n++) {
+        const px = p.sx + (n - (pips - 1) / 2) * 4.2 * scale;
+        ctx.fillStyle = e.o.kind === "garden" || e.o.kind === "decorate" ? "#58b368" : "#d8c49a";
+        ctx.beginPath(); ctx.arc(px, p.sy - (2 + (n % 2) * 2) * scale, 1.8 * scale, 0, Math.PI*2); ctx.fill();
+        if (e.o.done || e.o.kind === "decorate") {
+          ctx.fillStyle = "#ff9ec4";
+          ctx.beginPath(); ctx.arc(px, p.sy - (4.5 + (n % 2) * 2) * scale, 1.2 * scale, 0, Math.PI*2); ctx.fill();
+        }
+      }
+      ctx.font = `${Math.max(11, unit * 6)}px sans-serif`;
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(e.o.icon || "🌱", p.sx, p.sy - 11 * scale);
+      ctx.restore();
+    }
     else if (e.k === "egg") { const p = project(v, e.o.x, e.o.y); drawEgg(ctx, p.sx, p.sy, unit * 1.2, e.o); }
     else if(e.o.insideHouseId) { /* hidden while indoors */ }
     else if((e.o.carouselRideTimer||0)>0 && w.carousel) {

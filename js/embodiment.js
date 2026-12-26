@@ -3,7 +3,7 @@
 // perceives only what is within range; his body state feeds back into
 // mood, drives and choices. This simulates a felt body — it is not a
 // claim of real sensation or consciousness. No extra cloud calls.
-import { recordInnerEpisode } from "./consciousness.js?v=76";
+import { recordInnerEpisode } from "./consciousness.js?v=77";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, fallback) => Number.isFinite(v) ? v : fallback;
@@ -554,7 +554,7 @@ export function embodimentContext(c, w) {
     `Senses and body (simulated) in ${environmentSummary(w)}: ${m.senses.summary} ` +
     `Taste: ${m.senses.taste}. Body: ${m.body.summary} ` +
     `Heartbeat about ${Math.round(m.body.heartbeat)} bpm, breathing ${Math.round(m.body.breathingRate)}/min. ` +
-    `Attention: ${m.attention.target} (${m.attention.why}).`, 260);
+    `Attention: ${m.attention.target} (${m.attention.why}).`, 210);
 }
 
 export function embodimentSummary(c, w) {

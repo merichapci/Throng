@@ -422,14 +422,14 @@ export function consciousnessContext(c, w) {
     `Inner life (simulated): I am ${c.name}, ${m.self.ageStage}, ${m.self.alone ? "alone in the clearing" : `with ${m.self.company} other(s)`}, feeling ${m.self.emotion}, body ${m.self.body}. ` +
     `Current thought: ${m.currentThought} ` +
     (m.drives.deliberation ? `Inner conflict: ${m.drives.deliberation} ` : "") +
-    `Values: ${m.self.values.join(", ")}.`, 280);
+    `Values: ${m.self.values.join(", ")}.`, 240);
   const part2 = short(
     (ep ? `Salient memory: ${ep.text} (felt ${ep.emotion}). ` : "") +
     (m.dream.last ? `Last dream: ${m.dream.last} ` : "") +
     (m.questions.length ? `Open question I ponder: ${m.questions[m.questions.length - 1]} ` : "") +
     `About the caretaker: I think they last meant ${m.caretaker.lastIntent} and seemed ${m.caretaker.moodGuess} ` +
     `(${Math.round((m.caretaker.confidence || 0.3) * 100)}% sure; I may be wrong). ` +
-    `Life story: ${m.story.summary}`, 280);
+    `Life story: ${m.story.summary}`, 240);
   return [part1, part2];
 }
 

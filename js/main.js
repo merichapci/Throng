@@ -4,15 +4,16 @@ import {
   COLS, ROWS, BORDER_TREES, BORDER_ROCKS, POP_CAP, seedWorld, stepWorld, isRiver, clamp, rand, moodOf,
   ensureMind, sanitiseWorld, playerKindness, teachWord, speak, colonyLog, crushAt, recordCaretakerVisit,
   dominantFeeling, MEANINGS,
-} from "./world.js?v=76";
-import { LESSONS } from "./science.js?v=76";
-import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=76";
-import { drawWorld, project, unproject } from "./render.js?v=76";
-import { portraitSVG } from "./sprite.js?v=76";
-import { getPoliticalSummary } from "./politics.js?v=76";
-import { recordEmotionExperience } from "./emotion.js?v=76";
-import { consciousnessContext, offlineConsciousness, noteCaretakerInteraction, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=76";
-import { embodimentContext, embodimentSummary, pruneEmbodiment } from "./embodiment.js?v=76";
+} from "./world.js?v=77";
+import { LESSONS } from "./science.js?v=77";
+import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=77";
+import { drawWorld, project, unproject } from "./render.js?v=77";
+import { portraitSVG } from "./sprite.js?v=77";
+import { getPoliticalSummary } from "./politics.js?v=77";
+import { recordEmotionExperience } from "./emotion.js?v=77";
+import { consciousnessContext, offlineConsciousness, noteCaretakerInteraction, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=77";
+import { embodimentContext, embodimentSummary, pruneEmbodiment } from "./embodiment.js?v=77";
+import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=77";
 
 const SAVE_KEY = "throng-one-world-v1";
 const TOMMY_AI_URL = "https://tommy-ai.meric-hapci.workers.dev/";
@@ -56,7 +57,14 @@ function buildTommyAiMessage(message, context, name = "Tommy") {
     const text = compactTommyText(part, 280);
     if (!text) return;
     const candidate = contextText ? contextText + " " + text : text;
-    if (candidate.length <= contextBudget) contextText = candidate;
+    if (candidate.length <= contextBudget) { contextText = candidate; return; }
+    // Fit a truncated slice of a high-priority part rather than dropping
+    // it entirely when only a little budget remains.
+    const remaining = contextBudget - (contextText ? contextText.length + 1 : 0);
+    if (remaining >= 90) {
+      const slice = compactTommyText(text, remaining);
+      contextText = contextText ? contextText + " " + slice : slice;
+    }
   };
   if (disclaimer) addPart(disclaimer);
   for (const part of parts) if (part !== disclaimer) addPart(part);
@@ -185,7 +193,9 @@ function worldMemoryScore(w) {
       + (c.aiConversation?.length || 0) * 10
       + (c.inner?.episodes?.length || 0) * 10
       + (c.cognition?.episodes?.length || 0)
-      + (c.taughtByPlayer?.length || 0) * 5;
+      + (c.taughtByPlayer?.length || 0) * 5
+      + ((c.autonomy?.completedGoals || 0) + (c.autonomy?.projectsDone || 0)) * 10
+      + (c.autonomy?.creations?.length || 0) * 10;
   }
   return score;
 }
@@ -308,7 +318,9 @@ function pruneWorldForSave() {
     if (Array.isArray(c.taughtByPlayer)) c.taughtByPlayer = c.taughtByPlayer.slice(-60);
     pruneConsciousness(c);
     pruneEmbodiment(c);
+    pruneAutonomy(c);
   }
+  if (Array.isArray(world.projectSites)) world.projectSites = world.projectSites.slice(-12);
 }
 
 function save(forceCloud = false) {
@@ -441,10 +453,11 @@ async function load() {
     for (let i = 0; i < steps; i++) stepWorld(world, 5, null);
     advanceCivilisationHistory(world, elapsed);
     const pondered = world.creatures[0] ? offlineConsciousness(world.creatures[0], world, elapsed) : "";
+    const lived = world.creatures[0] ? offlineAutonomy(world.creatures[0], world, elapsed, steps * 5) : "";
     const gained = world.creatures.length - before;
     awayNote = gained > 0
       ? `While you were away, ${plural(gained, "new Thronglet")} hatched!`
-      : (pondered || "Welcome back! Your colony has been safely caught up.");
+      : ([lived, pondered].filter(Boolean).join(" ") || "Welcome back! Your colony has been safely caught up.");
     colonyLog(world, "👋 The caretaker returned.");
     for (const c of world.creatures.slice(0, 6)) {
       c.feelings.gratitude = clamp(c.feelings.gratitude + 18, 0, 100);
@@ -489,10 +502,11 @@ function catchUpWhileAway() {
   const steps = offlineStepCount(simulated);
   for (let i = 0; i < steps; i++) stepWorld(world, 5, null);
   const pondered = world.creatures[0] ? offlineConsciousness(world.creatures[0], world, elapsed) : "";
+  const lived = world.creatures[0] ? offlineAutonomy(world.creatures[0], world, elapsed, steps * 5) : "";
   lastSavedAt = now;
   dirty = true;
   save();
-  toast(pondered || "Welcome back! Your colony has been safely caught up.");
+  toast([lived, pondered].filter(Boolean).join(" ") || "Welcome back! Your colony has been safely caught up.");
   refreshBadge();
 }
 
@@ -758,6 +772,20 @@ function refreshPanel(force) {
       Heartbeat ${Math.round(emb.body.heartbeat)} bpm · breathing ${Math.round(emb.body.breathingRate)}/min · body ${Math.round(emb.body.temperature)}°C${emb.body.shivering ? " · shivering" : ""} · wetness ${Math.round(emb.body.wetness * 100)}% · thirst ${Math.round(emb.body.thirst)}% · leg fatigue ${Math.round(emb.body.fatigue)}% · comfort ${Math.round(emb.body.comfort)}%</p>
       <p><strong>Attention:</strong> ${esc(emb.attention.target)} — ${esc(emb.attention.why)} (${esc(emb.attention.mode)})</p>
       ${emb.recentSenses.length ? `<p><strong>Recent sensations:</strong> ${emb.recentSenses.map(x => esc(x)).join(" · ")}</p>` : ""}</div>`; })()}
+    ${(() => { const auto = autonomySummary(c, world); const pct = Math.round((auto.activeGoal?.progress || 0) * 100);
+      const skillLine = Object.entries(auto.skills).sort((x,y)=>y[1]-x[1]).slice(0,4).map(([k,v])=>`${k} ${v.toFixed(1)}`).join(" · ");
+      return `<div><h3>🧭 My own agenda <small>(simulated autonomy)</small></h3>
+      <p><strong>Today's intention:</strong> ${esc(auto.intention)}<br>
+      ${auto.activeGoal ? `<strong>Current goal:</strong> ${esc(auto.activeGoal.title)} (${pct}%)<br>` : ""}
+      ${auto.project ? `<strong>My project:</strong> ${esc(auto.project.icon)} ${esc(auto.project.title)} — ${auto.project.progress}/${auto.project.target}<br>` : ""}
+      <strong>Deciding for myself:</strong> ${esc(auto.lastDecision)}<br>
+      <strong>Self-care acts:</strong> ${auto.selfCareActs} · <strong>explorations:</strong> ${auto.explorations} · <strong>goals finished:</strong> ${auto.completedGoals} · <strong>projects finished:</strong> ${auto.projectsDone} · <strong>replans:</strong> ${auto.replans}</p>
+      <p><strong>Today's agenda:</strong> ${auto.agenda.map(g=>`${g.status==="complete"?"✓":g.status==="active"?"➜":"○"} ${esc(g.title)}`).join("<br>")}</p>
+      <p><strong>Routines:</strong> Morning — ${esc(auto.routines.morning)}<br>Evening — ${esc(auto.routines.evening)}${auto.routines.favouriteSpots.length ? `<br>Favourite spots: ${auto.routines.favouriteSpots.length} remembered` : ""}</p>
+      <p><strong>Skills I'm building:</strong> ${esc(skillLine)}</p>
+      ${auto.learningNotes.length ? `<p><strong>Lessons from my mistakes:</strong> ${auto.learningNotes.map(n=>esc(n)).join(" · ")}</p>` : ""}
+      ${auto.creations.length ? `<p><strong>Things I made:</strong> ${auto.creations.map(m=>esc(m.icon+" "+m.title)).join(" · ")}</p>` : ""}
+      ${auto.pendingQuestion ? `<p><strong>Question I want to ask you:</strong> ${esc(auto.pendingQuestion)}</p>` : ""}</div>`; })()}
     <div><h3>Inner world & autobiography</h3>
       <p><strong>Who I think I am:</strong> ${esc(c.cognition?.identity?.selfConcept || "I am still learning about myself.")}<br>
       <strong>Life theme:</strong> ${esc(c.cognition?.identity?.lifeTheme || "discovering who I can become")}<br>
@@ -913,7 +941,11 @@ function refreshJournal() {
   const entries = c ? (c.journal || []).slice(-35) : [];
   const inner = c ? innerLifeSummary(c, world) : null;
   const emb = c ? embodimentSummary(c, world) : null;
+  const auto = c ? autonomySummary(c, world) : null;
   const innerHTML = inner ? `<li><strong>💭 Now thinking:</strong> ${esc(inner.thought)}</li>` +
+    (auto ? `<li><strong>🧭 My intention today:</strong> ${esc(auto.intention)}</li>` +
+      (auto.activeGoal ? `<li><strong>🎯 My goal:</strong> ${esc(auto.activeGoal.title)} (${Math.round((auto.activeGoal.progress||0)*100)}%)</li>` : "") +
+      (auto.project ? `<li><strong>${esc(auto.project.icon)} My project:</strong> ${esc(auto.project.title)} — ${auto.project.progress}/${auto.project.target}</li>` : "") : "") +
     (emb ? `<li><strong>👂 Senses:</strong> ${esc(emb.senses.summary)}</li><li><strong>🐾 Body:</strong> ${esc(emb.body.summary)} Attention: ${esc(emb.attention.target)}.</li>` : "") +
     (inner.dream.last ? `<li><strong>🌙 Last dream:</strong> ${esc(inner.dream.last)}</li>` : "") +
     (inner.reflection.lastText ? `<li><strong>🪞 Reflection:</strong> ${esc(inner.reflection.lastText)}</li>` : "") +
@@ -1004,6 +1036,7 @@ async function sendChatMessage(c, message) {
   // always keeps the disclaimer, so memory is not end-truncated away.
   const context = [
     `${c.name}'s current mood is ${moodOf(c)} and they are feeling ${dominantFeeling(c)}.`,
+    autonomyContext(c, world),
     embodimentContext(c, world),
     ...consciousnessContext(c, world),
     "Current thought: " + (c.thoughtText || c.goal || "just exploring") + "; current goal: " + (c.goal || "explore the world") + ".",
