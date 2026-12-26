@@ -1201,22 +1201,23 @@ function independentPlay(c,w,dt){
  const ride=w.carousel;
  if(!ride)return;
  c.boredom=clamp((c.boredom||0)+(c.state==="idle"||c.state==="wander"?dt*1.05:-dt*0.35),0,100);
- c.playMemory ||= {rides:0,learnedFun:false,lastRide:0};
- if(c.carouselRideTimer>0||c.state==="sleep"||c.hunger<55||c.energy<48||c.feelings?.fear>45)return;
- const novelty=c.independence?.currentProject;
- if(novelty)return;
- const threshold=c.playMemory.learnedFun?68:48;
- if(c.boredom<threshold||w.simTime-(c.playMemory.lastRide||-999)<22)return;
- if(c.state!=="idle"&&c.state!=="wander")return;
- if(Math.hypot(c.x-ride.x,c.y-ride.y)<1.15){
-  c.state="play";c.tx=ride.x;c.ty=ride.y;return;
+ c.playMemory ||= {rides:0,learnedFun:false,lastRide:-999};
+ if((c.carouselRideTimer||0)>0||c.state==="sleep"||c.hunger<55||c.energy<48||c.feelings?.fear>45)return;
+ // Once Tommy has chosen to play, keep the intention active while he walks there.
+ if(c.state==="play"){
+  c.tx=ride.x;c.ty=ride.y;
+  return;
  }
- c.state="wander";c.tx=ride.x;c.ty=ride.y;
+ if(c.independence?.currentProject)return;
+ const threshold=c.playMemory.learnedFun?68:48;
+ if(c.boredom<threshold||w.simTime-(c.playMemory.lastRide??-999)<22)return;
+ if(c.state!=="idle"&&c.state!=="wander")return;
+ c.state="play";
+ c.tx=ride.x;c.ty=ride.y;
  c.goal="go to the merry-go-round because I feel bored and want to have fun";
  c.thoughtText=c.playMemory.learnedFun
   ?"I feel a bit bored. I remember the merry-go-round was fun, so I want another ride."
   :"Everything feels a little samey. I wonder if that colourful spinning thing could be fun.";
- c.playMemory.lastRide=w.simTime;
  if(c.bubbleTimer<=0){c.bubble="🎠";c.bubbleTimer=2.5;}
 }
 function stepMind(w, dt, particles) {
