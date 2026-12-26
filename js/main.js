@@ -4,15 +4,15 @@ import {
   COLS, ROWS, BORDER_TREES, BORDER_ROCKS, POP_CAP, seedWorld, stepWorld, isRiver, clamp, rand, moodOf,
   ensureMind, sanitiseWorld, playerKindness, teachWord, speak, colonyLog, crushAt, recordCaretakerVisit,
   dominantFeeling, MEANINGS,
-} from "./world.js?v=75";
-import { LESSONS } from "./science.js?v=75";
-import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=75";
-import { drawWorld, project, unproject } from "./render.js?v=75";
-import { portraitSVG } from "./sprite.js?v=75";
-import { getPoliticalSummary } from "./politics.js?v=75";
-import { recordEmotionExperience } from "./emotion.js?v=75";
-import { consciousnessContext, offlineConsciousness, noteCaretakerInteraction, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=75";
-import { embodimentContext, embodimentSummary, pruneEmbodiment } from "./embodiment.js?v=75";
+} from "./world.js?v=76";
+import { LESSONS } from "./science.js?v=76";
+import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=76";
+import { drawWorld, project, unproject } from "./render.js?v=76";
+import { portraitSVG } from "./sprite.js?v=76";
+import { getPoliticalSummary } from "./politics.js?v=76";
+import { recordEmotionExperience } from "./emotion.js?v=76";
+import { consciousnessContext, offlineConsciousness, noteCaretakerInteraction, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=76";
+import { embodimentContext, embodimentSummary, pruneEmbodiment } from "./embodiment.js?v=76";
 
 const SAVE_KEY = "throng-one-world-v1";
 const TOMMY_AI_URL = "https://tommy-ai.meric-hapci.workers.dev/";
@@ -175,6 +175,21 @@ function toast(msg) {
 
 // Decide whether a cloud upload may proceed. A failed pre-upload check must
 // never fall through to a blind upload that could clobber a newer copy.
+// How much lived memory a world carries. Used to stop a stale tab/device
+// (which uploads an older world with a fresh timestamp) from rolling back
+// Tommy's memory on load just because its savedAt is newer.
+function worldMemoryScore(w) {
+  let score = Number(w?.simTime) || 0;
+  for (const c of w?.creatures || []) {
+    score += (c.journal?.length || 0) * 10
+      + (c.aiConversation?.length || 0) * 10
+      + (c.inner?.episodes?.length || 0) * 10
+      + (c.cognition?.episodes?.length || 0)
+      + (c.taughtByPlayer?.length || 0) * 5;
+  }
+  return score;
+}
+
 function cloudUploadDecision({ force, checkOk, remoteSavedAt, baseSavedAt }) {
   if (force) return "upload";
   if (!checkOk) return "skip-check-failed";
@@ -388,7 +403,11 @@ async function load() {
     cloudChecked = false;
   }
 
-  if (cloudWorld && (localState !== "valid" || cloudSavedAt > localSavedAt)) {
+  // Cloud wins over missing/corrupt local, or when it is newer AND carries
+  // at least as much lived memory. A stale tab can upload an older world
+  // with a fresh timestamp; that must never erase richer local memory.
+  const cloudRicher = !world || worldMemoryScore(cloudWorld) >= worldMemoryScore(world) - 50;
+  if (cloudWorld && (localState !== "valid" || (cloudSavedAt > localSavedAt && cloudRicher))) {
     world = cloudWorld;
     lastSavedAt = cloudSavedAt;
     cloudBaseSavedAt = cloudSavedAt;
@@ -396,6 +415,9 @@ async function load() {
     localState = "valid";
   } else if (cloudWorld) {
     cloudBaseSavedAt = cloudSavedAt;
+    if (!cloudRicher) {
+      colonyLog(world, "☁️ Kept this device's richer memory instead of an older cloud copy from another tab.");
+    }
   }
 
   if (localState !== "valid" || !world) {

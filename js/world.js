@@ -1,13 +1,13 @@
-import { ensureCognition, cognitiveCycle, cognitiveActionBias, cognitiveCompareOptions, cognitiveOutcome, cognitiveUnderstandLanguage } from "./cognition.js?v=75";
-import { ensureEvolution, evolutionCycle, evolutionActionBias, evolutionOutcome } from "./evolution.js?v=75";
-import { ensureEmotion, emotionalCycle, recordEmotionExperience } from "./emotion.js?v=75";
-import { ensureScholar, ensureScience, studyCycle } from "./science.js?v=75";
-import { ensureWorkshopWorld, ensureWorkshopCreature, workshopCycle } from "./workshop.js?v=75";
-import { ensureInventionWorld, ensureInventor, inventionCycle } from "./inventions.js?v=75";
-import { ensureTechnologyWorld, technologyCycle } from "./technology.js?v=75";
-import { ensurePoliticsWorld, politicalCycle, politicalActionBias } from "./politics.js?v=75";
-import { ensureConsciousness, consciousnessCycle, consciousnessActionBias, recordInnerEpisode, noteCaretakerInteraction, pruneConsciousness } from "./consciousness.js?v=75";
-import { ensureEnvironment, stepEnvironment, ensureEmbodiment, embodimentCycle, embodimentActionBias, bodySpeedFactor, noteBodyEvent, pruneEmbodiment } from "./embodiment.js?v=75";
+import { ensureCognition, cognitiveCycle, cognitiveActionBias, cognitiveCompareOptions, cognitiveOutcome, cognitiveUnderstandLanguage } from "./cognition.js?v=76";
+import { ensureEvolution, evolutionCycle, evolutionActionBias, evolutionOutcome } from "./evolution.js?v=76";
+import { ensureEmotion, emotionalCycle, recordEmotionExperience } from "./emotion.js?v=76";
+import { ensureScholar, ensureScience, studyCycle } from "./science.js?v=76";
+import { ensureWorkshopWorld, ensureWorkshopCreature, workshopCycle } from "./workshop.js?v=76";
+import { ensureInventionWorld, ensureInventor, inventionCycle } from "./inventions.js?v=76";
+import { ensureTechnologyWorld, technologyCycle } from "./technology.js?v=76";
+import { ensurePoliticsWorld, politicalCycle, politicalActionBias } from "./politics.js?v=76";
+import { ensureConsciousness, consciousnessCycle, consciousnessActionBias, recordInnerEpisode, noteCaretakerInteraction, pruneConsciousness } from "./consciousness.js?v=76";
+import { ensureEnvironment, stepEnvironment, ensureEmbodiment, embodimentCycle, embodimentActionBias, bodySpeedFactor, noteBodyEvent, pruneEmbodiment } from "./embodiment.js?v=76";
 // World model + simulation: autonomous Thronglets that wander, group up,
 // chat, forage, sleep, lay eggs and reproduce in the isometric clearing.
 
