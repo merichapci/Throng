@@ -1,19 +1,19 @@
-import { ensureCognition, cognitiveCycle, cognitiveActionBias, cognitiveCompareOptions, cognitiveOutcome, cognitiveUnderstandLanguage } from "./cognition.js?v=83";
-import { ensureEvolution, evolutionCycle, evolutionActionBias, evolutionOutcome } from "./evolution.js?v=83";
-import { ensureEmotion, emotionalCycle, recordEmotionExperience } from "./emotion.js?v=83";
-import { ensureScholar, ensureScience, studyCycle } from "./science.js?v=83";
-import { ensureWorkshopWorld, ensureWorkshopCreature, workshopCycle } from "./workshop.js?v=83";
-import { ensureInventionWorld, ensureInventor, inventionCycle } from "./inventions.js?v=83";
-import { ensureTechnologyWorld, technologyCycle } from "./technology.js?v=83";
-import { ensurePoliticsWorld, politicalCycle, politicalActionBias } from "./politics.js?v=83";
-import { ensureConsciousness, consciousnessCycle, consciousnessActionBias, recordInnerEpisode, noteCaretakerInteraction, pruneConsciousness } from "./consciousness.js?v=83";
-import { ensureEnvironment, stepEnvironment, ensureEmbodiment, embodimentCycle, embodimentActionBias, bodySpeedFactor, noteBodyEvent, pruneEmbodiment } from "./embodiment.js?v=83";
-import { ensureAutonomy, autonomyCycle, autonomyActionBias, autonomyDirective, noteAutonomyOutcome, pruneAutonomy } from "./autonomy.js?v=83";
-import { ensureHome, homeCycle, homeActionBias, pruneHome } from "./home.js?v=83";
-import { ensureTv, tvCycle, pruneTv } from "./tv.js?v=83";
-import { ensureRsi, rsiCycle, rsiActionBias, pruneRsi } from "./rsi.js?v=83";
-import { ensureInternet, internetCycle, pruneInternet } from "./internet.js?v=83";
-import { ensureMindcode, mindcodeCycle, mindActionBias, pruneMindcode } from "./mindcode.js?v=83";
+import { ensureCognition, cognitiveCycle, cognitiveActionBias, cognitiveCompareOptions, cognitiveOutcome, cognitiveUnderstandLanguage } from "./cognition.js?v=84";
+import { ensureEvolution, evolutionCycle, evolutionActionBias, evolutionOutcome } from "./evolution.js?v=84";
+import { ensureEmotion, emotionalCycle, recordEmotionExperience } from "./emotion.js?v=84";
+import { ensureScholar, ensureScience, studyCycle } from "./science.js?v=84";
+import { ensureWorkshopWorld, ensureWorkshopCreature, workshopCycle } from "./workshop.js?v=84";
+import { ensureInventionWorld, ensureInventor, inventionCycle } from "./inventions.js?v=84";
+import { ensureTechnologyWorld, technologyCycle } from "./technology.js?v=84";
+import { ensurePoliticsWorld, politicalCycle, politicalActionBias } from "./politics.js?v=84";
+import { ensureConsciousness, consciousnessCycle, consciousnessActionBias, recordInnerEpisode, noteCaretakerInteraction, pruneConsciousness } from "./consciousness.js?v=84";
+import { ensureEnvironment, stepEnvironment, ensureEmbodiment, embodimentCycle, embodimentActionBias, bodySpeedFactor, noteBodyEvent, pruneEmbodiment } from "./embodiment.js?v=84";
+import { ensureAutonomy, autonomyCycle, autonomyActionBias, autonomyDirective, noteAutonomyOutcome, pruneAutonomy } from "./autonomy.js?v=84";
+import { ensureHome, homeCycle, homeActionBias, pruneHome } from "./home.js?v=84";
+import { ensureTv, tvCycle, pruneTv } from "./tv.js?v=84";
+import { ensureRsi, rsiCycle, rsiActionBias, pruneRsi } from "./rsi.js?v=84";
+import { ensureInternet, internetCycle, pruneInternet } from "./internet.js?v=84";
+import { ensureMindcode, mindcodeCycle, mindActionBias, pruneMindcode } from "./mindcode.js?v=84";
 // World model + simulation: autonomous Thronglets that wander, group up,
 // chat, forage, sleep, lay eggs and reproduce in the isometric clearing.
 
@@ -375,14 +375,31 @@ export function stepWorld(w, dt, particles) {
         c.hunger=clamp(c.hunger-dt*0.09,0,100);
         c.social=clamp(c.social-dt*0.12,0,100);
         c.houseStay=(c.houseStay||0)+dt;
-        const wantsOut=c.hunger<42||c.social<30||c.energy>94
-          ||((c.curiosity||50)>78&&Math.random()<dt*0.035)
-          ||(c.houseStay>35&&Math.random()<dt*0.025);
+        // A stay is a real stay: he settles, rests, watches, putters —
+        // and leaves when he feels like it, not the instant his energy
+        // tops up. Urgent hunger/company can still call him out sooner,
+        // and a long stay eventually turns into a wish for fresh air.
+        const stay=c.houseStay;
+        const env=w.environment||{};
+        const fairOut=(env.light??0.8)>0.42&&env.weather!=="rain";
+        const rested=c.energy>86;
+        const urgentOut=(c.hunger<32||c.social<24)&&stay>14;
+        const feelsLikeOut=stay>38&&(
+          (rested&&fairOut&&Math.random()<dt*0.045)
+          ||((c.curiosity||50)>68&&Math.random()<dt*0.03)
+          ||(stay>175&&Math.random()<dt*0.035)
+          ||stay>320);
+        const wantsOut=urgentOut||feelsLikeOut;
         if(wantsOut){
           c.x=house.x+1.05;c.y=house.y+0.55;
-          c.tx=c.x+rand(-1.5,1.5);c.ty=c.y+rand(-1.5,1.5);
-          c.insideHouseId=null;c.houseStay=0;c.state="idle";
-          c.stateTimer=rand(0.2,1.2);c.goal="step outside and explore";
+          // Head properly away from the house, out into his world.
+          const ang=rand(0,Math.PI*2), awayDist=rand(3.5,6.5);
+          c.tx=clamp(c.x+Math.cos(ang)*awayDist,1.2,COLS-1.2);
+          c.ty=clamp(c.y+Math.sin(ang)*awayDist,1.2,ROWS-1.2);
+          if(isRiver(c.tx,c.ty))c.tx=riverCenter(c.ty)+1.8;
+          c.insideHouseId=null;c.houseStay=0;c.state="wander";
+          c.justLeftHomeAt=w.simTime||0;
+          c.goal="step outside and see what the day holds";
           c.bubble="🏡";c.bubbleTimer=1.5;
         }
         continue;
@@ -426,7 +443,10 @@ export function stepWorld(w, dt, particles) {
 
     const dx = c.tx - c.x, dy = c.ty - c.y;
     const dist = Math.hypot(dx, dy);
-    if (dist < 0.22 && c.state !== "idle") {
+    // The doorstep counts as arriving home — no pressing against the
+    // wall trying to reach the exact centre of the house.
+    const arriveRadius = c.state === "house" ? 0.65 : 0.22;
+    if (dist < arriveRadius && c.state !== "idle") {
       let reward=-0.12;
       if (c.state === "eat") {
         const idx = w.foods.findIndex((f) => Math.hypot(f.x - c.x, f.y - c.y) < 0.6);
@@ -472,8 +492,32 @@ export function stepWorld(w, dt, particles) {
     const step = Math.min(dist, speedBase * traitSpeed * tired * dt);
     const nx = c.x + (dx / dist) * step;
     const ny = c.y + (dy / dist) * step;
+    // Stuck detection: trying to move but barely moving for a few
+    // seconds means something is in the way — step aside, drop the
+    // target, and choose afresh instead of pushing forever.
+    c._stuck = c._stuck || { x: c.x, y: c.y, t: 0 };
+    c._stuck.t += dt;
+    if (c._stuck.t >= 3) {
+      const moved = Math.hypot(c.x - c._stuck.x, c.y - c._stuck.y);
+      c._stuck = { x: c.x, y: c.y, t: 0 };
+      if (moved < 0.12 && dist > 0.5) {
+        const side = Math.random() < 0.5 ? 1 : -1;
+        c.x = clamp(c.x + (-(dy / dist)) * side * 0.9, 0.8, COLS - 0.8);
+        c.y = clamp(c.y + ((dx / dist)) * side * 0.9, 0.8, ROWS - 0.8);
+        if (isRiver(c.x, c.y)) c.x = riverCenter(c.y) + 1.8;
+        c.state = "idle"; c.stateTimer = rand(0.4, 1.2);
+        c.goal = "find another way";
+        c.thoughtText = "Something was in my way. Never mind — I will go around.";
+        if (c.autonomy) c.autonomy.directive = null;
+        continue;
+      }
+    }
     if (isRiver(nx, ny)) {
-      pickTarget(c, w); // Thronglets won't wade the river
+      // Won't wade: sidestep along the bank toward the target's row
+      // instead of re-rolling targets against the same water.
+      const bankY = clamp(c.y + Math.sign(dy || 1) * step, 0.8, ROWS - 0.8);
+      if (!isRiver(c.x, bankY)) { c.y = bankY; c.bobPhase += dt * 9; }
+      else pickTarget(c, w);
     } else {
       c.facing = dx - dy >= 0 ? 1 : -1;
       c.x = clamp(nx, 0.6, COLS - 0.6);
@@ -975,7 +1019,7 @@ function pickTarget(c, w) {
   if (body && (body.shivering || body.wetness > 0.62 || body.fatigue > 78) && !c.insideHouseId) {
     const house = (w.houses || []).slice().sort((a, b) =>
       Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y))[0];
-    if (house) { c.houseTargetId = house.id; goTo(c, house.x, house.y, "house", "get warm and dry inside"); return; }
+    if (house) { c.houseTargetId = house.id; goTo(c, house.x + 1.05, house.y + 0.55, "house", "get warm and dry inside"); return; }
   }
   if (body && body.thirst > 68 && c.hunger > 30) {
     goTo(c, riverCenter(c.y) + 1.55, c.y, "wander", "drink from the riverbank");
@@ -1235,7 +1279,9 @@ function planReason(c, kind) {
     const cognitiveBias=cognitiveActionBias(c,kind);
     const evolutionBias=evolutionActionBias(c,kind);
     const politicalBias=politicalActionBias(c,kind);
-    const innerBias=consciousnessActionBias(c,kind)+embodimentActionBias(c,kind)+autonomyActionBias(c,kind)+homeActionBias(c,kind)+rsiActionBias(c,kind)+mindActionBias(c,w,kind);
+    // Inner systems may nudge a choice, never stack into a command:
+    // the combined pull of every subsystem is capped both ways.
+    const innerBias=clamp(consciousnessActionBias(c,kind)+embodimentActionBias(c,kind)+autonomyActionBias(c,kind)+homeActionBias(c,kind)+rsiActionBias(c,kind)+mindActionBias(c,w,kind),-28,32);
     const adjusted=score+learned+skill+uncertainty+learnedPreference+styleBonus+inheritedCulture+localCulture*4+planBonus+cognitiveBias+evolutionBias+politicalBias+innerBias-repetitionPenalty;
     if (Number.isFinite(adjusted) && target) scores.push({kind,score:adjusted,target,goal,state});
   };
@@ -1307,9 +1353,15 @@ function planReason(c, kind) {
   if(house){
     const distance=Math.hypot(house.x-c.x,house.y-c.y);
     const homePreference=style.homebody||0.7;
-    const houseScore=(100-c.energy)*0.48+homePreference*18+c.kindness*0.04-distance*3
-      +(c.feelings?.fear||0)*0.22-(c.hunger<35?22:0)+embodimentActionBias(c,"house")+homeActionBias(c,"house");
-    add("house",houseScore,{x:house.x,y:house.y},"go inside the house for a rest","house");
+    // Embodiment/home biases arrive once, via innerBias in add() —
+    // counting them here too let home outvote everything else.
+    // Just stepped out, or still full of home: the house rests.
+    const justLeft=(w.simTime||0)-(c.justLeftHomeAt??-9999)<80;
+    const satiated=(c.home?.satiation||0)>0.55;
+    const houseScore=(100-c.energy)*0.48+homePreference*14+c.kindness*0.04-distance*3
+      +(c.feelings?.fear||0)*0.22-(c.hunger<35?22:0)
+      -((justLeft||satiated)&&c.energy>45?45:0);
+    add("house",houseScore,{x:house.x+1.05,y:house.y+0.55},"go inside the house for a rest","house");
   }
   const nest=(c.memory?.nests||[]).slice().sort((a,b)=>(b.strength||0)-(a.strength||0))[0];
   if(nest && c.feelings.love>35)

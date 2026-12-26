@@ -5,8 +5,8 @@
 // the house and world look exactly as before. It is noticeable only
 // through Tommy's thoughts, choices, journal and chat replies.
 // Everything runs locally; no extra cloud calls.
-import { recordInnerEpisode } from "./consciousness.js?v=83";
-import { phaseName } from "./embodiment.js?v=83";
+import { recordInnerEpisode } from "./consciousness.js?v=84";
+import { phaseName } from "./embodiment.js?v=84";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -91,6 +91,12 @@ export function ensureHome(c, w) {
     ? h.knowledge.lesson
     : "Home is where the outside cannot follow me: warm, dry, safe, and mine.";
   h.timer = finite(h.timer, 1);
+  // Satiation: after a proper cosy stay, the pull of home fades for a
+  // while — he has had his home time and feels like being out. It decays
+  // slowly while away, so longing can genuinely build again.
+  h.satiation = clamp(finite(h.satiation, 0), 0, 1);
+  h.lastExitAt = finite(h.lastExitAt, -9999);
+  h.insideSince = finite(h.insideSince, -1);
   h.wasInside = !!h.wasInside;
   h.awaySince = finite(h.awaySince, -1);
   h.lastReturnAt = finite(h.lastReturnAt, -1);
@@ -296,8 +302,11 @@ export function homeCycle(c, w, dt) {
     c.energy = clamp(c.energy + dt * (0.35 + i.bed / 160), 0, 100);
     h.feelings.security = clamp(h.feelings.security + dt * 0.01, 0, 1);
     h.feelings.contentment = clamp(h.feelings.contentment + dt * 0.008, 0, 1);
-    h.feelings.homesickness = clamp(h.feelings.homesickness - dt * 0.03, 0, 1);
-    h.feelings.longing = clamp(h.feelings.longing - dt * 0.03, 0, 1);
+    // A real stay actually satisfies the longing — otherwise he would
+    // bounce straight back in the moment he stepped out.
+    h.feelings.homesickness = clamp(h.feelings.homesickness - dt * 0.07, 0, 1);
+    h.feelings.longing = clamp(h.feelings.longing - dt * 0.07, 0, 1);
+    h.satiation = clamp(h.satiation + dt * 0.012, 0, 1);
     if (c.feelings) {
       c.feelings.comfort = clamp((c.feelings.comfort || 0) + dt * 1.1, 0, 100);
       c.feelings.fear = clamp((c.feelings.fear || 0) - dt * 1.6, 0, 100);
@@ -307,8 +316,12 @@ export function homeCycle(c, w, dt) {
     workOnHome(c, w, dt);
   } else if (!inside) {
     const awayLong = h.awaySince >= 0 ? now - h.awaySince : 0;
-    const longingRate = 0.0016 + harsh.score * 0.006
-      + Math.min(0.006, awayLong / 90000) + (c.energy < 35 ? 0.004 : 0);
+    h.satiation = clamp(h.satiation - dt * 0.0016, 0, 1);
+    // Longing builds slowly and is held back by satiation, so a creature
+    // who has just had a cosy stay can enjoy being out for a good while.
+    const longingRate = (0.0007 + harsh.score * 0.0035
+      + Math.min(0.004, awayLong / 120000) + (c.energy < 35 ? 0.0025 : 0))
+      * (1 - h.satiation * 0.8);
     h.feelings.homesickness = clamp(h.feelings.homesickness + dt * longingRate, 0, 1);
     h.feelings.longing = clamp(h.feelings.longing + dt * longingRate * 0.8, 0, 1);
     h.feelings.contentment = clamp(h.feelings.contentment - dt * 0.004, 0, 1);
@@ -333,8 +346,11 @@ export function homeCycle(c, w, dt) {
     }
     if (c.feelings) c.feelings.comfort = clamp((c.feelings.comfort || 0) + 12, 0, 100);
   }
+  if (inside && h.insideSince < 0) h.insideSince = Math.round(now);
   if (!inside && h.wasInside) {
     h.awaySince = Math.round(now);
+    h.lastExitAt = Math.round(now);
+    h.insideSince = -1;
     h.lastThought = "I closed my door on the warmth and stepped out. Home will wait for me; that is part of its kindness.";
   }
   h.wasInside = inside;
@@ -386,32 +402,54 @@ export function homeCycle(c, w, dt) {
   return h;
 }
 
-/** A directive suggestion for autonomy: home pulls when it matters. */
+/** A directive suggestion for autonomy: home pulls when it matters, and
+ * sometimes simply because he feels like it. Both directions are his own
+ * choice: leaving is respected, and returning can be a genuine whim. */
 export function homeDirective(c, w) {
   const h = ensureHome(c, w);
   if (c.insideHouseId || c.state === "sleep") return null;
   const house = houseOf(c, w);
   if (!house) return null;
+  const now = w?.simTime || 0;
   const harsh = harshOutside(w);
   const phase = phaseName(w?.environment?.phase ?? 0.34);
   const evening = phase === "dusk" || phase === "evening" || phase === "night";
-  const hungryWithStores = c.hunger < 58 && h.storage.food >= 1;
-  if (harsh.score >= 0.5)
-    return { kind: "house", x: house.x, y: house.y, state: "house", priority: 93,
+  const body = c.embodiment?.body || {};
+  const bodyNeedsShelter = body.shivering || (body.wetness || 0) > 0.55 || (body.fatigue || 0) > 72;
+  const awayFor = h.awaySince >= 0 ? now - h.awaySince : 9999;
+  const justLeft = now - (h.lastExitAt ?? -9999) < 80;
+  const door = { x: house.x + 1.05, y: house.y + 0.55 };
+  // Genuine shelter need always wins, even straight after leaving.
+  if (bodyNeedsShelter || harsh.score >= 0.8)
+    return { kind: "house", ...door, state: "house", priority: 93,
       goal: "go home where it is warm and dry",
       thought: "Outside is harsh; home is warm, dry and mine. I know what a house is for." };
-  if (evening && (h.feelings.homesickness > 0.35 || c.energy < 55))
-    return { kind: "house", x: house.x, y: house.y, state: "house", priority: 88,
-      goal: "head home for the evening",
-      thought: "Evening is for home: warmth, my bed, and remembering the day." };
-  if (hungryWithStores && houseDistance(c, w) < 7)
-    return { kind: "house", x: house.x, y: house.y, state: "house", priority: 90,
+  // He chose to step out: respect that choice for a while. Only real
+  // need (above) or serious hunger with stores nearby overrides it.
+  if (justLeft && !(c.hunger < 38 && h.storage.food >= 1)) return null;
+  if (c.hunger < 45 && h.storage.food >= 1 && houseDistance(c, w) < 6.5)
+    return { kind: "house", ...door, state: "house", priority: 89,
       goal: "eat from my store corner at home",
       thought: "I kept food by at home for exactly this. Past-me was wise." };
-  if (h.feelings.homesickness > 0.72)
-    return { kind: "house", x: house.x, y: house.y, state: "house", priority: 86,
-      goal: "go home for a while",
-      thought: "I miss home itself, not just shelter. I want my warm corner." };
+  if (harsh.score >= 0.55 && h.satiation < 0.55)
+    return { kind: "house", ...door, state: "house", priority: 88,
+      goal: "go home where it is warm and dry",
+      thought: "The weather has turned. Home is warm, dry and mine." };
+  if (evening && awayFor > 100 && h.satiation < 0.6
+      && (h.feelings.homesickness > 0.5 || c.energy < 52))
+    return { kind: "house", ...door, state: "house", priority: 87,
+      goal: "head home for the evening",
+      thought: "Evening is for home: warmth, my bed, and remembering the day." };
+  // The whim: no need, no schedule — he simply feels like home for a
+  // while (cosiness, solitude, his corner, a film). It only arises
+  // after real time away and once satiation has faded, so it is a
+  // choice, never a trap.
+  const cosyMood = h.feelings.longing > 0.58 || h.feelings.homesickness > 0.66
+    || ((c.feelings?.loneliness || 0) > 62 && h.values.cosiness > 0.6);
+  if (cosyMood && awayFor > 170 && h.satiation < 0.38)
+    return { kind: "house", ...door, state: "house", priority: 68,
+      goal: "go home for a while, just because I feel like it",
+      thought: "No reason, really. I just feel like my warm corner for a while." };
   return null;
 }
 
@@ -420,11 +458,12 @@ export function homeActionBias(c, kind) {
   if (!h) return 0;
   let bias = 0;
   if (kind === "house" || kind === "home") {
-    bias += h.feelings.homesickness * 14 + h.values.attachment * 6
-      + h.values.cosiness * 4 + (h.storage.food >= 1 && c.hunger < 58 ? 7 : 0);
+    bias += h.feelings.homesickness * 8 + h.values.attachment * 3
+      + h.values.cosiness * 2 + (h.storage.food >= 1 && c.hunger < 58 ? 5 : 0)
+      - (h.satiation || 0) * 16;
   }
   if (kind === "explore" || kind === "migrate")
-    bias -= h.feelings.homesickness * 8;
+    bias -= h.feelings.homesickness * 4 - (h.satiation || 0) * 5;
   return bias;
 }
 

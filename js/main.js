@@ -4,21 +4,21 @@ import {
   COLS, ROWS, BORDER_TREES, BORDER_ROCKS, POP_CAP, seedWorld, stepWorld, isRiver, clamp, rand, moodOf,
   ensureMind, sanitiseWorld, playerKindness, teachWord, speak, colonyLog, crushAt, recordCaretakerVisit,
   dominantFeeling, MEANINGS, ensureIdentity, worldMemoryScore, chooseCanonicalWorld,
-} from "./world.js?v=83";
-import { LESSONS } from "./science.js?v=83";
-import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=83";
-import { drawWorld, project, unproject } from "./render.js?v=83";
-import { portraitSVG } from "./sprite.js?v=83";
-import { getPoliticalSummary } from "./politics.js?v=83";
-import { recordEmotionExperience } from "./emotion.js?v=83";
-import { consciousnessContext, offlineConsciousness, noteCaretakerInteraction, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=83";
-import { embodimentContext, embodimentSummary, pruneEmbodiment } from "./embodiment.js?v=83";
-import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=83";
-import { homeContext, pruneHome } from "./home.js?v=83";
-import { tvContext, offlineTv, pruneTv } from "./tv.js?v=83";
-import { rsiContext, offlineRsi, pruneRsi } from "./rsi.js?v=83";
-import { internetContext, offlineInternet, pruneInternet, noteChatTopic } from "./internet.js?v=83";
-import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply } from "./mindcode.js?v=83";
+} from "./world.js?v=84";
+import { LESSONS } from "./science.js?v=84";
+import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=84";
+import { drawWorld, project, unproject } from "./render.js?v=84";
+import { portraitSVG } from "./sprite.js?v=84";
+import { getPoliticalSummary } from "./politics.js?v=84";
+import { recordEmotionExperience } from "./emotion.js?v=84";
+import { consciousnessContext, offlineConsciousness, noteCaretakerInteraction, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=84";
+import { embodimentContext, embodimentSummary, pruneEmbodiment } from "./embodiment.js?v=84";
+import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=84";
+import { homeContext, pruneHome } from "./home.js?v=84";
+import { tvContext, offlineTv, pruneTv } from "./tv.js?v=84";
+import { rsiContext, offlineRsi, pruneRsi } from "./rsi.js?v=84";
+import { internetContext, offlineInternet, pruneInternet, noteChatTopic } from "./internet.js?v=84";
+import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply } from "./mindcode.js?v=84";
 
 const SAVE_KEY = "throng-one-world-v1";
 const TOMMY_AI_URL = "https://tommy-ai.meric-hapci.workers.dev/";

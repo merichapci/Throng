@@ -3,9 +3,10 @@
 // initiative — all locally, with no extra cloud calls. The caretaker is
 // a friend and helper, not a controller. This simulates self-direction;
 // it is not a claim of real consciousness or free will.
-import { recordInnerEpisode } from "./consciousness.js?v=83";
-import { phaseName } from "./embodiment.js?v=83";
-import { ensureHome, homeDirective, storeAtHome } from "./home.js?v=83";
+import { recordInnerEpisode } from "./consciousness.js?v=84";
+import { phaseName } from "./embodiment.js?v=84";
+import { ensureHome, homeDirective, storeAtHome } from "./home.js?v=84";
+import { tvDirective } from "./tv.js?v=84";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -292,15 +293,19 @@ function issueMovement(c, w, d) {
   if (c.insideHouseId || c.state === "sleep" || (c.carouselRideTimer || 0) > 0) return false;
   const busy = !["idle", "wander"].includes(c.state);
   if (busy && !(d.priority >= 90)) return false;
-  const target = safePoint(d.x, d.y);
+  let target = safePoint(d.x, d.y);
+  if (d.kind === "house") {
+    const house = houseOf(c, w);
+    if (house) {
+      c.houseTargetId = house.id;
+      // Aim for the doorstep, never the middle of the house.
+      target = safePoint(house.x + 1.05, house.y + 0.55);
+    }
+  }
   c.tx = target.x; c.ty = target.y;
   c.state = d.state || "wander";
   c.goal = d.goal;
   c.thoughtText = d.thought || d.goal;
-  if (d.kind === "house") {
-    const house = houseOf(c, w);
-    if (house) c.houseTargetId = house.id;
-  }
   return true;
 }
 
@@ -398,8 +403,6 @@ function exploreTarget(c, w) {
 
 function selfCareDirective(c, w) {
   const a = c.autonomy;
-  const homePull = homeDirective(c, w);
-  if (homePull && homePull.priority >= 88) return homePull;
   const body = c.embodiment?.body || {};
   const skill = a.skills.selfCare || 0;
   // Competence means acting earlier, before needs become critical.
@@ -429,6 +432,10 @@ function selfCareDirective(c, w) {
     return { kind: "sleep", x: c.x, y: c.y, state: "sleep", priority: 92,
       goal: "have a nap before I am exhausted", thought: "My eyelids are heavy. A nap will help." };
   }
+  // Strong home pulls (shelter, stores, evening) come after body needs:
+  // hunger and thirst get answered first, then home.
+  const homePull = homeDirective(c, w);
+  if (homePull && homePull.priority >= 87) return homePull;
   return null;
 }
 
@@ -483,7 +490,7 @@ function agendaDirective(c, w) {
         goal: goal.title, thought: "I can keep myself company with my thoughts.", goalId: goal.id };
     }
     case "comfort": {
-      if (house) return { kind: "house", x: house.x, y: house.y, state: "house", priority: 64,
+      if (house) return { kind: "house", x: house.x + 1.05, y: house.y + 0.55, state: "house", priority: 64,
         goal: goal.title, thought: "Home is warm, dry and mine. I will tend it and be cosy there.", goalId: goal.id };
       const spot = a.routines.favouriteSpots[0];
       const target = spot ? { x: spot.x, y: spot.y } : { x: c.x, y: c.y };
@@ -647,6 +654,34 @@ export function autonomyCycle(c, w, dt) {
     journalPush(c, "My plan was blocked, so I chose a new one. Changing plans is part of being clever.");
     a.directive = null;
     c.state = "idle"; c.stateTimer = 0.4;
+  }
+  // Agenda goals rotate: one goal must never starve the rest of his
+  // day because its target kept being pre-empted.
+  const activeGoal = a.agenda.find(g => g.id === a.activeGoalId && g.status === "active");
+  if (activeGoal) {
+    if (a.goalSinceId !== activeGoal.id) { a.goalSinceId = activeGoal.id; a.goalSince = now; }
+    else if (now - (a.goalSince || now) > 420) {
+      activeGoal.status = "waiting";
+      const nextGoal = a.agenda.find(g => g.status === "waiting" && g.id !== activeGoal.id);
+      if (nextGoal) {
+        nextGoal.status = "active"; a.activeGoalId = nextGoal.id;
+        a.goalSinceId = nextGoal.id; a.goalSince = now;
+        noteLearning(c, "One goal was taking the whole day, so I let another part of life have a turn.");
+      }
+    }
+  }
+  // A genuine whim for home, or a film he feels like watching, can
+  // outrank the agenda — that is his choice to make. Satiation and
+  // time-away gates inside those directives keep it a choice, and
+  // body needs above have already had first say.
+  const whim = homeDirective(c, w);
+  const film = tvDirective(c, w);
+  const homeWhim = [whim, film].filter(d => d && d.priority >= 64 && d.priority < 87)
+    .sort((x, y) => y.priority - x.priority)[0];
+  if (homeWhim) {
+    const d = setDirective(c, w, homeWhim);
+    issueMovement(c, w, d);
+    return a;
   }
   const next = agendaDirective(c, w);
   if (next) {

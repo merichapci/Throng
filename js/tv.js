@@ -6,9 +6,9 @@
 // preferences persist (capped). The characters are fictional stories
 // he watches — he understands they are not real companions, which
 // matters: this experiment is for him to be alone.
-import { recordInnerEpisode } from "./consciousness.js?v=83";
-import { phaseName } from "./embodiment.js?v=83";
-import { ensureHome } from "./home.js?v=83";
+import { recordInnerEpisode } from "./consciousness.js?v=84";
+import { phaseName } from "./embodiment.js?v=84";
+import { ensureHome } from "./home.js?v=84";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -413,10 +413,17 @@ export function tvDirective(c, w) {
   const phase = phaseName(e.phase ?? 0.34);
   const evening = phase === "dusk" || phase === "evening";
   const rainy = e.weather === "rain" || e.weather === "drizzle";
-  if ((evening || rainy) && t.desire > 0.62 && c.energy > 30 && c.hunger > 38) {
-    return { kind: "house", x: house.x, y: house.y, state: "house", priority: 72,
-      goal: "go home for a cosy film night",
-      thought: "Home, blanket, stored berries and a story on my TV. That is a good evening." };
+  // Respect a recent choice to head out, and a home already enjoyed.
+  const now = w?.simTime || 0;
+  if (now - (c.home?.lastExitAt ?? -9999) < 80) return null;
+  if ((c.home?.satiation || 0) > 0.55) return null;
+  // Evening/rain film night — or, now and then, a daytime film simply
+  // because he feels like one.
+  const daytimeWhim = t.desire > 0.88;
+  if ((evening || rainy || daytimeWhim) && t.desire > 0.62 && c.energy > 30 && c.hunger > 38) {
+    return { kind: "house", x: house.x + 1.05, y: house.y + 0.55, state: "house", priority: 72,
+      goal: evening || rainy ? "go home for a cosy film night" : "go home and watch a film, just because I feel like it",
+      thought: "Home, blanket, stored berries and a story on my TV. That is a good plan." };
   }
   return null;
 }
