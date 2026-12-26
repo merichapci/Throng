@@ -551,7 +551,7 @@ function init() {
       `Long-term conversation memories, oldest first: ${olderMemories.join(" | ") || "This is the beginning of our conversations"}.`,
       "Use remembered details naturally when relevant. Do not pretend to remember anything that is not in this context."
     ].join(" ");
-    const messageWithContext = `${message}\n\n[Private game context: ${context} Use this to make your reply feel continuous with Tommy's life.]`;
+    const messageWithContext = `${message.slice(0, 760)}\n\n[Private game context: ${context.slice(-600)}]`;
 
     try {
       const response = await fetch(TOMMY_AI_URL, {
