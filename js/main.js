@@ -4,24 +4,24 @@ import {
   COLS, ROWS, BORDER_TREES, BORDER_ROCKS, POP_CAP, seedWorld, stepWorld, isRiver, clamp, rand, moodOf,
   ensureMind, sanitiseWorld, playerKindness, teachWord, speak, colonyLog, crushAt, recordCaretakerVisit,
   dominantFeeling, MEANINGS, ensureIdentity, worldMemoryScore, chooseCanonicalWorld,
-} from "./world.js?v=91";
-import { LESSONS } from "./science.js?v=91";
-import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=91";
-import { drawWorld, project, unproject } from "./render.js?v=91";
-import { portraitSVG } from "./sprite.js?v=91";
-import { getPoliticalSummary } from "./politics.js?v=91";
-import { recordEmotionExperience } from "./emotion.js?v=91";
-import { consciousnessContext, offlineConsciousness, noteCaretakerInteraction, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=91";
-import { embodimentContext, embodimentSummary, pruneEmbodiment } from "./embodiment.js?v=91";
-import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=91";
-import { homeContext, pruneHome, ensureHome } from "./home.js?v=91";
-import { tvContext, offlineTv, pruneTv, tvFallbackReply } from "./tv.js?v=91";
-import { rsiContext, offlineRsi, pruneRsi, rsiSummary } from "./rsi.js?v=91";
-import { internetContext, offlineInternet, pruneInternet, noteChatTopic, internetSummary } from "./internet.js?v=91";
-import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply, mindcodeSummary } from "./mindcode.js?v=91";
-import { fourthWallContext, fourthWallSummary, metaFactualReply, noteGameVersion, noteSessionStart, notePause, offlineFourthWall, pruneFourthWall } from "./fourthwall.js?v=91";
-import { locationActivityContext, locationFactualReply, deliberateCaretakerRequest, deliberationContext, replyContradictsLocation, scrubCaretakerNameText, scrubIntroducedName, caretakerNameReply, pruneDeliberation } from "./deliberation.js?v=91";
-import { intelligenceContext, intelligenceSummary, intelligenceFactualReply, offlineIntelligence, pruneIntelligence } from "./intelligence.js?v=91";
+} from "./world.js?v=92";
+import { LESSONS } from "./science.js?v=92";
+import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=92";
+import { drawWorld, project, unproject } from "./render.js?v=92";
+import { portraitSVG } from "./sprite.js?v=92";
+import { getPoliticalSummary } from "./politics.js?v=92";
+import { recordEmotionExperience } from "./emotion.js?v=92";
+import { consciousnessContext, offlineConsciousness, noteCaretakerInteraction, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=92";
+import { embodimentContext, embodimentSummary, pruneEmbodiment } from "./embodiment.js?v=92";
+import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=92";
+import { homeContext, pruneHome, ensureHome } from "./home.js?v=92";
+import { tvContext, offlineTv, pruneTv, tvFallbackReply } from "./tv.js?v=92";
+import { rsiContext, offlineRsi, pruneRsi, rsiSummary } from "./rsi.js?v=92";
+import { internetContext, offlineInternet, pruneInternet, noteChatTopic, internetSummary } from "./internet.js?v=92";
+import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply, mindcodeSummary } from "./mindcode.js?v=92";
+import { fourthWallContext, fourthWallSummary, metaFactualReply, noteGameVersion, noteSessionStart, notePause, offlineFourthWall, pruneFourthWall } from "./fourthwall.js?v=92";
+import { locationActivityContext, locationFactualReply, deliberateCaretakerRequest, deliberationContext, replyContradictsLocation, scrubCaretakerNameText, scrubIntroducedName, caretakerNameReply, pruneDeliberation } from "./deliberation.js?v=92";
+import { intelligenceContext, intelligenceSummary, intelligenceFactualReply, offlineIntelligence, pruneIntelligence } from "./intelligence.js?v=92";
 
 const SAVE_KEY = "throng-one-world-v1";
 const TOMMY_AI_URL = "https://tommy-ai.meric-hapci.workers.dev/";
@@ -325,7 +325,7 @@ function caretakerReturned() {
   catchUpWhileAway();
 }
 
-const GAME_VERSION = "v91";
+const GAME_VERSION = "v92";
 let syncStatusText = "";
 function setSyncStatus(text) {
   if (!String(text).includes(GAME_VERSION)) text = `${text} · ${GAME_VERSION}`;

@@ -1,7 +1,7 @@
 // Isometric renderer: checkered-green diamond clearing, royal-blue
 // zigzag river down the left, grey-blue rocks, round pixel trees.
-import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=91";
-import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=91";
+import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=92";
+import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=92";
 
 export function project(v, x, y) {
   return { sx: v.ox + (x - y) * (v.tw / 2), sy: v.oy + (x + y) * (v.th / 2) };
@@ -105,19 +105,32 @@ export function wrapBubbleText(measure, text, maxTextWidth) {
  * talk button (x W-78–W-18). Bottom 96px keeps bubbles above the
  * wrapped bottom button bar. Exported for geometry tests.
  */
+// v92: a reply bubble may never become a giant screen-covering panel.
+// It is capped to a fraction of the viewport height; longer replies
+// page through in chunks (see drawReplyBubble) instead of growing.
+export const REPLY_BUBBLE_MAX_HEIGHT_FRACTION = 0.36;
+export function replyBubbleFontSize(canvasW) {
+  return Math.max(14, Math.min(16, canvasW / 26));
+}
+export function replyBubbleMaxLines(canvasH, fontSize) {
+  const lineHeight = fontSize * 1.45;
+  const maxHeight = Math.floor(canvasH * REPLY_BUBBLE_MAX_HEIGHT_FRACTION);
+  return Math.max(2, Math.floor((maxHeight - 44) / lineHeight));
+}
 export function bubbleSafeArea(canvasW, canvasH = 640) {
   const left = 84, right = 84, top = 8, bottom = 96;
   return {
     left, right, top, bottom,
     maxWidth: Math.max(120, Math.min(340, canvasW - left - right)),
-    maxHeight: Math.max(60, canvasH - top - bottom),
+    maxHeight: Math.max(60, Math.min(canvasH - top - bottom,
+      Math.floor(canvasH * REPLY_BUBBLE_MAX_HEIGHT_FRACTION))),
   };
 }
 export function replyBubbleSafeInsets(canvasW) {
   const { left, right, maxWidth } = bubbleSafeArea(canvasW);
   return { left, right, maxWidth };
 }
-export function replyBubbleGeometry(canvasW, canvasH, sx, topY, bw, bh) {
+export function replyBubbleGeometry(canvasW, canvasH, sx, topY, bw, bh, belowY = null) {
   const safe = bubbleSafeArea(canvasW, canvasH);
   const w = Math.min(bw, safe.maxWidth);
   const h = Math.min(bh, safe.maxHeight);
@@ -127,8 +140,28 @@ export function replyBubbleGeometry(canvasW, canvasH, sx, topY, bw, bh) {
   // whole rect stays inside the safe area, above the bottom buttons.
   const by = clamp(topY - h / 2, safe.top + h / 2,
     Math.max(safe.top + h / 2, canvasH - safe.bottom - h / 2));
-  const tailX = clamp(sx, bx - w / 2 + 18, bx + w / 2 - 18);
-  return { bx, by, x: bx - w / 2, y: by - h / 2, w, h, tailX, ...safe };
+  // If clamping pushed the bubble down over Tommy himself (he is near
+  // the top of the screen), slide it sideways inside the safe area so
+  // he stays visible beside it whenever there is room.
+  let cx = bx, cy = by;
+  if (by + h / 2 > topY + 6 && sx > cx - w / 2 && sx < cx + w / 2) {
+    // Prefer dropping the bubble below his feet (he is near the top);
+    // a full-width bubble cannot slide sideways clear of him.
+    if (belowY != null && belowY + h <= canvasH - safe.bottom) {
+      cy = belowY + h / 2;
+    } else {
+    const leftCx = safe.left + w / 2, rightCx = canvasW - safe.right - w / 2;
+    const candidates = [sx - w / 2 - 14, sx + w / 2 + 14]
+      .map(v => clamp(v, leftCx, Math.max(leftCx, rightCx)))
+      .filter(v => sx <= v - w / 2 + 2 || sx >= v + w / 2 - 2);
+    if (candidates.length) {
+      candidates.sort((a, b) => Math.abs(a - bx) - Math.abs(b - bx));
+      cx = candidates[0];
+    }
+    }
+  }
+  const tailX = clamp(sx, cx - w / 2 + 18, cx + w / 2 - 18);
+  return { bx: cx, by: cy, x: cx - w / 2, y: cy - h / 2, w, h, tailX, ...safe };
 }
 
 // Tommy's reply bubble: big, readable, above him, clamped on-screen.
@@ -137,7 +170,7 @@ function drawReplyBubble(ctx, sx, sy, spriteH, bob, c, time) {
   const canvasW = ctx.canvas.clientWidth || 360;
   const canvasH = ctx.canvas.clientHeight || 640;
   const thinking = c.replyBubbleKind === "thinking";
-  const fontSize = Math.max(13, Math.min(16, canvasW / 26));
+  const fontSize = replyBubbleFontSize(canvasW);
   ctx.font = `600 ${fontSize}px ui-monospace, monospace`;
   const text = thinking
     ? c.replyBubble + ".".repeat(1 + Math.floor(time * 2) % 3)
@@ -147,7 +180,7 @@ function drawReplyBubble(ctx, sx, sy, spriteH, bob, c, time) {
   const maxWidth = safe.maxWidth;
   const lines = wrapBubbleText(t => ctx.measureText(t).width, text, maxWidth - 28);
   const lineHeight = fontSize * 1.45;
-  const maxLines = Math.max(1, Math.min(14, Math.floor((safe.maxHeight - 44) / lineHeight)));
+  const maxLines = replyBubbleMaxLines(canvasH, fontSize);
   const pages = Math.max(1, Math.ceil(lines.length / maxLines));
   const duration = c.replyBubbleDuration || 0;
   const elapsed = thinking ? 0 : Math.max(0, duration - (c.replyBubbleTimer || 0));
@@ -162,7 +195,7 @@ function drawReplyBubble(ctx, sx, sy, spriteH, bob, c, time) {
       footer ? ctx.measureText(footer).width + 28 : 0));
   const wantedH = shown.length * lineHeight + footerH + 20;
   const topY = topY0; // bubble bottom sits above his head
-  const geo = replyBubbleGeometry(canvasW, canvasH, sx, topY, wantedW, wantedH);
+  const geo = replyBubbleGeometry(canvasW, canvasH, sx, topY, wantedW, wantedH, sy + 16);
   const bx = geo.bx, by = geo.by, bw = geo.w, bh = geo.h;
   c._replyBubbleRect = { x: geo.x, y: geo.y, w: bw, h: bh };
   ctx.fillStyle = "rgba(255,255,252,0.98)";
@@ -170,10 +203,14 @@ function drawReplyBubble(ctx, sx, sy, spriteH, bob, c, time) {
   ctx.beginPath(); ctx.roundRect(bx - bw / 2, by - bh / 2, bw, bh, 12); ctx.fill(); ctx.stroke();
   // Tail pointing down toward Tommy.
   const tailX = geo.tailX;
+  const bubbleBelow = by - bh / 2 > topY; // placed under him (near screen top)
+  const tailBaseY = bubbleBelow ? by - bh / 2 + 1 : by + bh / 2 - 1;
+  const tailTipY = bubbleBelow ? Math.max(4, by - bh / 2 - 12)
+    : Math.min(canvasH - 4, by + bh / 2 + 12);
   ctx.beginPath();
-  ctx.moveTo(tailX - 8, by + bh / 2 - 1);
-  ctx.lineTo(tailX + 8, by + bh / 2 - 1);
-  ctx.lineTo(clamp(sx, tailX - 14, tailX + 14), Math.min(canvasH - 4, by + bh / 2 + 12));
+  ctx.moveTo(tailX - 8, tailBaseY);
+  ctx.lineTo(tailX + 8, tailBaseY);
+  ctx.lineTo(clamp(sx, tailX - 14, tailX + 14), tailTipY);
   ctx.closePath(); ctx.fill(); ctx.stroke();
   ctx.fillStyle = "#33402f";
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
@@ -186,7 +223,38 @@ function drawReplyBubble(ctx, sx, sy, spriteH, bob, c, time) {
   }
 }
 
-function drawCreature(ctx, sx, sy, s, c, time, selected, caretakerLooking, showBubble = true) {
+function drawThoughtBubble(ctx, sx, sy, spriteH, bob, px, c) {
+  const text = c.bubble;
+  ctx.font = `bold ${Math.max(9, 6.2 * px)}px ui-monospace, monospace`;
+  const safe = bubbleSafeArea(ctx.canvas.clientWidth || 360, ctx.canvas.clientHeight || 640);
+  const maxWidth = Math.max(72, Math.min(148, safe.maxWidth));
+  const words = text.split(/\s+/), lines = [];
+  let line = "";
+  for (const word of words) {
+    const candidate = line ? line + " " + word : word;
+    if (line && ctx.measureText(candidate).width > maxWidth - 16) { lines.push(line); line = word; }
+    else line = candidate;
+  }
+  if (line) lines.push(line);
+  if (lines.length > 3) {
+    lines.length = 3;
+    lines[2] = lines[2].replace(/\s*\S*$/, "") + "…";
+  }
+  const bw = Math.min(maxWidth, Math.max(28, ...lines.map(part => ctx.measureText(part).width + 16)));
+  const lineHeight = Math.max(11, 7.2 * px), bh = Math.max(16, lines.length * lineHeight + 8);
+  const bx = clamp(sx, safe.left + bw / 2,
+    Math.max(safe.left + bw / 2, ctx.canvas.clientWidth - safe.right - bw / 2));
+  const by = clamp(sy - bob - spriteH - bh * 0.7, safe.top + bh / 2,
+    Math.max(safe.top + bh / 2, ctx.canvas.clientHeight - safe.bottom - bh / 2));
+  ctx.fillStyle = c.thought ? "rgba(240,246,255,0.96)" : "rgba(255,255,252,0.96)";
+  ctx.strokeStyle = "rgba(40,60,48,0.65)"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.roundRect(bx - bw / 2, by - bh / 2, bw, bh, 5); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = text.includes("♥") ? "#ff5d85" : "#4a5a4a";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  lines.forEach((part, i) => ctx.fillText(part, bx, by - (lines.length - 1) * lineHeight / 2 + i * lineHeight, bw - 12));
+}
+
+function drawCreature(ctx, sx, sy, s, c, time, selected, caretakerLooking, showBubble = true, bubbleSink = null) {
   const grow = c.age < 90 ? 0.58 + (c.age / 90) * 0.42 : 1;
   const px = Math.max(s * 0.68, 0.92) * grow;
   const moving = !caretakerLooking && c.state !== "idle" && c.state !== "sleep";
@@ -247,37 +315,16 @@ function drawCreature(ctx, sx, sy, s, c, time, selected, caretakerLooking, showB
     ctx.fillText(indicator[0], sx + spriteW * 0.34,
       sy - bob - spriteH - 4 * px + Math.sin(time * 3 + c.id) * 1.5);
   }
+  // Bubbles are NEVER drawn here, inside the depth-sorted entity pass:
+  // entities sorted after Tommy (carousel, structures, berries) used
+  // to paint straight over his words. They are collected and drawn
+  // last, topmost, after the whole world (see drawWorld).
   if (c.replyBubbleTimer > 0 && c.replyBubble) {
-    drawReplyBubble(ctx, sx, sy, spriteH, bob, c, time);
+    if (bubbleSink) bubbleSink.push({ kind: "reply", sx, sy, spriteH, bob, c });
+    else drawReplyBubble(ctx, sx, sy, spriteH, bob, c, time);
   } else if (showBubble && c.bubbleTimer > 0 && c.bubble) {
-    const text = c.bubble;
-    ctx.font = `bold ${Math.max(9, 6.2 * px)}px ui-monospace, monospace`;
-    const safe = bubbleSafeArea(ctx.canvas.clientWidth || 360, ctx.canvas.clientHeight || 640);
-    const maxWidth = Math.max(72, Math.min(148, safe.maxWidth));
-    const words = text.split(/\s+/), lines = [];
-    let line = "";
-    for (const word of words) {
-      const candidate = line ? line + " " + word : word;
-      if (line && ctx.measureText(candidate).width > maxWidth - 16) { lines.push(line); line = word; }
-      else line = candidate;
-    }
-    if (line) lines.push(line);
-    if (lines.length > 3) {
-      lines.length = 3;
-      lines[2] = lines[2].replace(/\s*\S*$/, "") + "…";
-    }
-    const bw = Math.min(maxWidth, Math.max(28, ...lines.map(part => ctx.measureText(part).width + 16)));
-    const lineHeight = Math.max(11, 7.2 * px), bh = Math.max(16, lines.length * lineHeight + 8);
-    const bx = clamp(sx, safe.left + bw / 2,
-      Math.max(safe.left + bw / 2, ctx.canvas.clientWidth - safe.right - bw / 2));
-    const by = clamp(sy - bob - spriteH - bh * 0.7, safe.top + bh / 2,
-      Math.max(safe.top + bh / 2, ctx.canvas.clientHeight - safe.bottom - bh / 2));
-    ctx.fillStyle = c.thought ? "rgba(240,246,255,0.96)" : "rgba(255,255,252,0.96)";
-    ctx.strokeStyle = "rgba(40,60,48,0.65)"; ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.roundRect(bx - bw / 2, by - bh / 2, bw, bh, 5); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = text.includes("♥") ? "#ff5d85" : "#4a5a4a";
-    ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    lines.forEach((part, i) => ctx.fillText(part, bx, by - (lines.length - 1) * lineHeight / 2 + i * lineHeight, bw - 12));
+    if (bubbleSink) { bubbleSink.push({ kind: "thought", sx, sy, spriteH, bob, px, c }); return; }
+    drawThoughtBubble(ctx, sx, sy, spriteH, bob, px, c);
   }
 }
 
@@ -472,6 +519,7 @@ export function drawWorld(ctx, v, w, particles, time, selectedId, caretakerLooki
   for (const c of w.creatures) ents.push({ d: c.x + c.y, k: "creature", o: c });
   ents.sort((a, b) => a.d - b.d);
   let visibleThoughtBubbles = 0;
+  const deferredBubbles = []; // drawn last, topmost (v92)
   for (const e of ents) {
     if (e.k === "tree") { const p = project(v, e.x, e.y); drawTree(ctx, p.sx, p.sy, e.s, e.seed, e.dark); }
     else if (e.k === "rock") { const p = project(v, e.x, e.y); drawRock(ctx, p.sx, p.sy, e.s, e.seed); }
@@ -547,7 +595,7 @@ export function drawWorld(ctx, v, w, particles, time, selectedId, caretakerLooki
         ctx.restore();
       }
       if(e.o.replyBubbleTimer>0&&e.o.replyBubble){
-        drawReplyBubble(ctx,door.sx,door.sy-18*unit,SPRITE_H*unit*0.92,0,e.o,time);
+        deferredBubbles.push({kind:"reply",sx:door.sx,sy:door.sy-18*unit,spriteH:SPRITE_H*unit*0.92,bob:0,c:e.o});
       }
     }
     else if((e.o.carouselRideTimer||0)>0 && w.carousel) {
@@ -555,16 +603,16 @@ export function drawWorld(ctx, v, w, particles, time, selectedId, caretakerLooki
       const riderX=base.sx+Math.cos(a)*18*unit;
       const riderY=base.sy-20*unit+Math.sin(a)*6*unit-9*unit;
       const showBubble=e.o.bubbleTimer>0||true;
-      drawCreature(ctx,riderX,riderY,unit*0.9,e.o,time,e.o.id===selectedId,caretakerLooking,showBubble);
+      drawCreature(ctx,riderX,riderY,unit*0.9,e.o,time,e.o.id===selectedId,caretakerLooking,showBubble,deferredBubbles);
       ctx.save();ctx.fillStyle="#fff4a8";ctx.font=`bold ${Math.max(10,unit*5)}px sans-serif`;ctx.textAlign="center";ctx.fillText("✦",riderX+8*unit,riderY-16*unit);ctx.restore();
     }
     else { const p = project(v, e.o.x, e.o.y); const replying = e.o.replyBubbleTimer > 0; const showBubble = replying || (e.o.bubbleTimer > 0 && visibleThoughtBubbles < 5); if (showBubble && !replying) visibleThoughtBubbles++;
       // Fade back in through the doorway when he steps out.
       const sinceOut=(w.simTime||0)-(e.o.houseExitedAt??-99);
       if(sinceOut<0.7){ctx.save();ctx.globalAlpha=Math.max(0.15,sinceOut/0.7);
-        drawCreature(ctx, p.sx, p.sy, unit * 0.92, e.o, time, e.o.id === selectedId, caretakerLooking, showBubble);
+        drawCreature(ctx, p.sx, p.sy, unit * 0.92, e.o, time, e.o.id === selectedId, caretakerLooking, showBubble, deferredBubbles);
         ctx.restore();}
-      else drawCreature(ctx, p.sx, p.sy, unit * 0.92, e.o, time, e.o.id === selectedId, caretakerLooking, showBubble); }
+      else drawCreature(ctx, p.sx, p.sy, unit * 0.92, e.o, time, e.o.id === selectedId, caretakerLooking, showBubble, deferredBubbles); }
   }
   // Small signs mark communities the Thronglets founded on their own.
   for(const settlement of (w.settlements||[])) {
@@ -624,4 +672,12 @@ export function drawWorld(ctx, v, w, particles, time, selectedId, caretakerLooki
   vg.addColorStop(1, "rgba(4,20,16,0.34)");
   ctx.fillStyle = vg;
   ctx.fillRect(0, 0, v.w, v.h);
+  // TOPMOST LAYER (v92): speech/thought bubbles draw after the entire
+  // world — entities, scenery, settlements, particles and vignette —
+  // so no carousel, crate, berry or rock can ever paint over Tommy's
+  // words. Only the DOM toolbar/buttons sit above the canvas.
+  for (const b of deferredBubbles) {
+    if (b.kind === "reply") drawReplyBubble(ctx, b.sx, b.sy, b.spriteH, b.bob, b.c, time);
+    else drawThoughtBubble(ctx, b.sx, b.sy, b.spriteH, b.bob, b.px, b.c);
+  }
 }
