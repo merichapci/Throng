@@ -4,18 +4,19 @@ import {
   COLS, ROWS, BORDER_TREES, BORDER_ROCKS, POP_CAP, seedWorld, stepWorld, isRiver, clamp, rand, moodOf,
   ensureMind, sanitiseWorld, playerKindness, teachWord, speak, colonyLog, crushAt, recordCaretakerVisit,
   dominantFeeling, MEANINGS, ensureIdentity, worldMemoryScore, chooseCanonicalWorld,
-} from "./world.js?v=80";
-import { LESSONS } from "./science.js?v=80";
-import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=80";
-import { drawWorld, project, unproject } from "./render.js?v=80";
-import { portraitSVG } from "./sprite.js?v=80";
-import { getPoliticalSummary } from "./politics.js?v=80";
-import { recordEmotionExperience } from "./emotion.js?v=80";
-import { consciousnessContext, offlineConsciousness, noteCaretakerInteraction, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=80";
-import { embodimentContext, embodimentSummary, pruneEmbodiment } from "./embodiment.js?v=80";
-import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=80";
-import { homeContext, pruneHome } from "./home.js?v=80";
-import { tvContext, offlineTv, pruneTv } from "./tv.js?v=80";
+} from "./world.js?v=81";
+import { LESSONS } from "./science.js?v=81";
+import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=81";
+import { drawWorld, project, unproject } from "./render.js?v=81";
+import { portraitSVG } from "./sprite.js?v=81";
+import { getPoliticalSummary } from "./politics.js?v=81";
+import { recordEmotionExperience } from "./emotion.js?v=81";
+import { consciousnessContext, offlineConsciousness, noteCaretakerInteraction, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=81";
+import { embodimentContext, embodimentSummary, pruneEmbodiment } from "./embodiment.js?v=81";
+import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=81";
+import { homeContext, pruneHome } from "./home.js?v=81";
+import { tvContext, offlineTv, pruneTv } from "./tv.js?v=81";
+import { rsiContext, offlineRsi, pruneRsi } from "./rsi.js?v=81";
 
 const SAVE_KEY = "throng-one-world-v1";
 const TOMMY_AI_URL = "https://tommy-ai.meric-hapci.workers.dev/";
@@ -330,6 +331,7 @@ function pruneWorldForSave() {
     pruneAutonomy(c);
     pruneHome(c);
     pruneTv(c);
+    pruneRsi(c);
   }
   if (Array.isArray(world.projectSites)) world.projectSites = world.projectSites.slice(-12);
 }
@@ -510,10 +512,11 @@ async function load() {
     const pondered = world.creatures[0] ? offlineConsciousness(world.creatures[0], world, elapsed) : "";
     const lived = world.creatures[0] ? offlineAutonomy(world.creatures[0], world, elapsed, steps * 5) : "";
     const watched = world.creatures[0] ? offlineTv(world.creatures[0], world, elapsed) : "";
+    const improved = world.creatures[0] ? offlineRsi(world.creatures[0], world, elapsed) : "";
     const gained = world.creatures.length - before;
     awayNote = gained > 0
       ? `While you were away, ${plural(gained, "new Thronglet")} hatched!`
-      : ([lived, watched, pondered].filter(Boolean).join(" ") || awayNote || "Welcome back! Your colony has been safely caught up.");
+      : ([lived, improved, watched, pondered].filter(Boolean).join(" ") || awayNote || "Welcome back! Your colony has been safely caught up.");
     colonyLog(world, "👋 The caretaker returned.");
     for (const c of world.creatures.slice(0, 6)) {
       c.feelings.gratitude = clamp(c.feelings.gratitude + 18, 0, 100);
@@ -616,10 +619,11 @@ function catchUpWhileAway() {
   const pondered = world.creatures[0] ? offlineConsciousness(world.creatures[0], world, elapsed) : "";
   const lived = world.creatures[0] ? offlineAutonomy(world.creatures[0], world, elapsed, steps * 5) : "";
   const watched = world.creatures[0] ? offlineTv(world.creatures[0], world, elapsed) : "";
+  const improved = world.creatures[0] ? offlineRsi(world.creatures[0], world, elapsed) : "";
   lastSavedAt = now;
   dirty = true;
   save();
-  toast([lived, watched, pondered].filter(Boolean).join(" ") || "Welcome back! Your colony has been safely caught up.");
+  toast([lived, improved, watched, pondered].filter(Boolean).join(" ") || "Welcome back! Your colony has been safely caught up.");
   refreshBadge();
 }
 
@@ -1153,6 +1157,7 @@ async function sendChatMessage(c, message) {
   // always keeps the disclaimer, so memory is not end-truncated away.
   const context = [
     `${c.name}'s current mood is ${moodOf(c)} and they are feeling ${dominantFeeling(c)}.`,
+    rsiContext(c, world),
     tvContext(c, world),
     homeContext(c, world),
     autonomyContext(c, world),
