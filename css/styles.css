@@ -202,3 +202,15 @@ body {
 #loading small { color:#c2d8b5; font-size:11px; }
 .loading-spinner { width:28px; height:28px; border:3px solid rgba(246,231,178,.25); border-top-color:#ffe27a; border-radius:50%; animation:thr-spin .8s linear infinite; }
 @keyframes thr-spin { to { transform:rotate(360deg); } }
+
+
+/* Always-visible quick access to Tommy's conversation */
+#talk-quick {
+  background: #ffe9a8 !important;
+  border: 2px solid #8a6b2e !important;
+  color: #3d3320 !important;
+  font-size: 19px !important;
+  box-shadow: 0 2px 0 rgba(0,0,0,.25);
+}
+#talk-quick:active { background: #fff3c9 !important; }
+#talk-quick:disabled { opacity: .65; }
