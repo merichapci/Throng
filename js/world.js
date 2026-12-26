@@ -1,11 +1,11 @@
-import { ensureCognition, cognitiveCycle, cognitiveActionBias, cognitiveCompareOptions, cognitiveOutcome, cognitiveUnderstandLanguage } from "./cognition.js?v=71";
-import { ensureEvolution, evolutionCycle, evolutionActionBias, evolutionOutcome } from "./evolution.js?v=71";
-import { ensureEmotion, emotionalCycle, recordEmotionExperience } from "./emotion.js?v=71";
-import { ensureScholar, ensureScience, studyCycle } from "./science.js?v=71";
-import { ensureWorkshopWorld, ensureWorkshopCreature, workshopCycle } from "./workshop.js?v=71";
-import { ensureInventionWorld, ensureInventor, inventionCycle } from "./inventions.js?v=71";
-import { ensureTechnologyWorld, technologyCycle } from "./technology.js?v=71";
-import { ensurePoliticsWorld, politicalCycle, politicalActionBias } from "./politics.js?v=71";
+import { ensureCognition, cognitiveCycle, cognitiveActionBias, cognitiveCompareOptions, cognitiveOutcome, cognitiveUnderstandLanguage } from "./cognition.js?v=72";
+import { ensureEvolution, evolutionCycle, evolutionActionBias, evolutionOutcome } from "./evolution.js?v=72";
+import { ensureEmotion, emotionalCycle, recordEmotionExperience } from "./emotion.js?v=72";
+import { ensureScholar, ensureScience, studyCycle } from "./science.js?v=72";
+import { ensureWorkshopWorld, ensureWorkshopCreature, workshopCycle } from "./workshop.js?v=72";
+import { ensureInventionWorld, ensureInventor, inventionCycle } from "./inventions.js?v=72";
+import { ensureTechnologyWorld, technologyCycle } from "./technology.js?v=72";
+import { ensurePoliticsWorld, politicalCycle, politicalActionBias } from "./politics.js?v=72";
 // World model + simulation: autonomous Thronglets that wander, group up,
 // chat, forage, sleep, lay eggs and reproduce in the isometric clearing.
 

@@ -2,15 +2,15 @@
 // with every mind, memory and word, persists in localStorage.
 import {
   COLS, ROWS, BORDER_TREES, BORDER_ROCKS, POP_CAP, seedWorld, stepWorld, isRiver, clamp, rand, moodOf,
-  ensureMind, sanitiseWorld, playerKindness, teachWord, speak, think, colonyLog, crushAt, recordCaretakerVisit,
+  ensureMind, sanitiseWorld, playerKindness, teachWord, speak, colonyLog, crushAt, recordCaretakerVisit,
   dominantFeeling, MEANINGS,
-} from "./world.js?v=71";
-import { LESSONS } from "./science.js?v=71";
-import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=71";
-import { drawWorld, project, unproject } from "./render.js?v=71";
-import { portraitSVG } from "./sprite.js?v=71";
-import { getPoliticalSummary } from "./politics.js?v=71";
-import { recordEmotionExperience } from "./emotion.js?v=71";
+} from "./world.js?v=72";
+import { LESSONS } from "./science.js?v=72";
+import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=72";
+import { drawWorld, project, unproject } from "./render.js?v=72";
+import { portraitSVG } from "./sprite.js?v=72";
+import { getPoliticalSummary } from "./politics.js?v=72";
+import { recordEmotionExperience } from "./emotion.js?v=72";
 
 const SAVE_KEY = "throng-one-world-v1";
 const TOMMY_AI_URL = "https://tommy-ai.meric-hapci.workers.dev/";
@@ -89,6 +89,12 @@ function tommyFallbackReply(c, message) {
     `so I am answering from my own little mind. I feel ${feeling}, and I was just thinking about ${thought}. ` +
     `Stay with me and try again in a moment?`;
 }
+// How long Tommy's reply bubble stays above him: scaled to reply length
+// so long replies are actually readable, tap the bubble to dismiss sooner.
+function replyBubbleDurationSeconds(text) {
+  const len = String(text ?? "").trim().length;
+  return Math.min(60, Math.max(6, 3.5 + len / 13));
+}
 // TOMMY_CHAT_HELPERS_END
 function plural(n, one, many) { return `${n} ${n === 1 ? one : (many || one + "s")}`; }
 const MAX_OFFLINE_SIMULATION_STEPS = 120;
@@ -135,6 +141,8 @@ let lastCloudUploadAt = 0;
 let cloudForceNext = false; // explicit user choice (new life) may overwrite
 let saveWarnedAt = 0;
 let talkInFlight = false;
+let talkTargetId = null;
+let panelSuppressed = false; // hide inspect panel while talking / reading a reply
 const CLOUD_UPLOAD_MIN_INTERVAL_MS = 180000; // at most every 3 minutes
 
 function startCaretakerLook() {
@@ -231,7 +239,25 @@ function save(forceCloud = false) {
   if (!world) return;
   const write = () => {
     const savedAt = Date.now();
-    localStorage.setItem(SAVE_KEY, JSON.stringify({ world, savedAt }));
+    // Reply bubbles are transient display state: keep them out of the save
+    // (a saved "thinking" bubble would otherwise stick after reload).
+    const stripped = [];
+    for (const c of world.creatures || []) {
+      if ("replyBubble" in c || "_replyBubbleRect" in c) {
+        stripped.push([c, c.replyBubble, c.replyBubbleKind, c.replyBubbleTimer, c.replyBubbleDuration, c._replyBubbleRect]);
+        delete c.replyBubble; delete c.replyBubbleKind;
+        delete c.replyBubbleTimer; delete c.replyBubbleDuration; delete c._replyBubbleRect;
+      }
+    }
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify({ world, savedAt }));
+    } finally {
+      for (const [c, text, kind, timer, duration, rect] of stripped) {
+        c.replyBubble = text; c.replyBubbleKind = kind;
+        c.replyBubbleTimer = timer; c.replyBubbleDuration = duration;
+        c._replyBubbleRect = rect;
+      }
+    }
     lastSavedAt = savedAt;
   };
   try {
@@ -419,6 +445,14 @@ function handleTap(clientX, clientY) {
   }
   const rect = canvas.getBoundingClientRect();
   const sx = clientX - rect.left, sy = clientY - rect.top;
+  // Tapping Tommy's reply bubble dismisses it.
+  for (const c of world.creatures) {
+    const r = c._replyBubbleRect;
+    if (c.replyBubbleTimer > 0 && r && sx >= r.x && sx <= r.x + r.w && sy >= r.y && sy <= r.y + r.h) {
+      clearSpeechBubble(c);
+      return;
+    }
+  }
   const { x, y } = unproject(view, sx, sy);
   let nearest = null, nd = Infinity;
   for (const c of world.creatures) {
@@ -430,6 +464,7 @@ function handleTap(clientX, clientY) {
 
   if (tool === "inspect") {
     if (hit) {
+      panelSuppressed = false;
       selectedId = hit.id;
       hit.social = clamp(hit.social + 6, 0, 100);
       playerKindness(world, hit, "came to see them", particles);
@@ -547,6 +582,12 @@ function setHTML(el, html) {
 function refreshPanel(force) {
   const c = selected();
   const panel = $("panel");
+  if (panelSuppressed) {
+    panel.hidden = true;
+    $("bottom-bar").style.display = "";
+    syncPanelOpenClass();
+    return;
+  }
   $("bottom-bar").style.display = c ? "none" : "";
   if (!c) { panel.hidden = true; syncPanelOpenClass(); return; }
   panel.hidden = false;
@@ -744,7 +785,7 @@ function chooseTool(t) {
 
 function syncPanelOpenClass() {
   const open = !$("panel").hidden || !$("log-panel").hidden
-    || !$("journal-panel").hidden || !$("chat-panel").hidden;
+    || !$("journal-panel").hidden || !$("talk-bar").hidden;
   document.body.classList.toggle("panel-open", open);
 }
 
@@ -767,26 +808,42 @@ function refreshJournal() {
     : "<li>No journal entries yet.</li>");
 }
 
-function renderChatLog(c) {
-  $("chat-title").textContent = `Talking with ${c.name}`;
-  const items = (c.aiConversation || []).slice(-40);
-  setHTML($("chat-log"), items.length ? items.map(m => `
-    <div class="chat-msg ${m.role === "user" ? "chat-user" : "chat-assistant"}${m.fallback ? " chat-fallback" : ""}">
-      <span class="chat-who">${m.role === "user" ? "You" : esc(c.name)}${m.fallback ? " (local reply)" : ""}</span>${esc(m.content)}
-    </div>`).join("")
-    : `<div class="chat-msg chat-assistant"><span class="chat-who">${esc(c.name)}</span>Say hello — I would love to talk.</div>`);
-  const panel = $("chat-panel");
-  panel.scrollTop = panel.scrollHeight;
+// Tommy's words appear in a speech bubble above him in the world —
+// no transcript panel. The conversation is still remembered internally.
+function showSpeechBubble(c, text, kind = "reply") {
+  c.replyBubble = String(text || "");
+  c.replyBubbleKind = kind;
+  c.replyBubbleDuration = kind === "thinking" ? 0 : replyBubbleDurationSeconds(c.replyBubble);
+  c.replyBubbleTimer = kind === "thinking" ? 9999 : c.replyBubbleDuration;
+  c.bubble = ""; c.bubbleTimer = 0; // reply replaces any thought bubble
+  $("reply-live").textContent = kind === "thinking" ? `${c.name} is thinking` : `${c.name}: ${c.replyBubble}`;
 }
 
-function openChat(c) {
+function clearSpeechBubble(c) {
+  c.replyBubble = "";
+  c.replyBubbleKind = "";
+  c.replyBubbleTimer = 0;
+  c.replyBubbleDuration = 0;
+  c._replyBubbleRect = null;
+}
+
+function openTalk(c) {
   if (talkInFlight) { toast(`${c.name} is still thinking…`); return; }
   selectedId = c.id;
+  talkTargetId = c.id;
+  panelSuppressed = true; // keep the world (and Tommy) visible
+  $("log-panel").hidden = true;
+  $("journal-panel").hidden = true;
   refreshPanel(true);
-  $("chat-panel").hidden = false;
-  renderChatLog(c);
+  $("chat-input").placeholder = `Say something to ${c.name}…`;
+  $("talk-bar").hidden = false;
   syncPanelOpenClass();
   $("chat-input").focus();
+}
+
+function closeTalkBar() {
+  $("talk-bar").hidden = true;
+  syncPanelOpenClass();
 }
 
 function setTalkBusy(busy, c) {
@@ -801,7 +858,11 @@ function setTalkBusy(busy, c) {
 
 async function sendChatMessage(c, message) {
   if (talkInFlight) return;
+  closeTalkBar();
+  panelSuppressed = true;
+  refreshPanel(true);
   setTalkBusy(true, c);
+  showSpeechBubble(c, `${c.name} is thinking`, "thinking");
   c.social = clamp(c.social + 12, 0, 100);
   playerKindness(world, c, "talked with them", particles);
   recordEmotionExperience(c, world, "conversation", "The caretaker spoke with me.", 1, 0.45);
@@ -842,9 +903,7 @@ async function sendChatMessage(c, message) {
     "These are my memories and current beliefs, not guaranteed facts. Never invent memories or claim certainty without evidence."
   ];
   const messageWithContext = buildTommyAiMessage(message, context, c.name);
-  // Show the caretaker's message immediately in the transcript.
   c.aiConversation.push({ role: "user", content: message.slice(0, 2000) });
-  renderChatLog(c);
   try {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), TOMMY_AI_TIMEOUT_MS);
@@ -867,24 +926,22 @@ async function sendChatMessage(c, message) {
     if (!reply) throw new Error(`${c.name} didn't send a reply. Try again.`);
     c.aiConversation.push({ role: "assistant", content: reply.slice(0, 2000) });
     c.aiConversation = c.aiConversation.slice(-200);
-    think(c, reply);
+    showSpeechBubble(c, reply, "reply");
     colonyLog(world, `💬 ${c.name} talked with the caretaker: “${reply.slice(0, 110)}”`);
   } catch (error) {
     const reason = error?.name === "AbortError"
       ? `${c.name}'s AI took too long to answer.`
       : (error?.message || "Please try again.");
     const fallback = tommyFallbackReply(c, message);
-    // Marked as fallback: shown in the transcript, excluded from AI history.
+    // Marked as fallback: excluded from AI history, shown above him too.
     c.aiConversation.push({ role: "assistant", content: fallback, fallback: true });
     c.aiConversation = c.aiConversation.slice(-200);
-    think(c, fallback);
+    showSpeechBubble(c, fallback, "fallback");
     colonyLog(world, `⚠️ ${c.name}'s AI was unreachable (${reason}); they answered locally: “${fallback.slice(0, 110)}”`);
   } finally {
     setTalkBusy(false, c);
     dirty = true;
     save();
-    renderChatLog(c);
-    refreshPanel();
   }
 }
 
@@ -929,15 +986,20 @@ async function init() {
   });
   $("talk").addEventListener("click", () => {
     const c = selected();
-    if (c) openChat(c);
+    if (c) openTalk(c);
   });
-  $("chat-close").addEventListener("click", () => { $("chat-panel").hidden = true; syncPanelOpenClass(); });
-  $("chat-form").addEventListener("submit", (e) => {
+  $("talk-close").addEventListener("click", () => {
+    closeTalkBar();
+    panelSuppressed = false;
+    refreshPanel(true);
+  });
+  $("talk-bar").addEventListener("submit", (e) => {
     e.preventDefault();
-    const c = selected() || world.creatures[0];
+    const c = world.creatures.find(o => o.id === talkTargetId) || selected() || world.creatures[0];
     const message = $("chat-input").value.trim();
     if (!c || !message || talkInFlight) return;
     $("chat-input").value = "";
+    $("chat-input").blur();
     sendChatMessage(c, message);
   });
   $("talk-quick").addEventListener("click", () => {
@@ -945,7 +1007,7 @@ async function init() {
     const tommy = world.creatures.find(c => String(c.name).toLowerCase() === "tommy")
       || world.creatures[0];
     if (!tommy) { toast("No Thronglet is here to talk to right now."); return; }
-    openChat(tommy);
+    openTalk(tommy);
   });
   $("teach").addEventListener("submit", (e) => {
     e.preventDefault();
@@ -1011,6 +1073,7 @@ async function init() {
   window.addEventListener("pagehide", () => save(true));
   setInterval(() => { if (dirty) save(); }, 5000);
 
+  for (const c of world.creatures) clearSpeechBubble(c);
   refreshBadge();
   refreshMemorial();
   startCaretakerLook();
@@ -1037,6 +1100,14 @@ async function init() {
       p.y += p.vy * dt;
       p.life -= dt * 0.8;
       if (p.life <= 0) particles.splice(i, 1);
+    }
+    if (!paused) {
+      for (const c of world.creatures) {
+        if (c.replyBubbleTimer > 0 && c.replyBubbleKind !== "thinking") {
+          c.replyBubbleTimer -= dt;
+          if (c.replyBubbleTimer <= 0) clearSpeechBubble(c);
+        }
+      }
     }
     drawWorld(ctx, view, world, particles, now / 1000, selectedId, caretakerLooking);
     if (!window.__throngletsFirstFrame) { window.__throngletsFirstFrame = true; $("loading").hidden = true; }

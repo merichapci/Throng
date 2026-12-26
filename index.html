@@ -6,7 +6,7 @@
 <title>Throng: The One</title>
 <meta name="description" content="One Thronglet. One mind. A whole world to discover.">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<link rel="stylesheet" href="css/styles.css?v=11">
+<link rel="stylesheet" href="css/styles.css?v=12">
 </head>
 <body>
 <main id="stage">
@@ -94,18 +94,14 @@
     <ul id="journal-list"></ul>
   </section>
 
-  <section id="chat-panel" hidden role="dialog" aria-modal="false" aria-labelledby="chat-title">
-    <div id="chat-head">
-      <h2 id="chat-title">Talking with Tommy</h2>
-      <button type="button" id="chat-close" aria-label="Close conversation">✕</button>
-    </div>
-    <div id="chat-log" aria-live="polite"></div>
-    <form id="chat-form">
-      <label class="visually-hidden" for="chat-input">Say something</label>
-      <input id="chat-input" type="text" maxlength="600" placeholder="Say something…" autocomplete="off">
-      <button type="submit" id="chat-send">Send</button>
-    </form>
-  </section>
+  <!-- Small talk box only: Tommy's reply appears in a bubble above him. -->
+  <form id="talk-bar" hidden>
+    <label class="visually-hidden" for="chat-input">Say something to Tommy</label>
+    <input id="chat-input" type="text" maxlength="600" placeholder="Say something to Tommy…" autocomplete="off">
+    <button type="submit" id="chat-send">Send</button>
+    <button type="button" id="talk-close" aria-label="Close talk box">✕</button>
+  </form>
+  <div id="reply-live" class="visually-hidden" role="status" aria-live="polite"></div>
 
   <section id="memorial" hidden role="dialog" aria-modal="true" aria-labelledby="memorial-title">
     <h2 id="memorial-title">🪦 In memory</h2>
@@ -115,6 +111,6 @@
   </section>
 </main>
 <button type="button" id="talk-quick" aria-label="Talk to Tommy" title="Talk to Tommy">💬</button>
-<script type="module" src="js/main.js?v=71"></script>
+<script type="module" src="js/main.js?v=72"></script>
 </body>
 </html>

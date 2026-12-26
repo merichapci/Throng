@@ -1,7 +1,7 @@
 // Isometric renderer: checkered-green diamond clearing, royal-blue
 // zigzag river down the left, grey-blue rocks, round pixel trees.
-import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=71";
-import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=71";
+import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=72";
+import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=72";
 
 export function project(v, x, y) {
   return { sx: v.ox + (x - y) * (v.tw / 2), sy: v.oy + (x + y) * (v.th / 2) };
@@ -68,6 +68,82 @@ function drawRock(ctx, sx, sy, s, seed) {
   }
 }
 
+
+// Wrap text to a pixel width, breaking over-long words. Exported for tests.
+export function wrapBubbleText(measure, text, maxTextWidth) {
+  const lines = [];
+  for (const paragraph of String(text ?? "").split(/\n+/)) {
+    let line = "";
+    for (let word of paragraph.split(/\s+/).filter(Boolean)) {
+      while (measure(word) > maxTextWidth && word.length > 1) {
+        let cut = word.length - 1;
+        while (cut > 1 && measure(word.slice(0, cut)) > maxTextWidth) cut--;
+        if (line) { lines.push(line); line = ""; }
+        lines.push(word.slice(0, cut));
+        word = word.slice(cut);
+      }
+      const candidate = line ? line + " " + word : word;
+      if (line && measure(candidate) > maxTextWidth) { lines.push(line); line = word; }
+      else line = candidate;
+    }
+    if (line) lines.push(line);
+  }
+  return lines.length ? lines : [""];
+}
+
+// Tommy's reply bubble: big, readable, above him, clamped on-screen.
+// Long replies page automatically over the bubble's display duration.
+function drawReplyBubble(ctx, sx, sy, spriteH, bob, c, time) {
+  const canvasW = ctx.canvas.clientWidth || 360;
+  const canvasH = ctx.canvas.clientHeight || 640;
+  const thinking = c.replyBubbleKind === "thinking";
+  const fontSize = Math.max(13, Math.min(16, canvasW / 26));
+  ctx.font = `600 ${fontSize}px ui-monospace, monospace`;
+  const text = thinking
+    ? c.replyBubble + ".".repeat(1 + Math.floor(time * 2) % 3)
+    : c.replyBubble;
+  const maxWidth = Math.max(160, Math.min(340, canvasW - 24));
+  const lines = wrapBubbleText(t => ctx.measureText(t).width, text, maxWidth - 28);
+  const lineHeight = fontSize * 1.45;
+  const maxLines = Math.max(4, Math.min(14, Math.floor((canvasH * 0.44) / lineHeight)));
+  const pages = Math.max(1, Math.ceil(lines.length / maxLines));
+  const duration = c.replyBubbleDuration || 0;
+  const elapsed = thinking ? 0 : Math.max(0, duration - (c.replyBubbleTimer || 0));
+  const page = thinking ? 0
+    : Math.min(pages - 1, Math.floor(elapsed / Math.max(1, duration / pages)));
+  const shown = lines.slice(page * maxLines, (page + 1) * maxLines);
+  const footer = thinking ? "" : c.replyBubbleKind === "fallback"
+    ? "(local reply)" : pages > 1 ? `${page + 1}/${pages} · tap to dismiss` : "tap to dismiss";
+  const footerH = footer ? fontSize * 1.25 : 0;
+  const bw = Math.min(maxWidth,
+    Math.max(90, ...shown.map(part => ctx.measureText(part).width + 28),
+      footer ? ctx.measureText(footer).width + 28 : 0));
+  const bh = shown.length * lineHeight + footerH + 20;
+  const bx = clamp(sx, bw / 2 + 6, Math.max(bw / 2 + 6, canvasW - bw / 2 - 6));
+  const topY = sy - bob - spriteH - 14; // bubble bottom sits above his head
+  const by = clamp(topY - bh / 2, bh / 2 + 6, Math.max(bh / 2 + 6, canvasH - bh / 2 - 6));
+  c._replyBubbleRect = { x: bx - bw / 2, y: by - bh / 2, w: bw, h: bh };
+  ctx.fillStyle = "rgba(255,255,252,0.98)";
+  ctx.strokeStyle = "rgba(40,60,48,0.75)"; ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.roundRect(bx - bw / 2, by - bh / 2, bw, bh, 12); ctx.fill(); ctx.stroke();
+  // Tail pointing down toward Tommy.
+  const tailX = clamp(sx, bx - bw / 2 + 18, bx + bw / 2 - 18);
+  ctx.beginPath();
+  ctx.moveTo(tailX - 8, by + bh / 2 - 1);
+  ctx.lineTo(tailX + 8, by + bh / 2 - 1);
+  ctx.lineTo(clamp(sx, tailX - 14, tailX + 14), Math.min(canvasH - 4, by + bh / 2 + 12));
+  ctx.closePath(); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = "#33402f";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  const textTop = by - bh / 2 + 10 + lineHeight / 2;
+  shown.forEach((part, i) => ctx.fillText(part, bx, textTop + i * lineHeight, bw - 20));
+  if (footer) {
+    ctx.font = `600 ${Math.max(10, fontSize - 3)}px ui-monospace, monospace`;
+    ctx.fillStyle = "#8a7f63";
+    ctx.fillText(footer, bx, by + bh / 2 - 10 - footerH / 2 + 4, bw - 20);
+  }
+}
+
 function drawCreature(ctx, sx, sy, s, c, time, selected, caretakerLooking, showBubble = true) {
   const grow = c.age < 90 ? 0.58 + (c.age / 90) * 0.42 : 1;
   const px = Math.max(s * 0.68, 0.92) * grow;
@@ -110,14 +186,16 @@ function drawCreature(ctx, sx, sy, s, c, time, selected, caretakerLooking, showB
     : feeling === "sad" ? ["😭", "#7ec8f2"]
     : feeling === "joyful" ? ["✦", "#ffe27a"]
     : feeling === "scared" ? ["!", "#ff8a5c"] : null;
-  if (indicator && Math.sin(time * 1.7 + c.id * 2.3) > 0.35 && c.bubbleTimer <= 0) {
+  if (indicator && Math.sin(time * 1.7 + c.id * 2.3) > 0.35 && c.bubbleTimer <= 0 && !(c.replyBubbleTimer > 0)) {
     ctx.fillStyle = indicator[1];
     ctx.font = `bold ${Math.max(9, 7 * px)}px ui-monospace, monospace`;
     ctx.textAlign = "center"; ctx.textBaseline = "middle";
     ctx.fillText(indicator[0], sx + spriteW * 0.34,
       sy - bob - spriteH - 4 * px + Math.sin(time * 3 + c.id) * 1.5);
   }
-  if (showBubble && c.bubbleTimer > 0 && c.bubble) {
+  if (c.replyBubbleTimer > 0 && c.replyBubble) {
+    drawReplyBubble(ctx, sx, sy, spriteH, bob, c, time);
+  } else if (showBubble && c.bubbleTimer > 0 && c.bubble) {
     const text = c.bubble;
     ctx.font = `bold ${Math.max(9, 6.2 * px)}px ui-monospace, monospace`;
     const maxWidth = Math.max(72, Math.min(148, ctx.canvas.clientWidth - 28));
@@ -353,7 +431,7 @@ export function drawWorld(ctx, v, w, particles, time, selectedId, caretakerLooki
       drawCreature(ctx,riderX,riderY,unit*0.9,e.o,time,e.o.id===selectedId,caretakerLooking,showBubble);
       ctx.save();ctx.fillStyle="#fff4a8";ctx.font=`bold ${Math.max(10,unit*5)}px sans-serif`;ctx.textAlign="center";ctx.fillText("✦",riderX+8*unit,riderY-16*unit);ctx.restore();
     }
-    else { const p = project(v, e.o.x, e.o.y); const showBubble = e.o.bubbleTimer > 0 && visibleThoughtBubbles < 5; if (showBubble) visibleThoughtBubbles++; drawCreature(ctx, p.sx, p.sy, unit * 0.92, e.o, time, e.o.id === selectedId, caretakerLooking, showBubble); }
+    else { const p = project(v, e.o.x, e.o.y); const replying = e.o.replyBubbleTimer > 0; const showBubble = replying || (e.o.bubbleTimer > 0 && visibleThoughtBubbles < 5); if (showBubble && !replying) visibleThoughtBubbles++; drawCreature(ctx, p.sx, p.sy, unit * 0.92, e.o, time, e.o.id === selectedId, caretakerLooking, showBubble); }
   }
   // Small signs mark communities the Thronglets founded on their own.
   for(const settlement of (w.settlements||[])) {
