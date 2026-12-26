@@ -546,6 +546,8 @@ export function ensureMind(w) {
     mind.causalModel ||= {}; mind.languageModel ||= {understood:0,meanings:{},lastExchange:""}; mind.projects ||= [];
     ensureEvolution(c);
     ensureEmotion(c);
+    c.independence ||= { nextInitiative: (w.simTime || 0) + rand(8, 18), discoveries: 0, currentProject: null, lastProject: "" };
+    c.independence.discoveries = Number.isFinite(c.independence.discoveries) ? c.independence.discoveries : 0;
     ensureScholar(c);
     c.brain ||= { q: {}, learned: 0, lastState: null, lastAction: null, lastReward: 0 };
     c.brain.q ||= {}; c.brain.learned ||= 0; c.brain.actionStats ||= {}; c.brain.skills ||= {}; c.brain.explored ||= []; c.brain.strategyGenes ||= {};
@@ -1081,6 +1083,63 @@ function planReason(c, kind) {
   return true;
 }
 
+
+/** Tommy periodically invents a small personal project and pursues it without player input. */
+function independentCuriosity(c,w,dt){
+ const mind=c.independence ||= {nextInitiative:(w.simTime||0)+rand(8,18),discoveries:0,currentProject:null,lastProject:""};
+ const now=w.simTime||0;
+ if(mind.currentProject){
+  const p=mind.currentProject;
+  if(Math.hypot(c.x-p.x,c.y-p.y)<1.15){
+   const cell=Math.floor(p.x/3)+":"+Math.floor(p.y/3);
+   c.brain ||= {};c.brain.explored ||= [];
+   const firstVisit=!c.brain.explored.includes(cell);
+   if(firstVisit){c.brain.explored.push(cell);if(c.brain.explored.length>100)c.brain.explored.shift();}
+   mind.discoveries+=firstVisit?1:0;
+   remember(c,"events",p.x,p.y,p.note);
+   journal(c,firstVisit?"I found somewhere new while following my own curiosity: "+p.note+".":"I returned to "+p.note+" to notice something I missed before.");
+   c.cognition ||= {};c.cognition.episodes ||= [];
+   c.cognition.episodes.push({time:now,type:"exploration",detail:p.note,importance:firstVisit?0.62:0.38,place:{x:p.x,y:p.y}});
+   if(c.cognition.episodes.length>180)c.cognition.episodes.shift();
+   c.goal="think about what I discovered";
+   c.thoughtText="I decided to explore on my own. "+p.note+" I wonder what else is here.";
+   if(c.bubbleTimer<=0){c.bubble="💡";c.bubbleTimer=2.4;}
+   mind.lastProject=p.note;mind.currentProject=null;
+   mind.nextInitiative=now+rand(16,30)*(100/(55+(c.curiosity||50)));
+   return;
+  }
+ }
+ if(now<mind.nextInitiative)return;
+ mind.nextInitiative=now+rand(5,9);
+ // Immediate survival and recovery always take priority over curiosity.
+ if(c.state==="sleep"||c.hunger<48||c.energy<32||c.feelings?.fear>60)return;
+ if(c.state!=="idle"&&c.state!=="wander")return;
+ const cells=c.cognition?.worldModel?.cells||{};
+ const options=[];
+ for(let y=3;y<=ROWS-3;y+=3)for(let x=3;x<=COLS-3;x+=3){
+  if(isRiver(x,y)||x<=riverCenter(y)+1.35)continue;
+  const key=Math.floor(x/3)+":"+Math.floor(y/3);
+  const visits=cells[key]?.visits||0;
+  const distance=Math.hypot(c.x-x,c.y-y);
+  if(distance<2.8||distance>13)continue;
+  const novelty=1/(1+visits*0.7);
+  const landmark=(w.placed||[]).some(o=>Math.hypot(o.x-x,o.y-y)<2.5)?0.22:0;
+  const score=novelty*1.7+landmark+Math.random()*0.28-distance*0.018;
+  options.push({x,y,key,score,visits});
+ }
+ options.sort((a,b)=>b.score-a.score);
+ const target=options[0];
+ if(!target)return;
+ const nearbyLandmark=(w.placed||[]).filter(o=>Math.hypot(o.x-target.x,o.y-target.y)<3)
+  .sort((a,b)=>Math.hypot(a.x-target.x,a.y-target.y)-Math.hypot(b.x-target.x,b.y-target.y))[0];
+ const note=nearbyLandmark?(nearbyLandmark.kind==="tree"?"a quiet grove of trees":"an interesting rocky patch"):"an unfamiliar corner of the clearing";
+ mind.currentProject={x:target.x,y:target.y,note,startedAt:now};
+ c.tx=target.x;c.ty=target.y;c.state="wander";c.stateTimer=0;
+ c.goal="follow my curiosity and investigate "+note;
+ c.thoughtText="I wonder what is over there. I think I'll go and find out.";
+ if(c.bubbleTimer<=0){c.bubble="💭";c.bubbleTimer=2.8;}
+}
+
 function stepMind(w, dt, particles) {
   ensureMind(w);
   for (const c of w.creatures) {
@@ -1088,6 +1147,7 @@ function stepMind(w, dt, particles) {
     cognitiveCycle(c,w,dt);
     evolutionCycle(c,w,dt);
     emotionalCycle(c,w,dt);
+    independentCuriosity(c,w,dt);
     studyCycle(w,c,dt);
     workshopCycle(w,c,dt);
     inventionCycle(w,c,dt);
