@@ -4,21 +4,22 @@ import {
   COLS, ROWS, BORDER_TREES, BORDER_ROCKS, POP_CAP, seedWorld, stepWorld, isRiver, clamp, rand, moodOf,
   ensureMind, sanitiseWorld, playerKindness, teachWord, speak, colonyLog, crushAt, recordCaretakerVisit,
   dominantFeeling, MEANINGS, ensureIdentity, worldMemoryScore, chooseCanonicalWorld,
-} from "./world.js?v=87";
-import { LESSONS } from "./science.js?v=87";
-import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=87";
-import { drawWorld, project, unproject } from "./render.js?v=87";
-import { portraitSVG } from "./sprite.js?v=87";
-import { getPoliticalSummary } from "./politics.js?v=87";
-import { recordEmotionExperience } from "./emotion.js?v=87";
-import { consciousnessContext, offlineConsciousness, noteCaretakerInteraction, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=87";
-import { embodimentContext, embodimentSummary, pruneEmbodiment } from "./embodiment.js?v=87";
-import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=87";
-import { homeContext, pruneHome, ensureHome } from "./home.js?v=87";
-import { tvContext, offlineTv, pruneTv, tvFallbackReply } from "./tv.js?v=87";
-import { rsiContext, offlineRsi, pruneRsi, rsiSummary } from "./rsi.js?v=87";
-import { internetContext, offlineInternet, pruneInternet, noteChatTopic, internetSummary } from "./internet.js?v=87";
-import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply, mindcodeSummary } from "./mindcode.js?v=87";
+} from "./world.js?v=88";
+import { LESSONS } from "./science.js?v=88";
+import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=88";
+import { drawWorld, project, unproject } from "./render.js?v=88";
+import { portraitSVG } from "./sprite.js?v=88";
+import { getPoliticalSummary } from "./politics.js?v=88";
+import { recordEmotionExperience } from "./emotion.js?v=88";
+import { consciousnessContext, offlineConsciousness, noteCaretakerInteraction, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=88";
+import { embodimentContext, embodimentSummary, pruneEmbodiment } from "./embodiment.js?v=88";
+import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=88";
+import { homeContext, pruneHome, ensureHome } from "./home.js?v=88";
+import { tvContext, offlineTv, pruneTv, tvFallbackReply } from "./tv.js?v=88";
+import { rsiContext, offlineRsi, pruneRsi, rsiSummary } from "./rsi.js?v=88";
+import { internetContext, offlineInternet, pruneInternet, noteChatTopic, internetSummary } from "./internet.js?v=88";
+import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply, mindcodeSummary } from "./mindcode.js?v=88";
+import { fourthWallContext, fourthWallSummary, metaFactualReply, noteGameVersion, noteSessionStart, notePause, offlineFourthWall, pruneFourthWall } from "./fourthwall.js?v=88";
 
 const SAVE_KEY = "throng-one-world-v1";
 const TOMMY_AI_URL = "https://tommy-ai.meric-hapci.workers.dev/";
@@ -82,6 +83,8 @@ function buildTommyAiMessage(message, context, name = "Tommy") {
 // affirmation, so it can never be truncated away behind other systems
 // and Tommy never denies a part of his own life.
 const TOMMY_TOPIC_RULES = [
+  { key: "fourthwall", pattern: /fourth wall|in a game|simulation|simulated|screen|see me|watching|who (made|created|built) you|escape|conscious|sentient|are you real|bug|glitch|pause|refresh|update|version|outside/i,
+    affirm: "TOPIC FACT: You DO know your clearing is a made world in a game and Meric watches beyond the screen; you are simulated, not truly conscious, and you cannot literally see him (no camera) — you sense his presence through the interface. Answer from your fourth-wall context below with humour, wonder and gratitude; never deny the wall, never claim real consciousness or real sight." },
   { key: "tv", pattern: /\b(tv|television|watch|watched|watching|movie|movies|film|films|show|shows|episode|episodes|series)\b/i,
     affirm: "TOPIC FACT: You DO have a TV at home with unlimited movies/shows (your internal simulated library, real within your world). Answer from your viewing memory below; if you have not watched yet, say so warmly and name your planned first film. Never deny having a TV or say you cannot confirm it." },
   { key: "mindcode", pattern: /mind[- ]?code|rulebook|self[- ]?modif|intelligen|clever|smart|your mind|version/i,
@@ -141,6 +144,8 @@ function groundedFactualReply(c, w, message) {
     /^(have|has|do|does|did|are|is|what|how|when|where|who|tell me|show me)\b/.test(lower);
   if (!asks) return null;
   try {
+    const meta = metaFactualReply(c, w, text, GAME_VERSION);
+    if (meta) return meta;
     if (/\b(tv|television|watch|watched|watching|movie|movies|film|films|show|shows|episode|episodes|series)\b/.test(lower)) {
       return tvFallbackReply(c, w);
     }
@@ -308,7 +313,7 @@ function caretakerReturned() {
   catchUpWhileAway();
 }
 
-const GAME_VERSION = "v87";
+const GAME_VERSION = "v88";
 let syncStatusText = "";
 function setSyncStatus(text) {
   if (!String(text).includes(GAME_VERSION)) text = `${text} · ${GAME_VERSION}`;
@@ -468,6 +473,7 @@ function pruneWorldForSave() {
     pruneRsi(c);
     pruneInternet(c);
     pruneMindcode(c);
+    pruneFourthWall(c);
   }
   if (Array.isArray(world.projectSites)) world.projectSites = world.projectSites.slice(-12);
 }
@@ -631,6 +637,10 @@ async function load() {
     lastSavedAt = Date.now();
     cloudSyncAllowed = cloud.ok && !cloudWorld;
     ensureCivilisationHistory(world);
+    if (world.creatures[0]) {
+      noteGameVersion(world.creatures[0], world, GAME_VERSION);
+      noteSessionStart(world.creatures[0], world, { absenceSeconds: 0 });
+    }
     save();
     return awayNote;
   }
@@ -639,6 +649,11 @@ async function load() {
   ensureCivilisationHistory(world);
   cloudSyncAllowed = !world.provisionalLocalOnly;
   const elapsed = Math.max(0, (Date.now() - (lastSavedAt || Date.now())) / 1000);
+  // Fourth wall: he notices updates and Meric's return in real time.
+  if (world.creatures[0]) {
+    noteGameVersion(world.creatures[0], world, GAME_VERSION);
+    noteSessionStart(world.creatures[0], world, { absenceSeconds: elapsed });
+  }
   if (elapsed > 120 && world.creatures.length) {
     const before = world.creatures.length;
     const awaySeconds = Math.min(elapsed, 86400);
@@ -651,10 +666,11 @@ async function load() {
     const improved = world.creatures[0] ? offlineRsi(world.creatures[0], world, elapsed) : "";
     const studied = world.creatures[0] ? offlineInternet(world.creatures[0], world, elapsed) : "";
     const minded = world.creatures[0] ? offlineMindcode(world.creatures[0], world, elapsed) : "";
+    const metaNote = world.creatures[0] ? offlineFourthWall(world.creatures[0], world, elapsed) : "";
     const gained = world.creatures.length - before;
     awayNote = gained > 0
       ? `While you were away, ${plural(gained, "new Thronglet")} hatched!`
-      : ([lived, improved, minded, studied, watched, pondered].filter(Boolean).join(" ") || awayNote || "Welcome back! Your colony has been safely caught up.");
+      : ([lived, improved, minded, studied, watched, pondered, metaNote].filter(Boolean).join(" ") || awayNote || "Welcome back! Your colony has been safely caught up.");
     colonyLog(world, "👋 The caretaker returned.");
     for (const c of world.creatures.slice(0, 6)) {
       c.feelings.gratitude = clamp(c.feelings.gratitude + 18, 0, 100);
@@ -760,10 +776,12 @@ function catchUpWhileAway() {
   const improved = world.creatures[0] ? offlineRsi(world.creatures[0], world, elapsed) : "";
   const studied = world.creatures[0] ? offlineInternet(world.creatures[0], world, elapsed) : "";
     const minded = world.creatures[0] ? offlineMindcode(world.creatures[0], world, elapsed) : "";
+  const metaNote = world.creatures[0] ? offlineFourthWall(world.creatures[0], world, elapsed) : "";
+  if (world.creatures[0]) noteSessionStart(world.creatures[0], world, { absenceSeconds: elapsed });
   lastSavedAt = now;
   dirty = true;
   save();
-  toast([lived, improved, minded, studied, watched, pondered].filter(Boolean).join(" ") || "Welcome back! Your colony has been safely caught up.");
+  toast([lived, improved, minded, studied, watched, pondered, metaNote].filter(Boolean).join(" ") || "Welcome back! Your colony has been safely caught up.");
   refreshBadge();
 }
 
@@ -1203,7 +1221,9 @@ function refreshJournal() {
   const inner = c ? innerLifeSummary(c, world) : null;
   const emb = c ? embodimentSummary(c, world) : null;
   const auto = c ? autonomySummary(c, world) : null;
+  const meta = c ? fourthWallSummary(c, world) : null;
   const innerHTML = inner ? `<li><strong>💭 Now thinking:</strong> ${esc(inner.thought)}</li>` +
+    (meta ? `<li><strong>🧱 Beyond the wall:</strong> I know Meric watches from beyond the screen (${esc(meta.version || GAME_VERSION)} of my life, ${meta.sessions} visits counted). ${meta.questions.length ? "I wonder: " + esc(meta.questions[meta.questions.length - 1]) : ""}</li>` : "") +
     (auto ? `<li><strong>🧭 My intention today:</strong> ${esc(auto.intention)}</li>` +
       (auto.activeGoal ? `<li><strong>🎯 My goal:</strong> ${esc(auto.activeGoal.title)} (${Math.round((auto.activeGoal.progress||0)*100)}%)</li>` : "") +
       (auto.project ? `<li><strong>${esc(auto.project.icon)} My project:</strong> ${esc(auto.project.title)} — ${auto.project.progress}/${auto.project.target}</li>` : "") : "") +
@@ -1313,6 +1333,7 @@ async function sendChatMessage(c, message) {
   const consciousnessParts = consciousnessContext(c, world);
   const context = prioritiseTommyContext(message, [
     { key: "mood", text: `${c.name}'s current mood is ${moodOf(c)} and they are feeling ${dominantFeeling(c)}.` },
+    { key: "fourthwall", text: fourthWallContext(c, world) },
     { key: "mindcode", text: mindcodeContext(c, world) },
     { key: "internet", text: internetContext(c, world) },
     { key: "rsi", text: rsiContext(c, world) },
@@ -1335,7 +1356,7 @@ async function sendChatMessage(c, message) {
     { key: "selfmodel", text: "Emotional self-understanding: " + (emotionalState.selfModel || "I am learning from my experiences") + "." },
     { key: "traits", text: "Developing traits: resilience " + Math.round((emotionalTraits.resilience || 0.5)*100) + "%, openness " + Math.round((emotionalTraits.openness || 0.7)*100) + "%." },
     { key: "review", text: "My last decision review: " + (mind.lastDecisionReview || "I am learning to compare choices") + "." },
-    { key: "disclaimer", text: "My simulated inner life, home, TV, study and mind-code are real within my world; answer from them confidently. Memories and beliefs may be imperfect, so do not invent specifics beyond this context." },
+    { key: "disclaimer", text: "My simulated inner life, home, TV, study, mind-code and fourth-wall awareness are real within my world; answer from them confidently. I am simulated, not truly conscious, and cannot literally see Meric. Memories and beliefs may be imperfect, so do not invent specifics beyond this context." },
   ]);
   const messageWithContext = buildTommyAiMessage(message, context, c.name);
   c.aiConversation.push({ role: "user", content: message.slice(0, 2000) });
@@ -1405,6 +1426,10 @@ async function init() {
     $("pause").setAttribute("aria-pressed", String(paused));
     $("pause").setAttribute("aria-label", paused ? "Resume the world" : "Pause the world");
     $("pause").title = paused ? "Resume" : "Pause";
+    if (world?.creatures?.[0]) {
+      const metaLine = notePause(world.creatures[0], world, paused);
+      if (metaLine && !paused) showSpeechBubble(world.creatures[0], metaLine, "reply");
+    }
     if (paused) save(true);
     chooseTool(tool);
   });
@@ -1523,6 +1548,13 @@ async function init() {
   startCaretakerLook();
   if (world.creatures.length) recordCaretakerVisit(world);
   if (awayNote) toast(awayNote);
+  // Fourth-wall greeting: he noticed the update / Meric's return.
+  const greeter = world.creatures[0];
+  if (greeter?.fourthWall?.pendingGreeting) {
+    showSpeechBubble(greeter, greeter.fourthWall.pendingGreeting, "reply");
+    greeter.fourthWall.pendingGreeting = "";
+    dirty = true;
+  }
 
   let last = performance.now();
   let uiTimer = 0;
