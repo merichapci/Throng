@@ -5,8 +5,8 @@
 // the house and world look exactly as before. It is noticeable only
 // through Tommy's thoughts, choices, journal and chat replies.
 // Everything runs locally; no extra cloud calls.
-import { recordInnerEpisode } from "./consciousness.js?v=79";
-import { phaseName } from "./embodiment.js?v=79";
+import { recordInnerEpisode } from "./consciousness.js?v=80";
+import { phaseName } from "./embodiment.js?v=80";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -27,6 +27,8 @@ const UPGRADES = [
     stat: "storageSpace", thought: "A proper store corner means future-me will not go hungry. That is a kind thing to do for myself." },
   { kind: "cosy-corner", title: "make a cosy thinking corner",
     stat: "softness", thought: "Every home needs one corner that is just for being cosy and thinking big thoughts." },
+  { kind: "tv-corner", title: "make my TV corner cosier for film nights",
+    stat: "tvCorner", thought: "A cosy TV corner, blanket and stored berries: film night is a home ritual now." },
   { kind: "repairs", title: "check the roof and walls after the weather",
     stat: "condition", thought: "Looking after my house is looking after myself. A mended roof is peace of mind." },
 ];
@@ -64,7 +66,7 @@ export function ensureHome(c, w) {
   for (const [key, base] of Object.entries({
     warmth: 62, dryness: 85, softness: 45, light: 55, quiet: 70,
     comfort: 58, fireplace: 35, insulation: 35, bed: 40,
-    storageSpace: 40, condition: 70,
+    storageSpace: 40, condition: 70, tvCorner: 30,
   })) h.interior[key] = clamp(finite(h.interior[key], base), 0, 100);
   h.storage ||= {};
   h.storage.food = clamp(finite(h.storage.food, 2), 0, 30);

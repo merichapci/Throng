@@ -3,9 +3,9 @@
 // initiative — all locally, with no extra cloud calls. The caretaker is
 // a friend and helper, not a controller. This simulates self-direction;
 // it is not a claim of real consciousness or free will.
-import { recordInnerEpisode } from "./consciousness.js?v=79";
-import { phaseName } from "./embodiment.js?v=79";
-import { ensureHome, homeDirective, storeAtHome } from "./home.js?v=79";
+import { recordInnerEpisode } from "./consciousness.js?v=80";
+import { phaseName } from "./embodiment.js?v=80";
+import { ensureHome, homeDirective, storeAtHome } from "./home.js?v=80";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -116,7 +116,7 @@ function agendaGoals(c, w) {
     { id: "survival", category: "survival", title: "look after my body before it gets urgent",
       steps: ["Notice hunger, thirst and tiredness early", "Eat, drink, rest or shelter in good time", "Check how my body feels afterwards"] },
     { id: "comfort", category: "comfort", title: weather === "rain" ? "be cosy at home while the rain stays outside" : "tend my home and enjoy its cosiness",
-      steps: ["Go home and settle into the warmth", "Tidy, store treasures or improve a corner", "Remember what home feels like"] },
+      steps: ["Go home and settle into the warmth", "Tidy, store treasures, improve a corner or enjoy a cosy film night", "Remember what home feels like"] },
     { id: "curiosity", category: "curiosity", title: "explore somewhere I have not been",
       steps: ["Pick an unfamiliar place", "Travel there carefully", "Notice and remember what I find"] },
     { id: "mastery", category: "mastery", title: "get better at something by practising",

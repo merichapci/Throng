@@ -238,6 +238,9 @@ function generateThought(c, w) {
   if (c.embodiment?.senses?.summary) candidates.push(["senses",
     `Right now, ${c.embodiment.senses.summary.replace(/^I /, "I ")}`]);
   if (c.home?.lastThought) candidates.push(["home", c.home.lastThought]);
+  if (c.tv?.lastThought) candidates.push(["tv", c.tv.lastThought]);
+  if (c.tv?.current) candidates.push(["tv",
+    `I am ${c.tv.watching ? "watching" : "paused in"} “${c.tv.current.title}”. The characters are invented, but my feelings about them are real.`]);
   if (c.home && !c.insideHouseId && (c.home.feelings?.homesickness || 0) > 0.45)
     candidates.push(["home", "I miss home itself — the warmth, the quiet, the belonging. I know where it waits for me."]);
   if (c.home && c.insideHouseId)
@@ -317,7 +320,9 @@ function makeDream(c, w) {
     : (c.feelings?.loneliness || 0) > 50 ? "everyone laughing together"
     : "flying slowly over the river, seeing the whole clearing at once";
   const fear = (c.feelings?.fear || 0) > 45 ? "the river rising in the dark" : "the trees whispering my name";
-  const memoryBit = ep ? ep.text.replace(/\.$/, "").replace(/^I /, "I ").replace(/^The /, "the ") : "the quiet grass";
+  const memoryBit = c.tv?.dreamSeed && Math.random() < 0.55
+    ? c.tv.dreamSeed
+    : ep ? ep.text.replace(/\.$/, "").replace(/^I /, "I ").replace(/^The /, "the ") : "the quiet grass";
   const dream = short(`I dreamed ${memoryBit}, and then ${wish}, while ${fear}.`, 180);
   m.dream = { last: dream, lastAt: Math.round(w?.simTime || 0),
     moodEffect: (c.feelings?.fear || 0) > 45 ? "unsettled" : "wonder-filled", remembered: true };
