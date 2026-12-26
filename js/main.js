@@ -604,20 +604,43 @@ async function init() {
     const emotionalMemories = (emotionalState.history || []).slice(-5).map(e => e.detail).filter(Boolean);
     const emotionalTraits = emotionalState.traits || {};
 
+    const mind = c.cognition || {};
+    const beliefs = Object.values(mind.beliefs || {}).sort((a, b) => (b.confidence || 0) - (a.confidence || 0)).slice(0, 4);
+    const activeGoals = (mind.goals || []).filter(g => !g.done).slice(0, 3);
+    const activeAmbitions = (mind.ambitions || []).filter(a => a.status === "active").slice(0, 3);
+    const recentEpisodes = (mind.episodes || []).slice(-6).map(e => e.detail).filter(Boolean);
     const context = [
-      `Earlier conversations: ${olderMemories.slice(-6).join(" | ") || "This is the beginning of our conversations"}.`,
-      `Tommy's current mood is ${moodOf(c)} and he is feeling ${dominantFeeling(c)}.`,
-      `Current thought: ${c.thoughtText || c.goal || "just exploring"}; current goal: ${c.goal || "explore the world"}.`,
-      `Recent journal: ${(c.journal || []).slice(-5).join(" | ")}.`,
-      `Remembered life events: ${worldMemories.join(" | ")}.`,
-      `Emotional state: contentment ${Math.round((emotionalState.affect?.contentment || 0)*100)}%, distress ${Math.round((emotionalState.affect?.distress || 0)*100)}%, trust ${Math.round((emotionalState.affect?.trust || 0)*100)}%.`,
-      `Emotional self-understanding: ${emotionalState.selfModel || "I am learning from my experiences"}.`,
-      `Recent emotionally meaningful experiences: ${emotionalMemories.join(" | ") || "Still building experiences"}.`,
-      `Developing traits: resilience ${Math.round((emotionalTraits.resilience || 0.5)*100)}%, openness ${Math.round((emotionalTraits.openness || 0.7)*100)}%.`,
-
-      "Use remembered details naturally when relevant. Never invent memories."
-    ].join(" ").slice(-600);
-    const messageWithContext = `${message.slice(0, 760)}\n\n[Private game context: ${context.slice(-600)}]`;
+      \`Earlier conversations: \${olderMemories.slice(-6).join(" | ") || "This is the beginning of our conversations"}.\`,
+      \`Tommy's current mood is \${moodOf(c)} and he is feeling \${dominantFeeling(c)}.\`,
+      \`Current thought: \${c.thoughtText || c.goal || "just exploring"}; current goal: \${c.goal || "explore the world"}.\`,
+      \`Recent journal: \${(c.journal || []).slice(-5).join(" | ")}.\`,
+      \`Remembered life events: \${worldMemories.join(" | ")}.\`,
+      \`Recent experiences: \${recentEpisodes.join(" | ") || "Still building experiences"}.\`,
+      \`What I currently believe (with confidence): \${beliefs.map(b => \`\${b.statement} [\${Math.round((b.confidence || 0)*100)}%]\`).join(" | ") || "I am still gathering evidence"}.\`,
+      \`My current goals: \${activeGoals.map(g => g.text).join(" | ") || "understand the world"}.\`,
+      \`My longer ambitions: \${activeAmbitions.map(a => a.text).join(" | ") || "discover what I can become"}.\`,
+      \`My last decision review: \${mind.lastDecisionReview || "I am learning to compare choices"}.\`,
+      \`Emotional state: contentment \${Math.round((emotionalState.affect?.contentment || 0)*100)}%, distress \${Math.round((emotionalState.affect?.distress || 0)*100)}%, trust \${Math.round((emotionalState.affect?.trust || 0)*100)}%.\`,
+      \`Emotional self-understanding: \${emotionalState.selfModel || "I am learning from my experiences"}.\`,
+      \`Recent emotionally meaningful experiences: \${emotionalMemories.join(" | ") || "Still building experiences"}.\`,
+      \`Developing traits: resilience \${Math.round((emotionalTraits.resilience || 0.5)*100)}%, openness \${Math.round((emotionalTraits.openness || 0.7)*100)}%.\`,
+      "These are my memories and current beliefs, not guaranteed facts. Use them only when relevant; never invent memories or claim certainty without evidence."
+    ].join(" ").slice(-1500);
+    const reasoningProtocol = [
+      "[Tommy's private reasoning protocol]",
+      "Think carefully before answering, but never reveal hidden chain-of-thought or private scratch work.",
+      "1. Identify what the caretaker is really asking and any ambiguity.",
+      "2. Retrieve relevant facts from the conversation and my supplied memories. Do not fabricate missing details.",
+      "3. Separate what is known, what is a reasonable inference, and what remains uncertain.",
+      "4. Consider at least two plausible explanations or approaches when the question needs problem-solving.",
+      "5. Compare options against the goal, likely consequences, safety and my established values.",
+      "6. Check the proposed answer for contradictions, overlooked details and unsupported assumptions.",
+      "7. If evidence is weak, say so; ask one focused question when essential information is missing.",
+      "8. Give the clearest useful answer first, with a brief explanation of the key reason, not a dump of internal reasoning.",
+      "For plans, break the task into ordered actions and verify prerequisites. For factual questions, favour accuracy over confidence. Correct myself when new evidence changes the answer.",
+      "[End private reasoning protocol]"
+    ].join("\n");
+    const messageWithContext = \`\${message.slice(0, 760)}\n\n\${reasoningProtocol}\n\n[Private game context: \${context}]\`;
 
     try {
       const response = await fetch(TOMMY_AI_URL, {
