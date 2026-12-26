@@ -5,6 +5,7 @@ export function ensureEmotion(c){
  e.body ||= {hunger:0,fatigue:0,discomfort:0,safety:1,connection:0};
  e.affect ||= {contentment:0.5,distress:0,affection:0,trust:0.25,anticipation:0.2};
  e.attachments ||= {}; e.history ||= []; e.lastSignals ||= {};
+ e.traits ||= {resilience:0.5, openness:0.7};
  e.lastUpdate=e.lastUpdate||0;
  e.selfModel ||= "I am learning what helps me feel safe, well and connected.";
  return e;
@@ -14,6 +15,34 @@ function record(e,time,kind,detail,intensity){
  if(last&&last.kind===kind&&time-last.time<14)return;
  e.history.push({time,kind,detail,intensity});
  if(e.history.length>36)e.history.shift();
+}
+
+/** Record an event and let it gently shape Tommy's emotional model. */
+export function recordEmotionExperience(c,w,kind,detail,valence,intensity=0.5){
+ const e=ensureEmotion(c),a=e.affect;
+ const strength=clamp(intensity,0,1),impact=clamp(Math.abs(valence)*strength,0,1);
+ if(valence>=0){
+  a.contentment=clamp(a.contentment+impact*0.10,0,1);
+  a.distress=clamp(a.distress-impact*0.08,0,1);
+  if(kind==="caretaker-kindness"||kind==="conversation"){
+   a.trust=clamp(a.trust+impact*0.035,0,1);
+   a.affection=clamp(a.affection+impact*0.025,0,1);
+  }
+ }else{
+  a.distress=clamp(a.distress+impact*0.10,0,1);
+  a.contentment=clamp(a.contentment-impact*0.06,0,1);
+ }
+ e.traits.resilience=clamp(e.traits.resilience+(valence>=0?0.001:-0.0005)*strength,0.05,0.95);
+ if(kind==="discovery")e.traits.openness=clamp(e.traits.openness+0.002*strength,0.05,0.95);
+ e.history.push({time:w?.simTime||0,kind,detail,intensity:impact,valence});
+ if(e.history.length>80)e.history.shift();
+ e.selfModel=a.distress>0.65
+  ?"Some experiences have been difficult. I need safety, care and time to recover."
+  :a.trust>0.65
+   ?"I have learned that familiar kindness can be trusted."
+   :a.contentment>0.7
+    ?"I feel settled, curious and ready to discover more."
+    :"I am learning from what happens to me.";
 }
 export function emotionalCycle(c,w,dt){
  const e=ensureEmotion(c),b=e.body,a=e.affect,f=c.feelings||{};
