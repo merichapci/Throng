@@ -42,6 +42,15 @@ export function ensureLearning(c,w){
   .map(l=>({text:String(l.text).slice(0,180),domain:LEARNING_DOMAINS.includes(l.domain)?l.domain:"study",
    strength:clamp(l.strength??.5,0,1),at:num(l.at)}));
  m.load=clamp(m.load,0,100);m.overthinking=clamp(m.overthinking,0,100);
+ m.surprises=Math.min(1e9,Math.max(0,Math.floor(num(m.surprises))));
+ m.consolidations=Math.min(1e9,Math.max(0,Math.floor(num(m.consolidations))));
+ m.lastPredictionAt=num(m.lastPredictionAt);m.lastConsolidationAt=num(m.lastConsolidationAt);
+ if(!m.curriculum||typeof m.curriculum!=="object")m.curriculum={topic:"weather forecasting",domain:"weather",checks:0,passed:0,lastCheckAt:0};
+ m.curriculum.topic=typeof m.curriculum.topic==="string"?m.curriculum.topic.slice(0,80):"weather forecasting";
+ m.curriculum.domain=LEARNING_DOMAINS.includes(m.curriculum.domain)?m.curriculum.domain:"weather";
+ m.curriculum.checks=Math.min(1e9,Math.max(0,Math.floor(num(m.curriculum.checks))));
+ m.curriculum.passed=Math.min(1e9,Math.max(0,Math.floor(num(m.curriculum.passed))));
+ m.curriculum.lastCheckAt=num(m.curriculum.lastCheckAt);
  if(!m.awakened){m.awakened=true;journal(c,"I am learning by predicting my world and noticing when I am wrong. Surprise is a teacher.");}
  c.deepLearning=m;return m;
 }
@@ -50,7 +59,7 @@ function metrics(c,w){
  const env=w?.environment||{},eco=w?.ecosystem||{};
  const severity={clear:5,breeze:20,drizzle:40,rain:60,snow:65,storm:95}[env.weather]??25;
  const patches=Array.isArray(eco.patches)?eco.patches:[];
- const ripe=patches.reduce((s,p)=>s+num(p.ripe??p.berries??p.amount),0);
+ const ripe=patches.reduce((s,p)=>s+num(p.fruit??p.ripe??p.berries??p.amount),0);
  const robots=w?.technology?.robots||w?.robots||[];
  const robotList=Array.isArray(robots)?robots:Object.values(robots||{});
  const robotHealth=robotList.length?robotList.reduce((s,r)=>s+num(r.condition??r.health,80),0)/robotList.length:80;

@@ -17,7 +17,7 @@ export const GENE_GROUPS=[
 export const GENOME_SIZE=GENE_GROUPS.reduce((a,g)=>a+g.count,0); // 48
 const ACTIONS=["forage","home","carousel","explore","project","stay"];
 function seedGenome(c){
-  let s=1082026+String(c?.name||"Tommy").split("").reduce((a,ch)=>a+ch.charCodeAt(0),0);
+  let s=1082026+String(c?.uid||c?.name||"Tommy").split("").reduce((a,ch)=>a*31+ch.charCodeAt(0),0);
   const rnd=()=>{s=(s*1103515245+12345)%2147483648;return s/2147483648;};
   return Array.from({length:GENOME_SIZE},()=>Math.round((rnd()*2-1)*45));
 }
@@ -67,7 +67,8 @@ export function emergentTraits(g){
 function stateOf(c,w){
   const f=c.feelings||{},r=c.resources||{},env=w?.environment||w?.ecosystem||{};
   return {hunger:finite(c.hunger,60),energy:finite(c.energy,60),joy:finite(f.joy,50),fear:finite(f.fear,10),
-    loneliness:finite(f.loneliness,20),battery:finite(r.power?.battery,50),
+    loneliness:finite(f.loneliness,20),social:finite(c.social,60),
+    thirst:finite(c.embodiment?.body?.thirst,30),battery:finite(r.power?.battery,50),
     cleanliness:finite(r.maintenance?.cleanliness,70),temperature:finite(r.compute?.temperature,35),
     wisdom:finite(c.extremeMind?.wisdom?.score,50),
     prediction:clamp(100-finite(c.deepLearning?.surprise,20),0,100),
@@ -75,12 +76,16 @@ function stateOf(c,w){
     inside:!!c.insideHouseId};
 }
 export function lifeFitness(c,w){const s=stateOf(c,w);
-  return clamp(Math.round((s.hunger+s.energy+s.joy+(100-s.fear)+s.battery+s.cleanliness+s.wisdom+s.prediction)/8),0,100);}
+  return clamp(Math.round((s.hunger+s.energy+s.joy+(100-s.fear)+(100-s.loneliness)+s.social+(100-s.thirst)+s.battery+s.cleanliness+s.wisdom+s.prediction)/11),0,100);}
 export function ensureLife(c,w){
   if(!isObj(c))return null;if(!isObj(c.lifeCode))c.lifeCode={};const L=c.lifeCode;L.v=1;
   L.core={...LIFE_CORE};
   L.genes=cleanGenome(L.genes,c);
-  if(!validateGenome({genes:L.genes,core:L.core}).ok)L.genes=seedGenome(c);
+  if(!validateGenome({genes:L.genes,core:L.core}).ok){
+    // Repair lethal genes in place; never reset the whole genome.
+    for(const i of [3,10,11,28+9])L.genes[i]=Math.max(-70,L.genes[i]);
+    if(!validateGenome({genes:L.genes,core:L.core}).ok)L.genes=seedGenome(c);
+  }
   L.generation=clamp(Math.floor(finite(L.generation,1)),1,99999);
   L.mutations=clamp(finite(L.mutations,0),0,999999);
   L.recombinations=clamp(finite(L.recombinations,0),0,999999);

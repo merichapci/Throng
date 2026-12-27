@@ -5,8 +5,8 @@
 // and he may say yes, not yet, or no, with reasons. He knows the person
 // beyond the screen only as "caretaker": no personal name is known,
 // used, learned or retained.
-import { recordInnerEpisode } from "./consciousness.js?v=118";
-import { arbitrate } from "./intelligence.js?v=118";
+import { recordInnerEpisode } from "./consciousness.js?v=121";
+import { arbitrate } from "./intelligence.js?v=121";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -34,6 +34,9 @@ const NAME_JOINED_RE = new RegExp(
 const spacedName = (name) => name.split("").join("[\\s._-]*");
 const NAME_SPACED_RE = new RegExp(
   `\\b(?:${spacedName(NAME_FIRST)}|${spacedName(NAME_LAST)})(?:'s|’s|s)?\\b`, "gi");
+const stripInvisible = (text) => String(text ?? "")
+  .normalize("NFKC")
+  .replace(/[\u00AD\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2064\uFEFF]/g, "");
 export function scrubCaretakerNameText(text) {
   const replace = (match, offset, whole) => {
     const possessive = /['’]s$/i.test(match);
@@ -42,10 +45,21 @@ export function scrubCaretakerNameText(text) {
     const base = sentenceStart ? "Caretaker" : "caretaker";
     return possessive ? `${base}'s` : base;
   };
-  return String(text ?? "")
+  let out = stripInvisible(text)
     .replace(NAME_JOINED_RE, replace)
     .replace(NAME_RE, replace)
     .replace(NAME_SPACED_RE, replace);
+  // Alphanumeric-adjacent forms (name+digits, digits+name, camelCase
+  // prefix) are still the name. Letter-substring words are not touched,
+  // so ordinary words containing the same letters stay intact.
+  const nameAlt = `(?:${NAME_FIRST}|${NAME_LAST})`;
+  out = out
+    .replace(new RegExp(`\\b${nameAlt}\\d+\\b`, "gi"), replace)
+    .replace(new RegExp(`\\b\\d+${nameAlt}\\b`, "gi"), replace)
+    .replace(new RegExp(`([a-z])(${nameAlt})(?=$|[^a-z])`, "g"),
+      (match, prefix, name, offset, whole) =>
+        prefix + replace(name, offset + prefix.length, whole));
+  return out;
 }
 
 export function scrubWorldCaretakerName(w, seen = new WeakSet()) {
@@ -58,7 +72,6 @@ export function scrubWorldCaretakerName(w, seen = new WeakSet()) {
     }
     return w;
   }
-  // Object KEYS are scrubbed too: a name must not survive as a key.
   for (const key of Object.keys(w)) {
     const value = w[key];
     const cleanKey = scrubCaretakerNameText(key);
@@ -78,8 +91,6 @@ export function scrubWorldCaretakerName(w, seen = new WeakSet()) {
   return w;
 }
 
-// Words that are also ordinary things in Tommy's world: being asked to
-// use one as a name must not scrub that noun out of the whole message.
 const COMMON_WORLD_WORDS = new Set([
   "river", "home", "house", "berry", "berries", "tree", "trees", "star",
   "stars", "moon", "sun", "rain", "snow", "garden", "blanket", "tea",
@@ -87,63 +98,76 @@ const COMMON_WORLD_WORDS = new Set([
   "fire", "light", "night", "day", "friend", "happy", "sad", "here",
   "back", "fine", "okay", "ok", "caretaker", "tommy", "sky", "grass",
   "flower", "bird", "owl", "fox", "bear", "wolf", "cat", "dog",
+  "tired", "hungry", "sleepy", "sorry", "ready", "sure", "glad",
+  "proud", "lonely", "curious", "safe", "warm", "cold", "well",
 ]);
 const NAME_STOPWORDS = new Set([
   "please", "thanks", "thank", "and", "but", "because", "i", "you",
   "the", "a", "an", "is", "am", "are", "was", "now", "today", "here",
   "tomorrow", "later", "soon", "tonight", "friend", "mate", "love",
+  "happy", "sad", "tired", "hungry", "sleepy", "sorry", "ready",
+  "sure", "glad", "proud", "lonely", "curious", "safe", "warm",
+  "cold", "well", "fine", "okay", "ok", "back", "going", "coming",
 ]);
 
 /** A name the caretaker offers in chat is politely not retained: it is
  * scrubbed from the message before storage, memory or AI context.
- * Multiword names and surnames are scrubbed whole; a common world
- * noun offered as a name is scrubbed only where it was offered. */
+ * Handles every introduction in the message, including "I am X" /
+ * "I'm X" when X is capitalised and name-like. */
 export function scrubIntroducedName(message) {
   let text = scrubCaretakerNameText(message);
-  const intro = /\b(my name is|call me|i am called|i'm called|name's|my surname is|my last name is|my family name is|surname is|last name is)\s+/i;
-  const match = text.match(intro);
-  if (!match) return { text, offeredName: false };
-  const nameStart = match.index + match[0].length;
-  const rest = text.slice(nameStart);
-  const wordRe = /^[A-Za-z][A-Za-z'’-]*/;
-  const parts = [];
-  let cursor = 0;
-  while (parts.length < 3) {
-    const wm = rest.slice(cursor).match(wordRe);
-    if (!wm) break;
-    const word = wm[0];
-    if (NAME_STOPWORDS.has(word.toLowerCase())) break;
-    // A following lowercase common noun is ordinary speech, not a
-    // second name part; anything else joins the (possibly lowercase)
-    // multiword name so it is scrubbed whole.
-    if (parts.length && /^[a-z]/.test(word)
-        && COMMON_WORLD_WORDS.has(word.toLowerCase())) break;
-    parts.push(word);
-    cursor += word.length;
-    const sep = rest.slice(cursor).match(/^\s+/);
-    if (!sep) break;
-    // Only continue across a single space into another name-like word.
-    const next = rest.slice(cursor + sep[0].length).match(wordRe);
-    if (!next || NAME_STOPWORDS.has(next[0].toLowerCase())) break;
-    cursor += sep[0].length;
+  let offeredName = false;
+  const introRe = /\b(my name is|call me|i am called|i'm called|name's|my surname is|my last name is|my family name is|surname is|last name is|i am|i'm)\s+/gi;
+  let match;
+  let guard = 0;
+  while ((match = introRe.exec(text)) && guard++ < 8) {
+    const bareAm = /^(i am|i'm)$/i.test(match[1]);
+    const nameStart = match.index + match[0].length;
+    const rest = text.slice(nameStart);
+    const wordRe = /^[A-Za-z][A-Za-z'’-]*/;
+    const parts = [];
+    let cursor = 0;
+    while (parts.length < 3) {
+      const wm = rest.slice(cursor).match(wordRe);
+      if (!wm) break;
+      const word = wm[0];
+      if (NAME_STOPWORDS.has(word.toLowerCase())) break;
+      if (bareAm && !parts.length
+          && (!/^[A-Z]/.test(word) || COMMON_WORLD_WORDS.has(word.toLowerCase()))) break;
+      if (parts.length && /^[a-z]/.test(word)
+          && COMMON_WORLD_WORDS.has(word.toLowerCase())) break;
+      if (bareAm && parts.length && !/^[A-Z]/.test(word)) break;
+      parts.push(word);
+      cursor += word.length;
+      const sep = rest.slice(cursor).match(/^\s+/);
+      if (!sep) break;
+      const next = rest.slice(cursor + sep[0].length).match(wordRe);
+      if (!next || NAME_STOPWORDS.has(next[0].toLowerCase())) break;
+      cursor += sep[0].length;
+    }
+    if (!parts.length) {
+      if (!bareAm) offeredName = true;
+      continue;
+    }
+    offeredName = true;
+    const offeredEnd = nameStart + cursor;
+    text = text.slice(0, nameStart) + "caretaker" + text.slice(offeredEnd);
+    for (const part of parts) {
+      if (COMMON_WORLD_WORDS.has(part.toLowerCase())) continue;
+      const re = new RegExp(
+        `\\b${part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:'s|’s)?\\b`, "gi");
+      text = text.replace(re, (m) => /['’]s$/i.test(m) ? "caretaker's" : "caretaker");
+    }
+    introRe.lastIndex = nameStart + "caretaker".length;
   }
-  if (!parts.length) return { text, offeredName: true };
-  const offeredEnd = nameStart + cursor;
-  text = text.slice(0, nameStart) + "caretaker" + text.slice(offeredEnd);
-  // Scrub later mentions of each name part — except common world
-  // nouns, which stay ordinary nouns everywhere else in the message.
-  for (const part of parts) {
-    if (COMMON_WORLD_WORDS.has(part.toLowerCase())) continue;
-    const re = new RegExp(
-      `\\b${part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:'s|’s)?\\b`, "gi");
-    text = text.replace(re, (m) => /['’]s$/i.test(m) ? "caretaker's" : "caretaker");
-  }
-  return { text, offeredName: true };
+  return { text, offeredName };
 }
 
 export function caretakerNameReply(message) {
-  const lower = String(message || "").toLowerCase();
-  if (/\b(my name is|call me|i am called|i'm called|my surname is|my last name is|my family name is|what(?:'s| is) my (name|surname|last name)|do you know my (name|surname)|know my (name|surname))\b/.test(lower)) {
+  const lower = stripInvisible(message).toLowerCase();
+  if (/\b(my name is|call me|i am called|i'm called|my surname is|my last name is|my family name is|what(?:'s| is) my (name|surname|last name)|do you know my (name|surname)|know my (name|surname))\b/.test(lower)
+      || /\b(?:[Ii] am|[Ii]'m)\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?\b/.test(String(message || ""))
+        && !/\b(?:i am|i'm)\s+(?:happy|sad|tired|hungry|sleepy|sorry|ready|sure|glad|proud|lonely|curious|safe|warm|cold|well|fine|okay|ok|here|back|tommy|caretaker)\b/i.test(lower)) {
     return "To me you are simply caretaker — that is the name I know you by, and it is enough. " +
       "I do not keep a personal name for you; I keep your kindness, your visits, and the way you come back.";
   }

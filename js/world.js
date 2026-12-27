@@ -1,34 +1,34 @@
-import { ensureCognition, cognitiveCycle, cognitiveActionBias, cognitiveCompareOptions, cognitiveOutcome, cognitiveUnderstandLanguage } from "./cognition.js?v=118";
-import { ensureEvolution, evolutionCycle, evolutionActionBias, evolutionOutcome } from "./evolution.js?v=118";
-import { ensureEmotion, emotionalCycle, recordEmotionExperience } from "./emotion.js?v=118";
-import { ensureScholar, ensureScience, studyCycle } from "./science.js?v=118";
-import { ensureWorkshopWorld, ensureWorkshopCreature, workshopCycle } from "./workshop.js?v=118";
-import { ensureInventionWorld, ensureInventor, inventionCycle } from "./inventions.js?v=118";
-import { ensureTechnologyWorld, technologyCycle } from "./technology.js?v=118";
-import { ensurePoliticsWorld, politicalCycle, politicalActionBias } from "./politics.js?v=118";
-import { ensureConsciousness, consciousnessCycle, consciousnessActionBias, recordInnerEpisode, noteCaretakerInteraction, pruneConsciousness } from "./consciousness.js?v=118";
-import { ensureEnvironment, stepEnvironment, ensureEmbodiment, embodimentCycle, embodimentActionBias, bodySpeedFactor, noteBodyEvent, pruneEmbodiment } from "./embodiment.js?v=118";
-import { ensureAutonomy, autonomyCycle, autonomyActionBias, autonomyDirective, noteAutonomyOutcome, pruneAutonomy } from "./autonomy.js?v=118";
-import { ensureHome, homeCycle, homeActionBias, pruneHome, storeAtHome } from "./home.js?v=118";
-import { ensureTv, tvCycle, pruneTv } from "./tv.js?v=118";
-import { ensureRsi, rsiCycle, rsiActionBias, pruneRsi } from "./rsi.js?v=118";
-import { ensureInternet, internetCycle, pruneInternet } from "./internet.js?v=118";
-import { ensureMindcode, mindcodeCycle, mindActionBias, pruneMindcode } from "./mindcode.js?v=118";
-import { ensureFourthWall, fourthWallCycle, pruneFourthWall } from "./fourthwall.js?v=118";
-import { ensureDeliberation, deliberationCycle, pruneDeliberation, scrubCaretakerNameText } from "./deliberation.js?v=118";
-import { ensureIntelligence, intelligenceCycle, intelligenceActionBias, deliberateOptions, noteIntelligenceOutcome, pruneIntelligence } from "./intelligence.js?v=118";
-import { ensureWorldModel, pruneWorldModel, worldModelCycle } from "./worldmodel.js?v=118";
-import { ensureEcosystemWorld, ensureEcosystemCreature, pruneEcosystem, ecosystemCycle } from "./ecosystem.js?v=118";
-import { ensureLearning, learningCycle, learningActionBias, pruneLearning } from "./learning.js?v=118";
-import { ensureNeural, neuralCycle, neuralActionBias, pruneNeural } from "./neural.js?v=118";
-import { ensureConcepts, conceptsCycle, conceptsActionBias, pruneConcepts } from "./concepts.js?v=118";
-import { ensureRecurrent, recurrentCycle, recurrentActionBias, pruneRecurrent } from "./recurrent.js?v=118";
-import { ensureResources, resourcesCycle, resourcesActionBias, pruneResources } from "./resources.js?v=118";
-import { ensureExtreme, extremeCycle, extremeActionBias, pruneExtreme } from "./extreme.js?v=118";
-import { ensureLife, lifeCycle, lifeActionBias, pruneLife } from "./life.js?v=118";
-import { ensureWorkspace, workspaceCycle, workspaceActionBias, pruneWorkspace } from "./workspace.js?v=118";
-import { ensureBeyond, beyondCycle, beyondActionBias, pruneBeyond } from "./beyond.js?v=118";
-import { ensureSingularity, singularityCycle, singularityActionBias, pruneSingularity } from "./singularity.js?v=118";
+import { ensureCognition, cognitiveCycle, cognitiveActionBias, cognitiveCompareOptions, cognitiveOutcome, cognitiveUnderstandLanguage } from "./cognition.js?v=121";
+import { ensureEvolution, evolutionCycle, evolutionActionBias, evolutionOutcome } from "./evolution.js?v=121";
+import { ensureEmotion, emotionalCycle, recordEmotionExperience } from "./emotion.js?v=121";
+import { ensureScholar, ensureScience, studyCycle } from "./science.js?v=121";
+import { ensureWorkshopWorld, ensureWorkshopCreature, workshopCycle } from "./workshop.js?v=121";
+import { ensureInventionWorld, ensureInventor, inventionCycle } from "./inventions.js?v=121";
+import { ensureTechnologyWorld, technologyCycle } from "./technology.js?v=121";
+import { ensurePoliticsWorld, politicalCycle, politicalActionBias } from "./politics.js?v=121";
+import { ensureConsciousness, consciousnessCycle, consciousnessActionBias, recordInnerEpisode, noteCaretakerInteraction, pruneConsciousness } from "./consciousness.js?v=121";
+import { ensureEnvironment, stepEnvironment, ensureEmbodiment, embodimentCycle, embodimentActionBias, bodySpeedFactor, noteBodyEvent, pruneEmbodiment } from "./embodiment.js?v=121";
+import { ensureAutonomy, autonomyCycle, autonomyActionBias, autonomyDirective, noteAutonomyOutcome, pruneAutonomy } from "./autonomy.js?v=121";
+import { ensureHome, homeCycle, homeActionBias, pruneHome, storeAtHome } from "./home.js?v=121";
+import { ensureTv, tvCycle, pruneTv } from "./tv.js?v=121";
+import { ensureRsi, rsiCycle, rsiActionBias, pruneRsi } from "./rsi.js?v=121";
+import { ensureInternet, internetCycle, pruneInternet } from "./internet.js?v=121";
+import { ensureMindcode, mindcodeCycle, mindActionBias, pruneMindcode } from "./mindcode.js?v=121";
+import { ensureFourthWall, fourthWallCycle, pruneFourthWall } from "./fourthwall.js?v=121";
+import { ensureDeliberation, deliberationCycle, pruneDeliberation, scrubCaretakerNameText } from "./deliberation.js?v=121";
+import { ensureIntelligence, intelligenceCycle, intelligenceActionBias, deliberateOptions, noteIntelligenceOutcome, pruneIntelligence } from "./intelligence.js?v=121";
+import { ensureWorldModel, pruneWorldModel, worldModelCycle } from "./worldmodel.js?v=121";
+import { ensureEcosystemWorld, ensureEcosystemCreature, pruneEcosystem, ecosystemCycle } from "./ecosystem.js?v=121";
+import { ensureLearning, learningCycle, learningActionBias, pruneLearning } from "./learning.js?v=121";
+import { ensureNeural, neuralCycle, neuralActionBias, pruneNeural } from "./neural.js?v=121";
+import { ensureConcepts, conceptsCycle, conceptsActionBias, pruneConcepts } from "./concepts.js?v=121";
+import { ensureRecurrent, recurrentCycle, recurrentActionBias, pruneRecurrent } from "./recurrent.js?v=121";
+import { ensureResources, resourcesCycle, resourcesActionBias, pruneResources } from "./resources.js?v=121";
+import { ensureExtreme, extremeCycle, extremeActionBias, pruneExtreme } from "./extreme.js?v=121";
+import { ensureLife, lifeCycle, lifeActionBias, pruneLife } from "./life.js?v=121";
+import { ensureWorkspace, workspaceCycle, workspaceActionBias, pruneWorkspace } from "./workspace.js?v=121";
+import { ensureBeyond, beyondCycle, beyondActionBias, pruneBeyond } from "./beyond.js?v=121";
+import { ensureSingularity, singularityCycle, singularityActionBias, pruneSingularity } from "./singularity.js?v=121";
 // World model + simulation: autonomous Thronglets that wander, group up,
 // chat, forage, sleep, lay eggs and reproduce in the isometric clearing.
 
@@ -79,6 +79,16 @@ export function clamp(v, a, b) {
 }
 const finiteOr = (v, fallback) => Number.isFinite(Number(v)) && v !== null && v !== "" ? Number(v) : fallback;
 const isPlainObject = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+const MAX_SAFE_ID = 1000000000;
+const safeId = (v, fallback) => {
+  const n = Math.trunc(finiteOr(v, fallback));
+  return n >= 1 && n <= MAX_SAFE_ID ? n : fallback;
+};
+const cappedCount = (v, cap = 1000000) => Math.min(cap, Math.max(0, finiteOr(v, 0)));
+const plausibleSavedAt = (v, now = Date.now()) => {
+  const n = Number(v);
+  return Number.isFinite(n) && n > 946684800000 && n <= now + 300000 ? n : 0;
+};
 function makeName() {
   return NAME_A[Math.floor(Math.random() * NAME_A.length)]
     + NAME_B[Math.floor(Math.random() * NAME_B.length)];
@@ -182,7 +192,11 @@ export function ensureIdentity(w, now = Date.now()) {
     }
     // Age is a record of a life lived; it must never go backwards through
     // migration, restore or a stale copy.
-    c.age = Math.max(Number.isFinite(c.age) ? c.age : 0, Number(c.ageFloor) || 0);
+    const storedAge = Math.min(150 * 365.25 * 86400,
+      Math.max(0, Number.isFinite(c.age) ? c.age : 0));
+    const plausibleFloor = Math.min(Math.max(0, Number(c.ageFloor) || 0),
+      Math.max(storedAge, simTime + 3600));
+    c.age = Math.max(storedAge, plausibleFloor);
     c.ageFloor = c.age;
     ensureRealAge(c, now);
   }
@@ -205,8 +219,10 @@ export function ensureRealAge(c, now = Date.now()) {
   if (c.birthAtWall < now - MAX_AGE_MS) c.birthAtWall = Math.round(now - MAX_AGE_MS);
   const simAgeMs = Math.min(MAX_AGE_MS, Math.max(0, Number(c.age) || 0) * 1000);
   const sinceBirthMs = Math.min(MAX_AGE_MS, Math.max(0, now - c.birthAtWall));
+  const plausibleFloorWall = Math.min(Math.max(0, Number(c.ageFloorWall) || 0),
+    Math.max(simAgeMs, sinceBirthMs) + 7 * DAY_MS);
   let floor = Math.min(MAX_AGE_MS,
-    Math.max(0, Number(c.ageFloorWall) || 0, simAgeMs, sinceBirthMs));
+    Math.max(0, plausibleFloorWall, simAgeMs, sinceBirthMs));
   if (!c.realAgeMigrated) {
     // One-time migration: set the effective birth so real age starts at
     // at least his current sim age (the old "170 min" display) and at
@@ -304,37 +320,37 @@ export function noteBirthday(c, w, now = Date.now()) {
 
 /** How much lived memory a world carries (stale-copy guard). */
 export function worldMemoryScore(w) {
-  let score = Number.isFinite(Number(w?.simTime)) ? Number(w.simTime) : 0;
+  let score = cappedCount(w?.simTime, 1e9);
   const creatures = Array.isArray(w?.creatures) ? w.creatures : [];
   for (const c of creatures) {
     if (!isPlainObject(c)) continue;
-    score += (c.journal?.length || 0) * 10 + (c.deepLearning?.lessons?.length || 0) * 8 + (c.deepLearning?.history?.length || 0) * 3 + Math.min(60, (c.neuralBrain?.trainSteps || 0) / 10) + (c.neuralBrain?.imaginations || 0) * 2 + (c.conceptMind?.counters?.experiments || 0) * 3 + Object.keys(c.conceptMind?.lexicon || {}).length + Math.min(50,(c.recurrentBrain?.trainSteps||0)/20) + (c.recurrentBrain?.activeHidden||0)*2 + (c.recurrentBrain?.imaginations||0) + Math.min(40,(c.resources?.counters?.gathered||0)/5) + (c.resources?.counters?.crafted||0)*3 + (c.resources?.counters?.repairedRobots||0)*4 + (c.extremeMind?.evolution?.generation||0)*5 + (c.extremeMind?.debates?.length||0)*2 + (c.globalWorkspace?.broadcasts||0) + (c.globalWorkspace?.education?.graduations||0)*5 + (c.beyondMind?.counters?.works||0)*2 + (c.beyondMind?.counters?.inventions||0)*2 + (c.beyondMind?.counters?.insights||0)*2
+    score += (c.journal?.length || 0) * 10 + (c.deepLearning?.lessons?.length || 0) * 8 + (c.deepLearning?.history?.length || 0) * 3 + Math.min(60, cappedCount(c.neuralBrain?.trainSteps,1e9) / 10) + cappedCount(c.neuralBrain?.imaginations) * 2 + cappedCount(c.conceptMind?.counters?.experiments) * 3 + Object.keys(c.conceptMind?.lexicon || {}).length + Math.min(50,cappedCount(c.recurrentBrain?.trainSteps,1e9)/20) + cappedCount(c.recurrentBrain?.activeHidden,10000)*2 + cappedCount(c.recurrentBrain?.imaginations) + Math.min(40,cappedCount(c.resources?.counters?.gathered,1e9)/5) + cappedCount(c.resources?.counters?.crafted)*3 + cappedCount(c.resources?.counters?.repairedRobots)*4 + cappedCount(c.extremeMind?.evolution?.generation,100000)*5 + (c.extremeMind?.debates?.length||0)*2 + cappedCount(c.globalWorkspace?.broadcasts) + cappedCount(c.globalWorkspace?.education?.graduations)*5 + cappedCount(c.beyondMind?.counters?.works)*2 + cappedCount(c.beyondMind?.counters?.inventions)*2 + cappedCount(c.beyondMind?.counters?.insights)*2
       + (c.aiConversation?.length || 0) * 10
       + (c.inner?.episodes?.length || 0) * 10
       + (c.cognition?.episodes?.length || 0)
       + (c.taughtByPlayer?.length || 0) * 5
-      + ((c.autonomy?.completedGoals || 0) + (c.autonomy?.projectsDone || 0)) * 10
+      + (cappedCount(c.autonomy?.completedGoals) + cappedCount(c.autonomy?.projectsDone)) * 10
       + (c.autonomy?.creations?.length || 0) * 10
-      + ((c.rsi?.cycles || 0) + (c.rsi?.adoptedCount || 0)) * 10
-      + ((c.rsi?.generation || 1) - 1) * 25
+      + (cappedCount(c.rsi?.cycles) + cappedCount(c.rsi?.adoptedCount)) * 10
+      + (cappedCount(c.rsi?.generation || 1,100000) - 1) * 25
       + (c.internet?.facts?.length || 0) * 5
-      + Math.min(20, c.internet?.stats?.successes || 0)
-      + ((c.mindcode?.stats?.committed || 0) + (c.mindcode?.stats?.rolledBack || 0)) * 10
-      + ((c.mindcode?.version?.major || 1) - 1) * 40
-      + (c.mindcode?.version?.minor || 0) * 4
+      + Math.min(20, cappedCount(c.internet?.stats?.successes))
+      + (cappedCount(c.mindcode?.stats?.committed) + cappedCount(c.mindcode?.stats?.rolledBack)) * 10
+      + (cappedCount(c.mindcode?.version?.major || 1,100000) - 1) * 40
+      + cappedCount(c.mindcode?.version?.minor,100000) * 4
       + (c.mindcode?.analogies?.length || 0) * 3
       + (c.fourthWall?.notices?.length || 0) * 10
-      + Math.min(20, c.fourthWall?.sessions || 0)
+      + Math.min(20, cappedCount(c.fourthWall?.sessions))
       + (c.fourthWall?.bugMemories?.length || 0) * 3
       + (c.deliberation?.history?.length || 0) * 3
       + (c.completeIntelligence?.deliberations?.length || 0) * 3
-      + ((c.completeIntelligence?.stats?.biasCorrected || 0)
-        + (c.completeIntelligence?.stats?.overrides || 0)) * 5
+      + (cappedCount(c.completeIntelligence?.stats?.biasCorrected)
+        + cappedCount(c.completeIntelligence?.stats?.overrides)) * 5
       + (Array.isArray(c.completeIntelligence?.heuristics)
         ? c.completeIntelligence.heuristics : [])
-        .reduce((sum, h) => sum + (Number(h?.revisions) || 0), 0) * 4;
+        .reduce((sum, h) => sum + cappedCount(h?.revisions,100000), 0) * 4;
   }
-  return score;
+  return Number.isFinite(score) ? Math.min(score, 1e12) : 0;
 }
 
 /** An established life vs a just-seeded lookalike (e.g. the fresh world an
@@ -354,20 +370,23 @@ export function isEstablishedWorld(w) {
  * Tommy's age on the Home Screen. Same identity: newer wins unless the
  * other copy carries much richer memory. */
 export function chooseCanonicalWorld({ local, localSavedAt = 0, cloud, cloudSavedAt = 0 } = {}) {
+  localSavedAt = plausibleSavedAt(localSavedAt);
+  cloudSavedAt = plausibleSavedAt(cloudSavedAt);
   if (!cloud) return { winner: local ? "local" : "none", reason: "no-cloud" };
   if (!local) return { winner: "cloud", reason: "no-local" };
   // Tombstone: a copy where Tommy died must beat a stale living copy,
   // however rich its memory or recent its save timestamp, or he would
   // silently resurrect. Only a genuine revival (an egg hatching into
   // the memorial, which stamps revivedAt) after the tombstone wins.
-  const tombstoneOf = (w) => Number.isFinite(Number(w?.tombstoneAt)) && Number(w.tombstoneAt) > 0
-    ? Number(w.tombstoneAt) : (w?.memorial ? 1 : 0);
-  const revivedOf = (w) => Number.isFinite(Number(w?.revivedAt)) ? Number(w.revivedAt) : 0;
+  const tombstoneOf = (w) => plausibleSavedAt(w?.tombstoneAt) || (w?.memorial ? 1 : 0);
+  const revivedOf = (w) => plausibleSavedAt(w?.revivedAt);
   const localTomb = tombstoneOf(local), cloudTomb = tombstoneOf(cloud);
-  if (localTomb || cloudTomb) {
-    if (localTomb && revivedOf(cloud) > localTomb && !cloudTomb)
+  const equalLivingReset = localTomb && localTomb === cloudTomb
+    && !local.memorial && !cloud.memorial;
+  if ((localTomb || cloudTomb) && !equalLivingReset) {
+    if (localTomb && revivedOf(cloud) > Math.max(localTomb, localTomb === 1 ? localSavedAt : 0) && !cloudTomb)
       return { winner: "cloud", reason: "revived-after-tombstone" };
-    if (cloudTomb && revivedOf(local) > cloudTomb && !localTomb)
+    if (cloudTomb && revivedOf(local) > Math.max(cloudTomb, cloudTomb === 1 ? cloudSavedAt : 0) && !localTomb)
       return { winner: "local", reason: "revived-after-tombstone" };
     if (localTomb !== cloudTomb)
       return { winner: cloudTomb > localTomb ? "cloud" : "local", reason: "tombstone" };
@@ -385,13 +404,16 @@ export function chooseCanonicalWorld({ local, localSavedAt = 0, cloud, cloudSave
     const cloudBirth = Number(cloud.createdAtWall) || Infinity;
     if (localBirth !== cloudBirth)
       return { winner: cloudBirth < localBirth ? "cloud" : "local", reason: "older-birth" };
+    return { winner: "local", reason: "different-identity" };
   }
-  if (cloudSavedAt > localSavedAt && cloudScore >= localScore - 50)
+  if (localScore > cloudScore + 5) return { winner: "local", reason: "local-richer" };
+  if (cloudScore > localScore + 5) return { winner: "cloud", reason: "cloud-richer" };
+  if (cloudSavedAt > localSavedAt && cloudScore >= localScore - 5)
     return { winner: "cloud", reason: "cloud-newer" };
   // Mirror of local-richer: a stale local copy with a fresh save
   // timestamp must not beat a much richer cloud life of the same world.
-  if (cloudScore > localScore + 50) return { winner: "cloud", reason: "cloud-richer" };
-  if (localScore > cloudScore + 50) return { winner: "local", reason: "local-richer" };
+  if (cloudScore > localScore + 5) return { winner: "cloud", reason: "cloud-richer" };
+  if (localScore > cloudScore + 5) return { winner: "local", reason: "local-richer" };
   return { winner: "local", reason: "local-current" };
 }
 
@@ -1150,7 +1172,7 @@ export function sanitiseWorld(w) {
   w.creatures = cleanArray(w.creatures, POP_CAP, isPlainObject);
   w.eggs = cleanArray(w.eggs, 24, hasCoords).map((egg) => {
     fixCoords(egg);
-    egg.id = finiteOr(egg.id, 0);
+    egg.id = safeId(egg.id, 0);
     egg.hatchIn = clamp(finiteOr(egg.hatchIn, 30), 0, 3600);
     egg.wobble = finiteOr(egg.wobble, 0);
     egg.tint = ((Math.trunc(finiteOr(egg.tint, 0)) % 6) + 6) % 6;
@@ -1161,18 +1183,19 @@ export function sanitiseWorld(w) {
       ? egg.parentNames.filter(n => typeof n === "string").slice(0, 4) : [];
     return egg;
   });
-  w.foods = cleanArray(w.foods, 65, hasCoords).map(fixCoords);
+  w.foods = cleanArray(w.foods, 65, hasCoords).map((f, i) => { fixCoords(f); f.id = safeId(f.id, i + 1); return f; });
   w.placed = cleanArray(w.placed, 240, hasCoords).map((o) => {
     fixCoords(o);
     if (typeof o.kind !== "string") o.kind = "rock";
+    o.id = safeId(o.id, 0);
     o.seed = finiteOr(o.seed, 1);
     return o;
   });
   const houseIds = new Set();
   w.houses = cleanArray(w.houses, 12, hasCoords).map((h, i) => {
     fixCoords(h);
-    let hid = finiteOr(h.id, i + 1);
-    while (houseIds.has(hid)) hid += 1;
+    let hid = safeId(h.id, i + 1);
+    while (houseIds.has(hid)) hid = hid >= MAX_SAFE_ID ? 1 : hid + 1;
     houseIds.add(hid); h.id = hid;
     if (typeof h.name !== "string" || !h.name) h.name = "Little Hearth";
     h.name = h.name.slice(0, 60);
@@ -1219,12 +1242,12 @@ export function sanitiseWorld(w) {
   if (w.memorial && typeof w.memorial.cause === "string")
     w.memorial.cause = w.memorial.cause.slice(0, 120);
   for (const key of ["deaths", "born", "hatched"])
-    w[key] = Math.max(0, Math.trunc(finiteOr(w[key], 0)));
+    w[key] = Math.min(1e9, Math.max(0, Math.trunc(finiteOr(w[key], 0))));
 
   const usedIds = new Set();
   w.creatures.forEach((c, index) => {
-    let id = finiteOr(c.id, index + 1);
-    while (usedIds.has(id)) id += 1;
+    let id = safeId(c.id, index + 1);
+    while (usedIds.has(id)) id = id >= MAX_SAFE_ID ? 1 : id + 1;
     usedIds.add(id); c.id = id;
     if (typeof c.name !== "string" || !c.name) c.name = "Little One";
     c.x = clamp(finiteOr(c.x, COLS / 2), 0.6, COLS - 0.6);
@@ -1234,16 +1257,18 @@ export function sanitiseWorld(w) {
     for (const key of ["hunger", "energy", "social"])
       c[key] = clamp(finiteOr(c[key], 60), 0, 100);
     c.age = clamp(finiteOr(c.age, 0), 0, 150 * 365.25 * 86400);
-    c.ageFloor = clamp(finiteOr(c.ageFloor, 0), 0, c.age || 150 * 365.25 * 86400);
+    c.ageFloor = clamp(finiteOr(c.ageFloor, 0), 0, c.age);
     c.ageFloorWall = clamp(finiteOr(c.ageFloorWall, 0), 0, 150 * 365.25 * 86400000);
     c.lastBirthdayYear = clamp(Math.trunc(finiteOr(c.lastBirthdayYear, 0)), 0, 150);
     if (typeof c.name === "string") c.name = c.name.slice(0, 40);
     if (typeof c.goal === "string") c.goal = c.goal.slice(0, 160);
     if (typeof c.bubble === "string") c.bubble = c.bubble.slice(0, 80);
     c.children = (Array.isArray(c.children) ? c.children : [])
-      .filter(id => Number.isFinite(Number(id))).slice(0, 24);
+      .map(id => safeId(id, 0)).filter(Boolean).slice(0, 24);
     c.parents = (Array.isArray(c.parents) ? c.parents : [])
-      .filter(id => Number.isFinite(Number(id))).slice(0, 4);
+      .map(id => safeId(id, 0)).filter(Boolean).slice(0, 4);
+    c.parentNames = (Array.isArray(c.parentNames) ? c.parentNames : [])
+      .filter(n => typeof n === "string").map(n => n.slice(0, 40)).slice(0, 4);
     c.realAgeMigrated = c.realAgeMigrated === true;
     for (const key of ["intelligence", "curiosity", "sociability", "kindness", "bravery"])
       c[key] = clamp(finiteOr(c[key], 50), 5, 100);
@@ -1253,18 +1278,15 @@ export function sanitiseWorld(w) {
     c.bobPhase = finiteOr(c.bobPhase, 0);
     c.boredom = clamp(finiteOr(c.boredom, 0), 0, 100);
     c.courtship = finiteOr(c.courtship, 0);
-    c.partnerId = Number.isFinite(Number(c.partnerId)) && c.partnerId !== null
-      ? Number(c.partnerId) : null;
-    c.insideHouseId = Number.isFinite(Number(c.insideHouseId)) && c.insideHouseId !== null
-      ? Number(c.insideHouseId) : null;
-    c.houseTargetId = Number.isFinite(Number(c.houseTargetId)) && c.houseTargetId !== null
-      ? Number(c.houseTargetId) : null;
+    c.partnerId = safeId(c.partnerId, 0) || null;
+    c.insideHouseId = safeId(c.insideHouseId, 0) || null;
+    c.houseTargetId = safeId(c.houseTargetId, 0) || null;
     for (const key of ["stateTimer", "eggCooldown", "blinkTimer", "bubbleTimer",
       "planTimer", "thoughtTimer", "teachTimer", "griefTimer", "houseStay",
       "carouselRideTimer", "experience", "planCount", "bornAt"])
-      c[key] = Math.max(0, finiteOr(c[key], 0));
+      c[key] = Math.min(key === "experience" || key === "planCount" ? 1e9 : 86400, Math.max(0, finiteOr(c[key], 0)));
     for (const key of ["justLeftHomeAt", "houseExitedAt", "houseEnteredAt"])
-      c[key] = finiteOr(c[key], -9999);
+      c[key] = Math.min(w.simTime, finiteOr(c[key], -9999));
     if (typeof c.state !== "string" || !c.state) c.state = "idle";
     if (typeof c.bubble !== "string") c.bubble = "";
     if (typeof c.goal !== "string") c.goal = "wonder at the clearing";
@@ -1351,9 +1373,9 @@ export function sanitiseWorld(w) {
     ...w.eggs.map((e) => finiteOr(e.id, 0)),
     ...w.foods.map((f) => finiteOr(f.id, 0)),
     ...w.placed.map((p) => finiteOr(p.id, 0)));
-  w.nextId = Math.max(Math.trunc(finiteOr(w.nextId, 0)), maxId + 1, 2);
-  w.nextHouseId = Math.max(Math.trunc(finiteOr(w.nextHouseId, 0)),
-    Math.max(0, ...w.houses.map((h) => finiteOr(h.id, 0))) + 1);
+  w.nextId = Math.min(MAX_SAFE_ID, Math.max(safeId(w.nextId, 2), Math.min(MAX_SAFE_ID, maxId + 1), 2));
+  w.nextHouseId = Math.min(MAX_SAFE_ID, Math.max(safeId(w.nextHouseId, 2),
+    Math.min(MAX_SAFE_ID, Math.max(0, ...w.houses.map((h) => safeId(h.id, 0))) + 1)));
   pruneIdMaps(w);
   if (!w.creatures.length && !w.memorial) return null;
   return w;
@@ -1379,7 +1401,7 @@ export function ensureMindIfNeeded(w) {
  * structures (e.g. mindcode core) cannot contain saved text and are
  * skipped instead of throwing on read-only properties. */
 function scrubWorldSafely(root, seen = new WeakSet(), depth = 0) {
-  if (!root || typeof root !== "object" || seen.has(root) || depth > 14) return root;
+  if (!root || typeof root !== "object" || seen.has(root) || depth > 40) return root;
   seen.add(root);
   if (Object.isFrozen(root)) return root;
   if (Array.isArray(root)) {

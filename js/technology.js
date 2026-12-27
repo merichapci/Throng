@@ -45,7 +45,11 @@ export function ensureTechnologyWorld(w){
  for(const [k,v] of Object.entries(t.effects))
   if(!Number.isFinite(v))delete t.effects[k];
   else t.effects[k]=Math.max(0,Math.min(2,v));
- for(const k of ["installations","automationTicks","farmTimer","researchTimer","robotTimer"])if(!Number.isFinite(t[k]))t[k]=0;
+ for(const k of ["installations","automationTicks"])t[k]=Math.min(1e9,Math.max(0,Number.isFinite(t[k])?t[k]:0));
+ t.farmTimer=Math.min(17.999,Math.max(0,Number.isFinite(t.farmTimer)?t.farmTimer%18:0));
+ t.researchTimer=Math.min(29.999,Math.max(0,Number.isFinite(t.researchTimer)?t.researchTimer%30:0));
+ t.robotTimer=Math.min(3600,Math.max(0,Number.isFinite(t.robotTimer)?t.robotTimer:0));
+ for(const robot of t.robots){robot.taskTimer=Math.min(3600,Math.max(0,robot.taskTimer||0));robot.work=Math.min(1e9,Math.max(0,robot.work||0));robot.cycles=Math.min(1e9,Math.max(0,Math.floor(robot.cycles||0)));}
 
  return t;
 }
@@ -70,7 +74,8 @@ export function technologyCycle(w,dt){
  }
  if(t.effects.farmProduction){
   t.farmTimer+=dt;
-  while(t.farmTimer>=18){
+  let farmIterations=0;
+  while(t.farmTimer>=18&&farmIterations++<4){
    t.farmTimer-=18;
    const farms=t.structures.filter(s=>s.kind==="farm");
    const seasonGrowth = { winter: 0.05, spring: 1.2, summer: 1.1, autumn: 0.65 }[w.ecosystem?.season] ?? 1;
@@ -82,6 +87,7 @@ export function technologyCycle(w,dt){
    }
    t.automationTicks++;
   }
+  if(t.farmTimer>=18)t.farmTimer%=18;
  }
  if(t.effects.cleanupSpeed&&(w.splats||[]).length){
   // stepWorld owns accident-site ageing; this system only records automation.

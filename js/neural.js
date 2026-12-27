@@ -30,9 +30,14 @@ function overlayMatrix(old,seeded){if(!Array.isArray(old))return seeded;
  return seeded.map((row,r)=>row.map((v,c)=>Number.isFinite(+old[r]?.[c])?clamp(Math.round(+old[r][c]),-127,127):v));}
 function overlayVector(old,seeded){if(!Array.isArray(old))return seeded;
  return seeded.map((v,i)=>Number.isFinite(+old[i])?clamp(Math.round(+old[i]),-127,127):v);}
+const validatedNeural=new WeakSet();
 export function ensureNeural(c,w){
  if(!c||typeof c!=="object")return null;
  const old=c.neuralBrain&&typeof c.neuralBrain==="object"?c.neuralBrain:{};
+ // Already validated this exact object: do not reseed/overlay ~11k
+ // weights every tick. A freshly parsed/cloned save is a new object
+ // and always gets the full validation below.
+ if(validatedNeural.has(old)&&old._float&&old.awakened)return old;
  const seeded=seedWeights();
  const m=Object.assign(old,{version:1,inputs:NIN,hidden:NHID,outputs:NOUT,
   w1:overlayMatrix(old.w1,seeded.w1),
@@ -59,15 +64,16 @@ export function ensureNeural(c,w){
  if(!m.awakened){m.awakened=true;
   journal(c,"Something new is growing in my mind: a little neural brain. It learns from my life, and I can imagine futures before I choose.");
   episode(c,w,"My neural brain awakened; I imagined my first futures.",.85);}
- c.neuralBrain=m;return m;
+ c.neuralBrain=m;validatedNeural.add(m);return m;
 }
-export function pruneNeural(c){const m=ensureNeural(c);if(!m)return;m.buffer=m.buffer.slice(-24);
+export function pruneNeural(c){const m=c?.neuralBrain;if(!m||typeof m!=="object")return;
+ if(Array.isArray(m.buffer))m.buffer=m.buffer.slice(-24);
  if(m.lastImagination?.options)m.lastImagination.options=m.lastImagination.options.slice(0,8);}
 export function neuralInputs(c,w){
  const env=w?.environment||{},eco=w?.ecosystem||{},body=c.embodiment?.body||{},f=c.feelings||{};
  const severity={clear:5,breeze:20,drizzle:40,rain:60,snow:65,storm:95}[env.weather]??25;
  const patches=Array.isArray(eco.patches)?eco.patches:[];
- const ripe=patches.reduce((s,p)=>s+num(p.ripe??p.berries??p.amount),0);
+ const ripe=patches.reduce((s,p)=>s+num(p.fruit??p.ripe??p.berries??p.amount),0);
  const robots=w?.technology?.robots||[];const robotList=Array.isArray(robots)?robots:Object.values(robots||{});
  const robotHealth=robotList.length?robotList.reduce((s,r)=>s+num(r.condition??r.health,80),0)/robotList.length:80;
  const conditions=[];const push=v=>{if(Number.isFinite(+v))conditions.push(+v);};

@@ -606,11 +606,13 @@ function renderPlan(plan) {
     const out = audioCtx.createGain();
     out.gain.value = 1;
     let destination = master;
+    let pannerNode = null;
     if (typeof audioCtx.createStereoPanner === "function") {
       const panner = audioCtx.createStereoPanner();
       panner.pan.value = note.pan || 0;
       panner.connect(master);
       destination = panner;
+      pannerNode = panner;
       active.add(panner);
     }
     out.connect(destination);
@@ -688,7 +690,7 @@ function renderPlan(plan) {
       breathFilter.connect(breathGain);
       breathGain.connect(out);
     }
-    const nodes = [out, env, direct, directGain, ...formantPaths, ...voices,
+    const nodes = [out, env, direct, directGain, ...(pannerNode ? [pannerNode] : []), ...formantPaths, ...voices,
       ...(lfo ? [lfo, lfoGain] : []),
       ...(breathSource ? [breathSource, breathFilter, breathGain] : [])];
     for (const n of nodes) active.add(n);

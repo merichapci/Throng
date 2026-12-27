@@ -66,7 +66,7 @@ export const RECIPES={
  cleaningKit:{label:"cleaning kit",cost:{fibre:1,water:1},makes:{cleaningKits:1},why:"clean dust, mud and sensors"},
  compost:{label:"compost",cost:{leaves:2,soil:1},makes:{compost:2},why:"feed soil and regrowth"},
 };
-const SOURCE_SPOTS={berries:[5,8],fruit:[17,5],seeds:[9,15],mushrooms:[4,14],roots:[8,17],honey:[18,8],fish:[7,13],wood:[16,16],stone:[3,10],clay:[6,15],fibre:[11,17],leaves:[15,18],resin:[19,7],soil:[10,14],water:[7,12],metal:[13,7],plastic:[14,8],wires:[12,6],chips:[15,6],compost:[9,16]};
+const SOURCE_SPOTS={berries:[5,8],fruit:[17,5],seeds:[9,15],mushrooms:[8.5,14],roots:[10,17],honey:[18,8],fish:[7,13],wood:[16,16],stone:[5,10],clay:[9.5,15],fibre:[11,17],leaves:[15,18],resin:[19,7],soil:[10,14],water:[7,12],metal:[13,7],plastic:[14,8],wires:[12,6],chips:[15,6],compost:[9,16]};
 const DEFAULT_INV={berries:2,fruit:1,seeds:1,preservedFood:1,wood:3,stone:2,clay:1,fibre:2,leaves:2,resin:1,soil:1,water:3,metal:2,plastic:1,wires:2,gears:1,sensors:1,chips:1,batteries:1,joints:1,cameras:0,microphones:0,coolingFans:0,lubricant:1,cleaningKits:1,baskets:1,tools:1,pots:1,blankets:1,shelterPanels:1,compost:1};
 
 export function ensureResources(c,w){
@@ -82,7 +82,7 @@ export function ensureResources(c,w){
  }
  r.sources=r.sources.filter(isObj).slice(0,28).map(s=>{
   const kind=RESOURCE_DEFS[s.kind]?s.kind:"wood";const spot=SOURCE_SPOTS[kind]||[11,11];
-  return{id:String(s.id||`source-${kind}`).slice(0,40),kind,x:clamp(finite(s.x,spot[0]),.6,21.4),y:clamp(finite(s.y,spot[1]),.6,21.4),
+  return{id:String(s.id||`source-${kind}`).slice(0,40),kind,x:spot[0],y:spot[1],
    amount:clamp(finite(s.amount,20),0,60),max:clamp(finite(s.max,34),8,60),regrow:clamp(finite(s.regrow,RESOURCE_DEFS[kind].season),0,1.5)};
  });
  if(!isObj(r.power))r.power={};
@@ -266,14 +266,20 @@ export function resourcesCycle(c,w,dtRaw){
  maintain(c,w,r,dt);
  const choice=chooseNeed(c,w,r);r.need=choice.kind;r.plan=choice.plan;
  r.timer-=dt;r.craftTimer-=dt;r.journalTimer-=dt;
- if(r.timer<=0&&c.state!=="sleep"){
-  r.timer=55+Math.random()*45;
+ if(r.timer<=0&&c.state!=="sleep"&&!c.insideHouseId){
   const source=r.sources.find(s=>s.kind===r.need);
   if(source&&source.amount>=1&&(r.inventory[r.need]||0)<RESOURCE_DEFS[r.need].cap-1){
-   if(!c.insideHouseId){c.tx=source.x;c.ty=source.y;c.goal=`gather ${RESOURCE_DEFS[r.need].label} because ${r.plan}`;}
-   const got=gatherResource(c,w,r.need,1+(r.inventory.baskets>0?.5:0));
-   if(got>0&&r.journalTimer<=0){journal(c,`🌱 ${r.lastAction} I know why: ${r.plan}.`);r.journalTimer=900;}
+   const nearSource=Math.hypot(finite(c.x,11)-source.x,finite(c.y,11)-source.y)<2.2;
+   if(!nearSource){
+    c.tx=source.x;c.ty=source.y;c.goal=`gather ${RESOURCE_DEFS[r.need].label} because ${r.plan}`;
+    r.timer=8; // travel first; gather only on arrival
+   }else{
+    r.timer=55+Math.random()*45;
+    const got=gatherResource(c,w,r.need,1+(r.inventory.baskets>0?.5:0));
+    if(got>0&&r.journalTimer<=0){journal(c,`🌱 ${r.lastAction} I know why: ${r.plan}.`);r.journalTimer=900;}
+   }
   }else if(source&&source.amount<1){
+   r.timer=55+Math.random()*45;
    r.lastAction=`${RESOURCE_DEFS[r.need].label} is scarce at ${RESOURCE_DEFS[r.need].source}; I will let it regrow and use stores carefully.`;
   }
  }
@@ -289,12 +295,11 @@ export function resourcesCycle(c,w,dtRaw){
   }
  }
  // Eating meaningful food and recycling scraps; never a death trap.
- if(c.hunger<42&&r.inventory.preservedFood>=1){r.inventory.preservedFood--;c.hunger=clamp(c.hunger+34,0,100);r.lastAction="I ate preserved food I had stored for a lean time.";}
- else if(c.hunger<38&&r.inventory.berries>=1){r.inventory.berries--;c.hunger=clamp(c.hunger+24,0,100);}
+ if(c.state!=="sleep"&&c.hunger<42&&r.inventory.preservedFood>=1){r.inventory.preservedFood--;c.hunger=clamp(c.hunger+34,0,100);r.lastAction="I ate preserved food I had stored for a lean time.";}
+ else if(c.state!=="sleep"&&c.hunger<38&&r.inventory.berries>=1){r.inventory.berries--;c.hunger=clamp(c.hunger+24,0,100);}
  if(r.inventory.leaves>=4&&r.inventory.soil>=1&&Math.random()<dt*.004){craftResource(c,w,"compost");r.counters.recycled++;}
- if(w?.technology?.resources){
-  w.technology.resources.materials=clamp(Math.floor(r.inventory.wood+r.inventory.stone+r.inventory.metal),0,30);
- }
+ // technology.resources.materials is the robots'/ecosystem ledger;
+ // Tommy's personal inventory is separate and must not overwrite it.
 }
 export function resourcesActionBias(c,w,kind){
  const r=c?.resources;if(!isObj(r))return 0;

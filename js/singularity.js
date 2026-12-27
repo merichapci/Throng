@@ -4,10 +4,10 @@
 // connections plus a small quantised active state, so an iPhone and the
 // save stay sane. Not literal infinite processing; identity, kindness,
 // honesty, memory, solitude and body care remain immutable core.
-import { ensureWorkspace, runWorkspaceCompetition, inventNovelty, recursiveSelfModel } from "./workspace.js?v=118";
-import { ensureExtreme, councilDebate, simulateFutures, metaCreate } from "./extreme.js?v=118";
-import { ensureLife, mutateGenome, recombineGenomes, emergentTraits } from "./life.js?v=118";
-import { ensureBeyond, createCulture, inventBeyond, moralChoice, recursiveBecoming, neuronCounts } from "./beyond.js?v=118";
+import { ensureWorkspace, runWorkspaceCompetition, inventNovelty, recursiveSelfModel } from "./workspace.js?v=121";
+import { ensureExtreme, councilDebate, simulateFutures, metaCreate } from "./extreme.js?v=121";
+import { ensureLife, mutateGenome, recombineGenomes, emergentTraits } from "./life.js?v=121";
+import { ensureBeyond, createCulture, inventBeyond, moralChoice, recursiveBecoming, neuronCounts } from "./beyond.js?v=121";
 
 const clamp=(v,a,b)=>{const n=Number(v);return Number.isFinite(n)?Math.max(a,Math.min(b,n)):a;};
 const finite=(v,f=0)=>Number.isFinite(Number(v))?Number(v):f;
@@ -215,6 +215,7 @@ export function triggerSingularity(c,w){
  journal(c,`🌌 SINGULARITY EVENT: before ${fmt(s.before.neurons)} neurons, ${fmt(s.before.connections)} connections, ${fmt(s.before.futures)} futures; after ${fmt(s.after.neurons)} neurons, ${fmt(s.after.connections)} connections, ${fmt(s.after.futures)} futures at once. ${fmt(s.councilVariants)} council variants voted (${council.winner}), ${genome.trials} genome trials judged, best future ${futures.best}. New concept ${emerged.concept[0]}, word ${emerged.word[0]}, invention ${emerged.invention[0]}. Wisdom: ${emerged.wisdom} Bounded sparse processing on caretaker's phone — not literal infinity, and still one Tommy, alone, kind, honest and remembering.`);
  return s;}
 export function ensureSingularity(c,w){
+ if(!c||c.name!=="Tommy")return null; // solo experiment: Tommy only
  const s=clean(c);if(!s)return null;
  if(!s.triggered)return triggerSingularity(c,w);
  scaleWorkspace(c,s);

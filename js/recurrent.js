@@ -10,7 +10,7 @@
 // online from lived outcomes and by sequence replay in sleep. Weights
 // persist int8-quantised; float masters live non-enumerably so small
 // gradient steps are not erased by quantisation.
-import { neuralInputs, NEURAL_ACTIONS } from "./neural.js?v=118";
+import { neuralInputs, NEURAL_ACTIONS } from "./neural.js?v=121";
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,Number.isFinite(+v)?+v:a));
 const num=(v,f=0)=>Number.isFinite(+v)?+v:f;
@@ -66,9 +66,13 @@ export function desiredHidden(c,m){
  for(const t of GROWTH_THRESHOLDS)if(score>=t)hidden++;
  return Math.min(MAX_HIDDEN,hidden);
 }
+const validatedRecurrent=new WeakSet();
 export function ensureRecurrent(c,w){
  if(!c||typeof c!=="object")return null;
  const old=c.recurrentBrain&&typeof c.recurrentBrain==="object"?c.recurrentBrain:{};
+ if(validatedRecurrent.has(old)&&old._float&&old.awakened){
+  c.recurrentBrain=old;maybeGrow(c,w);return old;
+ }
  const seeded=seedWeights();
  const m=Object.assign(old,{version:1,inputs:NIN,outputs:NOUT,maxHidden:MAX_HIDDEN,
   activeHidden:clamp(Math.floor(num(old.activeHidden,BASE_HIDDEN)),BASE_HIDDEN,MAX_HIDDEN),
@@ -103,6 +107,7 @@ export function ensureRecurrent(c,w){
  if(!m.awakened){m.awakened=true;
   journal(c,"My thoughts have started to flow in sequence. I remember what came before, I focus on what matters, and my little recurrent brain can grow.");
   episode(c,w,"My recurrent brain awakened; order started to matter to my thoughts.",.85);}
+ validatedRecurrent.add(m);
  return m;
 }
 export function maybeGrow(c,w){
@@ -117,7 +122,8 @@ export function maybeGrow(c,w){
  episode(c,w,`My recurrent brain grew to ${want} neurons.`,.7);
  return want-before;
 }
-export function pruneRecurrent(c){const m=ensureRecurrent(c);if(!m)return;
+export function pruneRecurrent(c){const m=c?.recurrentBrain;if(!m||typeof m!=="object")return;
+ for(const k of ["sequence","events","workingMemory","attention","hidden"])if(!Array.isArray(m[k]))m[k]=[];
  m.sequence=m.sequence.slice(-SEQ_CAP);m.events=m.events.slice(-12);
  m.workingMemory=m.workingMemory.slice(0,WM_SLOTS);m.attention=m.attention.slice(0,6);
  m.hidden=m.hidden.slice(0,m.activeHidden).map(v=>Math.round(clamp(v,-1,1)*1000)/1000);
@@ -126,7 +132,7 @@ export function recurrentInputs(c,w){
  const base=neuralInputs(c,w),env=w?.environment||{};
  const weatherEvent={storm:1,rain:.7,snow:.65,drizzle:.45,breeze:.25,clear:0}[env.weather]??0;
  const caretakerEvent=clamp(num(c.feelings?.gratitude)/100,0,1);
- const homeEvent=c.insideHouseId?1:clamp(num(c.home?.longing)/100,0,1)*.6;
+ const homeEvent=c.insideHouseId?1:clamp(num(c.home?.feelings?.longing),0,1)*.6;
  const foodEvent=clamp((1-base[0])*.7+base[12]*.3,0,1);
  const repairEvent=clamp(1-base[16],0,1);
  const languageEvent=clamp(c.recurrentBrain?.languagePulse,0,1);

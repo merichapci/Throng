@@ -5,8 +5,8 @@
 // the house and world look exactly as before. It is noticeable only
 // through Tommy's thoughts, choices, journal and chat replies.
 // Everything runs locally; no extra cloud calls.
-import { recordInnerEpisode } from "./consciousness.js?v=118";
-import { phaseName } from "./embodiment.js?v=118";
+import { recordInnerEpisode } from "./consciousness.js?v=121";
+import { phaseName } from "./embodiment.js?v=121";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -234,11 +234,13 @@ function noteRitual(c, w, kind, text, valence = 0.6, salience = 0.55) {
 function harshOutside(w) {
   const e = w?.environment || {};
   const light = e.light ?? 0.8;
+  const weatherScore = { storm: 0.55, snow: 0.4, rain: 0.4, drizzle: 0.2 }[e.weather] || 0;
   return {
     rain: e.weather === "rain", drizzle: e.weather === "drizzle",
+    storm: e.weather === "storm", snow: e.weather === "snow",
     cold: (e.temperature ?? 16) < 10, dark: light < 0.22,
     windy: (e.wind ?? 0) > 0.55,
-    score: (e.weather === "rain" ? 0.4 : e.weather === "drizzle" ? 0.2 : 0)
+    score: weatherScore
       + ((e.temperature ?? 16) < 10 ? 0.25 : 0) + (light < 0.22 ? 0.25 : 0)
       + ((e.wind ?? 0) > 0.55 ? 0.15 : 0),
   };
@@ -321,8 +323,10 @@ export function workOnHome(c, w, dtRaw) {
 /** Eat from stored reserves when home and hungry (internal state only). */
 export function eatStoredFood(c, w) {
   const h = ensureHome(c, w);
-  const atHome = !!c.insideHouseId || houseDistance(c, w) < 2.2;
-  if (!atHome || c.state === "sleep" || h.storage.food < 1 || finite(c.hunger, 60) > 72) return false;
+  const now = w?.simTime || 0;
+  if (!c.insideHouseId || c.state === "sleep" || h.storage.food < 1
+      || finite(c.hunger, 60) > 72 || now - finite(h.lastStoredEatAt, -9999) < 120) return false;
+  h.lastStoredEatAt = now;
   h.storage.food = clamp(h.storage.food - 1, 0, 30);
   c.hunger = clamp(finite(c.hunger, 60) + 34, 0, 100);
   if (c.embodiment?.body) {

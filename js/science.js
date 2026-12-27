@@ -237,9 +237,19 @@ export function ensureDiscoverySystems(c){const s=ensureScholar(c);
 export function ensureDiscoveryWorld(w){const x=ensureScience(w);
  if(!isObj(x.knowledgeGraph))x.knowledgeGraph={};
  for(const key of ["openQuestions","experiments","interdisciplinary"])
-  x[key]=(Array.isArray(x[key])?x[key]:[]).filter(isObj);
- x.discoveryCount=Number.isFinite(x.discoveryCount)?x.discoveryCount:0;
- x.teachingCount=Number.isFinite(x.teachingCount)?x.teachingCount:0;
+  x[key]=(Array.isArray(x[key])?x[key]:[]).filter(isObj).slice(-80);
+ for(const item of x.interdisciplinary){
+  item.id=typeof item.id==="string"?item.id.slice(0,100):"cross-subject connection";
+  item.topics=(Array.isArray(item.topics)?item.topics:[]).filter(t=>typeof t==="string").map(t=>t.slice(0,60)).slice(0,6);
+  item.question=typeof item.question==="string"?item.question.slice(0,240):"";
+  item.discoveredBy=typeof item.discoveredBy==="string"?item.discoveredBy.slice(0,40):"Tommy";
+ }
+ for(const item of x.openQuestions){
+  if(Array.isArray(item.topics))item.topics=item.topics.filter(t=>typeof t==="string").map(t=>t.slice(0,60)).slice(0,6);
+  else if(item.topics!==undefined)item.topics=[];
+ }
+ x.discoveryCount=Math.min(1e9,Math.max(0,Math.floor(Number.isFinite(x.discoveryCount)?x.discoveryCount:0)));
+ x.teachingCount=Math.min(1e9,Math.max(0,Math.floor(Number.isFinite(x.teachingCount)?x.teachingCount:0)));
  return x;}
 function observeColony(w){const cs=w.creatures||[],h=cs.length?cs.reduce((n,c)=>n+(c.hunger||0),0)/cs.length:0;return{time:w.simTime||0,population:cs.length,food:(w.foods||[]).length,meanHunger:Number(h.toFixed(1)),settlements:(w.settlements||[]).length};}
 export function discoveryCycle(w,c){

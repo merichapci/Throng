@@ -35,10 +35,13 @@ export function ensureInventionWorld(w){
  for(const k of ["projects","library"])
   s[k]=(Array.isArray(s[k])?s[k]:[]).filter(isObj);
  for(const k of ["started","completed","prototypes","tests","failedTests","technologyLevel"])if(!Number.isFinite(s[k]))s[k]=0;
- for(const p of s.projects){
-  for(const k of ["team","parts","versions","tests"])
-   p[k]=(Array.isArray(p[k])?p[k]:[]).filter(x=>isObj(x)||typeof x==="string"||Number.isFinite(x));
+ for(const p of [...s.projects,...s.library]){
+  p.team=(Array.isArray(p.team)?p.team:[]).filter(x=>Number.isFinite(Number(x))).slice(0,12);
+  p.parts=(Array.isArray(p.parts)?p.parts:[]).filter(x=>typeof x==="string").map(x=>x.slice(0,80)).slice(0,12);
+  for(const k of ["versions","tests"])
+   p[k]=(Array.isArray(p[k])?p[k]:[]).filter(x=>isObj(x)||typeof x==="string"||Number.isFinite(x)).slice(-12);
   if(typeof p.status!=="string")p.status="designing";
+  p.era=Math.min(99,Math.max(0,Math.floor(Number.isFinite(Number(p.era))?Number(p.era):0)));
  }
  return s;
 }

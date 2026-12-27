@@ -26,8 +26,8 @@ const VALUES=["kindness","honesty","care for future-me","responsibility for robo
 function cleanList(v,cap,fields){return (Array.isArray(v)?v:[]).filter(isObj).slice(-cap).map(x=>{
  const o={};for(const f of fields)o[f]=typeof x[f]==="number"?finite(x[f]):txt(x[f],160);return o;});}
 function stateOf(c,w){return{hunger:clamp(finite(c.hunger,60),0,100),energy:clamp(finite(c.energy,60),0,100),
- joy:clamp(finite(c.feelings?.joy,50),0,100),season:String(w?.season||c.ecosystem?.season||"winter"),
- weather:String(w?.weather||"clear"),inside:!!c.insideHouseId,sleeping:!!(c.sleeping||c.isSleeping),
+ joy:clamp(finite(c.feelings?.joy,50),0,100),season:String(w?.ecosystem?.season||c.ecosystem?.season||"winter"),
+ weather:String(w?.environment?.weather||"clear"),inside:!!c.insideHouseId,sleeping:c.state==="sleep",
  ageDays:clamp(finite(c.age,0)/600,0,100000),simTime:finite(w?.simTime,0),
  battery:clamp(finite(c.resources?.power?.battery,70),0,100),
  stored:finite(c.resources?.inventory?.preservedFood,0)+finite(c.resources?.inventory?.berries,0)};}

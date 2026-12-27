@@ -2,14 +2,14 @@
 // One real hour away (or one simulated hour in play) advances roughly one year.
 // This is a bounded society-level history layer, not background execution.
 const YEAR_SECONDS = 3600;
-const MAX_YEARS_PER_ADVANCE = 5000;
+const MAX_YEARS_PER_ADVANCE = 240;
 
 const SEEN_CAP = 200;
 export function ensureCivilisationHistory(w) {
   if (!w.history || typeof w.history !== "object" || Array.isArray(w.history)) w.history = {};
   const h = w.history;
-  h.year = Number.isFinite(h.year) ? Math.max(0, h.year) : 0;
-  h.yearRemainder = Number.isFinite(h.yearRemainder) ? Math.max(0, h.yearRemainder) : 0;
+  h.year = Number.isFinite(h.year) ? Math.min(1000000, Math.max(0, Math.floor(h.year))) : 0;
+  h.yearRemainder = Number.isFinite(h.yearRemainder) ? Math.min(0.999999, Math.max(0, h.yearRemainder % 1)) : 0;
   const isObj = (x) => !!x && typeof x === "object" && !Array.isArray(x);
   h.events = (Array.isArray(h.events) ? h.events : []).filter(isObj).slice(-600);
   h.institutions = (Array.isArray(h.institutions) ? h.institutions : []).filter(isObj).slice(-60);
@@ -22,7 +22,7 @@ export function ensureCivilisationHistory(w) {
       .map(String))].slice(-SEEN_CAP);
   }
   if (typeof h.era !== "string" || !h.era) h.era = "The First Clearing";
-  h.lastCensusYear = Number.isFinite(h.lastCensusYear) ? h.lastCensusYear : -1;
+  h.lastCensusYear = Number.isFinite(h.lastCensusYear) ? Math.min(1000000, Math.max(-1, Math.floor(h.lastCensusYear))) : -1;
   if (!h.events.length) addEvent(w, "founding", "The First Clearing",
     (w.creatures || []).length <= 1
       ? "The first recorded chapter of Tommy's story begins."

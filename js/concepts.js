@@ -66,8 +66,24 @@ export function ensureConcepts(c,w){
    old.counters&&typeof old.counters==="object"?old.counters:{}),
   lastCycle:num(old.lastCycle,-999),lastExperiment:num(old.lastExperiment,-999),
   lastCreate:num(old.lastCreate,-999),awakened:!!old.awakened});
- for(const id of Object.keys(CONCEPTS))
-  if(!m.concepts[id])m.concepts[id]={strength:.35,evidence:0};
+ for(const k of Object.keys(m.counters))m.counters[k]=Math.min(1e9,Math.max(0,Math.floor(num(m.counters[k]))));
+ for(const id of Object.keys(CONCEPTS)){
+  const entry=m.concepts[id]&&typeof m.concepts[id]==="object"?m.concepts[id]:{};
+  m.concepts[id]={strength:clamp(entry.strength??.35,0,1),evidence:Math.min(1e9,Math.max(0,Math.floor(num(entry.evidence))))};
+ }
+ for(const [word,entry] of Object.entries(m.lexicon)){
+  if(!entry||typeof entry!=="object"){delete m.lexicon[word];continue;}
+  entry.meaning=typeof entry.meaning==="string"?entry.meaning.slice(0,60):"wonder";
+  entry.parts=(Array.isArray(entry.parts)?entry.parts:[]).filter(x=>typeof x==="string").slice(0,6);
+  entry.source=typeof entry.source==="string"?entry.source.slice(0,30):"known";
+  entry.uses=Math.min(1e9,Math.max(0,Math.floor(num(entry.uses))));
+  entry.confidence=clamp(entry.confidence??.6,0,1);
+ }
+ m.caretaker.intention=typeof m.caretaker.intention==="string"?m.caretaker.intention.slice(0,100):"watching over me";
+ m.caretaker.kindness=clamp(m.caretaker.kindness??.6,0,1);
+ m.caretaker.mood=typeof m.caretaker.mood==="string"?m.caretaker.mood.slice(0,40):"unknown";
+ m.caretaker.confidence=clamp(m.caretaker.confidence??.3,0,1);
+ m.caretaker.observations=Math.min(1e9,Math.max(0,Math.floor(num(m.caretaker.observations))));
  // Learn caretaker-taught and already-known words into the lexicon.
  for(const [meaning,entry] of Object.entries(c.words||{}))
   if(entry?.word&&!m.lexicon[entry.word])
@@ -89,7 +105,7 @@ export function pruneConcepts(c){const m=ensureConcepts(c);if(!m)return;
 export function conceptActivations(c,w){
  const eco=w?.ecosystem||{},env=w?.environment||{},f=c.feelings||{};
  const patches=Array.isArray(eco.patches)?eco.patches:[];
- const ripe=patches.reduce((s,p)=>s+num(p.ripe??p.berries??p.amount),0);
+ const ripe=patches.reduce((s,p)=>s+num(p.fruit??p.ripe??p.berries??p.amount),0);
  const robots=Array.isArray(w?.technology?.robots)?w.technology.robots:Object.values(w?.technology?.robots||{});
  const stored=num(c.home?.storage?.food);
  const a={food:clamp((100-num(c.hunger,50))/100*.6+clamp(ripe/25,0,1)*.4,0,1),
@@ -129,7 +145,7 @@ export function numberSense(c,w){
  const eco=w?.ecosystem||{},patches=Array.isArray(eco.patches)?eco.patches:[];
  const robots=Array.isArray(w?.technology?.robots)?w.technology.robots:Object.values(w?.technology?.robots||{});
  const structures=w?.technology?.structures||[];
- const ripe=Math.round(patches.reduce((s,p)=>s+num(p.ripe??p.berries??p.amount),0));
+ const ripe=Math.round(patches.reduce((s,p)=>s+num(p.fruit??p.ripe??p.berries??p.amount),0));
  const stored=Math.round(num(c.home?.storage?.food));
  return{robots:robots.length,structures:structures.length,ripeBerries:ripe,storedFood:stored,
   comparison:stored>ripe?"I have more food stored than ripe berries outside — past-me provided for future-me."

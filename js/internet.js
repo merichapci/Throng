@@ -7,7 +7,7 @@
 // followed. No API keys, no Cloudflare/KV calls, no messaging or posting,
 // no visuals or player UI. He stays alone in his world; this is a small
 // library window, not a door out.
-import { recordInnerEpisode } from "./consciousness.js?v=118";
+import { recordInnerEpisode } from "./consciousness.js?v=121";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -78,7 +78,9 @@ const NAME_RE = new RegExp(
   + `|${NAME_PARTS[1]}[\\s'’_-]*${NAME_PARTS[0]}`
   + `|${NAME_PARTS[0]}|${NAME_PARTS[1]})(?:'s|’s|s)?\\b`, "gi");
 export function scrubCaretakerName(text) {
-  return String(text ?? "").replace(NAME_RE, (match, offset, whole) => {
+  const clean = String(text ?? "").normalize("NFKC")
+    .replace(/[\u00AD\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2064\uFEFF]/g, "");
+  return clean.replace(NAME_RE, (match, offset, whole) => {
     const possessive = /['’]s$/i.test(match);
     const before = whole.slice(0, offset);
     const sentenceStart = !before.trim() || /[.!?…]\s*$/.test(before);
@@ -101,6 +103,7 @@ function topicWordBlocked(word) {
   const parts = word.split(/[-_']+/).filter(Boolean);
   const joined = parts.join("");
   const candidates = [word, joined, ...parts];
+  if (candidates.some(cand => NAME_PARTS.some(part => cand.includes(part)))) return true;
   return candidates.some(cand =>
     [...singularForms(cand)].some(form => BLOCKED.has(form)));
 }
@@ -109,7 +112,7 @@ function topicWordBlocked(word) {
  * personal, unsafe, long or sentence-like never becomes a query. */
 export function sanitizeTopic(raw) {
   if (typeof raw !== "string") return null;
-  let t = raw.toLowerCase().replace(/[^a-z0-9\s'-]/g, " ").replace(/\s+/g, " ").trim();
+  let t = raw.normalize("NFKC").replace(/[\u00AD\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2064\uFEFF]/g, "").toLowerCase().replace(/[^a-z0-9\s'-]/g, " ").replace(/\s+/g, " ").trim();
   t = t.replace(/^(the|a|an)\s+/, "");
   if (!t || t.length < 3 || t.length > 42) return null;
   const words = t.split(" ");
@@ -388,6 +391,23 @@ async function fetchJson(fetchImpl, url) {
     if (Number.isFinite(declared) && declared > MAX_RESPONSE_CHARS) {
       throw new Error("response too large");
     }
+    if (response.body && typeof response.body.getReader === "function") {
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let body = "";
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        body += decoder.decode(value, { stream: true });
+        if (body.length > MAX_RESPONSE_CHARS) {
+          try { await reader.cancel(); } catch { /* already closed */ }
+          throw new Error("response too large");
+        }
+      }
+      body += decoder.decode();
+      if (body.length > MAX_RESPONSE_CHARS) throw new Error("response too large");
+      return JSON.parse(body);
+    }
     if (typeof response.text === "function") {
       const body = await response.text();
       if (typeof body !== "string" || body.length > MAX_RESPONSE_CHARS) {
@@ -395,7 +415,7 @@ async function fetchJson(fetchImpl, url) {
       }
       return JSON.parse(body);
     }
-    return await response.json();
+    throw new Error("response body unavailable");
   } finally {
     if (timeout) clearTimeout(timeout);
   }

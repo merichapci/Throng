@@ -7,7 +7,7 @@
 // his own paws and/or directs his builder robot, and journals it with
 // pride. Small life (birds, insects, fish) is ambient world, never
 // companions — the alone experiment is unchanged. No extra cloud calls.
-import { recordInnerEpisode } from "./consciousness.js?v=118";
+import { recordInnerEpisode } from "./consciousness.js?v=121";
 
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const arr = (v) => (Array.isArray(v) ? v.filter(isObj) : []);
@@ -54,14 +54,20 @@ export const SEASONS = {
     weather: { clear: 0.34, breeze: 0.26, drizzle: 0.17, rain: 0.17, snow: 0.01, storm: 0.05 },
     blurb: "leaves falling, last harvests — time to gather and store before winter" },
 };
+let seasonCache = { key: "", value: null };
 export function seasonForDate(date = new Date()) {
   const d = date instanceof Date ? date : new Date(date);
+  const cacheKey = Number.isFinite(d.getTime())
+    ? `${d.getFullYear()}-${d.getMonth()}` : "invalid";
+  if (seasonCache.key === cacheKey) return seasonCache.value;
   const month = Number.isFinite(d.getTime()) ? d.getMonth() : 11;
   const name = month === 11 || month <= 1 ? "winter"
     : month <= 4 ? "spring" : month <= 7 ? "summer" : "autumn";
-  return { name, ...SEASONS[name], month,
+  const value = { name, ...SEASONS[name], month,
     key: `${d.getFullYear()}-${name}`,
     monthName: d.toLocaleDateString([], { month: "long" }) };
+  seasonCache = { key: cacheKey, value };
+  return value;
 }
 export function pickSeasonalWeather(seasonName, roll = Math.random()) {
   const weights = (SEASONS[seasonName] || SEASONS.winter).weather;
