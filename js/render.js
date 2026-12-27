@@ -1,8 +1,8 @@
 // Isometric renderer: checkered-green diamond clearing, royal-blue
 // zigzag river down the left, grey-blue rocks, round pixel trees.
-import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=138";
-import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=138";
-import { seasonForDate } from "./ecosystem.js?v=138";
+import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=139";
+import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=139";
+import { seasonForDate } from "./ecosystem.js?v=139";
 const seasonOf = (w) => w?.ecosystem?.season || w?.environment?.season || seasonForDate().name;
 
 export function computeFraming(wpx,hpx,cols=22,rows=22){
@@ -136,11 +136,7 @@ export function replyBubbleFontSize(canvasW) {
   return Math.max(14, Math.min(16, canvasW / 26));
 }
 export function visibleCanvasHeight(canvasH) {
-  // Canvas overscans past the visible viewport top and bottom (v126/v127);
-  // bubble caps are fractions of what the caretaker can actually see.
-  const over = typeof window !== "undefined"
-    ? (Number(window.__throngOverscan) || 0) + (Number(window.__throngTopOverscan) || 0) : 0;
-  return Math.max(200, canvasH - over);
+  return Math.max(200, canvasH);
 }
 export function replyBubbleMaxLines(canvasH, fontSize) {
   const lineHeight = fontSize * 1.45;
@@ -166,23 +162,13 @@ export function bubbleSafeArea(canvasW, canvasH = 640) {
   // Real device safe-area insets (notch / home indicator), measured by
   // main.js; landscape notch insets widen the side margins too.
   const device = (typeof window !== "undefined" && window.__throngSafeInsets) || {};
-  // v133: canvas overscans into both side corners too; bubbles stay
-  // inside the visible screen, not the overscan.
-  const sideOver = typeof window !== "undefined"
-    ? Number(window.__throngLeftOverscan) || 0 : 0;
-  const left = inset + (Number(device.left) || 0) + sideOver;
-  const right = inset + (Number(device.right) || 0) + sideOver;
-  const topOver = typeof window !== "undefined"
-    ? Number(window.__throngTopOverscan) || 0 : 0;
-  const top = 48 + (Number(device.top) || 0) + topOver; // v119 pill row; v127 top overscan
-  // v124: reserve the bottom bar's measured height, not a fixed guess.
+  const left = inset + (Number(device.left) || 0);
+  const right = inset + (Number(device.right) || 0);
+  const top = 56 + (Number(device.top) || 0); // below the pill row
+  // Reserve the bottom bar's measured height, not a fixed guess.
   const measured = typeof window !== "undefined"
     ? Number(window.__throngBottomClearance) || 0 : 0;
-  // v127: canvas overscans below the visible viewport; bubbles must
-  // still clear the visible bottom bar, not the overscan bottom.
-  const overscan = typeof window !== "undefined"
-    ? Number(window.__throngOverscan) || 0 : 0;
-  const bottom = Math.max(96 + (Number(device.bottom) || 0), measured + 8) + overscan;
+  const bottom = Math.max(96 + (Number(device.bottom) || 0), measured + 8);
   return {
     left, right, top, bottom,
     maxWidth: Math.max(72, Math.min(340, w - left - right)),

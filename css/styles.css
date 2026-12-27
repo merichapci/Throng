@@ -206,25 +206,25 @@ body {
 
 /* Floating Talk shortcut lives outside the game stage so no game layer can cover it. */
 #talk-quick {
-  position: fixed !important;
-  right: 18px !important;
-  bottom: calc(86px + env(safe-area-inset-bottom)) !important;
-  z-index: 2147483647 !important;
-  display: grid !important;
-  place-items: center !important;
-  width: 60px !important;
-  height: 60px !important;
-  border-radius: 50% !important;
-  background: #ffe27a !important;
-  border: 3px solid #6b4b16 !important;
-  color: #30230b !important;
-  font-size: 27px !important;
-  box-shadow: 0 4px 0 rgba(0,0,0,.35) !important;
-  cursor: pointer !important;
-  pointer-events: auto !important;
-  touch-action: manipulation !important;
+  position: fixed;
+  right: 18px;
+  bottom: 86px;
+  z-index: 35;
+  display: grid;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: #ffe27a;
+  border: 3px solid #6b4b16;
+  color: #30230b;
+  font-size: 27px;
+  box-shadow: 0 4px 0 rgba(0,0,0,.35);
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
 }
-#talk-quick:active { background: #fff3c9 !important; transform: scale(.96); }
+#talk-quick:active { background: #fff3c9; transform: scale(.96); }
 #talk-quick:disabled { opacity: .65; }
 
 /* --- Bug-fix pass: sticky panel headers, chat/journal/memorial, layout --- */
@@ -280,7 +280,7 @@ body {
 #journal-btn { white-space:nowrap; border:0; border-radius:999px; padding:4px 12px; font-size:11px; font-weight:700; background:rgba(0,0,0,.35); color:#ffe9a8; cursor:pointer; font-family:inherit; }
 #loading { z-index:50; }
 #loading button { font:inherit; font-weight:900; padding:10px 16px; border-radius:8px; border:2px solid #6d757e; background:#ffe9a8; color:#2e353c; cursor:pointer; }
-body.panel-open #talk-quick { display:none !important; }
+body.panel-open #talk-quick { display:none; }
 @media (max-width:560px) {
   #log-panel, #journal-panel { left:72px; right:8px; width:auto; top:calc(88px + env(safe-area-inset-top)); }
   #panel { width:min(96vw, 380px); max-height:62dvh; }
@@ -311,8 +311,7 @@ body.panel-open #talk-quick { display:none !important; }
   #pop-count { min-width:40px; padding:1px 5px; }
   #pop-num { font-size:13px; }
   #bottom-bar { bottom:calc(6px + env(safe-area-inset-bottom)); gap:5px; }
-  #talk-quick { width:48px !important; height:48px !important; font-size:22px !important;
-    bottom:calc(56px + env(safe-area-inset-bottom)) !important; right:12px !important; }
+  #talk-quick { width:48px; height:48px; font-size:22px; }
   #talk-bar { bottom:calc(48px + env(safe-area-inset-bottom)); }
   #panel { max-height:82dvh; }
   #log-panel, #journal-panel { top:calc(8px + env(safe-area-inset-top)); max-height:86dvh; }
@@ -325,7 +324,6 @@ body.panel-open #talk-quick { display:none !important; }
   #bottom-bar button, #sync-status, #hint { font-size:10px; padding:6px 8px; }
   /* Talk box and shortcut clear the wrapped bottom bar. */
   #talk-bar { bottom:calc(104px + env(safe-area-inset-bottom)); width:calc(100vw - 16px); }
-  #talk-quick { bottom:calc(168px + env(safe-area-inset-bottom)) !important; right:12px !important; }
   #panel { bottom:calc(8px + env(safe-area-inset-bottom)); max-height:60dvh; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -339,8 +337,7 @@ body.panel-open #talk-quick { display:none !important; }
 #toast { pointer-events:none; }
 #toolbar { left:calc(12px + env(safe-area-inset-left)); }
 #pop-badge { right:calc(12px + env(safe-area-inset-right)); }
-#talk-quick { right:calc(18px + env(safe-area-inset-right)) !important; }
-body.memorial-open #talk-quick { display:none !important; }
+body.memorial-open #talk-quick { display:none; }
 #teach input, #teach select { font-size:16px; }
 #bottom-bar button, #sync-status { min-height:40px; }
 #egg-num { color:#2e353c; }
@@ -362,8 +359,6 @@ body.memorial-open #talk-quick { display:none !important; }
 @media (max-width:560px) {
   /* Talk box + shortcut clear the wrapped bottom bar at 421-560 too. */
   #talk-bar { bottom:calc(104px + env(safe-area-inset-bottom)); width:calc(100vw - 16px); }
-  #talk-quick { bottom:calc(168px + env(safe-area-inset-bottom)) !important;
-    right:calc(12px + env(safe-area-inset-right)) !important; }
   #log-panel, #journal-panel { left:calc(72px + env(safe-area-inset-left)); }
 }
 @media (orientation:landscape) and (max-height:500px) {
@@ -371,7 +366,6 @@ body.memorial-open #talk-quick { display:none !important; }
   #pop-badge { right:calc(8px + env(safe-area-inset-right)); }
   #talk-bar { bottom:calc(52px + env(safe-area-inset-bottom));
     width:min(520px, calc(100vw - 170px)); }
-  #talk-quick { right:calc(12px + env(safe-area-inset-right)) !important; }
   #panel { width:min(92vw, 430px); }
   #log-panel, #journal-panel { right:calc(8px + env(safe-area-inset-right));
     width:min(46vw, 340px); }
@@ -398,12 +392,10 @@ body.memorial-open #talk-quick { display:none !important; }
 @media (max-width:560px) {
   #bottom-bar { gap:3px; padding:0 6px; }
   #bottom-bar button, #sync-status { min-height:32px; font-size:10px; padding:5px 7px; }
-  #talk-quick { bottom:calc(92px + env(safe-area-inset-bottom)) !important; }
   #talk-bar { bottom:calc(82px + env(safe-area-inset-bottom) + var(--keyboard-inset, 0px)); }
 }
 @media (orientation:landscape) and (max-height:500px) {
   #bottom-bar { max-width:100vw; }
-  #talk-quick { bottom:calc(52px + env(safe-area-inset-bottom)) !important; }
 }
 
 /* Live connection indicator (cloud AI), top-left above the T logo.
@@ -412,570 +404,151 @@ body.memorial-open #talk-quick { display:none !important; }
 #live-status.live-live { color:#7dffb0; }
 #live-status.live-checking { color:#ffd98a; }
 #live-status.live-offline { color:#b8c0c8; }
+/* v139: one clean screen layout. The stage is the visible dynamic
+   viewport and the canvas exactly fills it. Controls use safe areas. */
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0; width: 100%; height: 100dvh;
+  overflow: hidden; overscroll-behavior: none; background: #17463a;
+}
+body { position: static; }
+input, textarea, select { font-size: 16px; }
+button { min-width: 44px; min-height: 44px; touch-action: manipulation; }
+[hidden] { display: none !important; }
 
-/* v119: iPhone 16 Pro Max (440x956) bookmark / Home Screen fit.
-   Dynamic viewport units so Safari chrome and standalone mode both
-   fill the real screen; safe-area insets keep every control inside.
-   The live pill gets its own reserved row above the T badge instead
-   of hiding in the safe-area gap, so it is always fully visible. */
-html, body { width:100%; height:100%; height:100dvh; }
-body { position:fixed; inset:0; overscroll-behavior:none; }
-#stage { position:fixed; inset:0; width:100vw; width:100dvw; height:100vh; height:100dvh; }
-#game { width:100%; height:100%; }
+#stage {
+  position: fixed; inset: 0;
+  width: 100dvw; height: 100dvh;
+  overflow: hidden; background: #17463a;
+}
+#game {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  display: block; z-index: 0;
+}
+
+/* Pills sit below the status blur; toolbar/population below them. */
 #live-status {
-  top:calc(env(safe-area-inset-top) + 16px);
-  left:calc(12px + env(safe-area-inset-left));
-  transform:none; z-index:30;
-  padding:3px 9px; font-size:11px; font-weight:800; line-height:1.2;
-  background:rgba(6,32,24,.92);
-  border:1px solid rgba(125,255,176,.55);
-  box-shadow:0 2px 8px rgba(0,0,0,.45);
+  top: calc(env(safe-area-inset-top, 0px) + 20px);
+  left: calc(12px + env(safe-area-inset-left, 0px));
+  z-index: 30; padding: 3px 9px;
+  font-size: 11px; font-weight: 800; line-height: 1.2;
+  background: rgba(6,32,24,.92);
+  border: 1px solid rgba(125,255,176,.55);
+  box-shadow: 0 2px 8px rgba(0,0,0,.45);
 }
-#live-status.live-checking { border-color:rgba(255,217,138,.6); }
-#live-status.live-offline { border-color:rgba(184,192,200,.5); }
-#toolbar { top:calc(env(safe-area-inset-top) + 46px); }
-#pop-badge { top:calc(env(safe-area-inset-top) + 46px); }
-#toast { top:calc(env(safe-area-inset-top) + 46px); }
-#log-panel, #journal-panel { top:calc(env(safe-area-inset-top) + 140px); max-height:min(70dvh, 640px); }
-#bottom-bar { bottom:calc(env(safe-area-inset-bottom) + 8px); }
-@media (max-width:560px) {
-  #live-status { font-size:11px; padding:3px 9px; }
-  #log-panel, #journal-panel { top:calc(env(safe-area-inset-top) + 132px); }
-  #toast { top:calc(env(safe-area-inset-top) + 150px); }
+#live-status.live-checking { border-color: rgba(255,217,138,.6); }
+#live-status.live-offline { border-color: rgba(184,192,200,.5); }
+#world-clock {
+  position: absolute; z-index: 30; pointer-events: none;
+  top: calc(env(safe-area-inset-top, 0px) + 20px);
+  right: calc(12px + env(safe-area-inset-right, 0px));
+  display: flex; flex-direction: column; align-items: flex-end;
+  padding: 1px 8px; border-radius: 999px; text-align: right; white-space: nowrap;
+  color: #eafff1; background: rgba(6,32,24,.92);
+  border: 1px solid rgba(125,255,176,.55);
+  box-shadow: 0 2px 8px rgba(0,0,0,.45);
+  font-size: 10px; font-weight: 800; line-height: 1.12;
 }
-/* Large portrait phones (incl. 16 Pro Max): use the extra height,
-   keep the world full-bleed and controls clear of the home bar. */
-@media (orientation:portrait) and (min-width:400px) and (min-height:800px) {
-  #bottom-bar { padding:0 10px; gap:6px; }
-  #bottom-bar button, #sync-status { min-height:36px; font-size:11px; padding:6px 10px; }
-  #talk-quick { bottom:calc(env(safe-area-inset-bottom) + 104px) !important;
-    right:calc(14px + env(safe-area-inset-right)) !important; }
-  #talk-bar { bottom:calc(env(safe-area-inset-bottom) + 92px + var(--keyboard-inset, 0px)); }
-  #panel { bottom:calc(env(safe-area-inset-bottom) + 10px); max-height:64dvh; }
+#world-date { color: #ffffff; }
+#world-time { color: #7dffb0; font-size: 9px; }
+#toolbar {
+  z-index: 20; pointer-events: auto;
+  top: calc(env(safe-area-inset-top, 0px) + 56px);
+  left: calc(12px + env(safe-area-inset-left, 0px));
 }
-@media (orientation:landscape) and (max-height:500px) {
-  #live-status { top:calc(env(safe-area-inset-top) + 6px); font-size:11px; padding:3px 9px; }
-  #toolbar { top:calc(env(safe-area-inset-top) + 40px); }
-  #pop-badge { top:calc(env(safe-area-inset-top) + 40px); }
-  #log-panel, #journal-panel { top:calc(env(safe-area-inset-top) + 8px); }
+#pop-badge {
+  z-index: 20; pointer-events: none;
+  top: calc(env(safe-area-inset-top, 0px) + 56px);
+  right: calc(12px + env(safe-area-inset-right, 0px));
 }
-@media (display-mode:standalone) {
-  /* Home Screen bookmark: below status blur, above T. */
-  #live-status { top:calc(env(safe-area-inset-top) + 16px); }
-  #toolbar, #pop-badge { top:calc(env(safe-area-inset-top) + 46px); }
+#toast {
+  z-index: 30; pointer-events: none; overflow: hidden;
+  top: calc(env(safe-area-inset-top, 0px) + 150px);
+  left: calc(84px + env(safe-area-inset-left, 0px));
+  right: calc(84px + env(safe-area-inset-right, 0px));
+  transform: none; width: auto; margin-inline: auto;
+  max-width: min(520px, calc(100dvw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px) - 168px));
+  max-height: 40dvh;
 }
 
-/* v124: screen-fit audit fixes. The bottom bar's real height is
-   measured in main.js (--bottom-bar-height) so the talk button, talk
-   bar and bubble reserve always clear it, however long the sync text
-   gets. Approved iPhone 16 Pro Max layout is otherwise unchanged. */
-:root {
-  --bottom-bar-height: 78px;
-  --bottom-clearance: calc(env(safe-area-inset-bottom) + 8px + var(--bottom-bar-height));
-  --log-top: calc(env(safe-area-inset-top) + 140px);
-}
+/* Bottom controls stay inside the visible stage. */
 #bottom-bar {
-  padding-left: calc(8px + env(safe-area-inset-left));
-  padding-right: calc(8px + env(safe-area-inset-right));
+  z-index: 20; pointer-events: none;
+  left: 0; right: 0; width: 100%; max-width: 100%; transform: none;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 8px);
+  padding: 0 calc(10px + env(safe-area-inset-right, 0px)) 0 calc(10px + env(safe-area-inset-left, 0px));
 }
+#bottom-bar button, #bottom-bar #sync-status { pointer-events: auto; min-height: 44px; }
 #sync-status {
   flex: 0 1 auto; min-width: 0;
-  max-width: calc(100dvw - env(safe-area-inset-left) - env(safe-area-inset-right) - 16px);
+  max-width: calc(100dvw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px) - 16px);
   overflow: hidden; text-overflow: ellipsis;
 }
 #talk-quick {
-  bottom: calc(var(--bottom-clearance) + 12px) !important;
-  right: calc(14px + env(safe-area-inset-right)) !important;
+  position: fixed;
+  right: calc(14px + env(safe-area-inset-right, 0px));
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 112px);
+  z-index: 35;
 }
 #talk-bar {
-  /* Just above the keyboard when it is open, otherwise above the
-     bottom bar; capped so it can never leave the top of the screen. */
+  z-index: 35; pointer-events: auto;
+  left: calc(10px + env(safe-area-inset-left, 0px));
+  right: calc(10px + env(safe-area-inset-right, 0px));
+  transform: none; width: auto; max-width: none;
   bottom: min(
-    max(calc(var(--bottom-clearance) + 8px), calc(var(--keyboard-inset, 0px) + 6px)),
-    calc(100dvh - 72px - env(safe-area-inset-top)));
-  width: min(560px, calc(100dvw - env(safe-area-inset-left) - env(safe-area-inset-right) - 16px));
+    max(calc(env(safe-area-inset-bottom, 0px) + 104px), calc(var(--keyboard-inset, 0px) + 8px)),
+    calc(100dvh - 120px));
 }
-/* Toast corridor: between toolbar and population badge, never
-   shrink-to-fit from the centre. */
-#toast {
-  left: calc(84px + env(safe-area-inset-left));
-  right: calc(84px + env(safe-area-inset-right));
-  transform: none; width: auto;
-  max-width: min(520px, calc(100dvw - env(safe-area-inset-left) - env(safe-area-inset-right) - 168px));
-  margin-inline: auto;
-  max-height: min(40dvh, calc(100dvh - var(--bottom-clearance) - 120px));
-}
+#panel, #log-panel, #journal-panel, #memorial { overscroll-behavior: contain; }
 #panel {
-  width: min(380px, calc(100dvw - env(safe-area-inset-left) - env(safe-area-inset-right) - 16px));
-  max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 64px);
+  z-index: 25; pointer-events: auto;
+  width: min(380px, calc(100dvw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px) - 16px));
+  max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 64px);
 }
 #log-panel, #journal-panel {
-  top: var(--log-top);
-  right: calc(12px + env(safe-area-inset-right));
-  width: min(360px, calc(100dvw - env(safe-area-inset-left) - env(safe-area-inset-right) - 16px));
-  max-height: calc(100dvh - var(--log-top) - var(--bottom-clearance) - 8px);
+  z-index: 25; pointer-events: auto;
+  top: calc(env(safe-area-inset-top, 0px) + 148px);
+  right: calc(12px + env(safe-area-inset-right, 0px));
+  width: min(360px, calc(100dvw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px) - 16px));
+  max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 260px);
 }
 #memorial {
-  width: min(380px, calc(100dvw - env(safe-area-inset-left) - env(safe-area-inset-right) - 16px));
-  max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px);
-  overflow-y: auto;
+  z-index: 40; pointer-events: auto; overflow-y: auto;
+  width: min(380px, calc(100dvw - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px) - 16px));
+  max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 24px);
 }
+#loading { z-index: 60; pointer-events: none; }
+#loading:not([hidden]) { pointer-events: auto; }
+
 @media (max-width: 560px) {
-  :root { --log-top: calc(env(safe-area-inset-top) + 132px); }
   #log-panel, #journal-panel {
-    left: calc(72px + env(safe-area-inset-left));
-    right: calc(8px + env(safe-area-inset-right));
+    left: calc(72px + env(safe-area-inset-left, 0px));
+    right: calc(8px + env(safe-area-inset-right, 0px));
     width: auto;
   }
-  #toast { max-width: calc(100dvw - env(safe-area-inset-left) - env(safe-area-inset-right) - 168px); }
 }
-@media (orientation: portrait) and (min-width: 400px) and (min-height: 800px) {
-  #bottom-bar {
-    padding-left: calc(10px + env(safe-area-inset-left));
-    padding-right: calc(10px + env(safe-area-inset-right));
-  }
-  #talk-quick { bottom: calc(var(--bottom-clearance) + 12px) !important; }
-  #talk-bar {
-    bottom: min(
-      max(calc(var(--bottom-clearance) + 8px), calc(var(--keyboard-inset, 0px) + 6px)),
-      calc(100dvh - 72px - env(safe-area-inset-top)));
-  }
+@media (max-width: 360px) {
+  #live-status { font-size: 9px; max-width: 46vw; overflow: hidden; text-overflow: ellipsis; }
+  #world-clock { font-size: 9px; max-width: 48vw; overflow: hidden; }
+  #world-time { font-size: 8px; }
+  #world-date, #world-time { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+@media (max-width: 300px) {
+  #live-status, #world-clock { max-width: calc(50vw - 18px); }
 }
 @media (orientation: landscape) and (max-height: 500px) {
-  :root { --log-top: calc(env(safe-area-inset-top) + 8px); }
-  /* Below the landscape toolbar row and population badge. */
-  #toast {
-    top: calc(env(safe-area-inset-top) + 112px);
-    max-height: min(40dvh, calc(100dvh - var(--bottom-clearance) - 128px));
-  }
+  #live-status, #world-clock { top: calc(env(safe-area-inset-top, 0px) + 10px); }
+  #toolbar, #pop-badge { top: calc(env(safe-area-inset-top, 0px) + 44px); }
+  #toast { top: calc(env(safe-area-inset-top, 0px) + 112px); }
   #log-panel, #journal-panel {
-    left: auto;
-    right: calc(8px + env(safe-area-inset-right));
-    width: min(340px, 46dvw, calc(100dvw - env(safe-area-inset-left) - env(safe-area-inset-right) - 16px));
-    max-height: calc(100dvh - var(--log-top) - var(--bottom-clearance) - 8px);
+    top: calc(env(safe-area-inset-top, 0px) + 112px);
+    left: auto; right: calc(8px + env(safe-area-inset-right, 0px));
+    width: min(340px, 46dvw);
+    max-height: calc(100dvh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px) - 224px);
   }
-  #panel { width: min(430px, calc(100dvw - env(safe-area-inset-left) - env(safe-area-inset-right) - 16px)); }
-  #talk-bar { width: min(520px, calc(100dvw - env(safe-area-inset-left) - env(safe-area-inset-right) - 170px)); }
-}
-@media (max-width: 420px) {
-  /* Very narrow: corridor insets shrink with the screen. */
-  #toast {
-    left: calc(76px + env(safe-area-inset-left));
-    right: calc(76px + env(safe-area-inset-right));
-    max-width: calc(100dvw - env(safe-area-inset-left) - env(safe-area-inset-right) - 152px);
-  }
-}
-/* Standalone rules must not override landscape positioning. */
-@media (display-mode: standalone) and (orientation: portrait) {
-  #live-status { top: calc(env(safe-area-inset-top) + 16px); }
-  #toolbar, #pop-badge { top: calc(env(safe-area-inset-top) + 46px); }
-}
-@media (display-mode: standalone) and (orientation: landscape) and (max-height: 500px) {
-  #live-status { top: calc(env(safe-area-inset-top) + 6px); }
-  #toolbar, #pop-badge { top: calc(env(safe-area-inset-top) + 40px); }
-}
-@media (max-width: 420px) {
-  /* Talk bar clears the toolbar column on narrow screens. */
-  #talk-bar {
-    left: calc(76px + env(safe-area-inset-left));
-    right: calc(8px + env(safe-area-inset-right));
-    transform: none; width: auto;
-  }
-}
-
-/* v124: on-device standalone fit. iOS Home Screen mode can report
-   100dvh short / settle late, leaving bands or clipped controls even
-   when headless passes. JS measures the real layout viewport into
-   --app-w/--app-h; CSS uses those, with dvh only as pre-JS fallback.
-   Safe insets are variables so device values are used consistently. */
-:root{
-  --app-w:100dvw; --app-h:100dvh;
-  --safe-top:env(safe-area-inset-top,0px);
-  --safe-right:env(safe-area-inset-right,0px);
-  --safe-bottom:env(safe-area-inset-bottom,0px);
-  --safe-left:env(safe-area-inset-left,0px);
-  --bottom-clearance:calc(var(--safe-bottom) + 8px + var(--bottom-bar-height));
-  --log-top:calc(var(--safe-top) + 140px);
-}
-html,body{width:100%;height:100%;overflow:hidden} /* never size html/body from --app-*: feedback-expands mobile layout viewport */
-body{position:fixed;left:0;top:0;right:auto;bottom:auto}
-#stage{position:fixed;left:0;top:0;right:auto;bottom:auto;width:var(--app-w);height:var(--app-h)}
-#game{width:var(--app-w);height:var(--app-h)}
-#live-status{top:calc(var(--safe-top) + 16px);left:calc(12px + var(--safe-left))}
-#toolbar{top:calc(var(--safe-top) + 46px);left:calc(12px + var(--safe-left))}
-#pop-badge{top:calc(var(--safe-top) + 46px);right:calc(12px + var(--safe-right))}
-#bottom-bar{width:var(--app-w);max-width:var(--app-w);bottom:calc(var(--safe-bottom) + 8px);
-  padding-left:calc(8px + var(--safe-left));padding-right:calc(8px + var(--safe-right))}
-#talk-quick{bottom:calc(var(--bottom-clearance) + 12px)!important;right:calc(14px + var(--safe-right))!important}
-#talk-bar{transform:none!important;bottom:min(max(calc(var(--bottom-clearance) + 8px),calc(var(--keyboard-inset,0px) + 6px)),calc(var(--app-h) - 72px - var(--safe-top)));
-  width:min(560px,calc(var(--app-w) - var(--safe-left) - var(--safe-right) - 16px))}
-#toast{top:calc(var(--safe-top) + 46px);left:calc(84px + var(--safe-left));right:calc(84px + var(--safe-right));
-  max-width:min(520px,calc(var(--app-w) - var(--safe-left) - var(--safe-right) - 168px));
-  max-height:min(40dvh,calc(var(--app-h) - var(--bottom-clearance) - 120px))}
-#panel{bottom:calc(var(--safe-bottom) + 10px);width:min(380px,calc(var(--app-w) - var(--safe-left) - var(--safe-right) - 16px));
-  max-height:calc(var(--app-h) - var(--safe-top) - var(--safe-bottom) - 64px)}
-#log-panel,#journal-panel{top:var(--log-top);right:calc(12px + var(--safe-right));
-  width:min(360px,calc(var(--app-w) - var(--safe-left) - var(--safe-right) - 16px));
-  max-height:calc(var(--app-h) - var(--log-top) - var(--bottom-clearance) - 8px)}
-#memorial{width:min(380px,calc(var(--app-w) - var(--safe-left) - var(--safe-right) - 16px));
-  max-height:calc(var(--app-h) - var(--safe-top) - var(--safe-bottom) - 24px)}
-@media (max-width:560px){
-  :root{--log-top:calc(var(--safe-top) + 132px)}
-  #toast{top:calc(var(--safe-top) + 150px);max-width:calc(var(--app-w) - var(--safe-left) - var(--safe-right) - 168px)}
-  #log-panel,#journal-panel{left:calc(72px + var(--safe-left));right:calc(8px + var(--safe-right));width:auto}
-}
-@media (orientation:landscape) and (max-height:500px){
-  :root{--log-top:calc(var(--safe-top) + 8px)}
-  #live-status{top:calc(var(--safe-top) + 6px)}
-  #toolbar,#pop-badge{top:calc(var(--safe-top) + 40px)}
-  #toast{top:calc(var(--safe-top) + 112px);max-height:min(40dvh,calc(var(--app-h) - var(--bottom-clearance) - 128px))}
-  #log-panel,#journal-panel{left:auto;right:calc(8px + var(--safe-right));
-    width:min(340px,46dvw,calc(var(--app-w) - var(--safe-left) - var(--safe-right) - 16px))}
-  #talk-bar{width:min(520px,calc(var(--app-w) - var(--safe-left) - var(--safe-right) - 170px))}
-}
-@media (max-width:420px){
-  #toast{left:calc(76px + var(--safe-left));right:calc(76px + var(--safe-right));
-    max-width:calc(var(--app-w) - var(--safe-left) - var(--safe-right) - 152px)}
-  #talk-bar{left:calc(76px + var(--safe-left));right:calc(8px + var(--safe-right));transform:none;width:auto}
-}
-
-@media (orientation:landscape) and (max-height:500px){
-  #talk-bar{left:calc(76px + var(--safe-left));right:calc(8px + var(--safe-right));transform:none;width:auto}
-}
-
-/* v124: undo v119-v123 measured-viewport optimisation. It made the
-   Home Screen build full-screen but unclickable on iPhone. Restore
-   the simple pre-optimisation stage: fixed inset stage, canvas fills
-   it, controls are ordinary positioned elements above the canvas.
-   The Tommy live pill stays. */
-html,body{width:100%;height:100%;overflow:hidden}
-body{position:static;inset:auto}
-#stage{position:fixed;inset:0;width:auto;height:auto;overflow:hidden}
-#game{position:absolute;inset:0;width:100%!important;height:100%!important;z-index:0}
-[hidden]{display:none!important}
-#loading{pointer-events:none}
-#loading:not([hidden]){pointer-events:auto}
-#live-status{pointer-events:none;z-index:30;top:calc(env(safe-area-inset-top) + 16px);left:calc(12px + env(safe-area-inset-left))}
-#toolbar{z-index:20;pointer-events:auto;top:calc(env(safe-area-inset-top) + 46px);left:calc(12px + env(safe-area-inset-left))}
-#pop-badge{z-index:20;pointer-events:none;top:calc(env(safe-area-inset-top) + 46px);right:calc(12px + env(safe-area-inset-right))}
-#bottom-bar{z-index:20;pointer-events:none;width:100%;max-width:100%;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 8px)}
-#bottom-bar button,#bottom-bar #sync-status{pointer-events:auto;touch-action:manipulation}
-#toolbar button,#panel button,#log-panel button,#journal-panel button,#talk-bar button,#memorial button{touch-action:manipulation}
-#panel,#log-panel,#journal-panel{z-index:25;pointer-events:auto}
-#talk-bar{z-index:35;pointer-events:auto}
-#memorial{z-index:40;pointer-events:auto}
-#toast{pointer-events:none;z-index:30}
-#safe-probe{display:none!important;pointer-events:none!important}
-@media (orientation:landscape) and (max-height:500px){
-  #live-status{top:calc(env(safe-area-inset-top) + 6px)}
-  #toolbar,#pop-badge{top:calc(env(safe-area-inset-top) + 40px)}
-}
-
-/* v125: bottom dark-green band fix. In iOS Home Screen standalone
-   with a translucent status bar, fixed inset:0 anchors the stage
-   bottom to the shorter layout viewport, leaving a body-colour band
-   below the world and controls. Size the stage from the dynamic
-   viewport instead (top-anchored, no measured --app-* variables,
-   which broke tapping in v123); controls stay ordinary positioned
-   elements above the canvas, so everything remains clickable. */
-html,body{height:100vh;height:100dvh;overscroll-behavior:none}
-#stage{position:fixed;left:0;top:0;right:auto;bottom:auto;
-  width:100vw;width:100dvw;height:100vh;height:100dvh;overflow:hidden}
-#game{position:absolute;inset:0;width:100%!important;height:100%!important}
-/* Talk shortcut is fixed outside the stage: anchor it from the
-   dynamic-viewport top so it cannot float above a short layout
-   viewport bottom. 60px button + 12px gap above bottom clearance. */
-#talk-quick{top:calc(100vh - var(--bottom-clearance) - 72px)!important;
-  top:calc(100dvh - var(--bottom-clearance) - 72px)!important;
-  bottom:auto!important}
-
-/* v127: bottom band, different approach — canvas overscan.
-   On-device v125 screenshot: iOS Home Screen standalone reports a
-   layout viewport about a status-bar height short of the physical
-   screen, so a stage sized 100dvh ends ~63px above the bottom and
-   the body colour shows as a dark band under the controls. dvh,
-   inset:0 and measured variables all inherit that short height.
-   Fix: let the canvas paint well past the layout viewport
-   (100lvh + safe-top + 96px, at least 100dvh + 160px) while every
-   control stays anchored to the visible dvh viewport, so taps and
-   the talk bar are exactly where they were in v125. In standalone
-   the stage itself uses 100lvh, so if lvh is the true physical
-   height the bottom bar also drops to the real bottom; if lvh is
-   short too, the overscanned canvas still fills the band with
-   world. Body background fades to the winter-tree green at the
-   bottom as a final blend, never a flat dark strip. */
-html,body{background:linear-gradient(180deg,#17463a 0%,#17463a 80%,#2f5c48 100%)}
-#stage{overflow:visible}
-@media (display-mode:standalone){
-  #stage{height:100dvh;height:100lvh}
-}
-#game{bottom:auto!important;
-  height:calc(100dvh + 160px)!important;
-  height:calc(100lvh + env(safe-area-inset-top,0px) + 96px)!important;
-  min-height:calc(100dvh + 160px)}
-
-/* v127: top grey blur band only. On-device v127 screenshot: bottom
-   fills, but a pale grey blurred band sits across the status-bar
-   area above the live pill — iOS standalone paints that strip from
-   the page background / status-bar material because the canvas top
-   starts at the layout viewport top, below the physical top.
-   Mirror the v127 bottom overscan at the top: canvas is pulled up
-   by safe-top + 96px and its height grows by exactly that amount,
-   so the bottom reach (v127 overscan) is unchanged. World framing
-   is offset by the same amount in main.js, so nothing visible
-   moves; only world colour now paints under the status bar.
-   Theme/background colours match the canvas sky (#17463a). */
-html{background:#17463a}
-#game{top:calc(-1 * (env(safe-area-inset-top,0px) + 96px))!important;
-  height:calc(100dvh + 160px + env(safe-area-inset-top,0px) + 96px)!important;
-  height:calc(100lvh + 2 * env(safe-area-inset-top,0px) + 192px)!important;
-  min-height:calc(100dvh + 160px + env(safe-area-inset-top,0px) + 96px)}
-
-/* v128: date/time in Tommy's world, top-right above the population
-   badge. Small two-line pill mirroring the live pill; pointer-events
-   none so it can never block taps. Bottom/top overscan unchanged. */
-#world-clock{position:absolute;z-index:30;pointer-events:none;
-  top:calc(env(safe-area-inset-top) + 6px);
-  right:calc(12px + env(safe-area-inset-right));
-  display:flex;flex-direction:column;align-items:flex-end;gap:0;
-  padding:3px 9px;border-radius:999px;text-align:right;white-space:nowrap;
-  color:#eafff1;background:rgba(6,32,24,.92);
-  border:1px solid rgba(125,255,176,.55);
-  box-shadow:0 2px 8px rgba(0,0,0,.45);
-  font-size:11px;font-weight:800;line-height:1.25}
-#world-date{color:#ffffff}
-#world-time{color:#7dffb0;font-size:10px}
-@media (orientation:landscape) and (max-height:500px){
-  #world-clock{top:calc(env(safe-area-inset-top) + 2px);padding:2px 8px;font-size:10px;line-height:1.15}
-  #world-time{font-size:9px}
-}
-
-/* v129: date/time pill below iPhone status blur only. On-device
-   v128 screenshot: the top date line sat under the status-bar blur
-   while the live pill (safe-top + 16px) was clear. Align the clock
-   top with the live pill and compact it slightly so its bottom
-   still clears the population badge at safe-top + 46px.
-   Overlay only; optimisation/fit/clicks untouched. */
-#world-clock{top:calc(env(safe-area-inset-top) + 16px);
-  padding:2px 8px;font-size:10px;line-height:1.15}
-#world-time{font-size:9px}
-@media (orientation:landscape) and (max-height:500px){
-  #world-clock{top:calc(env(safe-area-inset-top) + 6px)}
-}
-
-/* v130 major audit: narrow screens pills must not overlap. */
-@media (max-width:360px){
-  #live-status{font-size:9px;max-width:46vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #world-clock{font-size:9px;max-width:48vw}
-  #world-time{font-size:8px}
-}
-
-/* v131: loading covers dead talk button; clock ellipsises narrow. */
-#loading{z-index:60!important}
-@media (max-width:360px){
-  #world-clock{overflow:hidden}
-  #world-date,#world-time{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-}
-
-/* v133 targeted optimisation only. Portrait iPhone fit, stage,
-   canvas overscan, pills, bottom bar and talk shortcut untouched. */
-/* Toast text is summarised in JS; no unreachable internal scroll. */
-#toast{overflow:hidden}
-/* Panels keep their own scroll; no chaining into page rubber-band. */
-#panel,#log-panel,#journal-panel,#memorial{overscroll-behavior:contain}
-@media (orientation:landscape) and (max-height:500px){
-  /* Journal/log clear clock + population badge row in landscape. */
-  #log-panel,#journal-panel{
-    top:calc(env(safe-area-inset-top) + 112px);
-    max-height:calc(100dvh - env(safe-area-inset-top) - 112px - var(--bottom-clearance) - 8px)}
-  /* Keyboard talk bar sits above keyboard; hide top controls it
-     would otherwise cover until the keyboard closes. */
   body.keyboard-open #toolbar,
   body.keyboard-open #pop-badge,
   body.keyboard-open #live-status,
-  body.keyboard-open #world-clock{visibility:hidden}
-}
-/* Very narrow screens: live/date pills share width, never overlap. */
-@media (max-width:300px){
-  #live-status{max-width:calc(50vw - 18px)}
-  #world-clock{max-width:calc(50vw - 18px)}
-}
-
-/* v133: Home Screen fit regression. The game fitted for a second,
-   then iOS standalone shrank the reported viewport after cloud
-   restore: stage/controls dropped, bottom controls were cut and a
-   dark band returned. The early inline script locks the largest
-   standalone height/width ever seen (--locked-app-h/w, captured
-   before cloud restore and persisted per screen/orientation).
-   Stage, canvas and every bottom control anchor to that locked
-   size, so nothing can shrink back. World overscans into ALL
-   corners: top, bottom and both sides. Pills sit fully below the
-   status blur. html/body are not sized from the lock (v123 tapping
-   bug); controls remain ordinary elements above the canvas. */
-:root{--locked-app-h:100lvh;--locked-app-w:100lvw}
-#stage{width:var(--locked-app-w)!important;height:var(--locked-app-h)!important;
-  min-height:var(--locked-app-h);overflow:visible}
-#game{left:-40px!important;right:auto!important;
-  top:calc(-1 * (env(safe-area-inset-top,0px) + 96px))!important;
-  width:calc(var(--locked-app-w) + 80px)!important;
-  height:calc(var(--locked-app-h) + 2 * env(safe-area-inset-top,0px) + 256px)!important;
-  min-height:calc(var(--locked-app-h) + env(safe-area-inset-top,0px) + 256px)}
-/* Bottom controls anchor to the locked physical bottom. */
-#bottom-bar{bottom:calc(env(safe-area-inset-bottom) + 8px)}
-#talk-quick{top:calc(var(--locked-app-h) - var(--bottom-clearance) - 72px)!important;
-  bottom:auto!important}
-#talk-bar{transform:none!important;bottom:min(max(calc(var(--bottom-clearance) + 8px),
-  calc(var(--keyboard-inset,0px) + 6px)),
-  calc(var(--locked-app-h) - 72px - env(safe-area-inset-top,0px)))}
-#panel{max-height:calc(var(--locked-app-h) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 64px)}
-#log-panel,#journal-panel{max-height:calc(var(--locked-app-h) - var(--log-top) - var(--bottom-clearance) - 8px)}
-#memorial{max-height:calc(var(--locked-app-h) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 24px)}
-#toast{max-height:min(40dvh,calc(var(--locked-app-h) - var(--bottom-clearance) - 120px))}
-/* Both pills fully below the status blur, aligned, clear of the
-   toolbar/population row at safe-top + 46px. */
-#live-status{top:calc(env(safe-area-inset-top) + 20px)}
-#world-clock{top:calc(env(safe-area-inset-top) + 20px);
-  padding:1px 8px;line-height:1.12}
-@media (orientation:landscape) and (max-height:500px){
-  #live-status{top:calc(env(safe-area-inset-top) + 10px)}
-  #world-clock{top:calc(env(safe-area-inset-top) + 10px)}
-  #log-panel,#journal-panel{
-    max-height:calc(var(--locked-app-h) - env(safe-area-inset-top,0px) - 112px - var(--bottom-clearance) - 8px)}
-}
-
-/* v134: Safari-inset layout (caretaker screenshot). Fullscreen lock
-   and overscan abandoned: stage sits between Safari's bars with
-   safe margins, every control inside it, pills clear of blur. */
-:root{--stage-margin-top:calc(env(safe-area-inset-top,0px) + 10px);
-  --stage-margin-bottom:calc(env(safe-area-inset-bottom,0px) + 10px);
-  --stage-margin-x:8px}
-html,body{height:100dvh;overflow:hidden;background:#17463a}
-#stage{position:fixed!important;
-  top:var(--stage-margin-top)!important;
-  bottom:var(--stage-margin-bottom)!important;
-  left:calc(var(--stage-margin-x) + env(safe-area-inset-left,0px))!important;
-  right:calc(var(--stage-margin-x) + env(safe-area-inset-right,0px))!important;
-  width:auto!important;height:auto!important;min-height:0!important;
-  overflow:hidden!important;border-radius:18px}
-#game{position:absolute!important;inset:0!important;left:0!important;top:0!important;
-  right:0!important;bottom:0!important;width:100%!important;height:100%!important;
-  min-height:0!important;border-radius:18px}
-#live-status{top:14px!important;left:12px!important}
-#world-clock{top:14px!important;right:12px!important;padding:1px 8px;line-height:1.12}
-#toolbar{top:48px!important;left:12px!important}
-#pop-badge{top:48px!important;right:12px!important}
-#bottom-bar{left:0!important;right:0!important;width:100%!important;max-width:100%!important;
-  bottom:8px!important;padding:0 10px}
-#talk-quick{position:fixed!important;top:auto!important;
-  bottom:calc(var(--stage-margin-bottom) + var(--bottom-clearance) + 4px)!important;
-  right:calc(var(--stage-margin-x) + env(safe-area-inset-right,0px) + 14px)!important}
-#talk-bar{transform:none!important;bottom:min(max(calc(var(--bottom-clearance) + 8px),
-  calc(var(--keyboard-inset,0px) + 6px)),calc(100dvh - 120px))!important;
-  left:10px!important;right:10px!important;width:auto!important;max-width:none!important}
-#panel{max-height:calc(100% - 64px)!important}
-#log-panel,#journal-panel{max-height:calc(100% - var(--log-top,54px) - var(--bottom-clearance) - 8px)!important}
-#memorial{max-height:calc(100% - 24px)!important}
-#toast{max-height:min(40dvh,calc(100% - var(--bottom-clearance) - 120px))!important}
-@media (orientation:landscape) and (max-height:500px){
-  #live-status,#world-clock{top:8px!important}
-  #toolbar,#pop-badge{top:40px!important}
-  #log-panel,#journal-panel{top:112px!important;
-    max-height:calc(100% - 112px - var(--bottom-clearance) - 8px)!important}
-}
-
-/* v137: whole-screen fit, adapted from caretaker's base CSS.
-   Border-box, safe areas on controls (not body padding, which caused
-   bands), 16px inputs stop iOS zoom, 44px tap targets. Canvas is
-   explicitly sized (never height:auto). Standalone uses the locked
-   largest size and overscans into every corner; Safari uses the
-   visible dynamic viewport so browser bars never hide controls. */
-*,*::before,*::after{box-sizing:border-box}
-html,body{margin:0;padding:0;width:100%;height:100%;height:100dvh;overflow:hidden;overscroll-behavior:none;background:#17463a}
-body{min-height:100dvh;position:fixed;inset:0}
-img,video{max-width:100%;height:auto}
-input,textarea,select{font-size:16px!important}
-button{min-width:44px;min-height:44px;touch-action:manipulation}
-:root{--app-w:100dvw;--app-h:100dvh;--locked-app-w:100lvw;--locked-app-h:100lvh}
-html.throng-standalone{--app-w:var(--locked-app-w);--app-h:var(--locked-app-h)}
-#stage{position:fixed!important;inset:0!important;left:0!important;top:0!important;right:auto!important;bottom:auto!important;
-  width:var(--app-w)!important;height:var(--app-h)!important;min-height:var(--app-h)!important;
-  margin:0!important;border-radius:0!important;overflow:hidden!important}
-html.throng-standalone #stage{overflow:visible!important}
-#game{position:absolute!important;inset:0!important;left:0!important;top:0!important;right:0!important;bottom:0!important;
-  width:100%!important;height:100%!important;min-height:0!important;border-radius:0!important;z-index:0}
-html.throng-standalone #game{inset:auto!important;left:-40px!important;right:auto!important;
-  top:calc(-1 * (env(safe-area-inset-top,0px) + 96px))!important;
-  width:calc(var(--locked-app-w) + 80px)!important;
-  height:calc(var(--locked-app-h) + 2 * env(safe-area-inset-top,0px) + 256px)!important;
-  min-height:calc(var(--locked-app-h) + env(safe-area-inset-top,0px) + 256px)!important}
-/* Controls are ordinary elements above canvas: always clickable. */
-#toolbar,#pop-badge,#bottom-bar{z-index:20}
-#panel,#log-panel,#journal-panel{z-index:25}
-#talk-bar{z-index:35}
-#memorial{z-index:40}
-#loading{z-index:60!important}
-#live-status,#world-clock,#toast,#loading{pointer-events:none}
-#live-status{top:calc(env(safe-area-inset-top,0px) + 20px)!important;left:calc(12px + env(safe-area-inset-left,0px))!important}
-#world-clock{top:calc(env(safe-area-inset-top,0px) + 20px)!important;right:calc(12px + env(safe-area-inset-right,0px))!important;padding:1px 8px;line-height:1.12}
-#toolbar{top:calc(env(safe-area-inset-top,0px) + 56px)!important;left:calc(12px + env(safe-area-inset-left,0px))!important}
-#pop-badge{top:calc(env(safe-area-inset-top,0px) + 56px)!important;right:calc(12px + env(safe-area-inset-right,0px))!important}
-#toast{top:calc(env(safe-area-inset-top,0px) + 56px)!important}
-#bottom-bar{left:0!important;right:0!important;width:100%!important;max-width:100%!important;transform:none!important;
-  bottom:calc(env(safe-area-inset-bottom,0px) + 8px)!important;
-  padding:0 calc(10px + env(safe-area-inset-right,0px)) 0 calc(10px + env(safe-area-inset-left,0px))!important}
-#bottom-bar button,#sync-status{min-height:44px}
-#talk-quick{position:fixed!important;top:auto!important;
-  bottom:calc(env(safe-area-inset-bottom,0px) + var(--bottom-clearance,96px) + 4px)!important;
-  right:calc(14px + env(safe-area-inset-right,0px))!important}
-html.throng-standalone #talk-quick{top:calc(var(--locked-app-h) - var(--bottom-clearance,96px) - 72px)!important;bottom:auto!important}
-#talk-bar{transform:none!important;left:10px!important;right:10px!important;width:auto!important;max-width:none!important;
-  bottom:min(max(calc(var(--bottom-clearance,96px) + 8px),calc(var(--keyboard-inset,0px) + 6px)),calc(var(--app-h) - 120px))!important}
-#panel{max-height:calc(var(--app-h) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 64px)!important}
-#log-panel,#journal-panel{top:calc(env(safe-area-inset-top,0px) + 148px)!important;
-  max-height:calc(var(--app-h) - env(safe-area-inset-top,0px) - 148px - var(--bottom-clearance,96px) - 8px)!important}
-#memorial{max-height:calc(var(--app-h) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 24px)!important}
-#toast{max-height:min(40dvh,calc(var(--app-h) - var(--bottom-clearance,96px) - 120px))!important}
-@media (orientation:landscape) and (max-height:500px){
-  #live-status,#world-clock{top:calc(env(safe-area-inset-top,0px) + 10px)!important}
-  #toolbar,#pop-badge{top:calc(env(safe-area-inset-top,0px) + 44px)!important}
-  #log-panel,#journal-panel{top:calc(env(safe-area-inset-top,0px) + 112px)!important;
-    max-height:calc(var(--app-h) - env(safe-area-inset-top,0px) - 112px - var(--bottom-clearance,96px) - 8px)!important}
-}
-
-/* v138: normal framing scale, whole-screen fill. v137 sized the
-   stage to a locked/physical height taller than the visible iOS
-   standalone viewport: world zoomed, bottom controls cut off.
-   Stage now follows the visible dynamic viewport; canvas overscans
-   into every corner; controls anchor inside the visible stage. */
-:root{--app-w:100dvw;--app-h:100dvh;--locked-app-w:100dvw;--locked-app-h:100dvh}
-html.throng-standalone{--app-w:100dvw;--app-h:100dvh}
-#stage{position:fixed!important;inset:0!important;left:0!important;top:0!important;right:auto!important;bottom:auto!important;
-  width:100dvw!important;height:100dvh!important;min-height:0!important;
-  margin:0!important;border-radius:0!important;overflow:visible!important}
-#game,html.throng-standalone #game{position:absolute!important;inset:auto!important;
-  left:-40px!important;right:auto!important;
-  top:calc(-1 * (env(safe-area-inset-top,0px) + 96px))!important;
-  width:calc(100dvw + 80px)!important;
-  height:calc(100dvh + 2 * env(safe-area-inset-top,0px) + 256px)!important;
-  min-height:0!important;border-radius:0!important;z-index:0}
-#live-status{top:calc(env(safe-area-inset-top,0px) + 20px)!important;left:calc(12px + env(safe-area-inset-left,0px))!important}
-#world-clock{top:calc(env(safe-area-inset-top,0px) + 20px)!important;right:calc(12px + env(safe-area-inset-right,0px))!important}
-#toolbar{top:calc(env(safe-area-inset-top,0px) + 56px)!important;left:calc(12px + env(safe-area-inset-left,0px))!important}
-#pop-badge{top:calc(env(safe-area-inset-top,0px) + 56px)!important;right:calc(12px + env(safe-area-inset-right,0px))!important}
-#bottom-bar{left:0!important;right:0!important;width:100%!important;max-width:100%!important;transform:none!important;
-  bottom:calc(env(safe-area-inset-bottom,0px) + 8px)!important}
-#talk-quick,html.throng-standalone #talk-quick{position:fixed!important;top:auto!important;
-  bottom:calc(env(safe-area-inset-bottom,0px) + var(--bottom-clearance,96px) + 4px)!important;
-  right:calc(14px + env(safe-area-inset-right,0px))!important}
-#talk-bar{bottom:min(max(calc(var(--bottom-clearance,96px) + 8px),calc(var(--keyboard-inset,0px) + 6px)),calc(100dvh - 120px))!important}
-#panel{max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 64px)!important}
-#log-panel,#journal-panel{top:calc(env(safe-area-inset-top,0px) + 148px)!important;
-  max-height:calc(100dvh - env(safe-area-inset-top,0px) - 148px - var(--bottom-clearance,96px) - 8px)!important}
-#memorial{max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 24px)!important}
-#toast{max-height:min(40dvh,calc(100dvh - var(--bottom-clearance,96px) - 120px))!important}
-@media (orientation:landscape) and (max-height:500px){
-  #live-status,#world-clock{top:calc(env(safe-area-inset-top,0px) + 10px)!important}
-  #toolbar,#pop-badge{top:calc(env(safe-area-inset-top,0px) + 44px)!important}
-  #log-panel,#journal-panel{top:calc(env(safe-area-inset-top,0px) + 112px)!important;
-    max-height:calc(100dvh - env(safe-area-inset-top,0px) - 112px - var(--bottom-clearance,96px) - 8px)!important}
+  body.keyboard-open #world-clock { visibility: hidden; }
 }
