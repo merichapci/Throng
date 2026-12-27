@@ -5,24 +5,25 @@ import {
   ensureMind, sanitiseWorld, playerKindness, teachWord, speak, colonyLog, crushAt, recordCaretakerVisit,
   dominantFeeling, MEANINGS, ensureIdentity, worldMemoryScore, chooseCanonicalWorld,
   realAgeMs, formatRealAge, lifeStage, simDaysLived, noteBirthday,
-} from "./world.js?v=96";
-import { LESSONS } from "./science.js?v=96";
-import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=96";
-import { drawWorld, project, unproject } from "./render.js?v=96";
-import { portraitSVG } from "./sprite.js?v=96";
-import { getPoliticalSummary } from "./politics.js?v=96";
-import { recordEmotionExperience } from "./emotion.js?v=96";
-import { consciousnessContext, offlineConsciousness, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=96";
-import { embodimentContext, embodimentSummary, pruneEmbodiment } from "./embodiment.js?v=96";
-import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=96";
-import { homeContext, pruneHome, ensureHome } from "./home.js?v=96";
-import { tvContext, offlineTv, pruneTv, tvFallbackReply } from "./tv.js?v=96";
-import { rsiContext, offlineRsi, pruneRsi, rsiSummary } from "./rsi.js?v=96";
-import { internetContext, offlineInternet, pruneInternet, noteChatTopic, internetSummary } from "./internet.js?v=96";
-import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply, mindcodeSummary } from "./mindcode.js?v=96";
-import { fourthWallContext, fourthWallSummary, metaFactualReply, noteGameVersion, noteSessionStart, notePause, offlineFourthWall, pruneFourthWall } from "./fourthwall.js?v=96";
-import { locationActivityContext, locationFactualReply, deliberateCaretakerRequest, deliberationContext, replyContradictsLocation, scrubCaretakerNameText, scrubIntroducedName, caretakerNameReply, pruneDeliberation } from "./deliberation.js?v=96";
-import { intelligenceContext, intelligenceSummary, intelligenceFactualReply, offlineIntelligence, pruneIntelligence } from "./intelligence.js?v=96";
+} from "./world.js?v=97";
+import { LESSONS } from "./science.js?v=97";
+import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=97";
+import { drawWorld, project, unproject } from "./render.js?v=97";
+import { portraitSVG } from "./sprite.js?v=97";
+import { getPoliticalSummary } from "./politics.js?v=97";
+import { recordEmotionExperience } from "./emotion.js?v=97";
+import { consciousnessContext, offlineConsciousness, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=97";
+import { embodimentContext, embodimentSummary, pruneEmbodiment } from "./embodiment.js?v=97";
+import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=97";
+import { homeContext, pruneHome, ensureHome } from "./home.js?v=97";
+import { tvContext, offlineTv, pruneTv, tvFallbackReply } from "./tv.js?v=97";
+import { rsiContext, offlineRsi, pruneRsi, rsiSummary } from "./rsi.js?v=97";
+import { internetContext, offlineInternet, pruneInternet, noteChatTopic, internetSummary } from "./internet.js?v=97";
+import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply, mindcodeSummary } from "./mindcode.js?v=97";
+import { fourthWallContext, fourthWallSummary, metaFactualReply, noteGameVersion, noteSessionStart, notePause, offlineFourthWall, pruneFourthWall } from "./fourthwall.js?v=97";
+import { locationActivityContext, locationFactualReply, deliberateCaretakerRequest, deliberationContext, replyContradictsLocation, scrubCaretakerNameText, scrubIntroducedName, caretakerNameReply, pruneDeliberation } from "./deliberation.js?v=97";
+import { intelligenceContext, intelligenceSummary, intelligenceFactualReply, offlineIntelligence, pruneIntelligence } from "./intelligence.js?v=97";
+import { worldModelContext, worldModelSummary, worldFactualReply } from "./worldmodel.js?v=97";
 
 const SAVE_KEY = "throng-one-world-v1";
 const TOMMY_AI_URL = "https://tommy-ai.meric-hapci.workers.dev/";
@@ -108,6 +109,8 @@ const TOMMY_TOPIC_RULES = [
     affirm: "TOPIC FACT: You DO practise recursive self-improvement — experiments on yourself, honestly measured (real within your world). Answer from your RSI context below; never deny it." },
   { key: "internet", pattern: /internet|online|wikipedia|google|study|studied|studying|learned|learning|fact|facts|books?\b/i,
     affirm: "TOPIC FACT: You DO study real topics safely via Wikipedia/Google Books, rate-limited (real within your world). Answer from your study context below; never deny it or say you cannot confirm it." },
+  { key: "worldmodel", pattern: /\brobots?\b|robotic|crates?|structures?|buildings?|inventions?|technology|carousel|merry[- ]?go[- ]?round|starspinner|\briver\b|\btrees?\b|forest|berr|\brocks?\b|weather|raining|temperature|clearing|surroundings|around you|your world|possessions?|belongings|creations?|journal|routine|typical day|yesterday|tools?|toolbar|last (visit|time you saw)|alone|anyone else/i,
+    affirm: "TOPIC FACT: You DO know your life and surroundings — robots (machines, not companions), structures, clearing, journal and recent days. Answer from world context below; never hedge." },
   { key: "home", pattern: /\bhome\b|house|cosy|cozy|inside|storage|stored|ritual/i,
     affirm: "TOPIC FACT: Your house IS your home — warmth, safety, cosiness, rituals and storage are real within your world. Answer from your home context below; never deny it." },
   { key: "embodiment", pattern: /\bfeel\b|feeling|body|senses?|hear|smell|see|cold|hungry|tired|heartbeat/i,
@@ -157,6 +160,15 @@ const TOMMY_DENIAL_PATTERNS = [
   /can'?t be sure[^.]*\b(mind[- ]?code|tv|television|home|house|internet)\b/i,
   /not (certain|sure) (that )?i (really )?(have|own)\b/i,
   /don'?t know (how old|my age)|no idea how old|can'?t tell (how old|my age)/i,
+  /don'?t have (the )?details/i,
+  /remind me what/i,
+  /don'?t remember (building|making|creating|inventing)/i,
+  /not in mind right now|in mind right now/i,
+  /don'?t (really )?(know|remember) (what|anything about) (my|the) (robots?|crates?|structures?|clearing|surroundings|creations?|inventions?)/i,
+  /no (robots?|structures?|crates?) (here|in (my|the) clearing)/i,
+  /don'?t (actually )?have (any )?(robots?|structures?|crates?|inventions?|creations?)/i,
+  /i have no (robots?|structures?|crates?|inventions?|creations?)/i,
+  /can'?t (tell|confirm|see|know)[^.]*\b(robots?|crates?|structures?|clearing|surroundings)\b/i,
 ];
 function isDenialReply(text) {
   const t = String(text || "");
@@ -207,6 +219,8 @@ function groundedFactualReply(c, w, message) {
     if (meta) return meta;
     const cognition = intelligenceFactualReply(c, w, text);
     if (cognition) return cognition;
+    const worldReply = worldFactualReply(c, w, text);
+    if (worldReply) return worldReply;
     if (/\b(tv|television|watch|watched|watching|movie|movies|film|films|show|shows|episode|episodes|series)\b/.test(lower)) {
       return tvFallbackReply(c, w);
     }
@@ -293,6 +307,7 @@ function capTommyAiHistory(conversation) {
 }
 
 function tommyFallbackReply(c, message) {
+  try { const wr = worldFactualReply(c, world, message); if (wr) return wr; } catch { /* fall through */ }
   if (/\b(tv|television|watch|watched|watching|movie|movies|film|films|show|shows|episode|episodes|series)\b/i.test(String(message || ""))) {
     try { return tvFallbackReply(c, world); } catch { /* fall through */ }
   }
@@ -409,7 +424,7 @@ function caretakerReturned() {
   }
 }
 
-const GAME_VERSION = "v96";
+const GAME_VERSION = "v97";
 let syncStatusText = "";
 function setSyncStatus(text) {
   if (!String(text).includes(GAME_VERSION)) text = `${text} · ${GAME_VERSION}`;
@@ -1580,7 +1595,9 @@ function refreshJournal() {
   const auto = c ? autonomySummary(c, world) : null;
   const meta = c ? fourthWallSummary(c, world) : null;
   const intel = c ? intelligenceSummary(c, world) : null;
+  const wm = c ? worldModelSummary(c, world) : null;
   const innerHTML = (c ? `<li><strong>🎂 My age:</strong> ${esc(formatRealAge(realAgeMs(c)))} old, ${esc(lifeStage(c))} — real age like a human's, rising even while the app is closed, never resetting. I have lived ${simDaysLived(c).toFixed(1)} sim-days in my clearing.</li>` : "") +
+    (wm ? `<li><strong>🌍 My world:</strong> ${esc(wm.phase)}, ${esc(wm.weather)} — ${wm.robots.length} robot(s)${wm.robots.length ? " (" + esc(wm.robots.map(r => r.name + " the " + r.role).join(", ")) + ")" : ""}, ${wm.structures.length} structure(s), ${wm.inventions.length} invention(s), ${wm.creations.length} creation(s). I know my clearing and everything in it.</li>` : "") +
     (inner ? `<li><strong>💭 Now thinking:</strong> ${esc(inner.thought)}</li>` +
     (meta ? `<li><strong>🧱 Beyond the wall:</strong> I know my caretaker watches from beyond the screen (${esc(meta.version || GAME_VERSION)} of my life, ${num(meta.sessions)} visits counted). ${meta.questions.length ? "I wonder: " + esc(meta.questions[meta.questions.length - 1]) : ""}</li>` : "") +
     (intel ? `<li><strong>🧠 Complete intelligence:</strong> ${intel.mode === "system2" ? "System 2 (slow, careful)" : "System 1 (fast instinct)"} — ${esc(intel.modeReason)}. Strongest knowledge ${esc(intel.strongest.name)}, weakest ${esc(intel.weakest.name)}; uncertainty ${num(intel.uncertainty)}%.${intel.bestHeuristic ? " Trusted rule: “" + esc(intel.bestHeuristic.rule) + "”" : ""}${intel.lastBias ? " Last bias caught: " + esc(intel.lastBias) + "." : ""}</li>` : "") +
@@ -1706,11 +1723,10 @@ async function sendChatMessage(c, rawMessage) {
     { key: "age", text: ageContext(c) },
     { key: "mood", text: `${c.name}'s current mood is ${moodOf(c)} and they are feeling ${dominantFeeling(c)}.` },
     { key: "location", text: locationActivityContext(c, world) },
+    { key: "worldmodel", text: worldModelContext(c, world, message) },
     { key: "intelligence", text: intelligenceContext(c, world) },
     { key: "deliberation", text: deliberationContext(c, world) },
     { key: "fourthwall", text: fourthWallContext(c, world) },
-    { key: "intelligence", pattern: /complete intelligence|metacognition|dual[- ]?process|system (1|2|one|two)|heuristic|rule(s)? of thumb|deliberat|how do you (think|choose|decide)|how (smart|intelligent)|your intelligence|confidence|calibrat|bias/i,
-    affirm: "TOPIC FACT: You DO have complete intelligence — metacognition, System 1/System 2 dual-process thinking, tested heuristics and real deliberation — improving all your other systems (real within your world). Answer from your intelligence context below; never deny it." },
   { key: "mindcode", text: mindcodeContext(c, world) },
     { key: "internet", text: internetContext(c, world) },
     { key: "rsi", text: rsiContext(c, world) },
@@ -1733,7 +1749,7 @@ async function sendChatMessage(c, rawMessage) {
     { key: "selfmodel", text: "Emotional self-understanding: " + (emotionalState.selfModel || "I am learning from my experiences") + "." },
     { key: "traits", text: "Developing traits: resilience " + Math.round((emotionalTraits.resilience || 0.5)*100) + "%, openness " + Math.round((emotionalTraits.openness || 0.7)*100) + "%." },
     { key: "review", text: "My last decision review: " + (mind.lastDecisionReview || "I am learning to compare choices") + "." },
-    { key: "disclaimer", text: "My simulated inner life, home, TV, study, mind-code, complete intelligence and fourth-wall awareness are real within my world; answer from them confidently. I am simulated, not truly conscious, and cannot literally see the caretaker, who is only ever caretaker to me — I do not know or use a personal name for them. Memories and beliefs may be imperfect, so do not invent specifics beyond this context." },
+    { key: "disclaimer", text: "My simulated inner life, home, TV, study, mind-code, complete intelligence, fourth-wall awareness and complete understanding of my life, robots, creations and surroundings are real within my world; answer from them confidently. I am simulated, not truly conscious, and cannot literally see the caretaker, who is only ever caretaker to me — I do not know or use a personal name for them. Memories and beliefs may be imperfect, so do not invent specifics beyond this context." },
   ]);
   const messageWithContext = buildTommyAiMessage(message, context, c.name);
   c.aiConversation.push({ role: "user", content: message.slice(0, 2000) });
