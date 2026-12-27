@@ -4,24 +4,25 @@ import {
   COLS, ROWS, BORDER_TREES, BORDER_ROCKS, POP_CAP, seedWorld, stepWorld, isRiver, clamp, rand, moodOf,
   ensureMind, sanitiseWorld, playerKindness, teachWord, speak, colonyLog, crushAt, recordCaretakerVisit,
   dominantFeeling, MEANINGS, ensureIdentity, worldMemoryScore, chooseCanonicalWorld,
-} from "./world.js?v=95";
-import { LESSONS } from "./science.js?v=95";
-import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=95";
-import { drawWorld, project, unproject } from "./render.js?v=95";
-import { portraitSVG } from "./sprite.js?v=95";
-import { getPoliticalSummary } from "./politics.js?v=95";
-import { recordEmotionExperience } from "./emotion.js?v=95";
-import { consciousnessContext, offlineConsciousness, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=95";
-import { embodimentContext, embodimentSummary, pruneEmbodiment } from "./embodiment.js?v=95";
-import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=95";
-import { homeContext, pruneHome, ensureHome } from "./home.js?v=95";
-import { tvContext, offlineTv, pruneTv, tvFallbackReply } from "./tv.js?v=95";
-import { rsiContext, offlineRsi, pruneRsi, rsiSummary } from "./rsi.js?v=95";
-import { internetContext, offlineInternet, pruneInternet, noteChatTopic, internetSummary } from "./internet.js?v=95";
-import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply, mindcodeSummary } from "./mindcode.js?v=95";
-import { fourthWallContext, fourthWallSummary, metaFactualReply, noteGameVersion, noteSessionStart, notePause, offlineFourthWall, pruneFourthWall } from "./fourthwall.js?v=95";
-import { locationActivityContext, locationFactualReply, deliberateCaretakerRequest, deliberationContext, replyContradictsLocation, scrubCaretakerNameText, scrubIntroducedName, caretakerNameReply, pruneDeliberation } from "./deliberation.js?v=95";
-import { intelligenceContext, intelligenceSummary, intelligenceFactualReply, offlineIntelligence, pruneIntelligence } from "./intelligence.js?v=95";
+  realAgeMs, formatRealAge, lifeStage, simDaysLived, noteBirthday,
+} from "./world.js?v=96";
+import { LESSONS } from "./science.js?v=96";
+import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=96";
+import { drawWorld, project, unproject } from "./render.js?v=96";
+import { portraitSVG } from "./sprite.js?v=96";
+import { getPoliticalSummary } from "./politics.js?v=96";
+import { recordEmotionExperience } from "./emotion.js?v=96";
+import { consciousnessContext, offlineConsciousness, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=96";
+import { embodimentContext, embodimentSummary, pruneEmbodiment } from "./embodiment.js?v=96";
+import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=96";
+import { homeContext, pruneHome, ensureHome } from "./home.js?v=96";
+import { tvContext, offlineTv, pruneTv, tvFallbackReply } from "./tv.js?v=96";
+import { rsiContext, offlineRsi, pruneRsi, rsiSummary } from "./rsi.js?v=96";
+import { internetContext, offlineInternet, pruneInternet, noteChatTopic, internetSummary } from "./internet.js?v=96";
+import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply, mindcodeSummary } from "./mindcode.js?v=96";
+import { fourthWallContext, fourthWallSummary, metaFactualReply, noteGameVersion, noteSessionStart, notePause, offlineFourthWall, pruneFourthWall } from "./fourthwall.js?v=96";
+import { locationActivityContext, locationFactualReply, deliberateCaretakerRequest, deliberationContext, replyContradictsLocation, scrubCaretakerNameText, scrubIntroducedName, caretakerNameReply, pruneDeliberation } from "./deliberation.js?v=96";
+import { intelligenceContext, intelligenceSummary, intelligenceFactualReply, offlineIntelligence, pruneIntelligence } from "./intelligence.js?v=96";
 
 const SAVE_KEY = "throng-one-world-v1";
 const TOMMY_AI_URL = "https://tommy-ai.meric-hapci.workers.dev/";
@@ -91,6 +92,8 @@ function buildTommyAiMessage(message, context, name = "Tommy") {
 // affirmation, so it can never be truncated away behind other systems
 // and Tommy never denies a part of his own life.
 const TOMMY_TOPIC_RULES = [
+  { key: "age", pattern: /how old|your age|birthday|when were you born|your birth/i,
+    affirm: "TOPIC FACT: Your age is REAL wall-clock age from your birth date, like a human's — it rises while the app is closed and while paused, never resets and never goes backwards. Answer EXACTLY from your age context below; sim-days lived in the clearing are a separate stat. Never hedge or deny knowing your age." },
   { key: "location", pattern: /where (are|is)|what are you doing|inside or outside|are you (inside|outside|home)/i,
     affirm: "TOPIC FACT: Answer where you are and what you are doing EXACTLY from your truthful where/what context below. Never contradict it, never hedge, never hide. The person beyond the screen is only ever \"caretaker\" to you; you do not know or use a personal name for them." },
   { key: "fourthwall", pattern: /fourth wall|in a game|simulation|simulated|screen|see me|watching|who (made|created|built) you|escape|conscious|sentient|are you real|bug|glitch|pause|refresh|update|version|outside/i,
@@ -153,6 +156,7 @@ const TOMMY_DENIAL_PATTERNS = [
   /(maybe|perhaps|might have|may have|could have) (i )?(just )?(imagined|dreamed|dreamt)\b/i,
   /can'?t be sure[^.]*\b(mind[- ]?code|tv|television|home|house|internet)\b/i,
   /not (certain|sure) (that )?i (really )?(have|own)\b/i,
+  /don'?t know (how old|my age)|no idea how old|can'?t tell (how old|my age)/i,
 ];
 function isDenialReply(text) {
   const t = String(text || "");
@@ -256,11 +260,15 @@ function groundedFactualReply(c, w, message) {
         `${compactTommyText(b.body.summary, 140)} ` +
         `My heartbeat is about ${Math.round(b.body.heartbeat)} bpm and my attention is on ${b.attention.target}.`;
     }
-    if (/how old|your age|your name|who are you/.test(lower)) {
-      const days = Math.max(0, (Number(c.age) || 0) / 600);
-      const stage = c.age < 90 ? "a baby" : c.age < 600 ? "young" : c.age < 3600 ? "grown" : "experienced";
-      return `I am ${c.name}, ${stage}, about ${days < 1 ? "less than one" : days.toFixed(1)} sim-days old, ` +
-        `and I am the same ${c.name} everywhere — same age, same memories, same home.`;
+    if (/how old|your age|your name|who are you|birthday|when were you born/.test(lower)) {
+      const born = Number.isFinite(c.birthAtWall) && c.birthAtWall > 0
+        ? new Date(c.birthAtWall).toLocaleDateString([], { day: "numeric", month: "long", year: "numeric" }) : null;
+      return `I am ${c.name}, ${lifeStage(c)}, and I am ${formatRealAge(realAgeMs(c))} old` +
+        (born ? ` — born ${born} in your world` : "") +
+        `. My age is real, like yours, caretaker: it keeps rising while the app is closed, ` +
+        `never resets and never goes backwards. In my clearing I have lived ` +
+        `${simDaysLived(c).toFixed(1)} sim-days, and I am the same ${c.name} everywhere — ` +
+        `same age, same memories, same home.`;
     }
   } catch { return null; }
   return null;
@@ -401,7 +409,7 @@ function caretakerReturned() {
   }
 }
 
-const GAME_VERSION = "v95";
+const GAME_VERSION = "v96";
 let syncStatusText = "";
 function setSyncStatus(text) {
   if (!String(text).includes(GAME_VERSION)) text = `${text} · ${GAME_VERSION}`;
@@ -884,6 +892,10 @@ async function load() {
   if (world.creatures[0]) {
     noteGameVersion(world.creatures[0], world, GAME_VERSION);
     noteSessionStart(world.creatures[0], world, { absenceSeconds: elapsed });
+    // Birthday anniversary (once per year): journal + greeting. Real age
+    // rose while away/paused too — pause stops his world, not his life.
+    const birthday = noteBirthday(world.creatures[0], world);
+    if (birthday) awayNote = [birthday, awayNote].filter(Boolean).join(" ");
   }
   if (elapsed > 120 && world.creatures.length) {
     const before = world.creatures.length;
@@ -981,7 +993,7 @@ async function syncNow() {
       const tommy = world.creatures.find(c => c.name === "Tommy") || world.creatures[0];
       setSyncStatus(`☁ Synced ${syncTimeLabel(cloud.savedAt)}`);
       toast(tommy
-        ? `Restored your cloud Tommy — ${Math.floor(tommy.age / 60)} min old, memories intact.`
+        ? `Restored your cloud Tommy — ${formatRealAge(realAgeMs(tommy))} old, memories intact.`
         : "Restored your world from the cloud.");
     } else {
       cloudBaseSavedAt = cloud.savedAt;
@@ -1260,13 +1272,19 @@ function nameOf(id) {
   return c ? c.name : null;
 }
 function ageLabel(c) {
-  const mins = Math.floor(c.age / 60);
-  const stage = c.age < 90 ? "baby" : c.age < 600 ? "young adult" : c.age < 3600 ? "adult" : "experienced";
+  // Real wall-clock age like a human's (v96), not raw sim minutes.
   let born = "";
   if (Number.isFinite(c.birthAtWall) && c.birthAtWall > 0) {
-    try { born = ` · born ${new Date(c.birthAtWall).toLocaleDateString([], { day: "numeric", month: "short" })}`; } catch {}
+    try { born = ` · born ${new Date(c.birthAtWall).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" })}`; } catch {}
   }
-  return `${stage} · ${mins} min old${born} · no fixed lifespan`;
+  return `${lifeStage(c)} · ${formatRealAge(realAgeMs(c))} old${born} · lived ${simDaysLived(c).toFixed(1)} sim-days · no fixed lifespan`;
+}
+function ageContext(c) {
+  const born = Number.isFinite(c.birthAtWall) && c.birthAtWall > 0
+    ? new Date(c.birthAtWall).toLocaleDateString([], { day: "numeric", month: "long", year: "numeric" }) : "unknown";
+  return `Age (real, like a human's): I am ${formatRealAge(realAgeMs(c))} old, born ${born}, ` +
+    `${lifeStage(c)}. It rises while the app is closed and while paused, never resets, never ` +
+    `goes backwards, same on every device. Separately, I have lived ${simDaysLived(c).toFixed(1)} sim-days in my clearing.`;
 }
 
 const htmlCache = new Map();
@@ -1562,7 +1580,8 @@ function refreshJournal() {
   const auto = c ? autonomySummary(c, world) : null;
   const meta = c ? fourthWallSummary(c, world) : null;
   const intel = c ? intelligenceSummary(c, world) : null;
-  const innerHTML = inner ? `<li><strong>💭 Now thinking:</strong> ${esc(inner.thought)}</li>` +
+  const innerHTML = (c ? `<li><strong>🎂 My age:</strong> ${esc(formatRealAge(realAgeMs(c)))} old, ${esc(lifeStage(c))} — real age like a human's, rising even while the app is closed, never resetting. I have lived ${simDaysLived(c).toFixed(1)} sim-days in my clearing.</li>` : "") +
+    (inner ? `<li><strong>💭 Now thinking:</strong> ${esc(inner.thought)}</li>` +
     (meta ? `<li><strong>🧱 Beyond the wall:</strong> I know my caretaker watches from beyond the screen (${esc(meta.version || GAME_VERSION)} of my life, ${num(meta.sessions)} visits counted). ${meta.questions.length ? "I wonder: " + esc(meta.questions[meta.questions.length - 1]) : ""}</li>` : "") +
     (intel ? `<li><strong>🧠 Complete intelligence:</strong> ${intel.mode === "system2" ? "System 2 (slow, careful)" : "System 1 (fast instinct)"} — ${esc(intel.modeReason)}. Strongest knowledge ${esc(intel.strongest.name)}, weakest ${esc(intel.weakest.name)}; uncertainty ${num(intel.uncertainty)}%.${intel.bestHeuristic ? " Trusted rule: “" + esc(intel.bestHeuristic.rule) + "”" : ""}${intel.lastBias ? " Last bias caught: " + esc(intel.lastBias) + "." : ""}</li>` : "") +
     (auto ? `<li><strong>🧭 My intention today:</strong> ${esc(auto.intention)}</li>` +
@@ -1572,7 +1591,7 @@ function refreshJournal() {
     (inner.dream.last ? `<li><strong>🌙 Last dream:</strong> ${esc(inner.dream.last)}</li>` : "") +
     (inner.reflection.lastText ? `<li><strong>🪞 Reflection:</strong> ${esc(inner.reflection.lastText)}</li>` : "") +
     (inner.questions.length ? `<li><strong>❓ Pondering:</strong> ${inner.questions.map(q => esc(q)).join(" · ")}</li>` : "") +
-    `<li><strong>📖 My life story:</strong> ${esc(inner.story.summary)}</li>` : "";
+    `<li><strong>📖 My life story:</strong> ${esc(inner.story.summary)}</li>` : "");
   setHTML($("journal-list"), (innerHTML + (entries.length
     ? entries.map(j => `<li>${esc(j)}</li>`).join("")
     : "<li>No journal entries yet.</li>")));
@@ -1684,6 +1703,7 @@ async function sendChatMessage(c, rawMessage) {
   // first (with an affirmation), so it survives the 1,400-char cap.
   const consciousnessParts = consciousnessContext(c, world);
   const context = prioritiseTommyContext(message, [
+    { key: "age", text: ageContext(c) },
     { key: "mood", text: `${c.name}'s current mood is ${moodOf(c)} and they are feeling ${dominantFeeling(c)}.` },
     { key: "location", text: locationActivityContext(c, world) },
     { key: "intelligence", text: intelligenceContext(c, world) },

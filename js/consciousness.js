@@ -174,8 +174,19 @@ export function pruneConsciousness(c) {
 }
 
 function ageStage(c) {
-  const age = finite(c.age, 0);
-  return age < 90 ? "a baby" : age < 600 ? "young" : age < 3600 ? "grown" : "experienced";
+  // Real wall-clock age (v96) mapped over months/years, never regressing
+  // below the stage lived sim time already earned. Inline (not imported
+  // from world.js) to avoid a module cycle.
+  const simAge = finite(c.age, 0);
+  const simStage = simAge < 90 ? "a baby" : simAge < 600 ? "young" : simAge < 3600 ? "grown" : "experienced";
+  const realMs = Math.max(
+    Number.isFinite(c.birthAtWall) && c.birthAtWall > 0 ? Date.now() - c.birthAtWall : 0,
+    finite(c.ageFloorWall, 0), simAge * 1000);
+  const days = realMs / 86400000;
+  const realStage = days < 90 ? "a baby" : days < 365 ? "young"
+    : days < 1095 ? "grown" : days < 3650 ? "experienced" : "an elder";
+  const rank = { "a baby": 0, young: 1, grown: 2, experienced: 3, "an elder": 4 };
+  return rank[realStage] >= rank[simStage] ? realStage : simStage;
 }
 function placeName(c, w) {
   if (c.insideHouseId) return "inside the house";

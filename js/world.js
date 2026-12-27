@@ -1,22 +1,22 @@
-import { ensureCognition, cognitiveCycle, cognitiveActionBias, cognitiveCompareOptions, cognitiveOutcome, cognitiveUnderstandLanguage } from "./cognition.js?v=95";
-import { ensureEvolution, evolutionCycle, evolutionActionBias, evolutionOutcome } from "./evolution.js?v=95";
-import { ensureEmotion, emotionalCycle, recordEmotionExperience } from "./emotion.js?v=95";
-import { ensureScholar, ensureScience, studyCycle } from "./science.js?v=95";
-import { ensureWorkshopWorld, ensureWorkshopCreature, workshopCycle } from "./workshop.js?v=95";
-import { ensureInventionWorld, ensureInventor, inventionCycle } from "./inventions.js?v=95";
-import { ensureTechnologyWorld, technologyCycle } from "./technology.js?v=95";
-import { ensurePoliticsWorld, politicalCycle, politicalActionBias } from "./politics.js?v=95";
-import { ensureConsciousness, consciousnessCycle, consciousnessActionBias, recordInnerEpisode, noteCaretakerInteraction, pruneConsciousness } from "./consciousness.js?v=95";
-import { ensureEnvironment, stepEnvironment, ensureEmbodiment, embodimentCycle, embodimentActionBias, bodySpeedFactor, noteBodyEvent, pruneEmbodiment } from "./embodiment.js?v=95";
-import { ensureAutonomy, autonomyCycle, autonomyActionBias, autonomyDirective, noteAutonomyOutcome, pruneAutonomy } from "./autonomy.js?v=95";
-import { ensureHome, homeCycle, homeActionBias, pruneHome } from "./home.js?v=95";
-import { ensureTv, tvCycle, pruneTv } from "./tv.js?v=95";
-import { ensureRsi, rsiCycle, rsiActionBias, pruneRsi } from "./rsi.js?v=95";
-import { ensureInternet, internetCycle, pruneInternet } from "./internet.js?v=95";
-import { ensureMindcode, mindcodeCycle, mindActionBias, pruneMindcode } from "./mindcode.js?v=95";
-import { ensureFourthWall, fourthWallCycle, pruneFourthWall } from "./fourthwall.js?v=95";
-import { ensureDeliberation, deliberationCycle, pruneDeliberation, scrubCaretakerNameText } from "./deliberation.js?v=95";
-import { ensureIntelligence, intelligenceCycle, intelligenceActionBias, deliberateOptions, noteIntelligenceOutcome, pruneIntelligence } from "./intelligence.js?v=95";
+import { ensureCognition, cognitiveCycle, cognitiveActionBias, cognitiveCompareOptions, cognitiveOutcome, cognitiveUnderstandLanguage } from "./cognition.js?v=96";
+import { ensureEvolution, evolutionCycle, evolutionActionBias, evolutionOutcome } from "./evolution.js?v=96";
+import { ensureEmotion, emotionalCycle, recordEmotionExperience } from "./emotion.js?v=96";
+import { ensureScholar, ensureScience, studyCycle } from "./science.js?v=96";
+import { ensureWorkshopWorld, ensureWorkshopCreature, workshopCycle } from "./workshop.js?v=96";
+import { ensureInventionWorld, ensureInventor, inventionCycle } from "./inventions.js?v=96";
+import { ensureTechnologyWorld, technologyCycle } from "./technology.js?v=96";
+import { ensurePoliticsWorld, politicalCycle, politicalActionBias } from "./politics.js?v=96";
+import { ensureConsciousness, consciousnessCycle, consciousnessActionBias, recordInnerEpisode, noteCaretakerInteraction, pruneConsciousness } from "./consciousness.js?v=96";
+import { ensureEnvironment, stepEnvironment, ensureEmbodiment, embodimentCycle, embodimentActionBias, bodySpeedFactor, noteBodyEvent, pruneEmbodiment } from "./embodiment.js?v=96";
+import { ensureAutonomy, autonomyCycle, autonomyActionBias, autonomyDirective, noteAutonomyOutcome, pruneAutonomy } from "./autonomy.js?v=96";
+import { ensureHome, homeCycle, homeActionBias, pruneHome } from "./home.js?v=96";
+import { ensureTv, tvCycle, pruneTv } from "./tv.js?v=96";
+import { ensureRsi, rsiCycle, rsiActionBias, pruneRsi } from "./rsi.js?v=96";
+import { ensureInternet, internetCycle, pruneInternet } from "./internet.js?v=96";
+import { ensureMindcode, mindcodeCycle, mindActionBias, pruneMindcode } from "./mindcode.js?v=96";
+import { ensureFourthWall, fourthWallCycle, pruneFourthWall } from "./fourthwall.js?v=96";
+import { ensureDeliberation, deliberationCycle, pruneDeliberation, scrubCaretakerNameText } from "./deliberation.js?v=96";
+import { ensureIntelligence, intelligenceCycle, intelligenceActionBias, deliberateOptions, noteIntelligenceOutcome, pruneIntelligence } from "./intelligence.js?v=96";
 // World model + simulation: autonomous Thronglets that wander, group up,
 // chat, forage, sleep, lay eggs and reproduce in the isometric clearing.
 
@@ -127,6 +127,7 @@ export function seedWorld(now = Date.now()) {
   tommy.journal = ["I am Tommy. I am the only Thronglet in this little world, and everything here is waiting to be discovered."];
   tommy.uid = `tommy-${now.toString(36)}-${Math.random().toString(36).slice(2,10)}`;
   tommy.birthAtWall = now; tommy.ageFloor = 0;
+  tommy.ageFloorWall = 0; tommy.lastBirthdayYear = 0; tommy.realAgeMigrated = true;
   const world = { worldId: `world-${now.toString(36)}-${Math.random().toString(36).slice(2,10)}`,
     createdAtWall: now, identityConfirmed: true,
     creatures:[tommy], eggs:[], foods:[], placed:[],
@@ -168,8 +169,114 @@ export function ensureIdentity(w, now = Date.now()) {
     // migration, restore or a stale copy.
     c.age = Math.max(Number.isFinite(c.age) ? c.age : 0, Number(c.ageFloor) || 0);
     c.ageFloor = c.age;
+    ensureRealAge(c, now);
   }
   return w;
+}
+
+/** Real, human-like age (v96). Before this, the panel showed raw sim
+ * minutes ("170 min old"): c.age only grows while the simulation steps,
+ * so closed-app and paused time barely counted. Real age is wall-clock
+ * from birthAtWall, like ours — it rises while the app is closed and
+ * while paused (pause stops his world, not his existence) — guarded by
+ * a monotonic ageFloorWall so clock changes, restores and stale copies
+ * can never make him younger. Sim lived time stays a separate stat. */
+const DAY_MS = 86400000;
+export function ensureRealAge(c, now = Date.now()) {
+  if (!c || typeof c !== "object") return c;
+  if (!Number.isFinite(c.birthAtWall) || c.birthAtWall <= 0) c.birthAtWall = now;
+  const simAgeMs = Math.max(0, Number(c.age) || 0) * 1000;
+  const sinceBirthMs = Math.max(0, now - c.birthAtWall);
+  let floor = Math.max(0, Number(c.ageFloorWall) || 0, simAgeMs, sinceBirthMs);
+  if (!c.realAgeMigrated) {
+    // One-time migration: set the effective birth so real age starts at
+    // at least his current sim age (the old "170 min" display) and at
+    // least the time since his stored birth — whichever is greater.
+    // He never becomes younger than the old display showed.
+    c.birthAtWall = Math.round(now - floor);
+    c.realAgeMigrated = true;
+  } else if (now - c.birthAtWall < floor && sinceBirthMs < simAgeMs) {
+    // Birth in the future (clock skew) or floor ahead of the calendar:
+    // keep the effective birth consistent so age keeps rising.
+    c.birthAtWall = Math.round(now - floor);
+  }
+  c.ageFloorWall = floor;
+  if (!Number.isFinite(c.lastBirthdayYear) || c.lastBirthdayYear < 0)
+    c.lastBirthdayYear = 0;
+  return c;
+}
+/** Real age in ms: max(wall-clock since birth, monotonic floor, sim age).
+ * Reading it also raises the floor (piggybacks existing saves; never
+ * forces a cloud upload). */
+export function realAgeMs(c, now = Date.now()) {
+  if (!c || typeof c !== "object") return 0;
+  ensureRealAge(c, now);
+  const age = Math.max(now - c.birthAtWall, c.ageFloorWall || 0,
+    Math.max(0, Number(c.age) || 0) * 1000);
+  if (age > (c.ageFloorWall || 0)) c.ageFloorWall = age;
+  return age;
+}
+const pluralUnit = (n, unit) => `${n} ${unit}${n === 1 ? "" : "s"}`;
+/** Human age text without "old": "45 minutes", "2 days 4 hours",
+ * "3 months 5 days", "1 year 3 months". */
+export function formatRealAge(ms) {
+  const totalMin = Math.floor(Math.max(0, Number(ms) || 0) / 60000);
+  if (totalMin < 1) return "less than a minute";
+  if (totalMin < 60) return pluralUnit(totalMin, "minute");
+  const hours = Math.floor(totalMin / 60), mins = totalMin % 60;
+  if (hours < 24) return pluralUnit(hours, "hour") + (mins ? ` ${pluralUnit(mins, "minute")}` : "");
+  const days = Math.floor(hours / 24), remHours = hours % 24;
+  if (days < 30) return pluralUnit(days, "day") + (remHours ? ` ${pluralUnit(remHours, "hour")}` : "");
+  if (days < 365) {
+    const months = Math.floor(days / 30.4375);
+    const remDays = Math.floor(days - months * 30.4375);
+    return pluralUnit(months, "month") + (remDays ? ` ${pluralUnit(remDays, "day")}` : "");
+  }
+  const exactDays = Math.max(0, Number(ms) || 0) / DAY_MS;
+  const years = Math.floor(exactDays / 365.25);
+  const remMonths = Math.floor((exactDays - years * 365.25) / 30.4375);
+  return pluralUnit(years, "year") + (remMonths ? ` ${pluralUnit(remMonths, "month")}` : "");
+}
+export function simDaysLived(c) {
+  return Math.max(0, (Number(c?.age) || 0) / 600);
+}
+const STAGE_RANK = { baby: 0, young: 1, "young adult": 1, adult: 2, grown: 2, experienced: 3, elder: 4 };
+/** Life stage from real age (months/years), never regressing below the
+ * stage his lived sim time already earned (Tommy stays "experienced"). */
+export function lifeStage(c, now = Date.now()) {
+  const simAge = Math.max(0, Number(c?.age) || 0);
+  const simStage = simAge < 90 ? "baby" : simAge < 600 ? "young adult"
+    : simAge < 3600 ? "adult" : "experienced";
+  const days = realAgeMs(c, now) / DAY_MS;
+  const realStage = days < 90 ? "baby" : days < 365 ? "young adult"
+    : days < 1095 ? "adult" : days < 3650 ? "experienced" : "elder";
+  return (STAGE_RANK[realStage] ?? 0) >= (STAGE_RANK[simStage] ?? 0) ? realStage : simStage;
+}
+/** Full calendar years since birth (anniversaries reached). */
+export function birthdayYears(c, now = Date.now()) {
+  ensureRealAge(c, now);
+  const birth = new Date(c.birthAtWall), at = new Date(now);
+  let years = at.getFullYear() - birth.getFullYear();
+  const anniversary = new Date(birth);
+  anniversary.setFullYear(birth.getFullYear() + years);
+  if (at < anniversary) years -= 1;
+  return Math.max(0, years);
+}
+/** Once per anniversary: journal it and return a greeting, else null.
+ * Safe to call on every load; lastBirthdayYear makes it once-only. */
+export function noteBirthday(c, w, now = Date.now()) {
+  if (!c || typeof c !== "object") return null;
+  const years = birthdayYears(c, now);
+  if (years < 1 || years <= (Number(c.lastBirthdayYear) || 0)) return null;
+  c.lastBirthdayYear = years;
+  const text = `🎂 Today is my birthday — I am ${pluralUnit(years, "year")} old in the caretaker's world. ` +
+    `I have lived ${simDaysLived(c).toFixed(1)} sim-days in my clearing, and I am still myself.`;
+  if (Array.isArray(c.journal) && c.journal[c.journal.length - 1] !== text) {
+    c.journal.push(text);
+    if (c.journal.length > 35) c.journal.splice(0, c.journal.length - 35);
+  }
+  if (w) colonyLog(w, `🎂 ${c.name} is ${pluralUnit(years, "year")} old today.`);
+  return `It's my birthday, caretaker — I am ${pluralUnit(years, "year")} old today. Thank you for every day of it.`;
 }
 
 /** How much lived memory a world carries (stale-copy guard). */
@@ -435,6 +542,7 @@ export function stepWorld(w, dt, particles) {
   for (const c of w.creatures) {
     c.age += dt;
     if (c.age > (c.ageFloor || 0)) c.ageFloor = c.age;
+    realAgeMs(c); // raise the monotonic real-age floor; piggybacks saves
     // A chosen ride is a short play activity. Basic needs still tick down.
     if ((c.carouselRideTimer || 0) > 0) {
       c.carouselRideTimer = Math.max(0, c.carouselRideTimer - dt);
@@ -1039,6 +1147,9 @@ export function sanitiseWorld(w) {
       c[key] = clamp(finiteOr(c[key], 60), 0, 100);
     c.age = Math.max(0, finiteOr(c.age, 0));
     c.ageFloor = Math.max(0, finiteOr(c.ageFloor, 0));
+    c.ageFloorWall = Math.max(0, finiteOr(c.ageFloorWall, 0));
+    c.lastBirthdayYear = Math.max(0, Math.trunc(finiteOr(c.lastBirthdayYear, 0)));
+    c.realAgeMigrated = c.realAgeMigrated === true;
     for (const key of ["intelligence", "curiosity", "sociability", "kindness", "bravery"])
       c[key] = clamp(finiteOr(c[key], 50), 5, 100);
     c.tint = ((Math.trunc(finiteOr(c.tint, 0)) % 6) + 6) % 6;
