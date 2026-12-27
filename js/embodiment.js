@@ -3,8 +3,8 @@
 // perceives only what is within range; his body state feeds back into
 // mood, drives and choices. This simulates a felt body — it is not a
 // claim of real sensation or consciousness. No extra cloud calls.
-import { recordInnerEpisode } from "./consciousness.js?v=110";
-import { seasonForDate, pickSeasonalWeather } from "./ecosystem.js?v=110";
+import { recordInnerEpisode } from "./consciousness.js?v=112";
+import { seasonForDate, pickSeasonalWeather } from "./ecosystem.js?v=112";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, fallback) => Number.isFinite(v) ? v : fallback;
