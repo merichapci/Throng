@@ -670,3 +670,21 @@ body{position:static;inset:auto}
   #live-status{top:calc(env(safe-area-inset-top) + 6px)}
   #toolbar,#pop-badge{top:calc(env(safe-area-inset-top) + 40px)}
 }
+
+/* v125: bottom dark-green band fix. In iOS Home Screen standalone
+   with a translucent status bar, fixed inset:0 anchors the stage
+   bottom to the shorter layout viewport, leaving a body-colour band
+   below the world and controls. Size the stage from the dynamic
+   viewport instead (top-anchored, no measured --app-* variables,
+   which broke tapping in v123); controls stay ordinary positioned
+   elements above the canvas, so everything remains clickable. */
+html,body{height:100vh;height:100dvh;overscroll-behavior:none}
+#stage{position:fixed;left:0;top:0;right:auto;bottom:auto;
+  width:100vw;width:100dvw;height:100vh;height:100dvh;overflow:hidden}
+#game{position:absolute;inset:0;width:100%!important;height:100%!important}
+/* Talk shortcut is fixed outside the stage: anchor it from the
+   dynamic-viewport top so it cannot float above a short layout
+   viewport bottom. 60px button + 12px gap above bottom clearance. */
+#talk-quick{top:calc(100vh - var(--bottom-clearance) - 72px)!important;
+  top:calc(100dvh - var(--bottom-clearance) - 72px)!important;
+  bottom:auto!important}
