@@ -1,5 +1,5 @@
 // Neural brain + imagination (simulated).
-// A real small neural network in plain JS: 18 sensed inputs -> 12 tanh
+// A real small neural network in plain JS: 18 sensed inputs -> 128 tanh
 // hidden units -> 12 sigmoid outputs (wellbeing, risk, comfort,
 // curiosity and 8 action values). It trains online from lived outcomes
 // and by replaying experience in sleep. Weights persist quantised to
@@ -12,7 +12,7 @@ export const NEURAL_INPUTS=["hunger","energy","thirst","comfort","joy","fear","l
  "robotHealth","repair","curiosity"];
 export const NEURAL_ACTIONS=["stay","home","forage","store","repair","rest","study","play"];
 export const NEURAL_OUTPUTS=["wellbeing","risk","comfort","curiosity",...NEURAL_ACTIONS];
-const NIN=NEURAL_INPUTS.length,NHID=12,NOUT=NEURAL_OUTPUTS.length;
+const NIN=NEURAL_INPUTS.length,NHID=128,NOUT=NEURAL_OUTPUTS.length;
 const Q=0.02; // int8 quantisation step; weights clamp to +-2.54
 const quantise=v=>Math.round(clamp(v,-2.54,2.54)/Q);
 const dequantise=v=>clamp(Math.round(num(v)),-127,127)*Q;
@@ -26,15 +26,19 @@ function seedWeights(){
 function journal(c,text){c.journal=Array.isArray(c.journal)?c.journal:[];if(c.journal[c.journal.length-1]!==text)c.journal.push(text);while(c.journal.length>35)c.journal.shift();}
 function episode(c,w,text,salience=.6){try{const list=c.inner?.episodes;if(Array.isArray(list)){list.push({kind:"neural",text,at:w?.simTime||0,valence:.35,salience});while(list.length>40)list.shift();}}catch{}}
 function validMatrix(m,rows,cols){return Array.isArray(m)&&m.length===rows&&m.every(r=>Array.isArray(r)&&r.length===cols&&r.every(v=>Number.isFinite(+v)));}
+function overlayMatrix(old,seeded){if(!Array.isArray(old))return seeded;
+ return seeded.map((row,r)=>row.map((v,c)=>Number.isFinite(+old[r]?.[c])?clamp(Math.round(+old[r][c]),-127,127):v));}
+function overlayVector(old,seeded){if(!Array.isArray(old))return seeded;
+ return seeded.map((v,i)=>Number.isFinite(+old[i])?clamp(Math.round(+old[i]),-127,127):v);}
 export function ensureNeural(c,w){
  if(!c||typeof c!=="object")return null;
  const old=c.neuralBrain&&typeof c.neuralBrain==="object"?c.neuralBrain:{};
  const seeded=seedWeights();
  const m=Object.assign(old,{version:1,inputs:NIN,hidden:NHID,outputs:NOUT,
-  w1:validMatrix(old.w1,NHID,NIN)?old.w1.map(r=>r.map(v=>clamp(Math.round(+v),-127,127))):seeded.w1,
-  b1:Array.isArray(old.b1)&&old.b1.length===NHID?old.b1.map(v=>clamp(Math.round(+v),-127,127)):seeded.b1,
-  w2:validMatrix(old.w2,NOUT,NHID)?old.w2.map(r=>r.map(v=>clamp(Math.round(+v),-127,127))):seeded.w2,
-  b2:Array.isArray(old.b2)&&old.b2.length===NOUT?old.b2.map(v=>clamp(Math.round(+v),-127,127)):seeded.b2,
+  w1:overlayMatrix(old.w1,seeded.w1),
+  b1:overlayVector(old.b1,seeded.b1),
+  w2:overlayMatrix(old.w2,seeded.w2),
+  b2:overlayVector(old.b2,seeded.b2),
   buffer:Array.isArray(old.buffer)?old.buffer.filter(s=>s&&Array.isArray(s.x)&&s.x.length===NIN&&Array.isArray(s.y)&&s.y.length===NOUT).slice(-24):[],
   trainSteps:Math.max(0,Math.floor(num(old.trainSteps))),
   replaySteps:Math.max(0,Math.floor(num(old.replaySteps))),

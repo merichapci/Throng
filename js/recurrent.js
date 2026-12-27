@@ -10,7 +10,7 @@
 // online from lived outcomes and by sequence replay in sleep. Weights
 // persist int8-quantised; float masters live non-enumerably so small
 // gradient steps are not erased by quantisation.
-import { neuralInputs, NEURAL_ACTIONS } from "./neural.js?v=109";
+import { neuralInputs, NEURAL_ACTIONS } from "./neural.js?v=110";
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,Number.isFinite(+v)?+v:a));
 const num=(v,f=0)=>Number.isFinite(+v)?+v:f;
@@ -20,7 +20,7 @@ export const RECURRENT_INPUTS=["hunger","energy","thirst","comfort","joy","calm"
  "weatherEvent","caretakerEvent","homeEvent","foodEvent","repairEvent","languageEvent"];
 export const RECURRENT_OUTPUTS=["wellbeing","risk","comfort","curiosity",...NEURAL_ACTIONS];
 const NIN=RECURRENT_INPUTS.length,NOUT=RECURRENT_OUTPUTS.length;
-const BASE_HIDDEN=10,MAX_HIDDEN=18,WM_SLOTS=5,SEQ_CAP=16,TRUNC=6;
+const BASE_HIDDEN=64,MAX_HIDDEN=96,WM_SLOTS=12,SEQ_CAP=16,TRUNC=6;
 const Q=0.02;
 const quantise=v=>Math.round(clamp(v,-2.54,2.54)/Q);
 const dequantise=v=>clamp(Math.round(num(v)),-127,127)*Q;
@@ -29,6 +29,10 @@ function rng(seed){let s=seed>>>0||1;return()=>{s=(s*1664525+1013904223)>>>0;ret
 function journal(c,text){c.journal=Array.isArray(c.journal)?c.journal:[];if(c.journal[c.journal.length-1]!==text)c.journal.push(text);while(c.journal.length>35)c.journal.shift();}
 function episode(c,w,text,salience=.6){try{const list=c.inner?.episodes;if(Array.isArray(list)){list.push({kind:"recurrent",text,at:w?.simTime||0,valence:.4,salience});while(list.length>40)list.shift();}}catch{}}
 function validMatrix(m,rows,cols){return Array.isArray(m)&&m.length===rows&&m.every(r=>Array.isArray(r)&&r.length===cols&&r.every(v=>Number.isFinite(+v)));}
+function overlayMatrix(old,seeded){if(!Array.isArray(old))return seeded;
+ return seeded.map((row,r)=>row.map((v,c)=>Number.isFinite(+old[r]?.[c])?clamp(Math.round(+old[r][c]),-127,127):v));}
+function overlayVector(old,seeded){if(!Array.isArray(old))return seeded;
+ return seeded.map((v,i)=>Number.isFinite(+old[i])?clamp(Math.round(+old[i]),-127,127):v);}
 function seedWeights(){
  const r=rng(20261228),wxh=[],whh=[],why=[],bh=[],by=[];
  for(let h=0;h<MAX_HIDDEN;h++){const a=[],b=[];
@@ -53,7 +57,7 @@ function requantise(m){const f=floatMasters(m);
  m.wxh=f.wxh.map(r=>r.map(quantise));m.whh=f.whh.map(r=>r.map(quantise));
  m.why=f.why.map(r=>r.map(quantise));m.bh=f.bh.map(quantise);m.by=f.by.map(quantise);
  m.attentionWeights=f.att.map(quantise);}
-const GROWTH_THRESHOLDS=[250,700,1400,2500,4000,6500,10000,15000];
+const GROWTH_THRESHOLDS=Array.from({length:32},(_,i)=>Math.round(250*Math.pow(1.28,i)));
 export function desiredHidden(c,m){
  // Growth from learning (training steps) and lived time, hard-capped.
  const livedDays=Math.max(0,num(c?.age)/600);
@@ -68,11 +72,11 @@ export function ensureRecurrent(c,w){
  const seeded=seedWeights();
  const m=Object.assign(old,{version:1,inputs:NIN,outputs:NOUT,maxHidden:MAX_HIDDEN,
   activeHidden:clamp(Math.floor(num(old.activeHidden,BASE_HIDDEN)),BASE_HIDDEN,MAX_HIDDEN),
-  wxh:validMatrix(old.wxh,MAX_HIDDEN,NIN)?old.wxh.map(r=>r.map(v=>clamp(Math.round(+v),-127,127))):seeded.wxh,
-  whh:validMatrix(old.whh,MAX_HIDDEN,MAX_HIDDEN)?old.whh.map(r=>r.map(v=>clamp(Math.round(+v),-127,127))):seeded.whh,
-  why:validMatrix(old.why,NOUT,MAX_HIDDEN)?old.why.map(r=>r.map(v=>clamp(Math.round(+v),-127,127))):seeded.why,
-  bh:Array.isArray(old.bh)&&old.bh.length===MAX_HIDDEN?old.bh.map(v=>clamp(Math.round(+v),-127,127)):seeded.bh,
-  by:Array.isArray(old.by)&&old.by.length===NOUT?old.by.map(v=>clamp(Math.round(+v),-127,127)):seeded.by,
+  wxh:overlayMatrix(old.wxh,seeded.wxh),
+  whh:overlayMatrix(old.whh,seeded.whh),
+  why:overlayMatrix(old.why,seeded.why),
+  bh:overlayVector(old.bh,seeded.bh),
+  by:overlayVector(old.by,seeded.by),
   attentionWeights:Array.isArray(old.attentionWeights)&&old.attentionWeights.length===NIN
    ?old.attentionWeights.map(v=>clamp(Math.round(+v),-127,127)):new Array(NIN).fill(0),
   hidden:Array.isArray(old.hidden)?old.hidden.slice(0,MAX_HIDDEN).map(v=>clamp(v,-1,1)):[],

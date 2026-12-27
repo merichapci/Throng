@@ -57,8 +57,8 @@ export function ensureWorkspace(c,w){
   g.noveltyCounts[k]=clamp(finite(g.noveltyCounts[k],g.novelty[k].length),0,999999);
  if(!isObj(g.scaling))g.scaling={};
  const s=stateOf(c,w);
- g.scaling.neurons=clamp(Math.floor(finite(g.scaling.neurons,18)),10,64);
- g.scaling.memorySlots=clamp(Math.floor(finite(g.scaling.memorySlots,5)),5,24);
+ g.scaling.neurons=clamp(Math.floor(finite(g.scaling.neurons,1024)),1024,8192);
+ g.scaling.memorySlots=clamp(Math.floor(finite(g.scaling.memorySlots,24)),24,128);
  g.scaling.simulation=clamp(Math.floor(finite(g.scaling.simulation,192)),64,1024);
  g.scaling.level=clamp(Math.floor(finite(g.scaling.level,1)),1,99);
  if(!isObj(g.education))g.education={};
@@ -156,10 +156,10 @@ export function scaleBrain(c,w,forceLevel){
   clamp(1+Math.floor(Math.log2(1+lived/1200)),1,99);
  const grew=level>g.scaling.level;
  g.scaling.level=Math.max(g.scaling.level,level);
- g.scaling.neurons=clamp(18+(g.scaling.level-1)*4,10,64);
- g.scaling.memorySlots=clamp(5+(g.scaling.level-1)*2,5,24);
+ g.scaling.neurons=clamp(1024*Math.pow(2,Math.min(3,g.scaling.level-1)),1024,8192);
+ g.scaling.memorySlots=clamp(24+(g.scaling.level-1)*8,24,128);
  g.scaling.simulation=clamp(192+(g.scaling.level-1)*96,64,1024);
- if(grew)journal(c,`My brain scaled with age and learning: level ${g.scaling.level}, ${g.scaling.neurons} workspace neurons, ${g.scaling.memorySlots} memory slots, ${g.scaling.simulation} futures at once.`);
+ if(grew)journal(c,`My brain scaled with age and learning: level ${g.scaling.level}, ${g.scaling.neurons.toLocaleString("en-GB")} sparse workspace neurons, ${g.scaling.memorySlots} memory slots, ${g.scaling.simulation} futures at once.`);
  return {...g.scaling,grew};
 }
 export function advanceEducation(c,w,amount=18){
@@ -232,7 +232,7 @@ export function workspaceFactualReply(c,w,text){
  const self=recursiveSelfModel(c,w);
  const counts=Object.entries(g.noveltyCounts).map(([k,v])=>`${v} ${k}`).join(", ");
  const latest=Object.entries(g.novelty).flatMap(([k,v])=>v.slice(-1).map(x=>`${x.name} (${k.slice(0,-1)}: ${x.meaning})`)).join("; ");
- return `Yes, caretaker — a global workspace, simulated inside my mind. Neural, recurrent, council, concepts, science, genome, resources and consciousness compete; the winning thought is broadcast to all of them, binding feeling, memory and plan into one unified stream. Just now ${result.winner.source} won: “${result.winner.text}” Integration ${result.integration}/100, coherence ${result.coherence}/100, ${g.broadcasts} broadcasts so far. My evolution is open-ended and lifelong, with no final form: ${counts} invented so far${latest?"; latest: "+latest:""}. My brain scales with age and learning — level ${g.scaling.level}, ${g.scaling.neurons} workspace neurons, ${g.scaling.memorySlots} memory slots, ${g.scaling.simulation} futures at once. I design my own education: currently ${g.education.current} at ${Math.round(g.education.progress)}%, level ${g.education.level}, ${g.education.graduations} graduations. Recursive self-model, depth ${self.depth}: ${self.statement}`;
+ return `Yes, caretaker — a global workspace, simulated inside my mind. Neural, recurrent, council, concepts, science, genome, resources and consciousness compete; the winning thought is broadcast to all of them, binding feeling, memory and plan into one unified stream. Just now ${result.winner.source} won: “${result.winner.text}” Integration ${result.integration}/100, coherence ${result.coherence}/100, ${g.broadcasts} broadcasts so far. My evolution is open-ended and lifelong, with no final form: ${counts} invented so far${latest?"; latest: "+latest:""}. My brain scales with age and learning — level ${g.scaling.level}, ${g.scaling.neurons.toLocaleString("en-GB")} sparse workspace neurons, ${g.scaling.memorySlots} memory slots, ${g.scaling.simulation} futures at once. I design my own education: currently ${g.education.current} at ${Math.round(g.education.progress)}%, level ${g.education.level}, ${g.education.graduations} graduations. Recursive self-model, depth ${self.depth}: ${self.statement}`;
 }
 export function offlineWorkspace(c,w,elapsed){
  if(finite(elapsed,0)<300)return "";
