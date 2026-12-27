@@ -465,7 +465,7 @@ body { position:fixed; inset:0; overscroll-behavior:none; }
   #toolbar, #pop-badge { top:calc(env(safe-area-inset-top) + 46px); }
 }
 
-/* v122: screen-fit audit fixes. The bottom bar's real height is
+/* v123: screen-fit audit fixes. The bottom bar's real height is
    measured in main.js (--bottom-bar-height) so the talk button, talk
    bar and bubble reserve always clear it, however long the sync text
    gets. Approved iPhone 16 Pro Max layout is otherwise unchanged. */
@@ -581,4 +581,64 @@ body { position:fixed; inset:0; overscroll-behavior:none; }
     right: calc(8px + env(safe-area-inset-right));
     transform: none; width: auto;
   }
+}
+
+/* v123: on-device standalone fit. iOS Home Screen mode can report
+   100dvh short / settle late, leaving bands or clipped controls even
+   when headless passes. JS measures the real layout viewport into
+   --app-w/--app-h; CSS uses those, with dvh only as pre-JS fallback.
+   Safe insets are variables so device values are used consistently. */
+:root{
+  --app-w:100dvw; --app-h:100dvh;
+  --safe-top:env(safe-area-inset-top,0px);
+  --safe-right:env(safe-area-inset-right,0px);
+  --safe-bottom:env(safe-area-inset-bottom,0px);
+  --safe-left:env(safe-area-inset-left,0px);
+  --bottom-clearance:calc(var(--safe-bottom) + 8px + var(--bottom-bar-height));
+  --log-top:calc(var(--safe-top) + 140px);
+}
+html,body{width:100%;height:100%;overflow:hidden} /* never size html/body from --app-*: feedback-expands mobile layout viewport */
+body{position:fixed;left:0;top:0;right:auto;bottom:auto}
+#stage{position:fixed;left:0;top:0;right:auto;bottom:auto;width:var(--app-w);height:var(--app-h)}
+#game{width:var(--app-w);height:var(--app-h)}
+#live-status{top:calc(var(--safe-top) + 16px);left:calc(12px + var(--safe-left))}
+#toolbar{top:calc(var(--safe-top) + 46px);left:calc(12px + var(--safe-left))}
+#pop-badge{top:calc(var(--safe-top) + 46px);right:calc(12px + var(--safe-right))}
+#bottom-bar{width:var(--app-w);max-width:var(--app-w);bottom:calc(var(--safe-bottom) + 8px);
+  padding-left:calc(8px + var(--safe-left));padding-right:calc(8px + var(--safe-right))}
+#talk-quick{bottom:calc(var(--bottom-clearance) + 12px)!important;right:calc(14px + var(--safe-right))!important}
+#talk-bar{bottom:min(max(calc(var(--bottom-clearance) + 8px),calc(var(--keyboard-inset,0px) + 6px)),calc(var(--app-h) - 72px - var(--safe-top)));
+  width:min(560px,calc(var(--app-w) - var(--safe-left) - var(--safe-right) - 16px))}
+#toast{top:calc(var(--safe-top) + 46px);left:calc(84px + var(--safe-left));right:calc(84px + var(--safe-right));
+  max-width:min(520px,calc(var(--app-w) - var(--safe-left) - var(--safe-right) - 168px));
+  max-height:min(40dvh,calc(var(--app-h) - var(--bottom-clearance) - 120px))}
+#panel{bottom:calc(var(--safe-bottom) + 10px);width:min(380px,calc(var(--app-w) - var(--safe-left) - var(--safe-right) - 16px));
+  max-height:calc(var(--app-h) - var(--safe-top) - var(--safe-bottom) - 64px)}
+#log-panel,#journal-panel{top:var(--log-top);right:calc(12px + var(--safe-right));
+  width:min(360px,calc(var(--app-w) - var(--safe-left) - var(--safe-right) - 16px));
+  max-height:calc(var(--app-h) - var(--log-top) - var(--bottom-clearance) - 8px)}
+#memorial{width:min(380px,calc(var(--app-w) - var(--safe-left) - var(--safe-right) - 16px));
+  max-height:calc(var(--app-h) - var(--safe-top) - var(--safe-bottom) - 24px)}
+@media (max-width:560px){
+  :root{--log-top:calc(var(--safe-top) + 132px)}
+  #toast{top:calc(var(--safe-top) + 150px);max-width:calc(var(--app-w) - var(--safe-left) - var(--safe-right) - 168px)}
+  #log-panel,#journal-panel{left:calc(72px + var(--safe-left));right:calc(8px + var(--safe-right));width:auto}
+}
+@media (orientation:landscape) and (max-height:500px){
+  :root{--log-top:calc(var(--safe-top) + 8px)}
+  #live-status{top:calc(var(--safe-top) + 6px)}
+  #toolbar,#pop-badge{top:calc(var(--safe-top) + 40px)}
+  #toast{top:calc(var(--safe-top) + 112px);max-height:min(40dvh,calc(var(--app-h) - var(--bottom-clearance) - 128px))}
+  #log-panel,#journal-panel{left:auto;right:calc(8px + var(--safe-right));
+    width:min(340px,46dvw,calc(var(--app-w) - var(--safe-left) - var(--safe-right) - 16px))}
+  #talk-bar{width:min(520px,calc(var(--app-w) - var(--safe-left) - var(--safe-right) - 170px))}
+}
+@media (max-width:420px){
+  #toast{left:calc(76px + var(--safe-left));right:calc(76px + var(--safe-right));
+    max-width:calc(var(--app-w) - var(--safe-left) - var(--safe-right) - 152px)}
+  #talk-bar{left:calc(76px + var(--safe-left));right:calc(8px + var(--safe-right));transform:none;width:auto}
+}
+
+@media (orientation:landscape) and (max-height:500px){
+  #talk-bar{left:calc(76px + var(--safe-left));right:calc(8px + var(--safe-right));transform:none;width:auto}
 }
