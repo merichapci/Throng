@@ -941,3 +941,41 @@ html.throng-standalone #talk-quick{top:calc(var(--locked-app-h) - var(--bottom-c
   #log-panel,#journal-panel{top:calc(env(safe-area-inset-top,0px) + 112px)!important;
     max-height:calc(var(--app-h) - env(safe-area-inset-top,0px) - 112px - var(--bottom-clearance,96px) - 8px)!important}
 }
+
+/* v138: normal framing scale, whole-screen fill. v137 sized the
+   stage to a locked/physical height taller than the visible iOS
+   standalone viewport: world zoomed, bottom controls cut off.
+   Stage now follows the visible dynamic viewport; canvas overscans
+   into every corner; controls anchor inside the visible stage. */
+:root{--app-w:100dvw;--app-h:100dvh;--locked-app-w:100dvw;--locked-app-h:100dvh}
+html.throng-standalone{--app-w:100dvw;--app-h:100dvh}
+#stage{position:fixed!important;inset:0!important;left:0!important;top:0!important;right:auto!important;bottom:auto!important;
+  width:100dvw!important;height:100dvh!important;min-height:0!important;
+  margin:0!important;border-radius:0!important;overflow:visible!important}
+#game,html.throng-standalone #game{position:absolute!important;inset:auto!important;
+  left:-40px!important;right:auto!important;
+  top:calc(-1 * (env(safe-area-inset-top,0px) + 96px))!important;
+  width:calc(100dvw + 80px)!important;
+  height:calc(100dvh + 2 * env(safe-area-inset-top,0px) + 256px)!important;
+  min-height:0!important;border-radius:0!important;z-index:0}
+#live-status{top:calc(env(safe-area-inset-top,0px) + 20px)!important;left:calc(12px + env(safe-area-inset-left,0px))!important}
+#world-clock{top:calc(env(safe-area-inset-top,0px) + 20px)!important;right:calc(12px + env(safe-area-inset-right,0px))!important}
+#toolbar{top:calc(env(safe-area-inset-top,0px) + 56px)!important;left:calc(12px + env(safe-area-inset-left,0px))!important}
+#pop-badge{top:calc(env(safe-area-inset-top,0px) + 56px)!important;right:calc(12px + env(safe-area-inset-right,0px))!important}
+#bottom-bar{left:0!important;right:0!important;width:100%!important;max-width:100%!important;transform:none!important;
+  bottom:calc(env(safe-area-inset-bottom,0px) + 8px)!important}
+#talk-quick,html.throng-standalone #talk-quick{position:fixed!important;top:auto!important;
+  bottom:calc(env(safe-area-inset-bottom,0px) + var(--bottom-clearance,96px) + 4px)!important;
+  right:calc(14px + env(safe-area-inset-right,0px))!important}
+#talk-bar{bottom:min(max(calc(var(--bottom-clearance,96px) + 8px),calc(var(--keyboard-inset,0px) + 6px)),calc(100dvh - 120px))!important}
+#panel{max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 64px)!important}
+#log-panel,#journal-panel{top:calc(env(safe-area-inset-top,0px) + 148px)!important;
+  max-height:calc(100dvh - env(safe-area-inset-top,0px) - 148px - var(--bottom-clearance,96px) - 8px)!important}
+#memorial{max-height:calc(100dvh - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 24px)!important}
+#toast{max-height:min(40dvh,calc(100dvh - var(--bottom-clearance,96px) - 120px))!important}
+@media (orientation:landscape) and (max-height:500px){
+  #live-status,#world-clock{top:calc(env(safe-area-inset-top,0px) + 10px)!important}
+  #toolbar,#pop-badge{top:calc(env(safe-area-inset-top,0px) + 44px)!important}
+  #log-panel,#journal-panel{top:calc(env(safe-area-inset-top,0px) + 112px)!important;
+    max-height:calc(100dvh - env(safe-area-inset-top,0px) - 112px - var(--bottom-clearance,96px) - 8px)!important}
+}
