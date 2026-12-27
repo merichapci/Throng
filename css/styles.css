@@ -769,3 +769,10 @@ html{background:#17463a}
   #world-clock{font-size:9px;max-width:48vw}
   #world-time{font-size:8px}
 }
+
+/* v131: loading covers dead talk button; clock ellipsises narrow. */
+#loading{z-index:60!important}
+@media (max-width:360px){
+  #world-clock{overflow:hidden}
+  #world-date,#world-time{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}

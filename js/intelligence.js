@@ -29,7 +29,7 @@
 // remains alone, truthful, simulated (not truly conscious), and the
 // person beyond the screen is only ever "caretaker" to him. No
 // visuals, no UI, no extra cloud calls.
-import { recordInnerEpisode } from "./consciousness.js?v=130";
+import { recordInnerEpisode } from "./consciousness.js?v=131";
 
 const finite = (v, f) => Number.isFinite(v) ? v : f;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, finite(v, a)));
@@ -94,7 +94,7 @@ function journalPush(c, text) {
   c.journal = Array.isArray(c.journal) ? c.journal : [];
   const clean = short(text, 220);
   if (c.journal[c.journal.length - 1] !== clean) c.journal.push(clean);
-  while (c.journal.length > 35) c.journal.shift();
+  while (c.journal.length > 120) c.journal.shift();
 }
 function episode(c, w, kind, text, valence = 0.6, salience = 0.6) {
   try { recordInnerEpisode(c, w, kind, text, valence, salience); }

@@ -3,10 +3,10 @@
 // initiative — all locally, with no extra cloud calls. The caretaker is
 // a friend and helper, not a controller. This simulates self-direction;
 // it is not a claim of real consciousness or free will.
-import { recordInnerEpisode } from "./consciousness.js?v=130";
-import { phaseName } from "./embodiment.js?v=130";
-import { ensureHome, homeDirective, storeAtHome } from "./home.js?v=130";
-import { tvDirective } from "./tv.js?v=130";
+import { recordInnerEpisode } from "./consciousness.js?v=131";
+import { phaseName } from "./embodiment.js?v=131";
+import { ensureHome, homeDirective, storeAtHome } from "./home.js?v=131";
+import { tvDirective } from "./tv.js?v=131";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -30,7 +30,7 @@ function journalPush(c, text) {
   c.journal = Array.isArray(c.journal) ? c.journal : [];
   const clean = short(text, 220);
   if (c.journal[c.journal.length - 1] !== clean) c.journal.push(clean);
-  while (c.journal.length > 35) c.journal.shift();
+  while (c.journal.length > 120) c.journal.shift();
 }
 function colonyPush(w, text) {
   if (!w) return;

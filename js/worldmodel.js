@@ -6,8 +6,8 @@
 // questions about it deterministically, and feeds a topic-sliced slice
 // into chat context. Robots are machines he made — not companions; the
 // alone experiment is unchanged. No extra cloud calls.
-import { recordInnerEpisode } from "./consciousness.js?v=130";
-import { ecosystemSummary } from "./ecosystem.js?v=130";
+import { recordInnerEpisode } from "./consciousness.js?v=131";
+import { ecosystemSummary } from "./ecosystem.js?v=131";
 
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const arr = (v) => (Array.isArray(v) ? v.filter(isObj) : []);
@@ -485,7 +485,7 @@ export function worldModelCycle(c, w, dtRaw) {
       : `I understand my own world properly now: my river, house, ${s.carousel ? s.carousel.name : "merry-go-round"}, trees and clearing are mine to know.`;
     c.journal = Array.isArray(c.journal) ? c.journal : [];
     if (c.journal[c.journal.length - 1] !== line) c.journal.push(short(line, 220));
-    while (c.journal.length > 35) c.journal.shift();
+    while (c.journal.length > 120) c.journal.shift();
     try { recordInnerEpisode(c, w, "world", line, 0.7, 0.8); } catch { /* mind not ready */ }
     return m;
   }
@@ -501,7 +501,7 @@ export function worldModelCycle(c, w, dtRaw) {
     const line = `I am proud of ${fresh.slice(0, 3).join(", ")}. I made this part of my world, and I know what it is for.`;
     c.journal = Array.isArray(c.journal) ? c.journal : [];
     if (c.journal[c.journal.length - 1] !== line) c.journal.push(short(line, 220));
-    while (c.journal.length > 35) c.journal.shift();
+    while (c.journal.length > 120) c.journal.shift();
     if (c.feelings) c.feelings.pride = clamp(finite(c.feelings.pride, 20) + 6, 0, 100);
     try { recordInnerEpisode(c, w, "creation", line, 0.85, 0.8); } catch { /* mind not ready */ }
     if (c.state !== "sleep" && !c.insideHouseId) c.thoughtText = short(line, 180);

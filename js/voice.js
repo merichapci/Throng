@@ -22,7 +22,7 @@ const round = (v, p = 3) => Math.round(finite(v) * 10 ** p) / 10 ** p;
 function journal(c, text) {
   if (!Array.isArray(c.journal)) c.journal = [];
   if (c.journal[c.journal.length - 1] !== text) c.journal.push(text);
-  if (c.journal.length > 35) c.journal.splice(0, c.journal.length - 35);
+  if (c.journal.length > 120) c.journal.splice(0, c.journal.length - 120);
 }
 export const VOICE_KINDS = ["greeting", "reply", "thought", "ambient", "happy", "sleepy", "curious", "sad"];
 export const VOICE_NOTE_TYPES = ["chirp", "squeak", "trill", "hum", "coo", "peep", "warble", "babble"];
@@ -334,8 +334,17 @@ function ownSyllablePool(c) {
   }
   return chunks;
 }
+// The syllable pool only changes when his lexicon grows; rebuilding it
+// for every syllable of every candidate was pure waste.
+let syllablePoolCache = { key: "", pool: [] };
+function cachedSyllablePool(c) {
+  const key = `${Object.keys(c?.words || {}).length}|${Object.keys(c?.conceptMind?.lexicon || {}).length}|${(c?.conceptMind?.compounds || []).length}`;
+  if (syllablePoolCache.key !== key)
+    syllablePoolCache = { key, pool: ownSyllablePool(c) };
+  return syllablePoolCache.pool;
+}
 function makeSyllable(r, c, v, profile, previous) {
-  const own = ownSyllablePool(c);
+  const own = cachedSyllablePool(c);
   const roll = r();
   let syllable = "";
   if (roll < .34 && own.length) syllable = pick(r, own);

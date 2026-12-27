@@ -1,8 +1,8 @@
 // Isometric renderer: checkered-green diamond clearing, royal-blue
 // zigzag river down the left, grey-blue rocks, round pixel trees.
-import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=130";
-import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=130";
-import { seasonForDate } from "./ecosystem.js?v=130";
+import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=131";
+import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=131";
+import { seasonForDate } from "./ecosystem.js?v=131";
 const seasonOf = (w) => w?.ecosystem?.season || w?.environment?.season || seasonForDate().name;
 
 export function computeFraming(wpx,hpx,cols=22,rows=22){
@@ -135,9 +135,16 @@ export const REPLY_BUBBLE_MAX_HEIGHT_FRACTION = 0.36;
 export function replyBubbleFontSize(canvasW) {
   return Math.max(14, Math.min(16, canvasW / 26));
 }
+export function visibleCanvasHeight(canvasH) {
+  // Canvas overscans past the visible viewport top and bottom (v126/v127);
+  // bubble caps are fractions of what the caretaker can actually see.
+  const over = typeof window !== "undefined"
+    ? (Number(window.__throngOverscan) || 0) + (Number(window.__throngTopOverscan) || 0) : 0;
+  return Math.max(200, canvasH - over);
+}
 export function replyBubbleMaxLines(canvasH, fontSize) {
   const lineHeight = fontSize * 1.45;
-  const maxHeight = Math.floor(canvasH * REPLY_BUBBLE_MAX_HEIGHT_FRACTION);
+  const maxHeight = Math.floor(visibleCanvasHeight(canvasH) * REPLY_BUBBLE_MAX_HEIGHT_FRACTION);
   return Math.max(2, Math.floor((maxHeight - 44) / lineHeight));
 }
 function roundRectPath(ctx, x, y, w, h, r) {
@@ -176,7 +183,7 @@ export function bubbleSafeArea(canvasW, canvasH = 640) {
     left, right, top, bottom,
     maxWidth: Math.max(72, Math.min(340, w - left - right)),
     maxHeight: Math.max(60, Math.min(canvasH - top - bottom,
-      Math.floor(canvasH * REPLY_BUBBLE_MAX_HEIGHT_FRACTION))),
+      Math.floor(visibleCanvasHeight(canvasH) * REPLY_BUBBLE_MAX_HEIGHT_FRACTION))),
   };
 }
 export function replyBubbleSafeInsets(canvasW) {
@@ -287,7 +294,7 @@ function drawThoughtBubble(ctx, sx, sy, spriteH, bob, px, c) {
   const maxWidth = Math.max(72, Math.min(220, safe.maxWidth));
   // Never silently truncate a thought: wrap (breaking long words),
   // widen, and shrink the font until every line fits the safe height.
-  const maxBubbleH = Math.max(48, Math.min(canvasH - safe.top - safe.bottom, canvasH * 0.22));
+  const maxBubbleH = Math.max(48, Math.min(canvasH - safe.top - safe.bottom, visibleCanvasHeight(canvasH) * 0.22));
   let fontSize = Math.max(9, 6.2 * px);
   let lines = [], lineHeight = Math.max(11, 7.2 * px);
   for (;;) {

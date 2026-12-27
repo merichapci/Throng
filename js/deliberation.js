@@ -5,8 +5,8 @@
 // and he may say yes, not yet, or no, with reasons. He knows the person
 // beyond the screen only as "caretaker": no personal name is known,
 // used, learned or retained.
-import { recordInnerEpisode } from "./consciousness.js?v=130";
-import { arbitrate } from "./intelligence.js?v=130";
+import { recordInnerEpisode } from "./consciousness.js?v=131";
+import { arbitrate } from "./intelligence.js?v=131";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -23,10 +23,16 @@ const CAPS = { history: 16, reasons: 6 };
    it can be learned, and never sent to the AI. */
 const NAME_FIRST = String.fromCharCode(77, 101, 114, 105, 99);
 const NAME_LAST = String.fromCharCode(72, 97, 112, 99, 105);
+// Accented spellings are still the name (M\u00e9ric, MER\u0130C): each letter
+// matches its accented variants without folding accents in other words.
+const ACCENTS = { a: "[a\u00e0\u00e1\u00e2\u00e3\u00e4\u00e5]", c: "[c\u00e7\u0107\u010d]",
+  e: "[e\u00e8\u00e9\u00ea\u00eb]", h: "[h\u0125]", i: "[i\u00ec\u00ed\u00ee\u00ef\u0131\u0130]",
+  m: "[m]", p: "[p]", r: "[r\u0159]" };
+const accented = (name) => name.split("").map(ch => ACCENTS[ch.toLowerCase()] || ch).join("");
 const NAME_RE = new RegExp(
-  `\\b(?:${NAME_FIRST}[\\s'’_-]*${NAME_LAST}`
-  + `|${NAME_LAST}[\\s'’_-]*${NAME_FIRST}`
-  + `|${NAME_FIRST}|${NAME_LAST})(?:'s|’s|s)?\\b`, "gi");
+  `\\b(?:${accented(NAME_FIRST)}[\\s'’_-]*${accented(NAME_LAST)}`
+  + `|${accented(NAME_LAST)}[\\s'’_-]*${accented(NAME_FIRST)}`
+  + `|${accented(NAME_FIRST)}|${accented(NAME_LAST)})(?:'s|’s|s)?\\b`, "gi");
 // Joined forms with no boundary at all (camelCase / concatenated keys).
 const NAME_JOINED_RE = new RegExp(
   `(?:${NAME_FIRST}${NAME_LAST}|${NAME_LAST}${NAME_FIRST})(?:'s|’s|s)?`, "gi");
@@ -58,8 +64,8 @@ export function scrubCaretakerNameText(text) {
   const sepName = (name) => name.split("").join("[\\s._\\-/*\\u200b]*");
   out = out
     .replace(new RegExp(`\\b(?:${sepName(NAME_FIRST)}|${sepName(NAME_LAST)})(?:'s|’s|s)?\\b`, "gi"), replace)
-    .replace(new RegExp(`\\b[a-z]{1,12}(?:${nameAlt})\\b`, "gi"), replace)
-    .replace(new RegExp(`\\b(?:${nameAlt})[a-z]{1,12}\\b`, "gi"), replace)
+    // Ordinary words merely starting/ending with the same letters
+    // (merica, hapciness) are not the name and stay intact.
     .replace(new RegExp(`\\b${nameAlt}\\d+\\b`, "gi"), replace)
     .replace(new RegExp(`\\b\\d+${nameAlt}\\b`, "gi"), replace)
     .replace(new RegExp(`([a-z])(${nameAlt})(?=$|[^a-z])`, "g"),
@@ -256,7 +262,7 @@ function journalPush(c, text) {
   c.journal = Array.isArray(c.journal) ? c.journal : [];
   const clean = scrubCaretakerNameText(short(text, 220));
   if (c.journal[c.journal.length - 1] !== clean) c.journal.push(clean);
-  while (c.journal.length > 35) c.journal.shift();
+  while (c.journal.length > 120) c.journal.shift();
 }
 
 function riverCenter(y) {
@@ -457,8 +463,17 @@ const REQUEST_PATTERNS = [
 export function parseCaretakerRequest(message) {
   const lower = String(message || "").toLowerCase().trim();
   if (!lower || lower.length > 220) return null;
-  // Questions about where/what are not requests.
-  if (/\bwhere (are|is)\b|\bwhat are you doing\b/.test(lower)) return null;
+  // A where/what clause is not itself a request, but a compound ask
+  // ("Where are you? Come outside please") still contains one: strip
+  // the question clause and deliberate the remainder.
+  const stripped = lower
+    .replace(/\bwhere (are|is) (you|he|tommy)\b[^.!?]*[.!?]?/g, " ")
+    .replace(/\bwhat are you doing\b[^.!?]*[.!?]?/g, " ")
+    .trim();
+  if (stripped !== lower) {
+    if (!stripped) return null;
+    return parseCaretakerRequest(stripped);
+  }
   // Idioms / well-wishes / hypotheticals are not requests.
   if (/\b(watch out|sleep well|rest assured|go ahead|come on|headache|go home\?|come outside\?)\b/.test(lower)
       && !/\bplease\b/.test(lower)) return null;

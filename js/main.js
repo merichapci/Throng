@@ -5,37 +5,37 @@ import {
   ensureMind, sanitiseWorld, playerKindness, teachWord, speak, colonyLog, crushAt, recordCaretakerVisit,
   dominantFeeling, MEANINGS, ensureIdentity, worldMemoryScore, chooseCanonicalWorld,
   realAgeMs, formatRealAge, lifeStage, simDaysLived, noteBirthday,
-} from "./world.js?v=130";
-import { LESSONS } from "./science.js?v=130";
-import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=130";
-import { drawWorld, project, unproject, computeFraming } from "./render.js?v=130";
-import { portraitSVG } from "./sprite.js?v=130";
-import { getPoliticalSummary } from "./politics.js?v=130";
-import { recordEmotionExperience } from "./emotion.js?v=130";
-import { consciousnessContext, offlineConsciousness, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=130";
-import { embodimentContext, embodimentSummary, pruneEmbodiment, phaseName } from "./embodiment.js?v=130";
-import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=130";
-import { homeContext, pruneHome, ensureHome } from "./home.js?v=130";
-import { tvContext, offlineTv, pruneTv, tvFallbackReply } from "./tv.js?v=130";
-import { rsiContext, offlineRsi, pruneRsi, rsiSummary } from "./rsi.js?v=130";
-import { internetContext, offlineInternet, pruneInternet, noteChatTopic, internetSummary } from "./internet.js?v=130";
-import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply, mindcodeSummary } from "./mindcode.js?v=130";
-import { fourthWallContext, fourthWallSummary, metaFactualReply, noteGameVersion, noteSessionStart, notePause, offlineFourthWall, pruneFourthWall } from "./fourthwall.js?v=130";
-import { locationActivityContext, locationFactualReply, deliberateCaretakerRequest, deliberationContext, replyContradictsLocation, scrubCaretakerNameText, scrubIntroducedName, caretakerNameReply, pruneDeliberation } from "./deliberation.js?v=130";
-import { intelligenceContext, intelligenceSummary, intelligenceFactualReply, offlineIntelligence, pruneIntelligence } from "./intelligence.js?v=130";
-import { worldModelContext, worldModelSummary, worldFactualReply } from "./worldmodel.js?v=130";
-import { ecosystemContext, ecosystemSummary, ecosystemFactualReply, offlineEcosystem, pruneEcosystem, seasonForDate } from "./ecosystem.js?v=130";
-import { learningContext, learningSummary, learningFactualReply, offlineLearning, pruneLearning, verifyReply } from "./learning.js?v=130";
-import { neuralContext, neuralSummary, neuralFactualReply, offlineNeural, pruneNeural } from "./neural.js?v=130";
-import { conceptsContext, conceptsSummary, conceptsFactualReply, offlineConcepts, pruneConcepts } from "./concepts.js?v=130";
-import { recurrentContext, recurrentSummary, recurrentFactualReply, offlineRecurrent, pruneRecurrent, observeLanguage } from "./recurrent.js?v=130";
-import { resourcesContext, resourcesSummary, resourcesFactualReply, offlineResources, pruneResources } from "./resources.js?v=130";
-import { extremeContext, extremeSummary, extremeFactualReply, offlineExtreme, pruneExtreme } from "./extreme.js?v=130";
-import { lifeContext, lifeSummary, lifeFactualReply, offlineLife, pruneLife } from "./life.js?v=130";
-import { workspaceContext, workspaceSummary, workspaceFactualReply, offlineWorkspace, pruneWorkspace } from "./workspace.js?v=130";
-import { beyondContext, beyondSummary, beyondFactualReply, offlineBeyond, pruneBeyond } from "./beyond.js?v=130";
-import { singularityContext, singularitySummary, singularityFactualReply, offlineSingularity, pruneSingularity, ensureSingularity } from "./singularity.js?v=130";
-import { ensureVoice, pruneVoice, setVoiceEnabled, unlockVoice, stopVoice, vocalise, voiceSummary, voiceContext, voiceFactualReply, noteVoiceInteraction, createThoughtVoiceState, clearThoughtVoiceQueue, queueThoughtVoice, serviceThoughtBubbleVoice } from "./voice.js?v=130";
+} from "./world.js?v=131";
+import { LESSONS } from "./science.js?v=131";
+import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=131";
+import { drawWorld, project, unproject, computeFraming } from "./render.js?v=131";
+import { portraitSVG } from "./sprite.js?v=131";
+import { getPoliticalSummary } from "./politics.js?v=131";
+import { recordEmotionExperience } from "./emotion.js?v=131";
+import { consciousnessContext, offlineConsciousness, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=131";
+import { embodimentContext, embodimentSummary, pruneEmbodiment, phaseName } from "./embodiment.js?v=131";
+import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=131";
+import { homeContext, pruneHome, ensureHome } from "./home.js?v=131";
+import { tvContext, offlineTv, pruneTv, tvFallbackReply } from "./tv.js?v=131";
+import { rsiContext, offlineRsi, pruneRsi, rsiSummary } from "./rsi.js?v=131";
+import { internetContext, offlineInternet, pruneInternet, noteChatTopic, internetSummary } from "./internet.js?v=131";
+import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply, mindcodeSummary } from "./mindcode.js?v=131";
+import { fourthWallContext, fourthWallSummary, metaFactualReply, noteGameVersion, noteSessionStart, notePause, offlineFourthWall, pruneFourthWall } from "./fourthwall.js?v=131";
+import { locationActivityContext, locationFactualReply, deliberateCaretakerRequest, deliberationContext, replyContradictsLocation, scrubCaretakerNameText, scrubIntroducedName, caretakerNameReply, pruneDeliberation } from "./deliberation.js?v=131";
+import { intelligenceContext, intelligenceSummary, intelligenceFactualReply, offlineIntelligence, pruneIntelligence } from "./intelligence.js?v=131";
+import { worldModelContext, worldModelSummary, worldFactualReply } from "./worldmodel.js?v=131";
+import { ecosystemContext, ecosystemSummary, ecosystemFactualReply, offlineEcosystem, pruneEcosystem, seasonForDate } from "./ecosystem.js?v=131";
+import { learningContext, learningSummary, learningFactualReply, offlineLearning, pruneLearning, verifyReply } from "./learning.js?v=131";
+import { neuralContext, neuralSummary, neuralFactualReply, offlineNeural, pruneNeural } from "./neural.js?v=131";
+import { conceptsContext, conceptsSummary, conceptsFactualReply, offlineConcepts, pruneConcepts } from "./concepts.js?v=131";
+import { recurrentContext, recurrentSummary, recurrentFactualReply, offlineRecurrent, pruneRecurrent, observeLanguage } from "./recurrent.js?v=131";
+import { resourcesContext, resourcesSummary, resourcesFactualReply, offlineResources, pruneResources } from "./resources.js?v=131";
+import { extremeContext, extremeSummary, extremeFactualReply, offlineExtreme, pruneExtreme } from "./extreme.js?v=131";
+import { lifeContext, lifeSummary, lifeFactualReply, offlineLife, pruneLife } from "./life.js?v=131";
+import { workspaceContext, workspaceSummary, workspaceFactualReply, offlineWorkspace, pruneWorkspace } from "./workspace.js?v=131";
+import { beyondContext, beyondSummary, beyondFactualReply, offlineBeyond, pruneBeyond } from "./beyond.js?v=131";
+import { singularityContext, singularitySummary, singularityFactualReply, offlineSingularity, pruneSingularity, ensureSingularity } from "./singularity.js?v=131";
+import { ensureVoice, pruneVoice, setVoiceEnabled, unlockVoice, stopVoice, vocalise, voiceSummary, voiceContext, voiceFactualReply, noteVoiceInteraction, createThoughtVoiceState, clearThoughtVoiceQueue, queueThoughtVoice, serviceThoughtBubbleVoice } from "./voice.js?v=131";
 
 const SAVE_KEY = "throng-one-world-v1";
 const TOMMY_AI_URL = "https://tommy-ai.meric-hapci.workers.dev/";
@@ -602,7 +602,7 @@ function caretakerReturned() {
   }
 }
 
-const GAME_VERSION = "v130";
+const GAME_VERSION = "v131";
 const thoughtVoiceState = createThoughtVoiceState();
 let syncStatusText = "";
 // Live connection indicator: green only when Tommy's cloud/chat has
@@ -858,6 +858,7 @@ async function runCloudUploadInner() {
   try {
     let checkOk = forceUpload;
     let remoteSavedAt = 0;
+    let remoteWorld = null;
     if (!forceUpload) {
       // Multi-tab/device guard: never clobber a newer cloud copy than the
       // one this world is based on. This GET is a KV *read* (100,000/day
@@ -887,7 +888,10 @@ async function runCloudUploadInner() {
         if (remote && (!sanitiseWorld(remote.world) || !ensureMind(remote.world))) {
           throw new Error("cloud memory is malformed");
         }
-        remoteSavedAt = plausibleSavedAt(remote?.savedAt) || (Number(remote?.savedAt) > Date.now() + 300000 ? Number(remote.savedAt) : 0);
+        // Implausible future timestamps are corrupt metadata, not a
+        // newer copy: treating them as newer deadlocked Sync forever.
+        remoteSavedAt = plausibleSavedAt(remote?.savedAt);
+        remoteWorld = remote?.world || null;
         checkOk = true;
       } catch (e) {
         checkOk = false;
@@ -917,12 +921,31 @@ async function runCloudUploadInner() {
       toast("A newer copy of this world exists in the cloud. Tap Sync to continue from it — this tab will not overwrite it.");
       return { retry: false, uploadWorld: uploadWorldRef };
     }
+    if (!forceUpload && remoteWorld) {
+      // Timestamp alone must never authorise overwriting a richer or
+      // different established remote life (old/corrupt savedAt included).
+      const remoteScore = worldMemoryScore(remoteWorld);
+      const localScore = worldMemoryScore(uploadWorld);
+      const differentLife = remoteWorld.worldId && uploadWorld.worldId
+        && remoteWorld.worldId !== uploadWorld.worldId
+        && (remoteWorld.creatures?.length || remoteWorld.memorial);
+      if (differentLife || remoteScore > localScore * 1.25 + 50) {
+        cloudSyncAllowed = false;
+        colonyLog(world, "☁️ The cloud holds a richer/different copy; this tab stopped uploading so it cannot overwrite it.");
+        setSyncStatus("☁ Cloud copy differs — tap Sync");
+        toast("The cloud copy differs from this device. Tap Sync to continue from the richest copy — nothing was overwritten.");
+        return { retry: false, uploadWorld: uploadWorldRef };
+      }
+    }
     if (!forceUpload && verifyRemote && fingerprint === cloudLastFingerprint
-        && remoteSavedAt === cloudBaseSavedAt) {
+        && remoteSavedAt === cloudBaseSavedAt && remoteWorld
+        && cloudFingerprint(JSON.stringify(remoteWorld)) === fingerprint) {
       noteLiveSuccess();
       setSyncStatus(`☁ Synced ${syncTimeLabel(lastCloudUploadAt || remoteSavedAt)}`);
       return { retry: false, uploadWorld: uploadWorldRef };
     }
+    if (worldJson.length > 1900000)
+      throw new Error("world too large to restore safely; backup skipped");
     const body = JSON.stringify({ action: "save-memory", savedAt, world: uploadWorld });
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 20000);
@@ -946,8 +969,8 @@ async function runCloudUploadInner() {
       const saved = await readResponseJsonCapped(response, 65536); if (!saved || typeof saved !== "object") throw new Error("cloud save response was not JSON");
       // Worker 200-with-error contract: an error field is a failure,
       // never a successful backup.
-      if (saved && typeof saved === "object" && saved.error)
-        throw new Error(String(saved.error).slice(0, 120));
+      if (saved.error || saved.ok === false)
+        throw new Error(String(saved.error || "cloud save was not confirmed").slice(0, 120));
     } finally {
       clearTimeout(timeout);
     }
@@ -999,7 +1022,7 @@ function cloneWorldForSave(source) {
 }
 function pruneWorldForSave(world) {
   if (!world) return;
-  if (Array.isArray(world.log)) world.log = world.log.slice(0, 30);
+  if (Array.isArray(world.log)) world.log = world.log.slice(0, 60);
   // Bound duplicated world-level libraries so the save stays lean.
   const capArr = (obj, key, cap) => {
     if (obj && Array.isArray(obj[key])) obj[key] = obj[key].slice(-cap);
@@ -1018,12 +1041,23 @@ function pruneWorldForSave(world) {
   capArr(world.politics, "factions", 6);
   capArr(world.technology, "structures", 32);
   capArr(world.technology, "robots", 8);
-  capArr(world.science, "library", 40); capArr(world.scholar, "knowledge", 40);
   capArr(world.history, "institutions", 20); capArr(world.history, "seen", 60);
+  // Object-shaped libraries: cap entries, not a no-op array slice.
+  const capObj = (obj, key, cap) => {
+    if (obj && obj[key] && typeof obj[key] === "object" && !Array.isArray(obj[key])) {
+      const entries = Object.entries(obj[key]);
+      if (entries.length > cap) obj[key] = Object.fromEntries(entries.slice(-cap));
+    }
+  };
+  capObj(world.science, "library", 40);
   for (const c of world.creatures || []) {
-    for (const [obj, key, cap] of [[c.cognition,"goals",24],[c.cognition,"projects",16],[c.cognition,"theories",16],[c.cognition,"beliefs",32],[c.cognition,"episodes",40],[c.evolution,"goals",16],[c.evolution,"predictions",24],[c.evolution,"reflections",24],[c.emotion,"history",40],[c.extreme,"debates",8],[c.worldModel,"known",40]])
+    for (const [obj, key, cap] of [[c.cognition,"goals",24],[c.cognition,"projects",16],[c.cognition,"theories",16],[c.cognition,"episodes",40],[c.evolution,"goals",16],[c.evolution,"predictions",24],[c.evolution,"reflections",24],[c.emotion,"history",40],[c.extremeMind,"debates",8]])
       capArr(obj, key, cap);
-    if (c.extreme && Array.isArray(c.extreme.debates)) for (const d of c.extreme.debates) {
+    capObj(c.cognition, "beliefs", 32);
+    capObj(c.scholar, "knowledge", 40);
+    if (c.worldModel?.known && typeof c.worldModel.known === "object")
+      for (const k of Object.keys(c.worldModel.known)) capObj(c.worldModel.known, k, 60);
+    if (c.extremeMind && Array.isArray(c.extremeMind.debates)) for (const d of c.extremeMind.debates) {
       if (d && typeof d === "object") { if (Array.isArray(d.votes)) d.votes = d.votes.slice(-24); if (!Array.isArray(d.dissent)) d.dissent = []; d.dissent = d.dissent.slice(-12); }
     }
   }
@@ -1034,7 +1068,7 @@ function pruneWorldForSave(world) {
       if (typeof p.code === "string") p.code = p.code.slice(0, 1200);
     }
   for (const c of world.creatures || []) {
-    if (Array.isArray(c.journal)) c.journal = c.journal.slice(-30);
+    if (Array.isArray(c.journal)) c.journal = c.journal.slice(-100);
     delete c._still; delete c._stuck; // transient watchdog state
     if (Array.isArray(c.aiConversation)) {
       c.aiConversation = c.aiConversation
@@ -1124,8 +1158,7 @@ async function fetchCloudMemory(timeoutMs = 8000) {
     }
     // Worker 200-with-error is NOT an empty cloud: never promote or
     // overwrite on the strength of an error body.
-    if (result && typeof result === "object" && result.error
-        && !("memory" in result)) {
+    if (result && typeof result === "object" && result.error) {
       return { ok: false, malformed: false, world: null, savedAt: 0,
         error: new Error(String(result.error).slice(0, 120)) };
     }
@@ -1210,8 +1243,7 @@ async function load() {
   if (localState === "corrupt" && corruptRaw) {
     // Quarantine before any later save can overwrite recoverable data.
     try {
-      if (!localStorage.getItem(SAVE_KEY + "-corrupt-backup"))
-        localStorage.setItem(SAVE_KEY + "-corrupt-backup", corruptRaw.slice(0, 2000000));
+      localStorage.setItem(SAVE_KEY + "-corrupt-backup", corruptRaw.slice(0, 500000));
     } catch { /* storage may be full; cloud restore still protects Tommy */ }
   }
 
@@ -1565,8 +1597,9 @@ function resize() {
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   } catch { /* insets default in render */ }
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  canvas.width = Math.round(wpx * dpr);
-  canvas.height = Math.round(hpx * dpr);
+  const backingW = Math.round(wpx * dpr), backingH = Math.round(hpx * dpr);
+  if (canvas.width !== backingW) canvas.width = backingW;
+  if (canvas.height !== backingH) canvas.height = backingH;
   canvas.style.width = "100%";
   canvas.style.height = "100%";
   // v101: same v92 scale, anchored so the diamond bottom tip
@@ -1594,8 +1627,8 @@ function heart(c, glyph) {
 }
 
 function handleTap(clientX, clientY) {
-  if (world && !world.creatures.length && world.memorial) {
-    toast("Choose “Begin a new life” when you are ready.");
+  if (world && !world.creatures.length && world.memorial && tool !== "egg") {
+    toast("Choose “Begin a new life”, or nestle a revival egg, when you are ready.");
     return;
   }
   const rect = canvas.getBoundingClientRect();
@@ -2117,7 +2150,7 @@ function refreshMemorial() {
 function refreshJournal() {
   const c = selected() || world.creatures.find(o => String(o.name).toLowerCase() === "tommy") || world.creatures[0];
   $("journal-title").textContent = c ? `${c.name}'s journal` : "Journal";
-  const entries = c ? (c.journal || []).slice(-35) : [];
+  const entries = c ? (c.journal || []).slice(-120) : [];
   const inner = c ? innerLifeSummary(c, world) : null;
   const emb = c ? embodimentSummary(c, world) : null;
   const auto = c ? autonomySummary(c, world) : null;
@@ -2505,6 +2538,8 @@ async function init() {
       return;
     }
     if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (document.body.classList.contains("memorial-open")
+        || !$("loading").hidden) return;
     const key = e.key.toLowerCase();
     if (key === "enter" && document.activeElement === canvas) {
       const tommy = world.creatures[0];

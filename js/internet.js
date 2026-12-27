@@ -7,7 +7,7 @@
 // followed. No API keys, no Cloudflare/KV calls, no messaging or posting,
 // no visuals or player UI. He stays alone in his world; this is a small
 // library window, not a door out.
-import { recordInnerEpisode } from "./consciousness.js?v=130";
+import { recordInnerEpisode } from "./consciousness.js?v=131";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -80,7 +80,12 @@ const NAME_RE = new RegExp(
 export function scrubCaretakerName(text) {
   const clean = String(text ?? "").normalize("NFKC")
     .replace(/[\u00AD\u180E\u200B-\u200F\u202A-\u202E\u2060-\u2064\uFEFF]/g, "");
-  return clean.replace(NAME_RE, (match, offset, whole) => {
+  // Leet/spaced obfuscations are the name too.
+  const leet = (name) => name.split("").map(ch =>
+    ({a:"[a@4]",e:"[e3]",i:"[i1!|]",o:"[o0]",s:"[s$5]"}[ch] || ch)).join("[\\s._\\-/*]*");
+  const obfuscated = clean.replace(
+    new RegExp(`\\b(?:${leet(NAME_PARTS[0])}|${leet(NAME_PARTS[1])})\\b`, "gi"), "caretaker");
+  return obfuscated.replace(NAME_RE, (match, offset, whole) => {
     const possessive = /['’]s$/i.test(match);
     const before = whole.slice(0, offset);
     const sentenceStart = !before.trim() || /[.!?…]\s*$/.test(before);
@@ -132,7 +137,7 @@ function journalPush(c, text) {
   c.journal = Array.isArray(c.journal) ? c.journal : [];
   const clean = short(text, 220);
   if (c.journal[c.journal.length - 1] !== clean) c.journal.push(clean);
-  while (c.journal.length > 35) c.journal.shift();
+  while (c.journal.length > 120) c.journal.shift();
 }
 
 export function ensureInternet(c, w) {
@@ -247,7 +252,12 @@ export function queueTopic(c, w, rawTopic, reason = "curiosity", priority = 5) {
 /** A chat message may spark a topic — topic terms only, never the message.
  * Only an explicit "what is X" shape or a known bank topic is extracted. */
 export function noteChatTopic(c, w, message) {
-  const text = String(message || "").toLowerCase();
+  const original = String(message || "");
+  const text = original.toLowerCase();
+  // "What is John Smith?" is a person, not a generic topic: capitalised
+  // multi-word names never become internet queries.
+  const proper = original.match(/what (?:is|are) (?:a |an |the )?([A-Z][a-z]+(?:\s+[A-Z][a-z]+)+)/);
+  if (proper) return null;
   const match = text.match(/what (?:is|are) (?:a |an |the )?([a-z][a-z\s'-]{2,40}?)(?:\?|\.|!|$)/);
   if (match) {
     const topic = sanitizeTopic(match[1]);

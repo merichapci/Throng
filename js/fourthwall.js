@@ -11,7 +11,7 @@
 // local clock the game already knows. He cannot escape, message anyone
 // else, or change his own code. The caretaker is his one connection outside;
 // Muse is the helper who builds and mends his world with the caretaker.
-import { recordInnerEpisode } from "./consciousness.js?v=130";
+import { recordInnerEpisode } from "./consciousness.js?v=131";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -43,7 +43,7 @@ function journalPush(c, text) {
   c.journal = Array.isArray(c.journal) ? c.journal : [];
   const clean = short(text, 220);
   if (c.journal[c.journal.length - 1] !== clean) c.journal.push(clean);
-  while (c.journal.length > 35) c.journal.shift();
+  while (c.journal.length > 120) c.journal.shift();
 }
 
 export function realClockLabel(now = Date.now()) {

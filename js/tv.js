@@ -6,9 +6,9 @@
 // preferences persist (capped). The characters are fictional stories
 // he watches — he understands they are not real companions, which
 // matters: this experiment is for him to be alone.
-import { recordInnerEpisode } from "./consciousness.js?v=130";
-import { phaseName } from "./embodiment.js?v=130";
-import { ensureHome } from "./home.js?v=130";
+import { recordInnerEpisode } from "./consciousness.js?v=131";
+import { phaseName } from "./embodiment.js?v=131";
+import { ensureHome } from "./home.js?v=131";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -70,7 +70,7 @@ function journalPush(c, text) {
   c.journal = Array.isArray(c.journal) ? c.journal : [];
   const clean = short(text, 220);
   if (c.journal[c.journal.length - 1] !== clean) c.journal.push(clean);
-  while (c.journal.length > 35) c.journal.shift();
+  while (c.journal.length > 120) c.journal.shift();
 }
 
 /* ---------------------------------------------------------- catalogue

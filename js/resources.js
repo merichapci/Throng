@@ -271,7 +271,7 @@ export function resourcesCycle(c,w,dtRaw){
   if(source&&source.amount>=1&&(r.inventory[r.need]||0)<RESOURCE_DEFS[r.need].cap-1){
    const nearSource=Math.hypot(finite(c.x,11)-source.x,finite(c.y,11)-source.y)<2.2;
    if(!nearSource){
-    c.tx=source.x;c.ty=source.y;c.goal=`gather ${RESOURCE_DEFS[r.need].label} because ${r.plan}`;
+    c.tx=source.x;c.ty=source.y;c.state="wander";c.goal=`gather ${RESOURCE_DEFS[r.need].label} because ${r.plan}`;
     r.timer=8; // travel first; gather only on arrival
    }else{
     r.timer=55+Math.random()*45;
@@ -283,7 +283,7 @@ export function resourcesCycle(c,w,dtRaw){
    r.lastAction=`${RESOURCE_DEFS[r.need].label} is scarce at ${RESOURCE_DEFS[r.need].source}; I will let it regrow and use stores carefully.`;
   }
  }
- if(r.craftTimer<=0){
+ if(r.craftTimer<=0&&c.state!=="sleep"){
   r.craftTimer=90+Math.random()*70;
   // Discover recipes through need and experiment, then craft what helps.
   const priorities=["preservedFood","battery","joint","sensor","coolingFan","lubricant","cleaningKit","shelterPanel","basket","tool","pot","blanket","motor","gear","camera","microphone","compost"];

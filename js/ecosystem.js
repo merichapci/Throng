@@ -7,7 +7,7 @@
 // his own paws and/or directs his builder robot, and journals it with
 // pride. Small life (birds, insects, fish) is ambient world, never
 // companions — the alone experiment is unchanged. No extra cloud calls.
-import { recordInnerEpisode } from "./consciousness.js?v=130";
+import { recordInnerEpisode } from "./consciousness.js?v=131";
 
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const arr = (v) => (Array.isArray(v) ? v.filter(isObj) : []);
@@ -24,7 +24,7 @@ function journalPush(c, text) {
   c.journal = Array.isArray(c.journal) ? c.journal : [];
   const line = short(text, 220);
   if (c.journal[c.journal.length - 1] !== line) c.journal.push(line);
-  while (c.journal.length > 35) c.journal.shift();
+  while (c.journal.length > 120) c.journal.shift();
 }
 function logPush(w, text) {
   w.log = Array.isArray(w.log) ? w.log : [];
@@ -570,8 +570,21 @@ function repairCycle(c, w, dt, particles) {
       thought: c.thoughtText || c.goal,
       startedAt: prevDir?.kind === "repair" ? prevDir.startedAt : Math.round(finite(w.simTime)) };
   }
-  c._still = { x: c.x, y: c.y, t: 0 }; // repairing is intentional stillness
-  if (!atDest) return;
+  if (atDest) c._still = { x: c.x, y: c.y, t: 0 }; // mending is intentional stillness
+  if (!atDest) {
+    // Unreachable target (west bank / blocked): abandon instead of
+    // parking forever with the anti-still watchdog defeated.
+    m.repair.travelTime = finite(m.repair.travelTime) + dt;
+    if (m.repair.travelTime > 180) {
+      m.lastRepairAt = finite(w.simTime);
+      m.repair = null;
+      if (isObj(c.autonomy) && c.autonomy.directive?.kind === "repair")
+        c.autonomy.directive = null;
+      c.goal = "explore the clearing";
+    }
+    return;
+  }
+  m.repair.travelTime = 0;
   if (gathering) {
     m.gatherTimer += dt;
     if (m.gatherTimer >= 6) {

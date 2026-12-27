@@ -1,34 +1,34 @@
-import { ensureCognition, cognitiveCycle, cognitiveActionBias, cognitiveCompareOptions, cognitiveOutcome, cognitiveUnderstandLanguage } from "./cognition.js?v=130";
-import { ensureEvolution, evolutionCycle, evolutionActionBias, evolutionOutcome } from "./evolution.js?v=130";
-import { ensureEmotion, emotionalCycle, recordEmotionExperience } from "./emotion.js?v=130";
-import { ensureScholar, ensureScience, studyCycle } from "./science.js?v=130";
-import { ensureWorkshopWorld, ensureWorkshopCreature, workshopCycle } from "./workshop.js?v=130";
-import { ensureInventionWorld, ensureInventor, inventionCycle } from "./inventions.js?v=130";
-import { ensureTechnologyWorld, technologyCycle } from "./technology.js?v=130";
-import { ensurePoliticsWorld, politicalCycle, politicalActionBias } from "./politics.js?v=130";
-import { ensureConsciousness, consciousnessCycle, consciousnessActionBias, recordInnerEpisode, noteCaretakerInteraction, pruneConsciousness } from "./consciousness.js?v=130";
-import { ensureEnvironment, stepEnvironment, ensureEmbodiment, embodimentCycle, embodimentActionBias, bodySpeedFactor, noteBodyEvent, pruneEmbodiment } from "./embodiment.js?v=130";
-import { ensureAutonomy, autonomyCycle, autonomyActionBias, autonomyDirective, noteAutonomyOutcome, pruneAutonomy } from "./autonomy.js?v=130";
-import { ensureHome, homeCycle, homeActionBias, pruneHome, storeAtHome } from "./home.js?v=130";
-import { ensureTv, tvCycle, pruneTv } from "./tv.js?v=130";
-import { ensureRsi, rsiCycle, rsiActionBias, pruneRsi } from "./rsi.js?v=130";
-import { ensureInternet, internetCycle, pruneInternet } from "./internet.js?v=130";
-import { ensureMindcode, mindcodeCycle, mindActionBias, pruneMindcode } from "./mindcode.js?v=130";
-import { ensureFourthWall, fourthWallCycle, pruneFourthWall } from "./fourthwall.js?v=130";
-import { ensureDeliberation, deliberationCycle, pruneDeliberation, scrubCaretakerNameText } from "./deliberation.js?v=130";
-import { ensureIntelligence, intelligenceCycle, intelligenceActionBias, deliberateOptions, noteIntelligenceOutcome, pruneIntelligence } from "./intelligence.js?v=130";
-import { ensureWorldModel, pruneWorldModel, worldModelCycle } from "./worldmodel.js?v=130";
-import { ensureEcosystemWorld, ensureEcosystemCreature, pruneEcosystem, ecosystemCycle } from "./ecosystem.js?v=130";
-import { ensureLearning, learningCycle, learningActionBias, pruneLearning } from "./learning.js?v=130";
-import { ensureNeural, neuralCycle, neuralActionBias, pruneNeural } from "./neural.js?v=130";
-import { ensureConcepts, conceptsCycle, conceptsActionBias, pruneConcepts } from "./concepts.js?v=130";
-import { ensureRecurrent, recurrentCycle, recurrentActionBias, pruneRecurrent } from "./recurrent.js?v=130";
-import { ensureResources, resourcesCycle, resourcesActionBias, pruneResources } from "./resources.js?v=130";
-import { ensureExtreme, extremeCycle, extremeActionBias, pruneExtreme } from "./extreme.js?v=130";
-import { ensureLife, lifeCycle, lifeActionBias, pruneLife } from "./life.js?v=130";
-import { ensureWorkspace, workspaceCycle, workspaceActionBias, pruneWorkspace } from "./workspace.js?v=130";
-import { ensureBeyond, beyondCycle, beyondActionBias, pruneBeyond } from "./beyond.js?v=130";
-import { ensureSingularity, singularityCycle, singularityActionBias, pruneSingularity } from "./singularity.js?v=130";
+import { ensureCognition, cognitiveCycle, cognitiveActionBias, cognitiveCompareOptions, cognitiveOutcome, cognitiveUnderstandLanguage } from "./cognition.js?v=131";
+import { ensureEvolution, evolutionCycle, evolutionActionBias, evolutionOutcome } from "./evolution.js?v=131";
+import { ensureEmotion, emotionalCycle, recordEmotionExperience } from "./emotion.js?v=131";
+import { ensureScholar, ensureScience, studyCycle } from "./science.js?v=131";
+import { ensureWorkshopWorld, ensureWorkshopCreature, workshopCycle } from "./workshop.js?v=131";
+import { ensureInventionWorld, ensureInventor, inventionCycle } from "./inventions.js?v=131";
+import { ensureTechnologyWorld, technologyCycle } from "./technology.js?v=131";
+import { ensurePoliticsWorld, politicalCycle, politicalActionBias } from "./politics.js?v=131";
+import { ensureConsciousness, consciousnessCycle, consciousnessActionBias, recordInnerEpisode, noteCaretakerInteraction, pruneConsciousness } from "./consciousness.js?v=131";
+import { ensureEnvironment, stepEnvironment, ensureEmbodiment, embodimentCycle, embodimentActionBias, bodySpeedFactor, noteBodyEvent, pruneEmbodiment } from "./embodiment.js?v=131";
+import { ensureAutonomy, autonomyCycle, autonomyActionBias, autonomyDirective, noteAutonomyOutcome, pruneAutonomy } from "./autonomy.js?v=131";
+import { ensureHome, homeCycle, homeActionBias, pruneHome, storeAtHome } from "./home.js?v=131";
+import { ensureTv, tvCycle, pruneTv } from "./tv.js?v=131";
+import { ensureRsi, rsiCycle, rsiActionBias, pruneRsi } from "./rsi.js?v=131";
+import { ensureInternet, internetCycle, pruneInternet } from "./internet.js?v=131";
+import { ensureMindcode, mindcodeCycle, mindActionBias, pruneMindcode } from "./mindcode.js?v=131";
+import { ensureFourthWall, fourthWallCycle, pruneFourthWall } from "./fourthwall.js?v=131";
+import { ensureDeliberation, deliberationCycle, pruneDeliberation, scrubCaretakerNameText } from "./deliberation.js?v=131";
+import { ensureIntelligence, intelligenceCycle, intelligenceActionBias, deliberateOptions, noteIntelligenceOutcome, pruneIntelligence } from "./intelligence.js?v=131";
+import { ensureWorldModel, pruneWorldModel, worldModelCycle } from "./worldmodel.js?v=131";
+import { ensureEcosystemWorld, ensureEcosystemCreature, pruneEcosystem, ecosystemCycle } from "./ecosystem.js?v=131";
+import { ensureLearning, learningCycle, learningActionBias, pruneLearning } from "./learning.js?v=131";
+import { ensureNeural, neuralCycle, neuralActionBias, pruneNeural } from "./neural.js?v=131";
+import { ensureConcepts, conceptsCycle, conceptsActionBias, pruneConcepts } from "./concepts.js?v=131";
+import { ensureRecurrent, recurrentCycle, recurrentActionBias, pruneRecurrent } from "./recurrent.js?v=131";
+import { ensureResources, resourcesCycle, resourcesActionBias, pruneResources } from "./resources.js?v=131";
+import { ensureExtreme, extremeCycle, extremeActionBias, pruneExtreme } from "./extreme.js?v=131";
+import { ensureLife, lifeCycle, lifeActionBias, pruneLife } from "./life.js?v=131";
+import { ensureWorkspace, workspaceCycle, workspaceActionBias, pruneWorkspace } from "./workspace.js?v=131";
+import { ensureBeyond, beyondCycle, beyondActionBias, pruneBeyond } from "./beyond.js?v=131";
+import { ensureSingularity, singularityCycle, singularityActionBias, pruneSingularity } from "./singularity.js?v=131";
 // World model + simulation: autonomous Thronglets that wander, group up,
 // chat, forage, sleep, lay eggs and reproduce in the isometric clearing.
 
@@ -312,7 +312,7 @@ export function noteBirthday(c, w, now = Date.now()) {
     `I have lived ${simDaysLived(c).toFixed(1)} sim-days in my clearing, and I am still myself.`;
   if (Array.isArray(c.journal) && c.journal[c.journal.length - 1] !== text) {
     c.journal.push(text);
-    if (c.journal.length > 35) c.journal.splice(0, c.journal.length - 35);
+    if (c.journal.length > 120) c.journal.splice(0, c.journal.length - 120);
   }
   if (w) colonyLog(w, `🎂 ${c.name} is ${pluralUnit(years, "year")} old today.`);
   return `It's my birthday, caretaker — I am ${pluralUnit(years, "year")} old today. Thank you for every day of it.`;
@@ -919,10 +919,12 @@ export function stepWorld(w, dt, particles) {
       colonyLog(w, `🌱 A new life hatches in the quiet clearing. ${remembered} is remembered, and life begins again.`);
     }
     if (baby.name === "Tommy") baby.name = "Pip";
+    baby.birthAtWall = Date.now(); // a newborn's real age starts now
+    baby.ageFloor = 0; baby.ageFloorWall = baby.birthAtWall;
     baby.parents = (egg.parents || []).slice();
     baby.parentNames = (egg.parentNames || []).slice();
     baby.journal = [`I am ${baby.name}. The caretaker nestled my egg in the grass, and now the world is huge and warm.`];
-    baby.goal = "meet Tommy and explore the clearing";
+    baby.goal = "explore the clearing and remember who lived here";
     w.creatures.push(baby);
     inheritTraits(w, baby, egg);
     if (!baby.parentNames.length) baby.journal = [`I am ${baby.name}. The caretaker nestled my egg in the grass, and now the world is huge and warm.`];
@@ -1020,7 +1022,7 @@ export function journal(c, text) {
   if (!c.journal) c.journal = [];
   if (c.journal[c.journal.length - 1] === text) return;
   c.journal.push(text);
-  while (c.journal.length > 35) c.journal.shift();
+  while (c.journal.length > 120) c.journal.shift();
 }
 export function remember(c, kind, x, y, note) {
   if (!c.memory) c.memory = { food: [], nests: [], danger: [], player: [], events: [] };
@@ -1169,7 +1171,11 @@ export function sanitiseWorld(w) {
     return o;
   };
 
+  // Solo experiment is an invariant, including on restore: a corrupt
+  // colony save keeps Tommy (or the first resident) and no companions.
   w.creatures = cleanArray(w.creatures, POP_CAP, isPlainObject);
+  if (w.creatures.length > 1)
+    w.creatures = [w.creatures.find(c => c.name === "Tommy") || w.creatures[0]];
   w.eggs = cleanArray(w.eggs, 24, hasCoords).map((egg) => {
     fixCoords(egg);
     egg.id = safeId(egg.id, 0);
@@ -1296,7 +1302,7 @@ export function sanitiseWorld(w) {
     for (const key of ["plan", "migrationTarget", "nest"])
       if (c[key] !== undefined && c[key] !== null && !isPlainObject(c[key])) c[key] = null;
     c.journal = (Array.isArray(c.journal) ? c.journal : [])
-      .filter((x) => typeof x === "string").slice(-35)
+      .filter((x) => typeof x === "string").slice(-120)
       .map((x) => x.slice(0, 300));
     // Conversation normalise: objects only, known roles, capped text.
     c.aiConversation = (Array.isArray(c.aiConversation) ? c.aiConversation : [])
@@ -1483,7 +1489,7 @@ export function ensureMind(w) {
     c.friends ||= {};
     c.children ||= [];
     c.parents ||= [];
-    c.journal = (Array.isArray(c.journal) ? c.journal : []).filter(x => typeof x === "string").slice(-35);
+    c.journal = (Array.isArray(c.journal) ? c.journal : []).filter(x => typeof x === "string").slice(-120);
     c.taughtByPlayer = (Array.isArray(c.taughtByPlayer) ? c.taughtByPlayer : []).slice(-60);
     if (Array.isArray(c.aiConversation)) {
       c.aiConversation = c.aiConversation
@@ -2309,9 +2315,11 @@ function stepMind(w, dt, particles) {
       independentCuriosity(c,w,dt);
       independentPlay(c,w,dt);
     }
-    studyCycle(w,c,dt);
-    workshopCycle(w,c,dt);
-    inventionCycle(w,c,dt);
+    if (c.state !== "sleep") {
+      studyCycle(w,c,dt);
+      workshopCycle(w,c,dt);
+      inventionCycle(w,c,dt);
+    }
     // Feelings drift toward what life is actually like right now.
     // Alone, loneliness rises/falls gently and cosy/play time eases it,
     // so it is a passing feeling rather than pinned at 100. With others

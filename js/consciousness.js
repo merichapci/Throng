@@ -18,7 +18,7 @@ const CAPS = { stream: 24, episodes: 40, questions: 6, lessons: 8, chapters: 8 }
 function journalPush(c, text) {
   c.journal = Array.isArray(c.journal) ? c.journal : [];
   if (c.journal[c.journal.length - 1] !== text) c.journal.push(short(text, 220));
-  while (c.journal.length > 35) c.journal.shift();
+  while (c.journal.length > 120) c.journal.shift();
 }
 
 export function ensureConsciousness(c, w) {
