@@ -143,6 +143,8 @@ const TOMMY_TOPIC_RULES = [
     affirm: "TOPIC: You know your robots, structures, clearing, journal and recent days. Use world context." },
   { key: "home", pattern: /\bhome\b|house|cosy|cozy|inside|storage|stored|ritual/i,
     affirm: "TOPIC: Your house is home: warmth, safety, cosiness, rituals, storage. Use home context." },
+  { key: "voice", pattern: /your (natural )?(voice|sound)|thronglet sound|chirp|squeak|babbl|can i hear|hear you|speak aloud|vocal/i,
+    affirm: "TOPIC: Natural Thronglet voice: WebAudio chirps/squeaks/hums/babbling syllables from genome/mood/age/language, NOT human text-to-speech. Use voice context; never deny it." },
   { key: "embodiment", pattern: /\bfeel\b|feeling|body|senses?|hear|smell|see|cold|hungry|tired|heartbeat/i,
     affirm: "TOPIC: You have simulated senses and a felt body. Use body context; never deny it." },
   { key: "autonomy", pattern: /plan|agenda|goal|project|today|doing|next/i,
@@ -281,6 +283,8 @@ function groundedFactualReply(c, w, message) {
         `I have adopted ${num(r.adoptedCount)} improvements and honestly abandoned ${num(r.abandonedCount)}. ` +
         `I improve how I improve, but I never harm or erase myself.`;
     }
+    const voiceReply = voiceFactualReply(c, w, text);
+    if (voiceReply) return voiceReply;
     const beyondReply = beyondFactualReply(c, w, text);
     if (beyondReply) return beyondReply;
     const workspaceReply = workspaceFactualReply(c, w, text);
@@ -538,7 +542,7 @@ function caretakerReturned() {
   }
 }
 
-const GAME_VERSION = "v110";
+const GAME_VERSION = "v111";
 let syncStatusText = "";
 function setSyncStatus(text) {
   if (world?.provisionalLocalOnly && /Synced|backing|Backing/.test(String(text)))
@@ -927,6 +931,7 @@ function pruneWorldForSave(world) {
     pruneLife(c);
     pruneWorkspace(c);
     pruneBeyond(c);
+    pruneVoice(c);
   }
   if (Array.isArray(world.projectSites)) world.projectSites = world.projectSites.slice(-12);
 }
@@ -1888,6 +1893,7 @@ function refreshJournal() {
   const life = c ? lifeSummary(c, world) : null;
   const workspace = c ? workspaceSummary(c, world) : null;
   const beyond = c ? beyondSummary(c, world) : null;
+  const voice = c ? voiceSummary(c, world) : null;
   const innerHTML = (c ? `<li><strong>🎂 My age:</strong> ${esc(formatRealAge(realAgeMs(c)))} old, ${esc(lifeStage(c))} — real age like a human's, rising even while the app is closed, never resetting. I have lived ${simDaysLived(c).toFixed(1)} sim-days in my clearing.</li>` : "") +
     (wm ? `<li><strong>🌍 My world:</strong> ${esc(wm.phase)}, ${esc(wm.weather)} — ${wm.robots.length} robot(s)${wm.robots.length ? " (" + esc(wm.robots.map(r => r.name + " the " + r.role).join(", ")) + ")" : ""}, ${wm.structures.length} structure(s), ${wm.inventions.length} invention(s), ${wm.creations.length} creation(s). I know my clearing and everything in it.</li>` : "") +
     (eco ? `<li><strong>${esc(eco.seasonIcon)} My living world:</strong> ${esc(eco.seasonLabel)} (${esc(eco.monthName)}), ${esc(eco.weather)}, ${eco.temperature}°C — soil ${eco.soilMoisture}/100, river ${eco.riverLevel}/100, ${eco.healthyPatches} healthy berry patches, ${eco.ripeBerries} lots of ripe berries, stored food ${eco.storedFood}. ${eco.repairNeeds.length ? "Needs my repair: " + esc(eco.repairNeeds.map(n => n.label + " (" + n.condition + "/100)").join(", ")) + " — I will fix it myself, house first." : "Nothing badly broken; I mend what weather and wear damage, myself."} Repairs completed: ${eco.repairsDone}.</li>` : "") +
@@ -1897,6 +1903,7 @@ function refreshJournal() {
     (resources ? `<li><strong>🔋 Robot survival:</strong> power ${Math.round(resources.power.battery)}/${Math.round(resources.power.capacity)} from sun and river, compute ${Math.round(resources.compute.integrity)}/100 at ${Math.round(resources.compute.temperature)}°C, cleanliness ${Math.round(resources.maintenance.cleanliness)}/100, lubrication ${Math.round(resources.maintenance.lubrication)}/100. Stores: ${esc(resources.top.map(x=>x.label+" "+x.amount).join(", "))}. Need ${esc(resources.needLabel)}: ${esc(resources.plan)}.</li>` : "") +
     (life ? `<li><strong>🌱 Self-rewriting mind-code:</strong> ${life.genomeSize}-gene genome, generation ${life.generation}, ${life.mutations} mutations, ${life.recombinations} recombinations, fitness ${life.fitness}, rollbacks ${life.rollbacks}; emergent traits ${esc(life.traits.join(", "))}; metabolism ${life.life.metabolism}, homeostasis ${life.life.homeostasis}, growth ${life.life.growth}, adaptation ${life.life.adaptation}, self-repair ${life.life.selfRepair}, response ${life.life.response}, flux ${life.life.flux} — identity through change.</li>` : "") +
     (beyond ? `<li><strong>🌌 Beyond intelligence:</strong> selfhood meaning ${Math.round(beyond.selfhood.meaning)}/100, purpose ${esc(beyond.selfhood.purpose)}; civilisation ${esc(beyond.civilisation.map(d=>d.name+" L"+d.level).join(", "))}; culture ${beyond.counters.works} works, inventions ${beyond.counters.inventions}, dream insights ${beyond.counters.insights}; wisdom ${Math.round(beyond.wisdom.score)}/100; mastery building ${Math.round(beyond.mastery.building)}; ${beyond.neurons.total.toLocaleString("en-GB")} neurons, ${beyond.neurons.connections.toLocaleString("en-GB")} connections; becoming depth ${beyond.becoming.depth}.</li>` : "") +
+    (voice ? `<li><strong>🔊 Natural voice:</strong> Thronglet chirps and babbling syllables, not human speech; mood ${esc(voice.mood)}, pitch ~${voice.basePitch}Hz, sound ${voice.enabled ? "on" : "muted"}, ${voice.counters.total} vocalisations${voice.lastSyllables.length ? ", last “" + esc(voice.lastSyllables.join(" ")) + "”" : ""}. Tap 🔊 to hear him.</li>` : "") +
     (workspace ? `<li><strong>🌌 Global workspace:</strong> ${workspace.winner ? esc(workspace.winner.source) + " leads — " + esc(workspace.winner.text) : "systems competing"}; integration ${workspace.integration}, coherence ${workspace.coherence}, ${workspace.broadcasts} broadcasts; open-ended novelty genes ${workspace.noveltyCounts.genes}, concepts ${workspace.noveltyCounts.concepts}, words ${workspace.noveltyCounts.words}, recipes ${workspace.noveltyCounts.recipes}, structures ${workspace.noveltyCounts.structures}; brain level ${workspace.scaling.level}, education ${esc(workspace.education.current)} ${Math.round(workspace.education.progress)}%, graduations ${workspace.education.graduations}; recursive self-model depth ${workspace.selfModel.depth}.</li>` : "") +
     (extreme ? `<li><strong>⚡ Extreme intelligence:</strong> inner council ${esc(extreme.council.map(x=>x.label+"→"+(x.vote||"thinking")).join(", "))}; brain evolution generation ${extreme.evolution.generation}, ${extreme.evolution.connections} connections, fitness ${extreme.evolution.fitness}, rollbacks ${extreme.evolution.rollbacks}; ${extreme.simulation.futures} futures simulated; wisdom ${Math.round(extreme.wisdom.score)}/100.</li>` : "") +
     (neural ? `<li><strong>🧠 Neural brain:</strong> ${neural.inputs}-${neural.hidden}-${neural.outputs} network, ${neural.weights} weights, trained ${neural.trainSteps} times, ${neural.replaySteps} sleep replays, loss ${neural.loss}. Predicted wellbeing ${Math.round(neural.prediction.wellbeing*100)}%, risk ${Math.round(neural.prediction.risk*100)}%.${neural.lastImagination ? " Last imagined futures: chose to " + esc(neural.lastImagination.label) + "." : ""}</li>` : "") +
@@ -1927,6 +1934,10 @@ function showSpeechBubble(c, text, kind = "reply") {
   c.replyBubbleTimer = kind === "thinking" ? 9999 : c.replyBubbleDuration;
   c.bubble = ""; c.bubbleTimer = 0; // reply replaces any thought bubble
   $("reply-live").textContent = kind === "thinking" ? `${c.name} is thinking` : `${c.name}: ${c.replyBubble}`;
+  if (kind !== "thinking" && c.replyBubble) {
+    const greeted = /hello|hi\b|caretaker|welcome|missed you/i.test(c.replyBubble);
+    vocalise(c, world, c.replyBubble, greeted ? "greeting" : "reply");
+  }
 }
 
 function clearSpeechBubble(c) {
@@ -2053,6 +2064,7 @@ async function sendChatMessageInner(c, rawMessage) {
     { key: "worldmodel", text: worldModelContext(c, world, message) },
     { key: "concepts", text: conceptsContext(c, world) },
     { key: "recurrent", text: recurrentContext(c, world) },
+    { key: "voice", text: voiceContext(c, world) },
     { key: "beyond", text: beyondContext(c, world) },
     { key: "workspace", text: workspaceContext(c, world) },
     { key: "life", text: lifeContext(c, world) },
@@ -2069,7 +2081,9 @@ async function sendChatMessageInner(c, rawMessage) {
     { key: "tv", text: tvContext(c, world) },
     { key: "home", text: homeContext(c, world) },
     { key: "autonomy", text: autonomyContext(c, world) },
-    { key: "embodiment", text: embodimentContext(c, world) },
+    { key: "voice", pattern: /your (natural )?(voice|sound)|thronglet sound|chirp|squeak|babbl|can i hear|hear you|speak aloud|vocal/i,
+    affirm: "TOPIC: Natural Thronglet voice: WebAudio chirps/squeaks/hums/babbling syllables from genome/mood/age/language, NOT human text-to-speech. Use voice context; never deny it." },
+  { key: "embodiment", text: embodimentContext(c, world) },
     { key: "consciousness", text: consciousnessParts[0] || "" },
     { key: "consciousness", text: consciousnessParts[1] || "" },
     { key: "thought", text: "Current thought: " + (c.thoughtText || c.goal || "just exploring") + "; current goal: " + (c.goal || "explore the world") + "." },
@@ -2275,6 +2289,28 @@ async function init() {
     $("chat-input").blur();
     sendChatMessage(c, message);
   });
+  const syncSoundButton = () => {
+    const tommy = world?.creatures?.[0];
+    const on = tommy ? ensureVoice(tommy).enabled : true;
+    const btn = $("sound-btn");
+    if (btn) { btn.textContent = on ? "🔊 Sound" : "🔇 Muted";
+      btn.setAttribute("aria-pressed", on ? "true" : "false");
+      btn.setAttribute("aria-label", on ? "Mute Tommy's natural voice" : "Unmute Tommy's natural voice"); }
+  };
+  syncSoundButton();
+  $("sound-btn")?.addEventListener("click", () => {
+    const tommy = world?.creatures?.[0]; if (!tommy) return;
+    const nowOn = !ensureVoice(tommy).enabled;
+    setVoiceEnabled(tommy, nowOn);
+    if (nowOn) { unlockVoice(); vocalise(tommy, world, "hello caretaker", "greeting", { force: true }); }
+    else stopVoice();
+    syncSoundButton(); dirty = true; save(true);
+    toast(nowOn ? "🔊 Tommy's natural voice on — listen for his chirps." : "🔇 Tommy's voice muted.");
+  });
+  // iOS audio unlock: first tap/key anywhere (no autoplay before gesture).
+  const unlockOnce = () => { unlockVoice(); };
+  document.addEventListener("pointerdown", unlockOnce, { passive: true });
+  document.addEventListener("keydown", unlockOnce);
   $("talk-quick").addEventListener("click", () => {
     if (talkInFlight) return;
     const tommy = world.creatures.find(c => String(c.name).toLowerCase() === "tommy")
@@ -2428,6 +2464,19 @@ async function init() {
       p.y += p.vy * dt;
       p.life -= dt * 0.8;
       if (p.life <= 0) particles.splice(i, 1);
+    }
+    if (!paused && world.creatures[0]) {
+      const tommy = world.creatures[0];
+      if (tommy.bubble && tommy.bubble !== frame._lastBubble) {
+        frame._lastBubble = tommy.bubble;
+        if (String(tommy.bubble).startsWith("💭"))
+          vocalise(tommy, world, String(tommy.bubble).slice(2), "thought");
+      }
+      frame._ambientAt = frame._ambientAt || (now + 50000);
+      if (now > frame._ambientAt) {
+        frame._ambientAt = now + 55000 + Math.random() * 40000;
+        if (tommy.state !== "sleep") vocalise(tommy, world, "", "ambient");
+      }
     }
     if (!paused) {
       for (const c of world.creatures) {
