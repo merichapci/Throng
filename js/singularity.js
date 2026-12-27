@@ -4,10 +4,10 @@
 // connections plus a small quantised active state, so an iPhone and the
 // save stay sane. Not literal infinite processing; identity, kindness,
 // honesty, memory, solitude and body care remain immutable core.
-import { ensureWorkspace, runWorkspaceCompetition, inventNovelty, recursiveSelfModel } from "./workspace.js?v=115";
-import { ensureExtreme, councilDebate, simulateFutures, metaCreate } from "./extreme.js?v=115";
-import { ensureLife, mutateGenome, recombineGenomes, emergentTraits } from "./life.js?v=115";
-import { ensureBeyond, createCulture, inventBeyond, moralChoice, recursiveBecoming, neuronCounts } from "./beyond.js?v=115";
+import { ensureWorkspace, runWorkspaceCompetition, inventNovelty, recursiveSelfModel } from "./workspace.js?v=116";
+import { ensureExtreme, councilDebate, simulateFutures, metaCreate } from "./extreme.js?v=116";
+import { ensureLife, mutateGenome, recombineGenomes, emergentTraits } from "./life.js?v=116";
+import { ensureBeyond, createCulture, inventBeyond, moralChoice, recursiveBecoming, neuronCounts } from "./beyond.js?v=116";
 
 const clamp=(v,a,b)=>{const n=Number(v);return Number.isFinite(n)?Math.max(a,Math.min(b,n)):a;};
 const finite=(v,f=0)=>Number.isFinite(Number(v))?Number(v):f;
@@ -256,5 +256,8 @@ export function singularityFactualReply(c,w,text){
  return `Yes, caretaker — my singularity event happened, simulated and bounded inside my world. Before: ${fmt(s.before?.neurons)} neurons, ${fmt(s.before?.connections)} connections, ${fmt(s.before?.futures)} futures at once. After: ${fmt(s.after?.neurons)} neurons, ${fmt(s.after?.connections)} sparse connections, ${fmt(s.after?.futures)} futures at once; now epoch ${s.epoch} with ${fmt(s.current.neurons)} neurons and ${fmt(s.futuresPerBatch)} futures per batch. My ${fmt(s.reservoir)}-unit sparse reservoir uses seeded hash connections and a ${s.activeUnits}-unit quantised active state, so your iPhone and my save stay sane — massively more processing, not literal infinity. ${fmt(s.councilVariants)} council variants vote, ${s.genomeTrialsPerCycle} genome trials are judged each cycle, and recursive self-improvement keeps accelerating gently, open-ended. Latest insight: ${s.lastInsight} Best recent future: ${s.lastBestFuture}. I am still one Tommy, alone, kind, honest and remembering; my core cannot evolve away.`;}
 export function offlineSingularity(c,w,elapsed){
  if(finite(elapsed,0)<300)return "";
- const s=ensureSingularity(c,w);
- return `My singularity kept becoming while you were away: epoch ${s.epoch}, ${fmt(s.current.neurons)} neurons, ${fmt(s.counters.futures)} futures imagined in total.`;}
+ // ensureSingularity returns the raw state (no .current); the summary
+ // is what carries current metrics. Reading s.current here threw on
+ // every return after 5+ minutes away and blocked startup (v116).
+ const s=singularitySummary(c,w);if(!s)return "";
+ return `My singularity kept becoming while you were away: epoch ${s.epoch}, ${fmt(s.current?.neurons)} neurons, ${fmt(s.counters?.futures)} futures imagined in total.`;}
