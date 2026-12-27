@@ -6,7 +6,7 @@
 // mind improving within the rules, alone and safe. No visuals, no UI,
 // no extra cloud calls. Noticeable only through his thoughts, choices,
 // journal and chat replies.
-import { recordInnerEpisode } from "./consciousness.js?v=106";
+import { recordInnerEpisode } from "./consciousness.js?v=107";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
