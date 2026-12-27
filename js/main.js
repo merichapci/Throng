@@ -4,24 +4,24 @@ import {
   COLS, ROWS, BORDER_TREES, BORDER_ROCKS, POP_CAP, seedWorld, stepWorld, isRiver, clamp, rand, moodOf,
   ensureMind, sanitiseWorld, playerKindness, teachWord, speak, colonyLog, crushAt, recordCaretakerVisit,
   dominantFeeling, MEANINGS, ensureIdentity, worldMemoryScore, chooseCanonicalWorld,
-} from "./world.js?v=94";
-import { LESSONS } from "./science.js?v=94";
-import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=94";
-import { drawWorld, project, unproject } from "./render.js?v=94";
-import { portraitSVG } from "./sprite.js?v=94";
-import { getPoliticalSummary } from "./politics.js?v=94";
-import { recordEmotionExperience } from "./emotion.js?v=94";
-import { consciousnessContext, offlineConsciousness, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=94";
-import { embodimentContext, embodimentSummary, pruneEmbodiment } from "./embodiment.js?v=94";
-import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=94";
-import { homeContext, pruneHome, ensureHome } from "./home.js?v=94";
-import { tvContext, offlineTv, pruneTv, tvFallbackReply } from "./tv.js?v=94";
-import { rsiContext, offlineRsi, pruneRsi, rsiSummary } from "./rsi.js?v=94";
-import { internetContext, offlineInternet, pruneInternet, noteChatTopic, internetSummary } from "./internet.js?v=94";
-import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply, mindcodeSummary } from "./mindcode.js?v=94";
-import { fourthWallContext, fourthWallSummary, metaFactualReply, noteGameVersion, noteSessionStart, notePause, offlineFourthWall, pruneFourthWall } from "./fourthwall.js?v=94";
-import { locationActivityContext, locationFactualReply, deliberateCaretakerRequest, deliberationContext, replyContradictsLocation, scrubCaretakerNameText, scrubIntroducedName, caretakerNameReply, pruneDeliberation } from "./deliberation.js?v=94";
-import { intelligenceContext, intelligenceSummary, intelligenceFactualReply, offlineIntelligence, pruneIntelligence } from "./intelligence.js?v=94";
+} from "./world.js?v=95";
+import { LESSONS } from "./science.js?v=95";
+import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=95";
+import { drawWorld, project, unproject } from "./render.js?v=95";
+import { portraitSVG } from "./sprite.js?v=95";
+import { getPoliticalSummary } from "./politics.js?v=95";
+import { recordEmotionExperience } from "./emotion.js?v=95";
+import { consciousnessContext, offlineConsciousness, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=95";
+import { embodimentContext, embodimentSummary, pruneEmbodiment } from "./embodiment.js?v=95";
+import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=95";
+import { homeContext, pruneHome, ensureHome } from "./home.js?v=95";
+import { tvContext, offlineTv, pruneTv, tvFallbackReply } from "./tv.js?v=95";
+import { rsiContext, offlineRsi, pruneRsi, rsiSummary } from "./rsi.js?v=95";
+import { internetContext, offlineInternet, pruneInternet, noteChatTopic, internetSummary } from "./internet.js?v=95";
+import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply, mindcodeSummary } from "./mindcode.js?v=95";
+import { fourthWallContext, fourthWallSummary, metaFactualReply, noteGameVersion, noteSessionStart, notePause, offlineFourthWall, pruneFourthWall } from "./fourthwall.js?v=95";
+import { locationActivityContext, locationFactualReply, deliberateCaretakerRequest, deliberationContext, replyContradictsLocation, scrubCaretakerNameText, scrubIntroducedName, caretakerNameReply, pruneDeliberation } from "./deliberation.js?v=95";
+import { intelligenceContext, intelligenceSummary, intelligenceFactualReply, offlineIntelligence, pruneIntelligence } from "./intelligence.js?v=95";
 
 const SAVE_KEY = "throng-one-world-v1";
 const TOMMY_AI_URL = "https://tommy-ai.meric-hapci.workers.dev/";
@@ -354,13 +354,24 @@ let cloudForceNext = false; // explicit user choice (new life) may overwrite
 let cloudPending = false; // an upload was requested while one was in flight
 let cloudPendingWorld = null; // world that pending request belongs to
 let cloudPendingUrgent = false;
+let cloudPendingExpedite = false;
+let cloudTimerFireAt = 0;
+let cloudBackoffUntil = 0; // quota/failure backoff: no retry storms
+let cloudLastFingerprint = ""; // skip uploads when the world is unchanged
 let memorialFocusKey = ""; // focus the memorial button once, not every refresh
 let frameErrorShown = false;
 let saveWarnedAt = 0;
 let talkInFlight = false;
 let talkTargetId = null;
 let panelSuppressed = false; // hide inspect panel while talking / reading a reply
-const CLOUD_UPLOAD_MIN_INTERVAL_MS = 180000; // at most every 3 minutes
+// Cloudflare KV free tier allows only 1,000 writes/day, so uploads are
+// deliberately rare: normal backup every 12 minutes, urgent (app-switch /
+// pause) no more often than every 10 minutes. Even left open 24h with
+// app-switching every minute that is at most ~144 writes/day. The local
+// save is always immediate; only the cloud copy waits. Manual Sync and
+// crush/new-life expedite once, caretaker-initiated.
+const CLOUD_UPLOAD_MIN_INTERVAL_MS = 720000; // normal: every 12 minutes
+const CLOUD_URGENT_MIN_GAP_MS = 600000; // urgent: at most every 10 minutes
 
 function startCaretakerLook() {
   const now = performance.now();
@@ -390,7 +401,7 @@ function caretakerReturned() {
   }
 }
 
-const GAME_VERSION = "v94";
+const GAME_VERSION = "v95";
 let syncStatusText = "";
 function setSyncStatus(text) {
   if (!String(text).includes(GAME_VERSION)) text = `${text} · ${GAME_VERSION}`;
@@ -428,7 +439,7 @@ function cloudUploadDecision({ force, checkOk, remoteSavedAt, baseSavedAt }) {
 // Returns true when the request was accepted (scheduled, expedited, or
 // held pending behind an in-flight upload) — callers must not claim a
 // backup happened unless this returned true.
-function queueCloudSave(urgent = false, overwrite = false) {
+function queueCloudSave(urgent = false, overwrite = false, expedite = false) {
   if (overwrite) cloudForceNext = true;
   if (!world) return false;
   // A provisional device-only Tommy must never upload over the real cloud
@@ -436,44 +447,69 @@ function queueCloudSave(urgent = false, overwrite = false) {
   if (world.provisionalLocalOnly && !overwrite) return false;
   if (!cloudSyncAllowed && !overwrite) return false;
   if (cloudSyncInFlight) {
-    // Never drop a request made during an upload: run it right after.
+    // Hold the request behind the in-flight upload. It does NOT force an
+    // immediate second upload afterwards: queueing again re-applies the
+    // minimum gap from the upload that just finished (latest world only).
     cloudPending = true;
     cloudPendingWorld = world;
     cloudPendingUrgent = cloudPendingUrgent || urgent || overwrite;
+    cloudPendingExpedite = cloudPendingExpedite || expedite || overwrite;
     return true;
+  }
+  const now = Date.now();
+  const lastAttempt = Math.max(lastCloudUploadAt, lastCloudAttemptAt);
+  let wait;
+  if (overwrite || expedite) {
+    wait = 0; // caretaker-initiated: manual Sync, crush, new life
+  } else {
+    const gap = urgent ? CLOUD_URGENT_MIN_GAP_MS : CLOUD_UPLOAD_MIN_INTERVAL_MS;
+    const earliest = Math.max(lastAttempt ? lastAttempt + gap : now + 1800,
+      cloudBackoffUntil);
+    wait = Math.max(0, earliest - now);
   }
   if (cloudSyncTimer) {
-    if (urgent || overwrite) {
-      // Urgent saves expedite a pending timer instead of waiting it out.
-      clearTimeout(cloudSyncTimer);
-      cloudSyncTimer = 0;
-      scheduleCloudUpload(0);
-    }
+    // Coalesce: visibilitychange + pagehide (and repeated app-switches)
+    // are one request. Only move the timer earlier if this request is
+    // genuinely allowed sooner than the one already scheduled.
+    if (now + wait < cloudTimerFireAt - 250) scheduleCloudUpload(wait);
     return true;
   }
-  const lastAttempt = Math.max(lastCloudUploadAt, lastCloudAttemptAt);
-  const wait = (cloudForceNext || urgent) ? 0
-    : Math.max(1800, CLOUD_UPLOAD_MIN_INTERVAL_MS - (Date.now() - lastAttempt));
   scheduleCloudUpload(wait);
   return true;
 }
 
 function scheduleCloudUpload(wait) {
   if (cloudSyncTimer) clearTimeout(cloudSyncTimer);
+  cloudTimerFireAt = Date.now() + wait;
   cloudSyncTimer = setTimeout(() => {
     cloudSyncTimer = 0;
+    cloudTimerFireAt = 0;
     runCloudUpload();
   }, wait);
 }
 
-// Retry after a failure with capped exponential backoff (30s → 3min, the
-// normal upload cadence), so the "will retry" log line is true without
-// adding extra KV traffic beyond that cadence.
+// Cheap fingerprint of the upload payload: if the world has not changed
+// since the last successful upload (e.g. paused), skip the KV write.
+function cloudFingerprint(text) {
+  let h1 = 0x811c9dc5, h2 = text.length;
+  for (let i = 0; i < text.length; i++) {
+    h1 = Math.imul(h1 ^ text.charCodeAt(i), 0x01000193);
+    h2 = Math.imul(h2 ^ text.charCodeAt(i), 31);
+  }
+  return `${text.length}:${h1 >>> 0}:${h2 >>> 0}`;
+}
+
+// Failure backoff: quota (HTTP 429) waits 45 minutes; other failures
+// 5 -> 10 -> 20 -> 40 -> 60 minutes. No retry storms burning allowance.
+function cloudFailureBackoffMs(error) {
+  const status = Number(error?.status) || Number(String(error?.message || "").match(/HTTP (\d{3})/)?.[1]) || 0;
+  if (status === 429) return 2700000;
+  return Math.min(3600000, 300000 * Math.pow(2, Math.max(0, cloudFailureCount - 1)));
+}
+
 function scheduleCloudRetry() {
   if (!world || cloudSyncInFlight) return;
-  const delay = Math.min(CLOUD_UPLOAD_MIN_INTERVAL_MS,
-    30000 * Math.pow(2, Math.max(0, cloudFailureCount - 1)));
-  scheduleCloudUpload(delay);
+  scheduleCloudUpload(Math.max(0, cloudBackoffUntil - Date.now()));
 }
 
 async function runCloudUpload() {
@@ -489,12 +525,30 @@ async function runCloudUpload() {
   const uploadWorldRef = world;
   const superseded = () => world !== uploadWorldRef;
   let retry = false;
+  // Build the payload first: unchanged worlds skip the write entirely.
+  pruneWorldForSave();
+  const savedAt = Date.now();
+  const uploadWorld = {
+    ...world,
+    creatures: (world.creatures || []).map((c) => {
+      const copy = { ...c };
+      delete copy.replyBubble; delete copy.replyBubbleKind;
+      delete copy.replyBubbleTimer; delete copy.replyBubbleDuration;
+      delete copy._replyBubbleRect;
+      return copy;
+    }),
+  };
+  const worldJson = JSON.stringify(uploadWorld);
+  const fingerprint = cloudFingerprint(worldJson);
+  if (!forceUpload && fingerprint === cloudLastFingerprint) { cloudSyncInFlight = false; return; }
   try {
     let checkOk = forceUpload;
     let remoteSavedAt = 0;
     if (!forceUpload) {
       // Multi-tab/device guard: never clobber a newer cloud copy than the
-      // one this world is based on.
+      // one this world is based on. This GET is a KV *read* (100,000/day
+      // free) while writes are the scarce 1,000/day, so keeping the check
+      // on every (now rare) backup is cheap insurance for canonical safety.
       try {
         const controller = new AbortController();
         const timeout = setTimeout(() => controller.abort(), 8000);
@@ -519,6 +573,7 @@ async function runCloudUpload() {
         checkOk = false;
         lastCloudAttemptAt = Date.now();
         cloudFailureCount += 1;
+        cloudBackoffUntil = Date.now() + cloudFailureBackoffMs(e);
         retry = true;
         if (!superseded()) {
           colonyLog(world, `☁️ Cloud backup check failed (${e?.name || "Error"}: ${e?.message || e}); upload skipped, will retry automatically.`);
@@ -537,19 +592,6 @@ async function runCloudUpload() {
       toast("A newer copy of this world exists in the cloud. Tap Sync to continue from it — this tab will not overwrite it.");
       return;
     }
-    pruneWorldForSave();
-    const savedAt = Date.now();
-    // Strip transient reply-bubble state from the uploaded copy.
-    const uploadWorld = {
-      ...world,
-      creatures: (world.creatures || []).map((c) => {
-        const copy = { ...c };
-        delete copy.replyBubble; delete copy.replyBubbleKind;
-        delete copy.replyBubbleTimer; delete copy.replyBubbleDuration;
-        delete copy._replyBubbleRect;
-        return copy;
-      }),
-    };
     const body = JSON.stringify({ action: "save-memory", savedAt, world: uploadWorld });
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 20000);
@@ -566,7 +608,9 @@ async function runCloudUpload() {
       });
       if (!response.ok) {
         const detail = (await response.text().catch(() => "")).slice(0, 120);
-        throw new Error(`HTTP ${response.status}${detail ? ` ${detail}` : ""}`);
+        const err = new Error(`HTTP ${response.status}${detail ? ` ${detail}` : ""}`);
+        err.status = response.status;
+        throw err;
       }
       await response.json().catch(() => ({})); // body read inside timeout
     } finally {
@@ -575,6 +619,8 @@ async function runCloudUpload() {
     if (superseded()) return; // discard completion for a replaced world
     cloudBaseSavedAt = Math.max(cloudBaseSavedAt, savedAt);
     lastCloudUploadAt = Date.now();
+    cloudLastFingerprint = fingerprint;
+    cloudBackoffUntil = 0;
     setSyncStatus(`☁ Synced ${syncTimeLabel(lastCloudUploadAt)}`);
     if (cloudFailureCount > 0) toast("Cloud backup is working again.");
     cloudFailureCount = 0;
@@ -584,9 +630,10 @@ async function runCloudUpload() {
     // the reason, and retry with backoff.
     cloudFailureCount += 1;
     lastCloudAttemptAt = Date.now();
+    cloudBackoffUntil = Date.now() + cloudFailureBackoffMs(e);
     retry = true;
     colonyLog(world, `☁️ Cloud backup failed (${e?.name || "Error"}: ${e?.message || e}); this device still has the world saved, will retry automatically.`);
-    if (Date.now() - saveWarnedAt > 300000) {
+    if (Date.now() - saveWarnedAt > 3600000) {
       saveWarnedAt = Date.now();
       setSyncStatus("☁ Offline — saved on this device");
       toast("Cloud backup is not working right now. This device still has your world saved.");
@@ -596,13 +643,15 @@ async function runCloudUpload() {
     if (cloudPending) {
       const pendingWorld = cloudPendingWorld;
       const pendingUrgent = cloudPendingUrgent;
+      const pendingExpedite = cloudPendingExpedite;
       cloudPending = false;
       cloudPendingWorld = null;
       cloudPendingUrgent = false;
+      cloudPendingExpedite = false;
       // Only the current world gets its pending upload; a superseded
       // world's request is dropped (its replacement queues its own).
       if (pendingWorld === world) {
-        queueCloudSave(pendingUrgent, cloudForceNext);
+        queueCloudSave(pendingUrgent, cloudForceNext, pendingExpedite);
       }
     } else if (retry && !superseded()) {
       scheduleCloudRetry();
@@ -635,7 +684,7 @@ function pruneWorldForSave() {
   if (Array.isArray(world.projectSites)) world.projectSites = world.projectSites.slice(-12);
 }
 
-function save(urgentCloud = false, overwriteCloud = false, localOnly = false) {
+function save(urgentCloud = false, overwriteCloud = false, localOnly = false, expediteCloud = false) {
   if (!world) return false;
   // Prune before the local write so the on-device save stays bounded too,
   // not only the cloud copy.
@@ -679,7 +728,7 @@ function save(urgentCloud = false, overwriteCloud = false, localOnly = false) {
   dirty = false;
   if (!world.provisionalLocalOnly) setSyncStatus(syncStatusText.startsWith("☁ Synced") ? syncStatusText : "☁ Saved on this device");
   if (localOnly) return false;
-  return queueCloudSave(urgentCloud, overwriteCloud);
+  return queueCloudSave(urgentCloud, overwriteCloud, expediteCloud);
 }
 
 async function fetchCloudMemory(timeoutMs = 8000) {
@@ -866,7 +915,7 @@ async function load() {
   // A world just restored from the cloud unchanged (no offline life lived)
   // is not uploaded straight back — that would waste a KV write.
   if (restoredFromCloud && elapsed <= 120) {
-    // Hold the normal 3-minute cadence from boot so trivial visit
+    // Hold the normal backup cadence from boot so trivial visit
     // bookkeeping does not trigger an immediate re-upload either.
     lastCloudAttemptAt = Date.now();
   }
@@ -901,7 +950,7 @@ async function syncNow() {
       cloudSyncAllowed = true;
       cloudBaseSavedAt = 0;
       lastCloudUploadAt = 0; lastCloudAttemptAt = 0;
-      const accepted = save(true);
+      const accepted = save(true, false, false, true); // manual Sync: immediate
       toast(accepted
         ? "Backing Tommy up to the cloud now — he'll be the same everywhere once it lands."
         : "Tommy is saved on this device; cloud backup could not be queued just now.");
@@ -938,7 +987,7 @@ async function syncNow() {
       cloudBaseSavedAt = cloud.savedAt;
       cloudSyncAllowed = true;
       lastCloudUploadAt = 0; lastCloudAttemptAt = 0;
-      const accepted = save(true);
+      const accepted = save(true, false, false, true); // manual Sync: immediate
       toast(accepted
         ? "This device has the latest Tommy — backing him up to the cloud now."
         : "This device has the latest Tommy, saved here; cloud backup could not be queued just now.");
@@ -1186,7 +1235,7 @@ function handleTap(clientX, clientY) {
       refreshPanel(true);
       refreshBadge();
       refreshMemorial();
-      save(true); // preserve the memorial/grieving world in the cloud promptly
+      save(true, false, false, true); // crush: expedite once to preserve the memorial world
     } else toast("Rock placed. Watch where you put it.");
   } else if (tool === "egg") {
     if (nearStructure(gx, gy) || nearCreature(gx, gy)) { toast("Too close to the house, carousel or Tommy — try open grass."); return; }
