@@ -882,3 +882,62 @@ html,body{height:100dvh;overflow:hidden;background:#17463a}
   #log-panel,#journal-panel{top:112px!important;
     max-height:calc(100% - 112px - var(--bottom-clearance) - 8px)!important}
 }
+
+/* v137: whole-screen fit, adapted from caretaker's base CSS.
+   Border-box, safe areas on controls (not body padding, which caused
+   bands), 16px inputs stop iOS zoom, 44px tap targets. Canvas is
+   explicitly sized (never height:auto). Standalone uses the locked
+   largest size and overscans into every corner; Safari uses the
+   visible dynamic viewport so browser bars never hide controls. */
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;padding:0;width:100%;height:100%;height:100dvh;overflow:hidden;overscroll-behavior:none;background:#17463a}
+body{min-height:100dvh;position:fixed;inset:0}
+img,video{max-width:100%;height:auto}
+input,textarea,select{font-size:16px!important}
+button{min-width:44px;min-height:44px;touch-action:manipulation}
+:root{--app-w:100dvw;--app-h:100dvh;--locked-app-w:100lvw;--locked-app-h:100lvh}
+html.throng-standalone{--app-w:var(--locked-app-w);--app-h:var(--locked-app-h)}
+#stage{position:fixed!important;inset:0!important;left:0!important;top:0!important;right:auto!important;bottom:auto!important;
+  width:var(--app-w)!important;height:var(--app-h)!important;min-height:var(--app-h)!important;
+  margin:0!important;border-radius:0!important;overflow:hidden!important}
+html.throng-standalone #stage{overflow:visible!important}
+#game{position:absolute!important;inset:0!important;left:0!important;top:0!important;right:0!important;bottom:0!important;
+  width:100%!important;height:100%!important;min-height:0!important;border-radius:0!important;z-index:0}
+html.throng-standalone #game{inset:auto!important;left:-40px!important;right:auto!important;
+  top:calc(-1 * (env(safe-area-inset-top,0px) + 96px))!important;
+  width:calc(var(--locked-app-w) + 80px)!important;
+  height:calc(var(--locked-app-h) + 2 * env(safe-area-inset-top,0px) + 256px)!important;
+  min-height:calc(var(--locked-app-h) + env(safe-area-inset-top,0px) + 256px)!important}
+/* Controls are ordinary elements above canvas: always clickable. */
+#toolbar,#pop-badge,#bottom-bar{z-index:20}
+#panel,#log-panel,#journal-panel{z-index:25}
+#talk-bar{z-index:35}
+#memorial{z-index:40}
+#loading{z-index:60!important}
+#live-status,#world-clock,#toast,#loading{pointer-events:none}
+#live-status{top:calc(env(safe-area-inset-top,0px) + 20px)!important;left:calc(12px + env(safe-area-inset-left,0px))!important}
+#world-clock{top:calc(env(safe-area-inset-top,0px) + 20px)!important;right:calc(12px + env(safe-area-inset-right,0px))!important;padding:1px 8px;line-height:1.12}
+#toolbar{top:calc(env(safe-area-inset-top,0px) + 56px)!important;left:calc(12px + env(safe-area-inset-left,0px))!important}
+#pop-badge{top:calc(env(safe-area-inset-top,0px) + 56px)!important;right:calc(12px + env(safe-area-inset-right,0px))!important}
+#toast{top:calc(env(safe-area-inset-top,0px) + 56px)!important}
+#bottom-bar{left:0!important;right:0!important;width:100%!important;max-width:100%!important;transform:none!important;
+  bottom:calc(env(safe-area-inset-bottom,0px) + 8px)!important;
+  padding:0 calc(10px + env(safe-area-inset-right,0px)) 0 calc(10px + env(safe-area-inset-left,0px))!important}
+#bottom-bar button,#sync-status{min-height:44px}
+#talk-quick{position:fixed!important;top:auto!important;
+  bottom:calc(env(safe-area-inset-bottom,0px) + var(--bottom-clearance,96px) + 4px)!important;
+  right:calc(14px + env(safe-area-inset-right,0px))!important}
+html.throng-standalone #talk-quick{top:calc(var(--locked-app-h) - var(--bottom-clearance,96px) - 72px)!important;bottom:auto!important}
+#talk-bar{transform:none!important;left:10px!important;right:10px!important;width:auto!important;max-width:none!important;
+  bottom:min(max(calc(var(--bottom-clearance,96px) + 8px),calc(var(--keyboard-inset,0px) + 6px)),calc(var(--app-h) - 120px))!important}
+#panel{max-height:calc(var(--app-h) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 64px)!important}
+#log-panel,#journal-panel{top:calc(env(safe-area-inset-top,0px) + 148px)!important;
+  max-height:calc(var(--app-h) - env(safe-area-inset-top,0px) - 148px - var(--bottom-clearance,96px) - 8px)!important}
+#memorial{max-height:calc(var(--app-h) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 24px)!important}
+#toast{max-height:min(40dvh,calc(var(--app-h) - var(--bottom-clearance,96px) - 120px))!important}
+@media (orientation:landscape) and (max-height:500px){
+  #live-status,#world-clock{top:calc(env(safe-area-inset-top,0px) + 10px)!important}
+  #toolbar,#pop-badge{top:calc(env(safe-area-inset-top,0px) + 44px)!important}
+  #log-panel,#journal-panel{top:calc(env(safe-area-inset-top,0px) + 112px)!important;
+    max-height:calc(var(--app-h) - env(safe-area-inset-top,0px) - 112px - var(--bottom-clearance,96px) - 8px)!important}
+}
