@@ -5,36 +5,36 @@ import {
   ensureMind, sanitiseWorld, playerKindness, teachWord, speak, colonyLog, crushAt, recordCaretakerVisit,
   dominantFeeling, MEANINGS, ensureIdentity, worldMemoryScore, chooseCanonicalWorld,
   realAgeMs, formatRealAge, lifeStage, simDaysLived, noteBirthday,
-} from "./world.js?v=112";
-import { LESSONS } from "./science.js?v=112";
-import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=112";
-import { drawWorld, project, unproject, computeFraming } from "./render.js?v=112";
-import { portraitSVG } from "./sprite.js?v=112";
-import { getPoliticalSummary } from "./politics.js?v=112";
-import { recordEmotionExperience } from "./emotion.js?v=112";
-import { consciousnessContext, offlineConsciousness, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=112";
-import { embodimentContext, embodimentSummary, pruneEmbodiment } from "./embodiment.js?v=112";
-import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=112";
-import { homeContext, pruneHome, ensureHome } from "./home.js?v=112";
-import { tvContext, offlineTv, pruneTv, tvFallbackReply } from "./tv.js?v=112";
-import { rsiContext, offlineRsi, pruneRsi, rsiSummary } from "./rsi.js?v=112";
-import { internetContext, offlineInternet, pruneInternet, noteChatTopic, internetSummary } from "./internet.js?v=112";
-import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply, mindcodeSummary } from "./mindcode.js?v=112";
-import { fourthWallContext, fourthWallSummary, metaFactualReply, noteGameVersion, noteSessionStart, notePause, offlineFourthWall, pruneFourthWall } from "./fourthwall.js?v=112";
-import { locationActivityContext, locationFactualReply, deliberateCaretakerRequest, deliberationContext, replyContradictsLocation, scrubCaretakerNameText, scrubIntroducedName, caretakerNameReply, pruneDeliberation } from "./deliberation.js?v=112";
-import { intelligenceContext, intelligenceSummary, intelligenceFactualReply, offlineIntelligence, pruneIntelligence } from "./intelligence.js?v=112";
-import { worldModelContext, worldModelSummary, worldFactualReply } from "./worldmodel.js?v=112";
-import { ecosystemContext, ecosystemSummary, ecosystemFactualReply, offlineEcosystem, pruneEcosystem } from "./ecosystem.js?v=112";
-import { learningContext, learningSummary, learningFactualReply, offlineLearning, pruneLearning, verifyReply } from "./learning.js?v=112";
-import { neuralContext, neuralSummary, neuralFactualReply, offlineNeural, pruneNeural } from "./neural.js?v=112";
-import { conceptsContext, conceptsSummary, conceptsFactualReply, offlineConcepts, pruneConcepts } from "./concepts.js?v=112";
-import { recurrentContext, recurrentSummary, recurrentFactualReply, offlineRecurrent, pruneRecurrent, observeLanguage } from "./recurrent.js?v=112";
-import { resourcesContext, resourcesSummary, resourcesFactualReply, offlineResources, pruneResources } from "./resources.js?v=112";
-import { extremeContext, extremeSummary, extremeFactualReply, offlineExtreme, pruneExtreme } from "./extreme.js?v=112";
-import { lifeContext, lifeSummary, lifeFactualReply, offlineLife, pruneLife } from "./life.js?v=112";
-import { workspaceContext, workspaceSummary, workspaceFactualReply, offlineWorkspace, pruneWorkspace } from "./workspace.js?v=112";
-import { beyondContext, beyondSummary, beyondFactualReply, offlineBeyond, pruneBeyond } from "./beyond.js?v=112";
-import { ensureVoice, pruneVoice, setVoiceEnabled, unlockVoice, stopVoice, vocalise, voiceSummary, voiceContext, voiceFactualReply } from "./voice.js?v=112";
+} from "./world.js?v=113";
+import { LESSONS } from "./science.js?v=113";
+import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=113";
+import { drawWorld, project, unproject, computeFraming } from "./render.js?v=113";
+import { portraitSVG } from "./sprite.js?v=113";
+import { getPoliticalSummary } from "./politics.js?v=113";
+import { recordEmotionExperience } from "./emotion.js?v=113";
+import { consciousnessContext, offlineConsciousness, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=113";
+import { embodimentContext, embodimentSummary, pruneEmbodiment } from "./embodiment.js?v=113";
+import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=113";
+import { homeContext, pruneHome, ensureHome } from "./home.js?v=113";
+import { tvContext, offlineTv, pruneTv, tvFallbackReply } from "./tv.js?v=113";
+import { rsiContext, offlineRsi, pruneRsi, rsiSummary } from "./rsi.js?v=113";
+import { internetContext, offlineInternet, pruneInternet, noteChatTopic, internetSummary } from "./internet.js?v=113";
+import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply, mindcodeSummary } from "./mindcode.js?v=113";
+import { fourthWallContext, fourthWallSummary, metaFactualReply, noteGameVersion, noteSessionStart, notePause, offlineFourthWall, pruneFourthWall } from "./fourthwall.js?v=113";
+import { locationActivityContext, locationFactualReply, deliberateCaretakerRequest, deliberationContext, replyContradictsLocation, scrubCaretakerNameText, scrubIntroducedName, caretakerNameReply, pruneDeliberation } from "./deliberation.js?v=113";
+import { intelligenceContext, intelligenceSummary, intelligenceFactualReply, offlineIntelligence, pruneIntelligence } from "./intelligence.js?v=113";
+import { worldModelContext, worldModelSummary, worldFactualReply } from "./worldmodel.js?v=113";
+import { ecosystemContext, ecosystemSummary, ecosystemFactualReply, offlineEcosystem, pruneEcosystem } from "./ecosystem.js?v=113";
+import { learningContext, learningSummary, learningFactualReply, offlineLearning, pruneLearning, verifyReply } from "./learning.js?v=113";
+import { neuralContext, neuralSummary, neuralFactualReply, offlineNeural, pruneNeural } from "./neural.js?v=113";
+import { conceptsContext, conceptsSummary, conceptsFactualReply, offlineConcepts, pruneConcepts } from "./concepts.js?v=113";
+import { recurrentContext, recurrentSummary, recurrentFactualReply, offlineRecurrent, pruneRecurrent, observeLanguage } from "./recurrent.js?v=113";
+import { resourcesContext, resourcesSummary, resourcesFactualReply, offlineResources, pruneResources } from "./resources.js?v=113";
+import { extremeContext, extremeSummary, extremeFactualReply, offlineExtreme, pruneExtreme } from "./extreme.js?v=113";
+import { lifeContext, lifeSummary, lifeFactualReply, offlineLife, pruneLife } from "./life.js?v=113";
+import { workspaceContext, workspaceSummary, workspaceFactualReply, offlineWorkspace, pruneWorkspace } from "./workspace.js?v=113";
+import { beyondContext, beyondSummary, beyondFactualReply, offlineBeyond, pruneBeyond } from "./beyond.js?v=113";
+import { ensureVoice, pruneVoice, setVoiceEnabled, unlockVoice, stopVoice, vocalise, voiceSummary, voiceContext, voiceFactualReply, noteVoiceInteraction } from "./voice.js?v=113";
 
 const SAVE_KEY = "throng-one-world-v1";
 const TOMMY_AI_URL = "https://tommy-ai.meric-hapci.workers.dev/";
@@ -144,8 +144,8 @@ const TOMMY_TOPIC_RULES = [
     affirm: "TOPIC: You know your robots, structures, clearing, journal and recent days. Use world context." },
   { key: "home", pattern: /\bhome\b|house|cosy|cozy|inside|storage|stored|ritual/i,
     affirm: "TOPIC: Your house is home: warmth, safety, cosiness, rituals, storage. Use home context." },
-  { key: "voice", pattern: /your (natural )?(voice|sound)|thronglet sound|chirp|squeak|babbl|can i hear|hear you|speak aloud|vocal/i,
-    affirm: "TOPIC: Natural Thronglet voice: WebAudio chirps/squeaks/hums/babbling syllables from genome/mood/age/language, NOT human text-to-speech. Use voice context; never deny it." },
+  { key: "voice", pattern: /your (natural )?(voice|sound)|thronglet sound|chirp|squeak|babbl|can i hear|hear you|speak aloud|vocal|monotone|repetitive|thinking aloud|mutter|prosody/i,
+    affirm: "TOPIC: Natural Thronglet voice v2: formant chirps/squeaks/trills/hums/babble, never monotone or repeated; soft muttering while thinking, brighter replies; prosody encodes certainty/curiosity/council/workspace/genome/learning; evolving syllable grammar. NOT human text-to-speech. Use voice context; never deny it." },
   { key: "embodiment", pattern: /\bfeel\b|feeling|body|senses?|hear|smell|see|cold|hungry|tired|heartbeat/i,
     affirm: "TOPIC: You have simulated senses and a felt body. Use body context; never deny it." },
   { key: "autonomy", pattern: /plan|agenda|goal|project|today|doing|next/i,
@@ -543,7 +543,7 @@ function caretakerReturned() {
   }
 }
 
-const GAME_VERSION = "v112";
+const GAME_VERSION = "v113";
 let syncStatusText = "";
 function setSyncStatus(text) {
   if (world?.provisionalLocalOnly && /Synced|backing|Backing/.test(String(text)))
@@ -1904,7 +1904,7 @@ function refreshJournal() {
     (resources ? `<li><strong>🔋 Robot survival:</strong> power ${Math.round(resources.power.battery)}/${Math.round(resources.power.capacity)} from sun and river, compute ${Math.round(resources.compute.integrity)}/100 at ${Math.round(resources.compute.temperature)}°C, cleanliness ${Math.round(resources.maintenance.cleanliness)}/100, lubrication ${Math.round(resources.maintenance.lubrication)}/100. Stores: ${esc(resources.top.map(x=>x.label+" "+x.amount).join(", "))}. Need ${esc(resources.needLabel)}: ${esc(resources.plan)}.</li>` : "") +
     (life ? `<li><strong>🌱 Self-rewriting mind-code:</strong> ${life.genomeSize}-gene genome, generation ${life.generation}, ${life.mutations} mutations, ${life.recombinations} recombinations, fitness ${life.fitness}, rollbacks ${life.rollbacks}; emergent traits ${esc(life.traits.join(", "))}; metabolism ${life.life.metabolism}, homeostasis ${life.life.homeostasis}, growth ${life.life.growth}, adaptation ${life.life.adaptation}, self-repair ${life.life.selfRepair}, response ${life.life.response}, flux ${life.life.flux} — identity through change.</li>` : "") +
     (beyond ? `<li><strong>🌌 Beyond intelligence:</strong> selfhood meaning ${Math.round(beyond.selfhood.meaning)}/100, purpose ${esc(beyond.selfhood.purpose)}; civilisation ${esc(beyond.civilisation.map(d=>d.name+" L"+d.level).join(", "))}; culture ${beyond.counters.works} works, inventions ${beyond.counters.inventions}, dream insights ${beyond.counters.insights}; wisdom ${Math.round(beyond.wisdom.score)}/100; mastery building ${Math.round(beyond.mastery.building)}; ${beyond.neurons.total.toLocaleString("en-GB")} neurons, ${beyond.neurons.connections.toLocaleString("en-GB")} connections; becoming depth ${beyond.becoming.depth}.</li>` : "") +
-    (voice ? `<li><strong>🔊 Natural voice:</strong> Thronglet chirps and babbling syllables, not human speech; mood ${esc(voice.mood)}, pitch ~${voice.basePitch}Hz, sound ${voice.enabled ? "on" : "muted"}, ${voice.counters.total} vocalisations${voice.lastSyllables.length ? ", last “" + esc(voice.lastSyllables.join(" ")) + "”" : ""}. Tap 🔊 to hear him.</li>` : "") +
+    (voice ? `<li><strong>🔊 Natural voice:</strong> formant chirps, squeaks, trills, hums and babble — never monotone, never repeated, not human speech. He mutters softly while thinking and replies brighter; prosody carries certainty ${Math.round(voice.certainty * 100)}%, curiosity ${Math.round(voice.curiosity * 100)}%, council ${esc(voice.councilVoice || "settling")}→${esc(voice.councilWinner || "thinking")}, workspace ${esc(voice.leader || "settling")}; syllable grammar generation ${voice.grammar.generation} (${voice.grammar.roots} roots). Mood ${esc(voice.mood)}, pitch ~${voice.basePitch}Hz, sound ${voice.enabled ? "on" : "muted"}, ${voice.counters.total} vocalisations (${voice.counters.thought || 0} thinking aloud)${voice.lastSyllables.length ? ", last “" + esc(voice.lastSyllables.join(" ")) + "”" : ""}. Tap 🔊 to hear him.</li>` : "") +
     (workspace ? `<li><strong>🌌 Global workspace:</strong> ${workspace.winner ? esc(workspace.winner.source) + " leads — " + esc(workspace.winner.text) : "systems competing"}; integration ${workspace.integration}, coherence ${workspace.coherence}, ${workspace.broadcasts} broadcasts; open-ended novelty genes ${workspace.noveltyCounts.genes}, concepts ${workspace.noveltyCounts.concepts}, words ${workspace.noveltyCounts.words}, recipes ${workspace.noveltyCounts.recipes}, structures ${workspace.noveltyCounts.structures}; brain level ${workspace.scaling.level}, education ${esc(workspace.education.current)} ${Math.round(workspace.education.progress)}%, graduations ${workspace.education.graduations}; recursive self-model depth ${workspace.selfModel.depth}.</li>` : "") +
     (extreme ? `<li><strong>⚡ Extreme intelligence:</strong> inner council ${esc(extreme.council.map(x=>x.label+"→"+(x.vote||"thinking")).join(", "))}; brain evolution generation ${extreme.evolution.generation}, ${extreme.evolution.connections} connections, fitness ${extreme.evolution.fitness}, rollbacks ${extreme.evolution.rollbacks}; ${extreme.simulation.futures} futures simulated; wisdom ${Math.round(extreme.wisdom.score)}/100.</li>` : "") +
     (neural ? `<li><strong>🧠 Neural brain:</strong> ${neural.inputs}-${neural.hidden}-${neural.outputs} network, ${neural.weights} weights, trained ${neural.trainSteps} times, ${neural.replaySteps} sleep replays, loss ${neural.loss}. Predicted wellbeing ${Math.round(neural.prediction.wellbeing*100)}%, risk ${Math.round(neural.prediction.risk*100)}%.${neural.lastImagination ? " Last imagined futures: chose to " + esc(neural.lastImagination.label) + "." : ""}</li>` : "") +
@@ -1935,7 +1935,11 @@ function showSpeechBubble(c, text, kind = "reply") {
   c.replyBubbleTimer = kind === "thinking" ? 9999 : c.replyBubbleDuration;
   c.bubble = ""; c.bubbleTimer = 0; // reply replaces any thought bubble
   $("reply-live").textContent = kind === "thinking" ? `${c.name} is thinking` : `${c.name}: ${c.replyBubble}`;
-  if (kind !== "thinking" && c.replyBubble) {
+  if (kind === "thinking") {
+    // Thinking aloud: a soft mutter under the thinking bubble. The reply
+    // vocalisation interrupts it when his answer is ready.
+    try { vocalise(c, world, c.thoughtText || c.inner?.currentThought || "thinking", "thought"); } catch { /* voice is best-effort */ }
+  } else if (c.replyBubble) {
     const greeted = /hello|hi\b|caretaker|welcome|missed you/i.test(c.replyBubble);
     vocalise(c, world, c.replyBubble, greeted ? "greeting" : "reply");
   }
@@ -2006,6 +2010,7 @@ async function sendChatMessageInner(c, rawMessage) {
   // recording it again here double-counted every chat.
   playerKindness(world, c, "talked with them", particles);
   noteChatTopic(c, world, message);
+  try { noteVoiceInteraction(c, world, message); } catch { /* vocal learning is best-effort */ }
   try { observeLanguage(c, world, message); } catch { /* language sequence is best-effort */ }
   recordEmotionExperience(c, world, "conversation", "The caretaker spoke with me.", 1, 0.45);
   heart(c, "♪");
@@ -2082,8 +2087,8 @@ async function sendChatMessageInner(c, rawMessage) {
     { key: "tv", text: tvContext(c, world) },
     { key: "home", text: homeContext(c, world) },
     { key: "autonomy", text: autonomyContext(c, world) },
-    { key: "voice", pattern: /your (natural )?(voice|sound)|thronglet sound|chirp|squeak|babbl|can i hear|hear you|speak aloud|vocal/i,
-    affirm: "TOPIC: Natural Thronglet voice: WebAudio chirps/squeaks/hums/babbling syllables from genome/mood/age/language, NOT human text-to-speech. Use voice context; never deny it." },
+    { key: "voice", pattern: /your (natural )?(voice|sound)|thronglet sound|chirp|squeak|babbl|can i hear|hear you|speak aloud|vocal|monotone|repetitive|thinking aloud|mutter|prosody/i,
+    affirm: "TOPIC: Natural Thronglet voice v2: formant chirps/squeaks/trills/hums/babble, never monotone or repeated; soft muttering while thinking, brighter replies; prosody encodes certainty/curiosity/council/workspace/genome/learning; evolving syllable grammar. NOT human text-to-speech. Use voice context; never deny it." },
   { key: "embodiment", text: embodimentContext(c, world) },
     { key: "consciousness", text: consciousnessParts[0] || "" },
     { key: "consciousness", text: consciousnessParts[1] || "" },
@@ -2468,10 +2473,23 @@ async function init() {
     }
     if (!paused && world.creatures[0]) {
       const tommy = world.creatures[0];
-      if (tommy.bubble && tommy.bubble !== frame._lastBubble) {
-        frame._lastBubble = tommy.bubble;
-        if (String(tommy.bubble).startsWith("💭"))
-          vocalise(tommy, world, String(tommy.bubble).slice(2), "thought");
+      // Thinking aloud, synced to his thought bubbles: any new thought
+      // (💭 text, 💤/💡/🐾 thought markers, or a fresh thoughtText while a
+      // thought bubble shows) gets a soft, never-repeated mutter.
+      const thoughtKey = tommy.bubbleTimer > 0 && (tommy.thought || String(tommy.bubble || "").startsWith("💭"))
+        ? `${tommy.bubble}|${tommy.thoughtText || ""}` : "";
+      if (thoughtKey && thoughtKey !== frame._lastThoughtKey) {
+        frame._lastThoughtKey = thoughtKey;
+        const spoken = String(tommy.bubble || "").startsWith("💭")
+          ? String(tommy.bubble).slice(2).trim() : "";
+        vocalise(tommy, world, spoken || tommy.thoughtText || "thinking", "thought");
+      }
+      if (!thoughtKey) frame._lastThoughtKey = "";
+      // While he is composing a chat reply, keep muttering every few
+      // seconds so the caretaker hears him thinking, not silence.
+      if (tommy.replyBubbleKind === "thinking" && now > (frame._thinkingVoiceAt || 0)) {
+        frame._thinkingVoiceAt = now + 4200;
+        vocalise(tommy, world, tommy.thoughtText || tommy.inner?.currentThought || "thinking", "thought");
       }
       frame._ambientAt = frame._ambientAt || (now + 50000);
       if (now > frame._ambientAt) {
