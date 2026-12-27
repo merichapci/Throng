@@ -161,7 +161,7 @@ export function bubbleSafeArea(canvasW, canvasH = 640) {
   const device = (typeof window !== "undefined" && window.__throngSafeInsets) || {};
   const left = inset + (Number(device.left) || 0);
   const right = inset + (Number(device.right) || 0);
-  const top = 8 + (Number(device.top) || 0);
+  const top = 48 + (Number(device.top) || 0); // v119: clear live pill row
   const bottom = 96 + (Number(device.bottom) || 0);
   return {
     left, right, top, bottom,

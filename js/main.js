@@ -548,7 +548,7 @@ function caretakerReturned() {
   }
 }
 
-const GAME_VERSION = "v118";
+const GAME_VERSION = "v119";
 const thoughtVoiceState = createThoughtVoiceState();
 let syncStatusText = "";
 // Live connection indicator: green only when Tommy's cloud/chat has
@@ -1392,7 +1392,12 @@ function catchUpWhileAway() {
 }
 
 function resize() {
-  const wpx = window.innerWidth, hpx = window.innerHeight;
+  // v119: size from the stage itself (100dvw/100dvh) so Safari chrome,
+  // standalone Home Screen mode and large phones all fill the screen.
+  const stage = document.getElementById("stage");
+  const rect = stage ? stage.getBoundingClientRect() : null;
+  const wpx = Math.round((rect && rect.width) || window.innerWidth);
+  const hpx = Math.round((rect && rect.height) || window.innerHeight);
   // Measure real safe-area insets for the canvas bubble safe area.
   try {
     let probe = document.getElementById("safe-probe");
@@ -2245,6 +2250,7 @@ async function init() {
   syncPauseButton();
   chooseTool(tool);
   window.addEventListener("resize", resize);
+  window.addEventListener("orientationchange", () => setTimeout(resize, 60));
   // Keyboard: keep talk bar above the visual viewport (F3, iOS Safari).
   const syncTalkViewport = () => {
     const vv = window.visualViewport;

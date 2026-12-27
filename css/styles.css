@@ -406,10 +406,62 @@ body.memorial-open #talk-quick { display:none !important; }
   #talk-quick { bottom:calc(52px + env(safe-area-inset-bottom)) !important; }
 }
 
-/* v118: live connection indicator, top-left above the T logo.
+/* v119: live connection indicator, top-left above the T logo.
    Absolute overlay in the safe-area gap: nothing else moves. */
 #live-status { position:absolute; z-index:16; left:calc(12px + env(safe-area-inset-left)); top:max(26px, calc(env(safe-area-inset-top) + 8px)); transform:translateY(-100%); white-space:nowrap; border:0; border-radius:999px; padding:3px 10px; font-size:11px; font-weight:700; background:rgba(0,0,0,.35); color:#ffd98a; display:inline-flex; align-items:center; pointer-events:none; }
 #live-status.live-live { color:#7dffb0; }
 #live-status.live-checking { color:#ffd98a; }
 #live-status.live-offline { color:#b8c0c8; }
 @media (max-width:560px) { #live-status { font-size:10px; padding:2px 8px; } }
+
+/* v119: iPhone 16 Pro Max (440x956) bookmark / Home Screen fit.
+   Dynamic viewport units so Safari chrome and standalone mode both
+   fill the real screen; safe-area insets keep every control inside.
+   The live pill gets its own reserved row above the T badge instead
+   of hiding in the safe-area gap, so it is always fully visible. */
+html, body { width:100%; height:100%; height:100dvh; }
+body { position:fixed; inset:0; overscroll-behavior:none; }
+#stage { position:fixed; inset:0; width:100vw; width:100dvw; height:100vh; height:100dvh; }
+#game { width:100%; height:100%; }
+#live-status {
+  top:calc(env(safe-area-inset-top) + 6px);
+  left:calc(12px + env(safe-area-inset-left));
+  transform:none; z-index:30;
+  padding:5px 12px; font-size:13px; font-weight:800; line-height:1.25;
+  background:rgba(6,32,24,.92);
+  border:1px solid rgba(125,255,176,.55);
+  box-shadow:0 2px 8px rgba(0,0,0,.45);
+}
+#live-status.live-checking { border-color:rgba(255,217,138,.6); }
+#live-status.live-offline { border-color:rgba(184,192,200,.5); }
+#toolbar { top:calc(env(safe-area-inset-top) + 44px); }
+#pop-badge { top:calc(env(safe-area-inset-top) + 44px); }
+#toast { top:calc(env(safe-area-inset-top) + 44px); }
+#log-panel, #journal-panel { top:calc(env(safe-area-inset-top) + 140px); max-height:min(70dvh, 640px); }
+#bottom-bar { bottom:calc(env(safe-area-inset-bottom) + 8px); }
+@media (max-width:560px) {
+  #live-status { font-size:13px; padding:5px 12px; }
+  #log-panel, #journal-panel { top:calc(env(safe-area-inset-top) + 132px); }
+  #toast { top:calc(env(safe-area-inset-top) + 150px); }
+}
+/* Large portrait phones (incl. 16 Pro Max): use the extra height,
+   keep the world full-bleed and controls clear of the home bar. */
+@media (orientation:portrait) and (min-width:400px) and (min-height:800px) {
+  #bottom-bar { padding:0 10px; gap:6px; }
+  #bottom-bar button, #sync-status { min-height:36px; font-size:11px; padding:6px 10px; }
+  #talk-quick { bottom:calc(env(safe-area-inset-bottom) + 104px) !important;
+    right:calc(14px + env(safe-area-inset-right)) !important; }
+  #talk-bar { bottom:calc(env(safe-area-inset-bottom) + 92px + var(--keyboard-inset, 0px)); }
+  #panel { bottom:calc(env(safe-area-inset-bottom) + 10px); max-height:64dvh; }
+}
+@media (orientation:landscape) and (max-height:500px) {
+  #live-status { top:calc(env(safe-area-inset-top) + 6px); font-size:12px; padding:4px 10px; }
+  #toolbar { top:calc(env(safe-area-inset-top) + 40px); }
+  #pop-badge { top:calc(env(safe-area-inset-top) + 40px); }
+  #log-panel, #journal-panel { top:calc(env(safe-area-inset-top) + 8px); }
+}
+@media (display-mode:standalone) {
+  /* Home Screen bookmark: no browser chrome, honour notch/home bar. */
+  #live-status { top:calc(env(safe-area-inset-top) + 6px); }
+  #toolbar, #pop-badge { top:calc(env(safe-area-inset-top) + 44px); }
+}
