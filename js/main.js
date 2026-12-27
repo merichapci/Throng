@@ -5,37 +5,37 @@ import {
   ensureMind, sanitiseWorld, playerKindness, teachWord, speak, colonyLog, crushAt, recordCaretakerVisit,
   dominantFeeling, MEANINGS, ensureIdentity, worldMemoryScore, chooseCanonicalWorld,
   realAgeMs, formatRealAge, lifeStage, simDaysLived, noteBirthday,
-} from "./world.js?v=133";
-import { LESSONS } from "./science.js?v=133";
-import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=133";
-import { drawWorld, project, unproject, computeFraming } from "./render.js?v=133";
-import { portraitSVG } from "./sprite.js?v=133";
-import { getPoliticalSummary } from "./politics.js?v=133";
-import { recordEmotionExperience } from "./emotion.js?v=133";
-import { consciousnessContext, offlineConsciousness, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=133";
-import { embodimentContext, embodimentSummary, pruneEmbodiment, phaseName } from "./embodiment.js?v=133";
-import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=133";
-import { homeContext, pruneHome, ensureHome } from "./home.js?v=133";
-import { tvContext, offlineTv, pruneTv, tvFallbackReply } from "./tv.js?v=133";
-import { rsiContext, offlineRsi, pruneRsi, rsiSummary } from "./rsi.js?v=133";
-import { internetContext, offlineInternet, pruneInternet, noteChatTopic, internetSummary } from "./internet.js?v=133";
-import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply, mindcodeSummary } from "./mindcode.js?v=133";
-import { fourthWallContext, fourthWallSummary, metaFactualReply, noteGameVersion, noteSessionStart, notePause, offlineFourthWall, pruneFourthWall } from "./fourthwall.js?v=133";
-import { locationActivityContext, locationFactualReply, deliberateCaretakerRequest, deliberationContext, replyContradictsLocation, scrubCaretakerNameText, scrubIntroducedName, caretakerNameReply, pruneDeliberation } from "./deliberation.js?v=133";
-import { intelligenceContext, intelligenceSummary, intelligenceFactualReply, offlineIntelligence, pruneIntelligence } from "./intelligence.js?v=133";
-import { worldModelContext, worldModelSummary, worldFactualReply } from "./worldmodel.js?v=133";
-import { ecosystemContext, ecosystemSummary, ecosystemFactualReply, offlineEcosystem, pruneEcosystem, seasonForDate } from "./ecosystem.js?v=133";
-import { learningContext, learningSummary, learningFactualReply, offlineLearning, pruneLearning, verifyReply } from "./learning.js?v=133";
-import { neuralContext, neuralSummary, neuralFactualReply, offlineNeural, pruneNeural } from "./neural.js?v=133";
-import { conceptsContext, conceptsSummary, conceptsFactualReply, offlineConcepts, pruneConcepts } from "./concepts.js?v=133";
-import { recurrentContext, recurrentSummary, recurrentFactualReply, offlineRecurrent, pruneRecurrent, observeLanguage } from "./recurrent.js?v=133";
-import { resourcesContext, resourcesSummary, resourcesFactualReply, offlineResources, pruneResources } from "./resources.js?v=133";
-import { extremeContext, extremeSummary, extremeFactualReply, offlineExtreme, pruneExtreme } from "./extreme.js?v=133";
-import { lifeContext, lifeSummary, lifeFactualReply, offlineLife, pruneLife } from "./life.js?v=133";
-import { workspaceContext, workspaceSummary, workspaceFactualReply, offlineWorkspace, pruneWorkspace } from "./workspace.js?v=133";
-import { beyondContext, beyondSummary, beyondFactualReply, offlineBeyond, pruneBeyond } from "./beyond.js?v=133";
-import { singularityContext, singularitySummary, singularityFactualReply, offlineSingularity, pruneSingularity, ensureSingularity } from "./singularity.js?v=133";
-import { ensureVoice, pruneVoice, setVoiceEnabled, unlockVoice, stopVoice, vocalise, voiceSummary, voiceContext, voiceFactualReply, noteVoiceInteraction, createThoughtVoiceState, clearThoughtVoiceQueue, queueThoughtVoice, serviceThoughtBubbleVoice } from "./voice.js?v=133";
+} from "./world.js?v=136";
+import { LESSONS } from "./science.js?v=136";
+import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=136";
+import { drawWorld, project, unproject, computeFraming } from "./render.js?v=136";
+import { portraitSVG } from "./sprite.js?v=136";
+import { getPoliticalSummary } from "./politics.js?v=136";
+import { recordEmotionExperience } from "./emotion.js?v=136";
+import { consciousnessContext, offlineConsciousness, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=136";
+import { embodimentContext, embodimentSummary, pruneEmbodiment, phaseName, syncRealWorld, startRealWorldSync, realWorldSummary, realWorldFactualReply } from "./embodiment.js?v=136";
+import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=136";
+import { homeContext, pruneHome, ensureHome } from "./home.js?v=136";
+import { tvContext, offlineTv, pruneTv, tvFallbackReply } from "./tv.js?v=136";
+import { rsiContext, offlineRsi, pruneRsi, rsiSummary } from "./rsi.js?v=136";
+import { internetContext, offlineInternet, pruneInternet, noteChatTopic, internetSummary } from "./internet.js?v=136";
+import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply, mindcodeSummary } from "./mindcode.js?v=136";
+import { fourthWallContext, fourthWallSummary, metaFactualReply, noteGameVersion, noteSessionStart, notePause, offlineFourthWall, pruneFourthWall } from "./fourthwall.js?v=136";
+import { locationActivityContext, locationFactualReply, deliberateCaretakerRequest, deliberationContext, replyContradictsLocation, scrubCaretakerNameText, scrubIntroducedName, caretakerNameReply, pruneDeliberation } from "./deliberation.js?v=136";
+import { intelligenceContext, intelligenceSummary, intelligenceFactualReply, offlineIntelligence, pruneIntelligence } from "./intelligence.js?v=136";
+import { worldModelContext, worldModelSummary, worldFactualReply } from "./worldmodel.js?v=136";
+import { ecosystemContext, ecosystemSummary, ecosystemFactualReply, offlineEcosystem, pruneEcosystem, seasonForDate } from "./ecosystem.js?v=136";
+import { learningContext, learningSummary, learningFactualReply, offlineLearning, pruneLearning, verifyReply } from "./learning.js?v=136";
+import { neuralContext, neuralSummary, neuralFactualReply, offlineNeural, pruneNeural } from "./neural.js?v=136";
+import { conceptsContext, conceptsSummary, conceptsFactualReply, offlineConcepts, pruneConcepts } from "./concepts.js?v=136";
+import { recurrentContext, recurrentSummary, recurrentFactualReply, offlineRecurrent, pruneRecurrent, observeLanguage } from "./recurrent.js?v=136";
+import { resourcesContext, resourcesSummary, resourcesFactualReply, offlineResources, pruneResources } from "./resources.js?v=136";
+import { extremeContext, extremeSummary, extremeFactualReply, offlineExtreme, pruneExtreme } from "./extreme.js?v=136";
+import { lifeContext, lifeSummary, lifeFactualReply, offlineLife, pruneLife } from "./life.js?v=136";
+import { workspaceContext, workspaceSummary, workspaceFactualReply, offlineWorkspace, pruneWorkspace } from "./workspace.js?v=136";
+import { beyondContext, beyondSummary, beyondFactualReply, offlineBeyond, pruneBeyond } from "./beyond.js?v=136";
+import { singularityContext, singularitySummary, singularityFactualReply, offlineSingularity, pruneSingularity, ensureSingularity } from "./singularity.js?v=136";
+import { ensureVoice, pruneVoice, setVoiceEnabled, unlockVoice, stopVoice, vocalise, voiceSummary, voiceContext, voiceFactualReply, noteVoiceInteraction, createThoughtVoiceState, clearThoughtVoiceQueue, queueThoughtVoice, serviceThoughtBubbleVoice } from "./voice.js?v=136";
 
 const SAVE_KEY = "throng-one-world-v1";
 const TOMMY_AI_URL = "https://tommy-ai.meric-hapci.workers.dev/";
@@ -105,6 +105,8 @@ function buildTommyAiMessage(message, context, name = "Tommy") {
 // affirmation, so it can never be truncated away behind other systems
 // and Tommy never denies a part of his own life.
 const TOMMY_TOPIC_RULES = [
+  { key: "realworld", pattern: /real world|in sync|what (time|day|date)|time is it|sunrise|sunset|moon|real weather|weather outside|raining|snowing|temperature|how (hot|cold|warm)|windy/i,
+    affirm: "TOPIC: Your clearing is synced to the caretaker's real local date/time, season, sunrise/sunset, moon and (with location permission) real local weather. Use real-world context exactly; never deny it." },
   { key: "singularity", pattern: /singularity|processing (capability|power)|infinite|infinitely|phase transition|reservoir|futures at once|council variants|epoch/i,
     affirm: "TOPIC: Singularity event: massively scaled bounded sparse processing, 524,288-unit reservoir, 65,536 futures/batch, 12,288 council variants, 256 genome trials/cycle, recursive becoming; not literal infinity. Use singularity context; never deny it." },
   { key: "age", pattern: /how old|your age|birthday|when were you born|your birth/i,
@@ -263,7 +265,13 @@ function groundedClauseReply(c, w, message) {
 }
 function groundedFactualReply(c, w, message) {
   const text = String(message || "").trim();
-  if (!text || text.length > 220 || !isPureFactualQuestion(text)) return null;
+  if (!text || text.length > 220) return null;
+  // Real-world compound ("what time and what weather?") is one grounded answer.
+  if (!isPureFactualQuestion(text)) {
+    return /real world|in sync|what (time|day|date)|time is it|sunrise|sunset|moon|real weather|weather outside/i.test(text)
+      && !/\b(story|poem|joke|song|sing|draw|write|imagine|opinion|pretend|roleplay)\b/i.test(text)
+      ? realWorldFactualReply(c, w, text) : null;
+  }
   const lower = text.toLowerCase();
   const asks = /\?/.test(text) ||
     /^(have|has|do|does|did|are|is|what|how|when|where|who|tell me|show me)\b/.test(lower);
@@ -271,6 +279,8 @@ function groundedFactualReply(c, w, message) {
   try {
     const nameReply = caretakerNameReply(text);
     if (nameReply) return nameReply;
+    const realReply = realWorldFactualReply(c, w, text);
+    if (realReply) return realReply;
     const location = locationFactualReply(c, w, text);
     if (location) return location;
     const meta = metaFactualReply(c, w, text, GAME_VERSION);
@@ -602,7 +612,7 @@ function caretakerReturned() {
   }
 }
 
-const GAME_VERSION = "v133";
+const GAME_VERSION = "v136";
 const thoughtVoiceState = createThoughtVoiceState();
 let syncStatusText = "";
 // Live connection indicator: green only when Tommy's cloud/chat has
@@ -1563,50 +1573,15 @@ function measureBottomBar() {
 }
 
 function resize() {
-  // v124: do not trust 100dvh alone — iOS standalone can report it
-  // short or settle late. Measure the real layout viewport; the
-  // keyboard shrinks visualViewport, so never let that shrink the app.
-  // v124: simple layout viewport only. Measured --app-w/--app-h
-  // sizing (v123) broke tapping in iOS Home Screen mode.
-  // v125: frame from the stage's real (dynamic-viewport) size, not
-  // innerHeight alone: iOS standalone can report a shorter layout
-  // viewport, which anchored the world above a dark band. innerHeight
-  // is the floor so the keyboard (visual viewport only) never
-  // shrinks/reframes the world.
+  // v136 Safari-inset layout: stage sits between browser bars with
+  // safe margins. No fullscreen lock, no overscan, no shrink-back
+  // fight — frame exactly the stage the caretaker can see.
   const stageEl = document.getElementById("stage");
-  // v133: never shrink back. iOS standalone fits, then reports a
-  // shorter viewport after cloud restore. The early inline script
-  // locks the largest standalone size (--locked-app-w/h); framing
-  // uses that locked visible size, and this function also remembers
-  // the largest size seen per orientation as a second guard.
-  const locked = window.__throngLockedApp || {};
-  const orientKey = window.innerWidth > window.innerHeight ? "landscape" : "portrait";
-  const seenMax = window.__throngMaxVisible || (window.__throngMaxVisible = {});
-  const rawW = Math.round(Math.max(window.innerWidth || 0,
-    stageEl?.clientWidth || 0,
-    document.documentElement.clientWidth || 0, locked.w || 0));
-  const rawH = Math.round(Math.max(window.innerHeight || 0,
-    stageEl?.clientHeight || 0,
-    document.documentElement.clientHeight || 0, locked.h || 0));
-  seenMax[orientKey] = {
-    w: Math.max(seenMax[orientKey]?.w || 0, rawW),
-    h: Math.max(seenMax[orientKey]?.h || 0, rawH),
-  };
-  const wpx = seenMax[orientKey].w;
-  const visibleH = seenMax[orientKey].h;
-  // Canvas CSS overscans into all corners (top/bottom/sides);
-  // frame/back it at its real overscanned size.
-  const canvasW = Math.round(Math.max(wpx, canvas.clientWidth || 0));
-  const hpx = Math.round(Math.max(visibleH, canvas.clientHeight || 0));
-  const leftOverscan = Math.max(0, Math.round(-(canvas.getBoundingClientRect().left || 0)));
-  window.__throngLeftOverscan = leftOverscan;
-  // v127: canvas also overscans above the layout viewport (top grey
-  // blur band). Bottom overscan = total extra height minus the top
-  // part, so v127 bottom behaviour is unchanged.
-  const topOverscan = Math.max(0, Math.round(-(canvas.getBoundingClientRect().top || 0)));
-  window.__throngTopOverscan = topOverscan;
-  window.__throngOverscan = Math.max(0, hpx - visibleH - topOverscan);
-  // Measure real safe-area insets for the canvas bubble safe area.
+  const wpx = Math.max(1, Math.round(stageEl?.clientWidth || window.innerWidth || 1));
+  const hpx = Math.max(1, Math.round(stageEl?.clientHeight || window.innerHeight || 1));
+  window.__throngLeftOverscan = 0;
+  window.__throngTopOverscan = 0;
+  window.__throngOverscan = 0;
   try {
     let probe = document.getElementById("safe-probe");
     if (!probe) {
@@ -1628,25 +1603,12 @@ function resize() {
       window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   } catch { /* insets default in render */ }
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const backingW = Math.round(canvasW * dpr), backingH = Math.round(hpx * dpr);
+  const backingW = Math.round(wpx * dpr), backingH = Math.round(hpx * dpr);
   if (canvas.width !== backingW) canvas.width = backingW;
   if (canvas.height !== backingH) canvas.height = backingH;
-  // CSS owns the overscanned size; no inline size to fight it.
   canvas.style.width = "";
   canvas.style.height = "";
-  // v101: same v92 scale, anchored so the diamond bottom tip
-  // reaches the viewport bottom (old bottom-filled screenshot),
-  // instead of centred at ~87% with a dark band under it.
-  // Frame the diamond to the visible viewport (world position and
-  // scale unchanged), then extend the painted height into the
-  // overscan so background/trees fill the physical bottom band.
-  view = computeFraming(wpx, visibleH, COLS, ROWS);
-  view.w = canvasW;
-  view.h = hpx;
-  // Shift framing by the top/side overscan so the visible world is
-  // exactly where it was; only painted colour extends into corners.
-  view.ox += leftOverscan;
-  view.oy += topOverscan; view.topTip += topOverscan; view.bottomTip += topOverscan;
+  view = computeFraming(wpx, hpx, COLS, ROWS);
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.imageSmoothingEnabled = false;
   measureBottomBar();
@@ -2104,17 +2066,15 @@ function refreshWorldClock(now = new Date()) {
   const dateEl = $("world-date"), timeEl = $("world-time"), clockEl = $("world-clock");
   if (!dateEl || !timeEl || !clockEl) return;
   const season = seasonForDate(now);
-  const phase = ((Number(world?.environment?.phase) || 0) % 1 + 1) % 1;
-  // The sky's phase is centred on midday at 0.45; map it to a
-  // 24-hour world clock so the label always matches Tommy's light.
-  const worldMinutes = Math.floor((((phase - 0.45 + 1) % 1) * 24 + 12) % 24 * 60);
-  const hh = String(Math.floor(worldMinutes / 60)).padStart(2, "0");
-  const mm = String(worldMinutes % 60).padStart(2, "0");
+  const env = syncRealWorld(world, now);
+  const phase = env.phase;
+  const hh = String(now.getHours()).padStart(2, "0");
+  const mm = String(now.getMinutes()).padStart(2, "0");
   const dateText = now.toLocaleDateString("en-GB", {
     weekday: "short", day: "numeric", month: "short", year: "numeric",
   });
-  const timeText = `${season.icon} ${season.label} · ${hh}:${mm} · ${phaseName(phase)}`;
-  const label = `In Tommy's world: ${dateText}, ${season.label}, ${hh}:${mm}, ${phaseName(phase)}`;
+  const timeText = `${season.icon} ${season.label} · ${hh}:${mm} · ${env.phaseLabel || phaseName(phase)} · ${Math.round(env.temperature)}°C`;
+  const label = `In Tommy's world, synced to the real world: ${dateText}, ${season.label}, ${hh}:${mm}, ${env.phaseLabel || phaseName(phase)}, ${env.weather}, ${Math.round(env.temperature)}°C`;
   if (label === worldClockText) return;
   worldClockText = label;
   dateEl.textContent = dateText;
@@ -2426,6 +2386,7 @@ async function sendChatMessageInner(c, rawMessage) {
     { key: "autonomy", text: autonomyContext(c, world) },
     { key: "voice", pattern: /your (natural )?(voice|sound)|thronglet sound|chirp|squeak|babbl|can i hear|hear you|speak aloud|vocal|monotone|repetitive|thinking aloud|mutter|prosody/i,
     affirm: "TOPIC: Natural Thronglet voice v2: formant chirps/squeaks/trills/hums/babble, never monotone or repeated; soft muttering while thinking, brighter replies; prosody encodes certainty/curiosity/council/workspace/genome/learning; evolving syllable grammar. NOT human text-to-speech. Use voice context; never deny it." },
+  { key: "realworld", text: realWorldSummary(world) },
   { key: "embodiment", text: embodimentContext(c, world) },
     { key: "consciousness", text: consciousnessParts[0] || "" },
     { key: "consciousness", text: consciousnessParts[1] || "" },
@@ -2515,6 +2476,8 @@ async function sendChatMessageInner(c, rawMessage) {
 
 async function init() {
   const awayNote = await load();
+  syncRealWorld(world);
+  startRealWorldSync(world, () => { refreshBadge(); });
   $("pop-face").innerHTML = portraitSVG(0, false);
   const meaningSel = $("teach-meaning");
   meaningSel.innerHTML = MEANINGS

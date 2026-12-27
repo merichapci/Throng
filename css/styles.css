@@ -607,7 +607,7 @@ body{position:fixed;left:0;top:0;right:auto;bottom:auto}
 #bottom-bar{width:var(--app-w);max-width:var(--app-w);bottom:calc(var(--safe-bottom) + 8px);
   padding-left:calc(8px + var(--safe-left));padding-right:calc(8px + var(--safe-right))}
 #talk-quick{bottom:calc(var(--bottom-clearance) + 12px)!important;right:calc(14px + var(--safe-right))!important}
-#talk-bar{bottom:min(max(calc(var(--bottom-clearance) + 8px),calc(var(--keyboard-inset,0px) + 6px)),calc(var(--app-h) - 72px - var(--safe-top)));
+#talk-bar{transform:none!important;bottom:min(max(calc(var(--bottom-clearance) + 8px),calc(var(--keyboard-inset,0px) + 6px)),calc(var(--app-h) - 72px - var(--safe-top)));
   width:min(560px,calc(var(--app-w) - var(--safe-left) - var(--safe-right) - 16px))}
 #toast{top:calc(var(--safe-top) + 46px);left:calc(84px + var(--safe-left));right:calc(84px + var(--safe-right));
   max-width:min(520px,calc(var(--app-w) - var(--safe-left) - var(--safe-right) - 168px));
@@ -824,7 +824,7 @@ html{background:#17463a}
 #bottom-bar{bottom:calc(env(safe-area-inset-bottom) + 8px)}
 #talk-quick{top:calc(var(--locked-app-h) - var(--bottom-clearance) - 72px)!important;
   bottom:auto!important}
-#talk-bar{bottom:min(max(calc(var(--bottom-clearance) + 8px),
+#talk-bar{transform:none!important;bottom:min(max(calc(var(--bottom-clearance) + 8px),
   calc(var(--keyboard-inset,0px) + 6px)),
   calc(var(--locked-app-h) - 72px - env(safe-area-inset-top,0px)))}
 #panel{max-height:calc(var(--locked-app-h) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 64px)}
@@ -843,40 +843,42 @@ html{background:#17463a}
     max-height:calc(var(--locked-app-h) - env(safe-area-inset-top,0px) - 112px - var(--bottom-clearance) - 8px)}
 }
 
-
-/* v134: use the large viewport as the stable physical canvas boundary. iOS standalone can retain a shorter locked
-   layout height after its first viewport settles. Keep the stage and
-   bottom controls attached to the device's large viewport; the game
-   canvas keeps its existing overscan and drawing/input logic. */
-@supports (height: 100lvh) {
-  #stage {
-    height: 100lvh !important;
-    min-height: 100lvh !important;
-  }
-  #bottom-bar {
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 8px) !important;
-  }
-  #talk-quick {
-    top: calc(100lvh - var(--bottom-clearance) - 72px) !important;
-    bottom: auto !important;
-  }
-}
-
-
-/* v135: extend the actual stage through the iPhone home-indicator safe area.
-   The standalone viewport can end above the physical screen edge.
-   Extend the stage and its world canvas through the bottom safe area;
-   keep controls anchored to the physical bottom using their existing
-   safe-area offsets. This is display-only and does not touch simulation
-   state, cloud storage, or Tommy's AI. */
-#stage{
-  height:calc(100lvh + env(safe-area-inset-bottom,0px))!important;
-  min-height:calc(100lvh + env(safe-area-inset-bottom,0px))!important;
-  bottom:auto!important;
-}
-#game{
-  height:calc(var(--locked-app-h) + 2 * env(safe-area-inset-top,0px)
-    + env(safe-area-inset-bottom,0px) + 256px)!important;
-  min-height:calc(var(--locked-app-h) + env(safe-area-inset-top,0px)
-    + env(safe-area-inset-bottom,0px) + 256px)!important;
+/* v134: Safari-inset layout (caretaker screenshot). Fullscreen lock
+   and overscan abandoned: stage sits between Safari's bars with
+   safe margins, every control inside it, pills clear of blur. */
+:root{--stage-margin-top:calc(env(safe-area-inset-top,0px) + 10px);
+  --stage-margin-bottom:calc(env(safe-area-inset-bottom,0px) + 10px);
+  --stage-margin-x:8px}
+html,body{height:100dvh;overflow:hidden;background:#17463a}
+#stage{position:fixed!important;
+  top:var(--stage-margin-top)!important;
+  bottom:var(--stage-margin-bottom)!important;
+  left:calc(var(--stage-margin-x) + env(safe-area-inset-left,0px))!important;
+  right:calc(var(--stage-margin-x) + env(safe-area-inset-right,0px))!important;
+  width:auto!important;height:auto!important;min-height:0!important;
+  overflow:hidden!important;border-radius:18px}
+#game{position:absolute!important;inset:0!important;left:0!important;top:0!important;
+  right:0!important;bottom:0!important;width:100%!important;height:100%!important;
+  min-height:0!important;border-radius:18px}
+#live-status{top:14px!important;left:12px!important}
+#world-clock{top:14px!important;right:12px!important;padding:1px 8px;line-height:1.12}
+#toolbar{top:48px!important;left:12px!important}
+#pop-badge{top:48px!important;right:12px!important}
+#bottom-bar{left:0!important;right:0!important;width:100%!important;max-width:100%!important;
+  bottom:8px!important;padding:0 10px}
+#talk-quick{position:fixed!important;top:auto!important;
+  bottom:calc(var(--stage-margin-bottom) + var(--bottom-clearance) + 4px)!important;
+  right:calc(var(--stage-margin-x) + env(safe-area-inset-right,0px) + 14px)!important}
+#talk-bar{transform:none!important;bottom:min(max(calc(var(--bottom-clearance) + 8px),
+  calc(var(--keyboard-inset,0px) + 6px)),calc(100dvh - 120px))!important;
+  left:10px!important;right:10px!important;width:auto!important;max-width:none!important}
+#panel{max-height:calc(100% - 64px)!important}
+#log-panel,#journal-panel{max-height:calc(100% - var(--log-top,54px) - var(--bottom-clearance) - 8px)!important}
+#memorial{max-height:calc(100% - 24px)!important}
+#toast{max-height:min(40dvh,calc(100% - var(--bottom-clearance) - 120px))!important}
+@media (orientation:landscape) and (max-height:500px){
+  #live-status,#world-clock{top:8px!important}
+  #toolbar,#pop-badge{top:40px!important}
+  #log-panel,#journal-panel{top:112px!important;
+    max-height:calc(100% - 112px - var(--bottom-clearance) - 8px)!important}
 }

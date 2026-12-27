@@ -1,8 +1,8 @@
 // Isometric renderer: checkered-green diamond clearing, royal-blue
 // zigzag river down the left, grey-blue rocks, round pixel trees.
-import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=133";
-import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=133";
-import { seasonForDate } from "./ecosystem.js?v=133";
+import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=136";
+import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=136";
+import { seasonForDate } from "./ecosystem.js?v=136";
 const seasonOf = (w) => w?.ecosystem?.season || w?.environment?.season || seasonForDate().name;
 
 export function computeFraming(wpx,hpx,cols=22,rows=22){
@@ -604,6 +604,26 @@ export function drawWorld(ctx, v, w, particles, time, selectedId, caretakerLooki
   if (light < 0.82) {
     ctx.fillStyle = `rgba(10,18,54,${((0.82 - light) * 0.42).toFixed(3)})`;
     ctx.fillRect(0, 0, v.w, v.h);
+  }
+  // Real moon (v136): phase/illumination from the real calendar.
+  if (light < 0.45) {
+    const mx = v.w - 96, my = 150, mr = 17;
+    ctx.save();
+    ctx.fillStyle = "rgba(255,255,240,0.9)";
+    for (let i = 0; i < 42; i++) {
+      const sx = hash(i * 17.3) * v.w, sy = hash(i * 23.7) * v.h * 0.42;
+      ctx.globalAlpha = 0.25 + hash(i * 5.1) * 0.6;
+      ctx.fillRect(sx, sy, 1.6, 1.6);
+    }
+    ctx.globalAlpha = 1;
+    ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2);
+    ctx.fillStyle = "#e8e4c8"; ctx.fill();
+    const illum = Math.max(0, Math.min(1, env.moonIllumination ?? 0.5));
+    const phase = ((env.moonPhase ?? 0.5) % 1 + 1) % 1;
+    ctx.beginPath();
+    ctx.arc(mx + (phase < 0.5 ? -1 : 1) * mr * 2 * (1 - illum) * 0.72, my, mr * 0.94, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(10,18,54,0.88)"; ctx.fill();
+    ctx.restore();
   }
   if (env.weather === "snow") {
     ctx.fillStyle = "rgba(255,255,255,0.85)";

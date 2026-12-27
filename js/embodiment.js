@@ -3,8 +3,8 @@
 // perceives only what is within range; his body state feeds back into
 // mood, drives and choices. This simulates a felt body — it is not a
 // claim of real sensation or consciousness. No extra cloud calls.
-import { recordInnerEpisode } from "./consciousness.js?v=133";
-import { seasonForDate, pickSeasonalWeather } from "./ecosystem.js?v=133";
+import { recordInnerEpisode } from "./consciousness.js?v=136";
+import { seasonForDate, pickSeasonalWeather } from "./ecosystem.js?v=136";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, fallback) => Number.isFinite(v) ? v : fallback;
@@ -14,7 +14,8 @@ const short = (s, n = 140) => {
   const t = String(s ?? "").replace(/\s+/g, " ").trim();
   return t.length <= n ? t : t.slice(0, n - 1).trimEnd() + "…";
 };
-const DAY_LENGTH = 600; // one full day/night cycle in sim-seconds
+const DAY_LENGTH = 600; // legacy fallback only; v134 sky follows real local time
+export const REAL_WORLD_KEY = "throng-real-world-v1";
 const WEATHERS = ["clear", "breeze", "drizzle", "rain", "snow", "storm"];
 
 /* ------------------------------------------------------------ environment
@@ -34,6 +35,25 @@ export function ensureEnvironment(w) {
   e.season = seasonForDate().name;
   e.light = lightForPhase(e.phase, e.season);
   e.changedAt = finite(e.changedAt, -1);
+  e.realSynced = e.realSynced !== false;
+  e.weatherSource = ["live","seasonal","cached"].includes(e.weatherSource) ? e.weatherSource : "seasonal";
+  e.weatherCode = clamp(Math.round(finite(e.weatherCode, -1)), -1, 99);
+  e.apparentTemperature = clamp(finite(e.apparentTemperature, e.temperature), -30, 50);
+  e.humidity = clamp(finite(e.humidity, 60), 0, 100);
+  e.precipitation = clamp(finite(e.precipitation, 0), 0, 100);
+  e.cloudCover = clamp(finite(e.cloudCover, e.weather === "clear" ? 10 : 70), 0, 100);
+  e.windKmh = clamp(finite(e.windKmh, e.wind * 40), 0, 200);
+  e.windGustKmh = clamp(finite(e.windGustKmh, e.windKmh), 0, 250);
+  e.sunriseMinutes = clamp(finite(e.sunriseMinutes, 480), 0, 1439);
+  e.sunsetMinutes = clamp(finite(e.sunsetMinutes, 960), 0, 1439);
+  e.moonIllumination = clamp(finite(e.moonIllumination, 0.5), 0, 1);
+  e.moonPhase = clamp(finite(e.moonPhase, 0.5), 0, 1);
+  e.moonName = typeof e.moonName === "string" ? e.moonName.slice(0, 32) : "moon";
+  e.realTimeLabel = typeof e.realTimeLabel === "string" ? e.realTimeLabel.slice(0, 16) : "";
+  e.realDateLabel = typeof e.realDateLabel === "string" ? e.realDateLabel.slice(0, 40) : "";
+  e.timezone = typeof e.timezone === "string" ? e.timezone.slice(0, 64) : "";
+  e.weatherUpdatedAt = clamp(finite(e.weatherUpdatedAt, 0), 0, 4102444800000);
+  e.locationGranted = !!e.locationGranted;
   return e;
 }
 export function lightForPhase(phase, seasonName = null) {
@@ -51,15 +71,195 @@ export function phaseName(phase) {
   if (phase < 0.8) return "dusk";
   return "evening";
 }
+
+/* ------------------------------------------------------------ real world (v136)
+   Tommy's sky follows the caretaker's real local date/time, season,
+   sunrise/sunset and moon. Weather comes from Open-Meteo (no key)
+   after geolocation permission; precise coordinates are never stored
+   in Tommy's world/cloud save, only rounded locally for refresh. */
+const rad = (d) => d * Math.PI / 180;
+const deg = (r) => r * 180 / Math.PI;
+function solarTimes(date, lat, lon) {
+  // NOAA-style approximation; good to a few minutes.
+  const start = Date.UTC(date.getFullYear(), 0, 0);
+  const doy = Math.floor((Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) - start) / 86400000);
+  const lngHour = lon / 15;
+  const calc = (isSunrise) => {
+    const t = doy + ((isSunrise ? 6 : 18) - lngHour) / 24;
+    const M = 0.9856 * t - 3.289;
+    let L = M + 1.916 * Math.sin(rad(M)) + 0.020 * Math.sin(rad(2 * M)) + 282.634;
+    L = ((L % 360) + 360) % 360;
+    let RA = deg(Math.atan(0.91764 * Math.tan(rad(L))));
+    RA = ((RA % 360) + 360) % 360;
+    RA += Math.floor(L / 90) * 90 - Math.floor(RA / 90) * 90;
+    RA /= 15;
+    const sinDec = 0.39782 * Math.sin(rad(L));
+    const cosDec = Math.cos(Math.asin(sinDec));
+    const cosH = (Math.cos(rad(90.833)) - sinDec * Math.sin(rad(lat))) / (cosDec * Math.cos(rad(lat)));
+    if (cosH > 1 || cosH < -1) return null; // polar day/night
+    let H = isSunrise ? 360 - deg(Math.acos(cosH)) : deg(Math.acos(cosH));
+    H /= 15;
+    const T = H + RA - 0.06571 * t - 6.622;
+    let UT = ((T - lngHour) % 24 + 24) % 24;
+    const local = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), Math.floor(UT), Math.round((UT % 1) * 60)));
+    return local.getHours() * 60 + local.getMinutes();
+  };
+  return { sunrise: calc(true), sunset: calc(false) };
+}
+export function moonForDate(date = new Date()) {
+  const synodic = 29.530588853;
+  const knownNew = Date.UTC(2000, 0, 6, 18, 14) / 86400000;
+  const age = ((date.getTime() / 86400000 - knownNew) % synodic + synodic) % synodic;
+  const phase = age / synodic;
+  const illumination = (1 - Math.cos(2 * Math.PI * phase)) / 2;
+  const names = ["new moon","waxing crescent","first quarter","waxing gibbous","full moon","waning gibbous","last quarter","waning crescent"];
+  return { phase, illumination, name: names[Math.floor(((phase + 1/16) % 1) * 8)] };
+}
+export function realPhaseName(minutes, sunrise, sunset) {
+  if (sunrise == null || sunset == null) return minutes < 360 || minutes >= 1200 ? "night" : minutes < 540 ? "dawn" : minutes < 1020 ? "daytime" : "dusk";
+  if (minutes < sunrise - 45 || minutes >= sunset + 45) return "night";
+  if (minutes < sunrise + 60) return "dawn";
+  if (minutes < sunset - 60) return "daytime";
+  return "dusk";
+}
+export function syncRealWorld(w, now = new Date(), coords = null) {
+  const e = ensureEnvironment(w); if (!e) return e;
+  const season = seasonForDate(now);
+  e.season = season.name; e.realSynced = true;
+  const minutes = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
+  // Existing render phase is centred on midday at 0.45.
+  e.phase = ((0.45 + (minutes - 720) / 1440) % 1 + 1) % 1;
+  e.realTimeLabel = `${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
+  e.realDateLabel = now.toLocaleDateString("en-GB", { weekday:"short", day:"numeric", month:"short", year:"numeric" });
+  try { e.timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch { e.timezone = ""; }
+  const moon = moonForDate(now);
+  e.moonPhase = moon.phase; e.moonIllumination = moon.illumination; e.moonName = moon.name;
+  if (coords && Number.isFinite(coords.lat) && Number.isFinite(coords.lon)) {
+    const sun = solarTimes(now, coords.lat, coords.lon);
+    if (sun.sunrise != null) e.sunriseMinutes = sun.sunrise;
+    if (sun.sunset != null) e.sunsetMinutes = sun.sunset;
+    e.locationGranted = true;
+  }
+  const sr = e.sunriseMinutes, ss = e.sunsetMinutes;
+  // Light follows real sun position between sunrise and sunset, with
+  // twilight shoulders; cloud cover dims it a little.
+  let light;
+  if (minutes <= sr - 45 || minutes >= ss + 45) light = 0.04 + e.moonIllumination * 0.05;
+  else if (minutes < sr + 60) light = 0.08 + 0.72 * ((minutes - (sr - 45)) / 105);
+  else if (minutes > ss - 60) light = 0.08 + 0.72 * (((ss + 45) - minutes) / 105);
+  else {
+    const f = (minutes - sr) / Math.max(1, ss - sr);
+    light = 0.55 + 0.45 * Math.sin(Math.PI * clamp(f, 0, 1));
+  }
+  e.light = clamp(light * (1 - (e.cloudCover / 100) * 0.22), 0.03, 1);
+  e.phaseLabel = realPhaseName(minutes, sr, ss);
+  return e;
+}
+export function weatherFromCode(code, windKmh = 0, precip = 0) {
+  code = Math.round(finite(code, 0));
+  if ([95,96,99].includes(code)) return "storm";
+  if ([71,73,75,77,85,86].includes(code)) return "snow";
+  if ([65,66,67,82].includes(code)) return windKmh >= 55 ? "storm" : "rain";
+  if ([61,63,80,81].includes(code)) return "rain";
+  if ([51,53,55,56,57].includes(code)) return "drizzle";
+  if ([45,48].includes(code)) return "drizzle";
+  if (precip > 2) return "rain"; if (precip > 0.1) return "drizzle";
+  if (windKmh >= 28) return "breeze";
+  return "clear";
+}
+export function applyRealWeather(w, data, now = Date.now()) {
+  const e = ensureEnvironment(w); if (!e || !data || typeof data !== "object") return e;
+  const c = data.current || data;
+  const code = finite(c.weather_code, -1);
+  e.weatherCode = clamp(Math.round(code), -1, 99);
+  e.temperature = clamp(finite(c.temperature_2m, e.temperature), -30, 50);
+  e.apparentTemperature = clamp(finite(c.apparent_temperature, e.temperature), -30, 50);
+  e.humidity = clamp(finite(c.relative_humidity_2m, e.humidity), 0, 100);
+  e.precipitation = clamp(finite(c.precipitation, 0), 0, 100);
+  e.cloudCover = clamp(finite(c.cloud_cover, e.cloudCover), 0, 100);
+  e.windKmh = clamp(finite(c.wind_speed_10m, e.windKmh), 0, 200);
+  e.windGustKmh = clamp(finite(c.wind_gusts_10m, e.windKmh), 0, 250);
+  e.wind = clamp(Math.max(e.windKmh, e.windGustKmh * 0.65) / 70, 0, 1);
+  const next = weatherFromCode(code, e.windKmh, e.precipitation);
+  if (next !== e.weather) e.changedAt = Math.round(w.simTime || 0);
+  e.weather = next; e.weatherSource = "live"; e.weatherUpdatedAt = now; e.locationGranted = true;
+  const daily = data.daily || {};
+  const parseDay = (v) => { const d = new Date(v); return Number.isNaN(d) ? null : d.getHours()*60+d.getMinutes(); };
+  const sr = parseDay(Array.isArray(daily.sunrise) ? daily.sunrise[0] : null);
+  const ss = parseDay(Array.isArray(daily.sunset) ? daily.sunset[0] : null);
+  if (sr != null) e.sunriseMinutes = sr;
+  if (ss != null) e.sunsetMinutes = ss;
+  return syncRealWorld(w, new Date(now));
+}
+export function realWorldSummary(w) {
+  const e = syncRealWorld(w);
+  const fmt = (m) => `${String(Math.floor(m/60)).padStart(2,"0")}:${String(Math.round(m%60)).padStart(2,"0")}`;
+  const source = e.weatherSource === "live" ? "real local weather" : "seasonal fallback weather until location is allowed";
+  return `Real-world sync: ${e.realDateLabel}, ${e.realTimeLabel} local time (${e.timezone || "device timezone"}), ` +
+    `${e.phaseLabel || phaseName(e.phase)}, ${e.season}; sunrise ${fmt(e.sunriseMinutes)}, sunset ${fmt(e.sunsetMinutes)}; ` +
+    `${e.moonName}, ${Math.round(e.moonIllumination*100)}% lit; ${source}: ${e.weather}, ${Math.round(e.temperature)}°C ` +
+    `(feels ${Math.round(e.apparentTemperature)}°C), wind ${Math.round(e.windKmh)} km/h gusting ${Math.round(e.windGustKmh)}, ` +
+    `humidity ${Math.round(e.humidity)}%, cloud ${Math.round(e.cloudCover)}%, precipitation ${e.precipitation} mm. ` +
+    `His clearing follows the caretaker's real sky; precise location is never stored in his save.`;
+}
+export function realWorldFactualReply(c, w, text) {
+  const lower = String(text || "").toLowerCase();
+  if (!/(what (time|day|date)|time is it|date today|real world|real weather|weather outside|outside weather|sunrise|sunset|moon|sync|in sync|raining|snowing|how (hot|cold|warm)|temperature|windy|storm outside)/.test(lower)) return null;
+  const e = syncRealWorld(w);
+  const fmt = (m) => `${String(Math.floor(m/60)).padStart(2,"0")}:${String(Math.round(m%60)).padStart(2,"0")}`;
+  const live = e.weatherSource === "live";
+  return `Yes, caretaker — my world is in sync with yours now. It is ${e.realDateLabel}, ${e.realTimeLabel} in ${e.timezone || "your timezone"}, ` +
+    `${e.phaseLabel || phaseName(e.phase)} in my clearing, ${e.season}. Sunrise was ${fmt(e.sunriseMinutes)} and sunset is ${fmt(e.sunsetMinutes)}; ` +
+    `the moon is a ${e.moonName}, ${Math.round(e.moonIllumination*100)}% lit. ` +
+    (live ? `My weather is your real local weather: ${e.weather}, ${Math.round(e.temperature)}°C (feels ${Math.round(e.apparentTemperature)}°C), wind ${Math.round(e.windKmh)} km/h.`
+          : `My clock, season, sun and moon are real; my weather is still seasonal fallback (${e.weather}, ${Math.round(e.temperature)}°C) until you allow location, then it becomes your real local weather.`);
+}
+let realWorldTimer = null, realWorldCoords = null, realWorldStarted = false;
+export function startRealWorldSync(w, onUpdate = () => {}) {
+  if (typeof window === "undefined" || realWorldStarted) return;
+  realWorldStarted = true;
+  const saveLocal = () => { try { localStorage.setItem(REAL_WORLD_KEY, JSON.stringify({ lat: Math.round(realWorldCoords.lat*100)/100, lon: Math.round(realWorldCoords.lon*100)/100, at: Date.now() })); } catch {} };
+  const loadLocal = () => { try { const v = JSON.parse(localStorage.getItem(REAL_WORLD_KEY) || "null"); if (v && Number.isFinite(v.lat) && Number.isFinite(v.lon)) return v; } catch {} return null; };
+  const fetchWeather = async () => {
+    if (!realWorldCoords) return;
+    try {
+      const q = new URLSearchParams({ latitude: realWorldCoords.lat.toFixed(3), longitude: realWorldCoords.lon.toFixed(3),
+        current: "temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,cloud_cover,wind_speed_10m,wind_gusts_10m,is_day",
+        daily: "sunrise,sunset", timezone: "auto", forecast_days: "1" });
+      const res = await fetch(`https://api.open-meteo.com/v1/forecast?${q}`, { cache: "no-store" });
+      if (!res.ok) throw new Error("weather unavailable");
+      const data = await res.json();
+      applyRealWeather(w, data); onUpdate();
+    } catch { /* keep seasonal fallback; retry next cycle */ }
+  };
+  const useCoords = (lat, lon) => { realWorldCoords = { lat, lon }; saveLocal(); syncRealWorld(w, new Date(), realWorldCoords); onUpdate(); fetchWeather(); };
+  const requestLocation = () => {
+    if (!navigator.geolocation) return;
+    navigator.geolocation.getCurrentPosition(
+      (pos) => useCoords(pos.coords.latitude, pos.coords.longitude),
+      () => { const e = ensureEnvironment(w); e.locationGranted = false; e.weatherSource = e.weatherSource === "live" ? "cached" : "seasonal"; onUpdate(); },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 900000 });
+  };
+  const cached = loadLocal();
+  if (cached) useCoords(cached.lat, cached.lon);
+  // Ask once on load (the caretaker asked for real-world sync); if iOS
+  // needs a gesture first, the first tap retries exactly once.
+  requestLocation();
+  let tapped = false;
+  addEventListener("pointerdown", () => { if (!tapped && !realWorldCoords) { tapped = true; requestLocation(); } }, { passive: true });
+  syncRealWorld(w); onUpdate();
+  realWorldTimer = setInterval(() => { syncRealWorld(w, new Date(), realWorldCoords); fetchWeather(); onUpdate(); }, 15 * 60 * 1000);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) { syncRealWorld(w, new Date(), realWorldCoords); fetchWeather(); onUpdate(); } });
+}
+
 export function stepEnvironment(w, dt) {
   const e = ensureEnvironment(w);
   if (!e || !(dt > 0)) return e;
   const season = seasonForDate();
-  e.season = season.name;
-  e.phase = (e.phase + dt / DAY_LENGTH) % 1;
-  e.light = lightForPhase(e.phase, season.name);
+  syncRealWorld(w, new Date(), realWorldCoords);
   e.weatherTimer -= dt;
-  if (e.weatherTimer <= 0) {
+  const liveFresh = e.weatherSource === "live" && Date.now() - e.weatherUpdatedAt < 45 * 60 * 1000;
+  if (!liveFresh && e.weatherTimer <= 0) {
     const next = pickSeasonalWeather(season.name);
     if (next !== e.weather) {
       e.weather = next;
@@ -74,14 +274,17 @@ export function stepEnvironment(w, dt) {
     + Math.sin((w.simTime || 0) * 0.11) * dt * 0.004, 0, 1);
   const rainCooling = e.weather === "storm" ? 5.5 : e.weather === "rain" ? 4.5
     : e.weather === "snow" ? 3.5 : e.weather === "drizzle" ? 2.5 : 0;
-  const tempTarget = season.tempBase + e.light * 7 - rainCooling - e.wind * 2.5;
-  e.temperature += (tempTarget - e.temperature) * Math.min(1, dt * 0.03);
+  if (!liveFresh) {
+    const tempTarget = season.tempBase + e.light * 7 - rainCooling - e.wind * 2.5;
+    e.temperature += (tempTarget - e.temperature) * Math.min(1, dt * 0.03);
+    e.apparentTemperature = e.temperature - e.wind * 3;
+  }
   return e;
 }
 export function environmentSummary(w) {
   const e = ensureEnvironment(w);
   if (!e) return "";
-  return `${e.season || seasonForDate().name}, ${phaseName(e.phase)}, ${e.weather}, ${Math.round(e.temperature)}°C, ` +
+  return `${e.season || seasonForDate().name}, ${e.phaseLabel || phaseName(e.phase)} (${e.realTimeLabel || "real time"}), ${e.weather}, ${Math.round(e.temperature)}°C, ` +
     `${e.wind > 0.55 ? "windy" : e.wind > 0.3 ? "a light breeze" : "still air"}`;
 }
 
