@@ -447,7 +447,7 @@ function buildCandidate(r, c, v, profile, text, kind, moodKind) {
       * (moodKind === "sleepy" ? 1.35 : 1) / profile.tempo;
     if (isLast) duration *= 1.25 + r() * .4;
     const accent = .72 + r() * .5 + (i === 0 ? .18 : 0) + (isLast ? .1 : 0);
-    const kindGain = kind === "thought" ? .42 : kind === "ambient" ? .36 :
+    const kindGain = kind === "thought" ? .62 : kind === "ambient" ? .36 :
       kind === "greeting" ? .95 : kind === "sleepy" ? .5 : .86;
     const vowel = vowelOf(syllable);
     const [f1, f2] = FORMANTS[vowel] || FORMANTS.i;
@@ -545,7 +545,7 @@ export function planVocalisation(c, w, text = "", kind = "reply", opts = {}) {
 
 // --- WebAudio player: unlock only on a user gesture (iOS rule) --------------
 let audioCtx = null, master = null, noiseBuffer = null, unlocked = false;
-let lastPlayedAt = 0, lastKindPlayed = "", activeUntil = 0;
+let lastPlayedAt = -Infinity, lastKindPlayed = "", activeUntil = 0;
 const active = new Set();
 export function voiceUnlocked() {
   return unlocked && !!audioCtx && audioCtx.state === "running";
@@ -709,18 +709,32 @@ export function vocalise(c, w, text = "", kind = "reply", opts = {}) {
   const now = opts.now ?? (globalThis.performance?.now?.() ?? Date.now());
   // Cheap gates first: thoughtText can change many times a second, and
   // phrase generation must never run for a mutter that will not play.
-  const blocked = reason => ({
-    played: false, reason,
+  const blocked = (reason, retryAfterMs = 250) => ({
+    played: false, reason, retryAfterMs,
     ...(opts.includePlan ? { plan: planVocalisation(c, w, text, kind, opts) } : {})
   });
-  if (!v.enabled) return blocked("muted");
-  if (!unlocked || !audioCtx) return blocked("locked");
+  if (!v.enabled) return blocked("muted", Infinity);
+  if (!unlocked || !audioCtx) return blocked("locked", 250);
+  if (audioCtx.state && audioCtx.state !== "running") {
+    // iOS can leave a context suspended/interrupted after unlock. Do not
+    // schedule inaudible notes or count them as heard; ask it to resume
+    // and let the thought-bubble queue retry on the next frame.
+    try {
+      const resumed = audioCtx.resume?.();
+      if (resumed && typeof resumed.catch === "function") resumed.catch(() => {});
+    } catch { /* retry will report locked again */ }
+    return blocked("locked", 250);
+  }
   // Thinking aloud is welcome often; ambient stays occasional. A reply
-  // interrupts a mutter, but a mutter never talks over a reply.
-  const minGap = kind === "ambient" ? 42000 : kind === "thought" ? 3400 : 650;
-  if (!opts.force && now - lastPlayedAt < minGap) return blocked("rate-limited");
-  if (!opts.force && kind === "thought" && now < activeUntil && lastKindPlayed !== "thought")
-    return blocked("reply-playing");
+  // interrupts a mutter, but a mutter never talks over a reply. Replies
+  // and greetings bypass the start-rate gate so they are never lost
+  // merely because a soft thought mutter has just begun.
+  const minGap = kind === "ambient" ? 42000 : kind === "thought" ? 750 : 0;
+  if (!opts.force && now - lastPlayedAt < minGap)
+    return blocked("rate-limited", Math.max(50, minGap - (now - lastPlayedAt)));
+  if (!opts.force && kind === "thought" && now < activeUntil)
+    return blocked(lastKindPlayed === "thought" ? "thought-playing" : "reply-playing",
+      Math.max(50, activeUntil - now));
   const plan = planVocalisation(c, w, text, kind, opts);
   try {
     if (kind !== "thought" || now >= activeUntil) stopVoice();
@@ -745,6 +759,96 @@ export function vocalise(c, w, text = "", kind = "reply", opts = {}) {
   evolveGrammar(c, plan);
   return { played: true, plan };
 }
+
+// --- Thought-bubble voice queue -------------------------------------------
+// Every new own bubble (💭 text and marker bubbles alike, whether or not
+// the producing system remembered to set c.thought) is queued once and
+// retried until it actually plays. Previously the frame loop marked a
+// thought as heard before calling vocalise(), so a thought blocked by
+// the rate limit, a playing reply, or a not-yet-unlocked iPhone audio
+// context was silently dropped forever — he only sounded when talked to.
+export function createThoughtVoiceState() {
+  return { base: "", timer: 0, occurrence: 0, queue: [] };
+}
+export function clearThoughtVoiceQueue(state) {
+  if (state && Array.isArray(state.queue)) state.queue.length = 0;
+}
+export function queueThoughtVoice(state, text, key, now) {
+  if (!state || !Array.isArray(state.queue)) return false;
+  const itemKey = String(key || text || "thinking");
+  if (state.queue.some(item => item.key === itemKey)) return false;
+  state.queue.push({
+    key: itemKey,
+    text: txt(text || "thinking", 240) || "thinking",
+    queuedAt: now,
+    lastSeenAt: now
+  });
+  // A generous but bounded FIFO: rapid bubble changes are heard in
+  // order, while a long locked/muted spell cannot build a stale backlog.
+  if (state.queue.length > 8) state.queue.splice(0, state.queue.length - 8);
+  return true;
+}
+function thoughtBubbleSpokenText(c, bubble) {
+  const visible = String(bubble || "")
+    .replace(/^[\s💭💤💡🐾📺🧱❓🔧🏡🏠🎠🤩😭♥♪!…☀✿⚑]+/u, "")
+    .trim();
+  if (visible.length >= 3) return visible;
+  return txt(c?.thoughtText || c?.inner?.currentThought || "thinking", 240) || "thinking";
+}
+export function serviceThoughtBubbleVoice(state, c, w, now, opts = {}) {
+  if (!state || !Array.isArray(state.queue) || !c)
+    return { queued: false, played: false, pending: 0, reason: "no-state" };
+  const bubble = String(c.bubble || "").trim();
+  const replyShowing = c.replyBubbleTimer > 0 && c.replyBubble &&
+    c.replyBubbleKind !== "thinking";
+  const ownBubbleShowing = !replyShowing && c.bubbleTimer > 0 &&
+    bubble && bubble !== "z";
+  let queued = false;
+  let currentKey = "";
+  if (ownBubbleShowing) {
+    const timer = finite(c.bubbleTimer, 0);
+    // A new occurrence is a changed bubble, or the same bubble whose
+    // timer was reset/reissued. thoughtText alone changing does not
+    // retrigger the same visible bubble.
+    if (state.base !== bubble || timer > state.timer + .3) {
+      state.occurrence++;
+      currentKey = `bubble-${state.occurrence}|${bubble}`;
+      queued = queueThoughtVoice(
+        state, thoughtBubbleSpokenText(c, bubble), currentKey, now);
+    } else {
+      currentKey = `bubble-${state.occurrence}|${bubble}`;
+    }
+    state.base = bubble;
+    state.timer = timer;
+  } else if (!replyShowing) {
+    state.base = "";
+    state.timer = 0;
+  }
+  for (const item of state.queue)
+    if (item.key === currentKey) item.lastSeenAt = now;
+  // Keep a blocked mutter while its bubble is visible and for a short
+  // grace period after it fades (unlock tap / reply finishing), then
+  // drop it rather than vocalising a stale thought much later.
+  state.queue = state.queue.filter(item =>
+    item.key === currentKey || now - item.lastSeenAt <= 3500);
+  if (!state.queue.length)
+    return { queued, played: false, pending: 0, reason: "empty", currentKey };
+  if (replyShowing)
+    return { queued, played: false, pending: state.queue.length,
+      reason: "reply-showing", currentKey };
+  const head = state.queue[0];
+  const result = vocalise(c, w, head.text, "thought", { ...opts, now });
+  if (result.played) {
+    state.queue.shift();
+    return { queued, played: true, pending: state.queue.length,
+      reason: "played", currentKey, plan: result.plan };
+  }
+  if (result.reason === "muted") clearThoughtVoiceQueue(state);
+  else if (result.reason === "audio-error") state.queue.shift();
+  return { queued, played: false, pending: state.queue.length,
+    reason: result.reason, retryAfterMs: result.retryAfterMs, currentKey };
+}
+
 export function voiceSummary(c, w) {
   const v = ensureVoice(c), p = voiceProfile(c, w);
   return {

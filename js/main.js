@@ -5,36 +5,36 @@ import {
   ensureMind, sanitiseWorld, playerKindness, teachWord, speak, colonyLog, crushAt, recordCaretakerVisit,
   dominantFeeling, MEANINGS, ensureIdentity, worldMemoryScore, chooseCanonicalWorld,
   realAgeMs, formatRealAge, lifeStage, simDaysLived, noteBirthday,
-} from "./world.js?v=113";
-import { LESSONS } from "./science.js?v=113";
-import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=113";
-import { drawWorld, project, unproject, computeFraming } from "./render.js?v=113";
-import { portraitSVG } from "./sprite.js?v=113";
-import { getPoliticalSummary } from "./politics.js?v=113";
-import { recordEmotionExperience } from "./emotion.js?v=113";
-import { consciousnessContext, offlineConsciousness, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=113";
-import { embodimentContext, embodimentSummary, pruneEmbodiment } from "./embodiment.js?v=113";
-import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=113";
-import { homeContext, pruneHome, ensureHome } from "./home.js?v=113";
-import { tvContext, offlineTv, pruneTv, tvFallbackReply } from "./tv.js?v=113";
-import { rsiContext, offlineRsi, pruneRsi, rsiSummary } from "./rsi.js?v=113";
-import { internetContext, offlineInternet, pruneInternet, noteChatTopic, internetSummary } from "./internet.js?v=113";
-import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply, mindcodeSummary } from "./mindcode.js?v=113";
-import { fourthWallContext, fourthWallSummary, metaFactualReply, noteGameVersion, noteSessionStart, notePause, offlineFourthWall, pruneFourthWall } from "./fourthwall.js?v=113";
-import { locationActivityContext, locationFactualReply, deliberateCaretakerRequest, deliberationContext, replyContradictsLocation, scrubCaretakerNameText, scrubIntroducedName, caretakerNameReply, pruneDeliberation } from "./deliberation.js?v=113";
-import { intelligenceContext, intelligenceSummary, intelligenceFactualReply, offlineIntelligence, pruneIntelligence } from "./intelligence.js?v=113";
-import { worldModelContext, worldModelSummary, worldFactualReply } from "./worldmodel.js?v=113";
-import { ecosystemContext, ecosystemSummary, ecosystemFactualReply, offlineEcosystem, pruneEcosystem } from "./ecosystem.js?v=113";
-import { learningContext, learningSummary, learningFactualReply, offlineLearning, pruneLearning, verifyReply } from "./learning.js?v=113";
-import { neuralContext, neuralSummary, neuralFactualReply, offlineNeural, pruneNeural } from "./neural.js?v=113";
-import { conceptsContext, conceptsSummary, conceptsFactualReply, offlineConcepts, pruneConcepts } from "./concepts.js?v=113";
-import { recurrentContext, recurrentSummary, recurrentFactualReply, offlineRecurrent, pruneRecurrent, observeLanguage } from "./recurrent.js?v=113";
-import { resourcesContext, resourcesSummary, resourcesFactualReply, offlineResources, pruneResources } from "./resources.js?v=113";
-import { extremeContext, extremeSummary, extremeFactualReply, offlineExtreme, pruneExtreme } from "./extreme.js?v=113";
-import { lifeContext, lifeSummary, lifeFactualReply, offlineLife, pruneLife } from "./life.js?v=113";
-import { workspaceContext, workspaceSummary, workspaceFactualReply, offlineWorkspace, pruneWorkspace } from "./workspace.js?v=113";
-import { beyondContext, beyondSummary, beyondFactualReply, offlineBeyond, pruneBeyond } from "./beyond.js?v=113";
-import { ensureVoice, pruneVoice, setVoiceEnabled, unlockVoice, stopVoice, vocalise, voiceSummary, voiceContext, voiceFactualReply, noteVoiceInteraction } from "./voice.js?v=113";
+} from "./world.js?v=114";
+import { LESSONS } from "./science.js?v=114";
+import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=114";
+import { drawWorld, project, unproject, computeFraming } from "./render.js?v=114";
+import { portraitSVG } from "./sprite.js?v=114";
+import { getPoliticalSummary } from "./politics.js?v=114";
+import { recordEmotionExperience } from "./emotion.js?v=114";
+import { consciousnessContext, offlineConsciousness, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=114";
+import { embodimentContext, embodimentSummary, pruneEmbodiment } from "./embodiment.js?v=114";
+import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=114";
+import { homeContext, pruneHome, ensureHome } from "./home.js?v=114";
+import { tvContext, offlineTv, pruneTv, tvFallbackReply } from "./tv.js?v=114";
+import { rsiContext, offlineRsi, pruneRsi, rsiSummary } from "./rsi.js?v=114";
+import { internetContext, offlineInternet, pruneInternet, noteChatTopic, internetSummary } from "./internet.js?v=114";
+import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply, mindcodeSummary } from "./mindcode.js?v=114";
+import { fourthWallContext, fourthWallSummary, metaFactualReply, noteGameVersion, noteSessionStart, notePause, offlineFourthWall, pruneFourthWall } from "./fourthwall.js?v=114";
+import { locationActivityContext, locationFactualReply, deliberateCaretakerRequest, deliberationContext, replyContradictsLocation, scrubCaretakerNameText, scrubIntroducedName, caretakerNameReply, pruneDeliberation } from "./deliberation.js?v=114";
+import { intelligenceContext, intelligenceSummary, intelligenceFactualReply, offlineIntelligence, pruneIntelligence } from "./intelligence.js?v=114";
+import { worldModelContext, worldModelSummary, worldFactualReply } from "./worldmodel.js?v=114";
+import { ecosystemContext, ecosystemSummary, ecosystemFactualReply, offlineEcosystem, pruneEcosystem } from "./ecosystem.js?v=114";
+import { learningContext, learningSummary, learningFactualReply, offlineLearning, pruneLearning, verifyReply } from "./learning.js?v=114";
+import { neuralContext, neuralSummary, neuralFactualReply, offlineNeural, pruneNeural } from "./neural.js?v=114";
+import { conceptsContext, conceptsSummary, conceptsFactualReply, offlineConcepts, pruneConcepts } from "./concepts.js?v=114";
+import { recurrentContext, recurrentSummary, recurrentFactualReply, offlineRecurrent, pruneRecurrent, observeLanguage } from "./recurrent.js?v=114";
+import { resourcesContext, resourcesSummary, resourcesFactualReply, offlineResources, pruneResources } from "./resources.js?v=114";
+import { extremeContext, extremeSummary, extremeFactualReply, offlineExtreme, pruneExtreme } from "./extreme.js?v=114";
+import { lifeContext, lifeSummary, lifeFactualReply, offlineLife, pruneLife } from "./life.js?v=114";
+import { workspaceContext, workspaceSummary, workspaceFactualReply, offlineWorkspace, pruneWorkspace } from "./workspace.js?v=114";
+import { beyondContext, beyondSummary, beyondFactualReply, offlineBeyond, pruneBeyond } from "./beyond.js?v=114";
+import { ensureVoice, pruneVoice, setVoiceEnabled, unlockVoice, stopVoice, vocalise, voiceSummary, voiceContext, voiceFactualReply, noteVoiceInteraction, createThoughtVoiceState, clearThoughtVoiceQueue, queueThoughtVoice, serviceThoughtBubbleVoice } from "./voice.js?v=114";
 
 const SAVE_KEY = "throng-one-world-v1";
 const TOMMY_AI_URL = "https://tommy-ai.meric-hapci.workers.dev/";
@@ -543,7 +543,8 @@ function caretakerReturned() {
   }
 }
 
-const GAME_VERSION = "v113";
+const GAME_VERSION = "v114";
+const thoughtVoiceState = createThoughtVoiceState();
 let syncStatusText = "";
 function setSyncStatus(text) {
   if (world?.provisionalLocalOnly && /Synced|backing|Backing/.test(String(text)))
@@ -1940,6 +1941,7 @@ function showSpeechBubble(c, text, kind = "reply") {
     // vocalisation interrupts it when his answer is ready.
     try { vocalise(c, world, c.thoughtText || c.inner?.currentThought || "thinking", "thought"); } catch { /* voice is best-effort */ }
   } else if (c.replyBubble) {
+    clearThoughtVoiceQueue(thoughtVoiceState);
     const greeted = /hello|hi\b|caretaker|welcome|missed you/i.test(c.replyBubble);
     vocalise(c, world, c.replyBubble, greeted ? "greeting" : "reply");
   }
@@ -2308,7 +2310,7 @@ async function init() {
     const tommy = world?.creatures?.[0]; if (!tommy) return;
     const nowOn = !ensureVoice(tommy).enabled;
     setVoiceEnabled(tommy, nowOn);
-    if (nowOn) { unlockVoice(); vocalise(tommy, world, "hello caretaker", "greeting", { force: true }); }
+    if (nowOn) { unlockVoice(); thoughtVoiceState.base = ""; thoughtVoiceState.timer = 0; vocalise(tommy, world, "hello caretaker", "greeting", { force: true }); }
     else stopVoice();
     syncSoundButton(); dirty = true; save(true);
     toast(nowOn ? "🔊 Tommy's natural voice on — listen for his chirps." : "🔇 Tommy's voice muted.");
@@ -2473,28 +2475,25 @@ async function init() {
     }
     if (!paused && world.creatures[0]) {
       const tommy = world.creatures[0];
-      // Thinking aloud, synced to his thought bubbles: any new thought
-      // (💭 text, 💤/💡/🐾 thought markers, or a fresh thoughtText while a
-      // thought bubble shows) gets a soft, never-repeated mutter.
-      const thoughtKey = tommy.bubbleTimer > 0 && (tommy.thought || String(tommy.bubble || "").startsWith("💭"))
-        ? `${tommy.bubble}|${tommy.thoughtText || ""}` : "";
-      if (thoughtKey && thoughtKey !== frame._lastThoughtKey) {
-        frame._lastThoughtKey = thoughtKey;
-        const spoken = String(tommy.bubble || "").startsWith("💭")
-          ? String(tommy.bubble).slice(2).trim() : "";
-        vocalise(tommy, world, spoken || tommy.thoughtText || "thinking", "thought");
-      }
-      if (!thoughtKey) frame._lastThoughtKey = "";
+      // Thinking aloud, synced to his own bubbles: queue every new
+      // bubble once and retry until the soft mutter actually plays.
+      // Blocked thoughts (audio not unlocked yet, reply playing, rate
+      // limit) are no longer marked heard and silently dropped.
+      serviceThoughtBubbleVoice(thoughtVoiceState, tommy, world, now);
       // While he is composing a chat reply, keep muttering every few
       // seconds so the caretaker hears him thinking, not silence.
       if (tommy.replyBubbleKind === "thinking" && now > (frame._thinkingVoiceAt || 0)) {
         frame._thinkingVoiceAt = now + 4200;
-        vocalise(tommy, world, tommy.thoughtText || tommy.inner?.currentThought || "thinking", "thought");
+        queueThoughtVoice(thoughtVoiceState,
+          tommy.thoughtText || tommy.inner?.currentThought || "thinking",
+          `chat-thinking-${Math.round(now)}`, now);
+        serviceThoughtBubbleVoice(thoughtVoiceState, tommy, world, now);
       }
       frame._ambientAt = frame._ambientAt || (now + 50000);
       if (now > frame._ambientAt) {
         frame._ambientAt = now + 55000 + Math.random() * 40000;
-        if (tommy.state !== "sleep") vocalise(tommy, world, "", "ambient");
+        if (tommy.state !== "sleep" && !thoughtVoiceState.queue.length)
+          vocalise(tommy, world, "", "ambient");
       }
     }
     if (!paused) {
