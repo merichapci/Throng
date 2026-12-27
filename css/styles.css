@@ -749,3 +749,16 @@ html{background:#17463a}
   #world-clock{top:calc(env(safe-area-inset-top) + 2px);padding:2px 8px;font-size:10px;line-height:1.15}
   #world-time{font-size:9px}
 }
+
+/* v129: date/time pill below iPhone status blur only. On-device
+   v128 screenshot: the top date line sat under the status-bar blur
+   while the live pill (safe-top + 16px) was clear. Align the clock
+   top with the live pill and compact it slightly so its bottom
+   still clears the population badge at safe-top + 46px.
+   Overlay only; optimisation/fit/clicks untouched. */
+#world-clock{top:calc(env(safe-area-inset-top) + 16px);
+  padding:2px 8px;font-size:10px;line-height:1.15}
+#world-time{font-size:9px}
+@media (orientation:landscape) and (max-height:500px){
+  #world-clock{top:calc(env(safe-area-inset-top) + 6px)}
+}
