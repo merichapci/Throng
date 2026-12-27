@@ -464,3 +464,121 @@ body { position:fixed; inset:0; overscroll-behavior:none; }
   #live-status { top:calc(env(safe-area-inset-top) + 16px); }
   #toolbar, #pop-badge { top:calc(env(safe-area-inset-top) + 46px); }
 }
+
+/* v122: screen-fit audit fixes. The bottom bar's real height is
+   measured in main.js (--bottom-bar-height) so the talk button, talk
+   bar and bubble reserve always clear it, however long the sync text
+   gets. Approved iPhone 16 Pro Max layout is otherwise unchanged. */
+:root {
+  --bottom-bar-height: 78px;
+  --bottom-clearance: calc(env(safe-area-inset-bottom) + 8px + var(--bottom-bar-height));
+  --log-top: calc(env(safe-area-inset-top) + 140px);
+}
+#bottom-bar {
+  padding-left: calc(8px + env(safe-area-inset-left));
+  padding-right: calc(8px + env(safe-area-inset-right));
+}
+#sync-status {
+  flex: 0 1 auto; min-width: 0;
+  max-width: calc(100dvw - env(safe-area-inset-left) - env(safe-area-inset-right) - 16px);
+  overflow: hidden; text-overflow: ellipsis;
+}
+#talk-quick {
+  bottom: calc(var(--bottom-clearance) + 12px) !important;
+  right: calc(14px + env(safe-area-inset-right)) !important;
+}
+#talk-bar {
+  /* Just above the keyboard when it is open, otherwise above the
+     bottom bar; capped so it can never leave the top of the screen. */
+  bottom: min(
+    max(calc(var(--bottom-clearance) + 8px), calc(var(--keyboard-inset, 0px) + 6px)),
+    calc(100dvh - 72px - env(safe-area-inset-top)));
+  width: min(560px, calc(100dvw - env(safe-area-inset-left) - env(safe-area-inset-right) - 16px));
+}
+/* Toast corridor: between toolbar and population badge, never
+   shrink-to-fit from the centre. */
+#toast {
+  left: calc(84px + env(safe-area-inset-left));
+  right: calc(84px + env(safe-area-inset-right));
+  transform: none; width: auto;
+  max-width: min(520px, calc(100dvw - env(safe-area-inset-left) - env(safe-area-inset-right) - 168px));
+  margin-inline: auto;
+  max-height: min(40dvh, calc(100dvh - var(--bottom-clearance) - 120px));
+}
+#panel {
+  width: min(380px, calc(100dvw - env(safe-area-inset-left) - env(safe-area-inset-right) - 16px));
+  max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 64px);
+}
+#log-panel, #journal-panel {
+  top: var(--log-top);
+  right: calc(12px + env(safe-area-inset-right));
+  width: min(360px, calc(100dvw - env(safe-area-inset-left) - env(safe-area-inset-right) - 16px));
+  max-height: calc(100dvh - var(--log-top) - var(--bottom-clearance) - 8px);
+}
+#memorial {
+  width: min(380px, calc(100dvw - env(safe-area-inset-left) - env(safe-area-inset-right) - 16px));
+  max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 24px);
+  overflow-y: auto;
+}
+@media (max-width: 560px) {
+  :root { --log-top: calc(env(safe-area-inset-top) + 132px); }
+  #log-panel, #journal-panel {
+    left: calc(72px + env(safe-area-inset-left));
+    right: calc(8px + env(safe-area-inset-right));
+    width: auto;
+  }
+  #toast { max-width: calc(100dvw - env(safe-area-inset-left) - env(safe-area-inset-right) - 168px); }
+}
+@media (orientation: portrait) and (min-width: 400px) and (min-height: 800px) {
+  #bottom-bar {
+    padding-left: calc(10px + env(safe-area-inset-left));
+    padding-right: calc(10px + env(safe-area-inset-right));
+  }
+  #talk-quick { bottom: calc(var(--bottom-clearance) + 12px) !important; }
+  #talk-bar {
+    bottom: min(
+      max(calc(var(--bottom-clearance) + 8px), calc(var(--keyboard-inset, 0px) + 6px)),
+      calc(100dvh - 72px - env(safe-area-inset-top)));
+  }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  :root { --log-top: calc(env(safe-area-inset-top) + 8px); }
+  /* Below the landscape toolbar row and population badge. */
+  #toast {
+    top: calc(env(safe-area-inset-top) + 112px);
+    max-height: min(40dvh, calc(100dvh - var(--bottom-clearance) - 128px));
+  }
+  #log-panel, #journal-panel {
+    left: auto;
+    right: calc(8px + env(safe-area-inset-right));
+    width: min(340px, 46dvw, calc(100dvw - env(safe-area-inset-left) - env(safe-area-inset-right) - 16px));
+    max-height: calc(100dvh - var(--log-top) - var(--bottom-clearance) - 8px);
+  }
+  #panel { width: min(430px, calc(100dvw - env(safe-area-inset-left) - env(safe-area-inset-right) - 16px)); }
+  #talk-bar { width: min(520px, calc(100dvw - env(safe-area-inset-left) - env(safe-area-inset-right) - 170px)); }
+}
+@media (max-width: 420px) {
+  /* Very narrow: corridor insets shrink with the screen. */
+  #toast {
+    left: calc(76px + env(safe-area-inset-left));
+    right: calc(76px + env(safe-area-inset-right));
+    max-width: calc(100dvw - env(safe-area-inset-left) - env(safe-area-inset-right) - 152px);
+  }
+}
+/* Standalone rules must not override landscape positioning. */
+@media (display-mode: standalone) and (orientation: portrait) {
+  #live-status { top: calc(env(safe-area-inset-top) + 16px); }
+  #toolbar, #pop-badge { top: calc(env(safe-area-inset-top) + 46px); }
+}
+@media (display-mode: standalone) and (orientation: landscape) and (max-height: 500px) {
+  #live-status { top: calc(env(safe-area-inset-top) + 6px); }
+  #toolbar, #pop-badge { top: calc(env(safe-area-inset-top) + 40px); }
+}
+@media (max-width: 420px) {
+  /* Talk bar clears the toolbar column on narrow screens. */
+  #talk-bar {
+    left: calc(76px + env(safe-area-inset-left));
+    right: calc(8px + env(safe-area-inset-right));
+    transform: none; width: auto;
+  }
+}
