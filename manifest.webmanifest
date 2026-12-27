@@ -3,11 +3,11 @@
   "short_name": "Throng",
   "description": "One Thronglet. One mind. A whole world to discover.",
   "id": "https://merichapci.github.io/Throng/",
-  "start_url": "https://merichapci.github.io/Throng/?v=126",
+  "start_url": "https://merichapci.github.io/Throng/?v=127",
   "scope": "https://merichapci.github.io/Throng/",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#356854",
+  "background_color": "#17463a",
   "theme_color": "#17463a",
   "icons": [
     {

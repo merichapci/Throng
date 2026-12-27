@@ -1,8 +1,8 @@
 // Isometric renderer: checkered-green diamond clearing, royal-blue
 // zigzag river down the left, grey-blue rocks, round pixel trees.
-import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=126";
-import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=126";
-import { seasonForDate } from "./ecosystem.js?v=126";
+import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=127";
+import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=127";
+import { seasonForDate } from "./ecosystem.js?v=127";
 const seasonOf = (w) => w?.ecosystem?.season || w?.environment?.season || seasonForDate().name;
 
 export function computeFraming(wpx,hpx,cols=22,rows=22){
@@ -161,11 +161,13 @@ export function bubbleSafeArea(canvasW, canvasH = 640) {
   const device = (typeof window !== "undefined" && window.__throngSafeInsets) || {};
   const left = inset + (Number(device.left) || 0);
   const right = inset + (Number(device.right) || 0);
-  const top = 48 + (Number(device.top) || 0); // v119: clear live pill row
+  const topOver = typeof window !== "undefined"
+    ? Number(window.__throngTopOverscan) || 0 : 0;
+  const top = 48 + (Number(device.top) || 0) + topOver; // v119 pill row; v127 top overscan
   // v124: reserve the bottom bar's measured height, not a fixed guess.
   const measured = typeof window !== "undefined"
     ? Number(window.__throngBottomClearance) || 0 : 0;
-  // v126: canvas overscans below the visible viewport; bubbles must
+  // v127: canvas overscans below the visible viewport; bubbles must
   // still clear the visible bottom bar, not the overscan bottom.
   const overscan = typeof window !== "undefined"
     ? Number(window.__throngOverscan) || 0 : 0;

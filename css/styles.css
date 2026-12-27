@@ -689,7 +689,7 @@ html,body{height:100vh;height:100dvh;overscroll-behavior:none}
   top:calc(100dvh - var(--bottom-clearance) - 72px)!important;
   bottom:auto!important}
 
-/* v126: bottom band, different approach — canvas overscan.
+/* v127: bottom band, different approach — canvas overscan.
    On-device v125 screenshot: iOS Home Screen standalone reports a
    layout viewport about a status-bar height short of the physical
    screen, so a stage sized 100dvh ends ~63px above the bottom and
@@ -713,3 +713,20 @@ html,body{background:linear-gradient(180deg,#17463a 0%,#17463a 80%,#2f5c48 100%)
   height:calc(100dvh + 160px)!important;
   height:calc(100lvh + env(safe-area-inset-top,0px) + 96px)!important;
   min-height:calc(100dvh + 160px)}
+
+/* v127: top grey blur band only. On-device v127 screenshot: bottom
+   fills, but a pale grey blurred band sits across the status-bar
+   area above the live pill — iOS standalone paints that strip from
+   the page background / status-bar material because the canvas top
+   starts at the layout viewport top, below the physical top.
+   Mirror the v127 bottom overscan at the top: canvas is pulled up
+   by safe-top + 96px and its height grows by exactly that amount,
+   so the bottom reach (v127 overscan) is unchanged. World framing
+   is offset by the same amount in main.js, so nothing visible
+   moves; only world colour now paints under the status bar.
+   Theme/background colours match the canvas sky (#17463a). */
+html{background:#17463a}
+#game{top:calc(-1 * (env(safe-area-inset-top,0px) + 96px))!important;
+  height:calc(100dvh + 160px + env(safe-area-inset-top,0px) + 96px)!important;
+  height:calc(100lvh + 2 * env(safe-area-inset-top,0px) + 192px)!important;
+  min-height:calc(100dvh + 160px + env(safe-area-inset-top,0px) + 96px)}
