@@ -1,8 +1,8 @@
 // Isometric renderer: checkered-green diamond clearing, royal-blue
 // zigzag river down the left, grey-blue rocks, round pixel trees.
-import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=123";
-import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=123";
-import { seasonForDate } from "./ecosystem.js?v=123";
+import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=124";
+import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=124";
+import { seasonForDate } from "./ecosystem.js?v=124";
 const seasonOf = (w) => w?.ecosystem?.season || w?.environment?.season || seasonForDate().name;
 
 export function computeFraming(wpx,hpx,cols=22,rows=22){
@@ -162,7 +162,7 @@ export function bubbleSafeArea(canvasW, canvasH = 640) {
   const left = inset + (Number(device.left) || 0);
   const right = inset + (Number(device.right) || 0);
   const top = 48 + (Number(device.top) || 0); // v119: clear live pill row
-  // v123: reserve the bottom bar's measured height, not a fixed guess.
+  // v124: reserve the bottom bar's measured height, not a fixed guess.
   const measured = typeof window !== "undefined"
     ? Number(window.__throngBottomClearance) || 0 : 0;
   const bottom = Math.max(96 + (Number(device.bottom) || 0), measured + 8);

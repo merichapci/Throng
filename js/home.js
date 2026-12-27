@@ -5,8 +5,8 @@
 // the house and world look exactly as before. It is noticeable only
 // through Tommy's thoughts, choices, journal and chat replies.
 // Everything runs locally; no extra cloud calls.
-import { recordInnerEpisode } from "./consciousness.js?v=123";
-import { phaseName } from "./embodiment.js?v=123";
+import { recordInnerEpisode } from "./consciousness.js?v=124";
+import { phaseName } from "./embodiment.js?v=124";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;

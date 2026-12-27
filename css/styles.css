@@ -465,7 +465,7 @@ body { position:fixed; inset:0; overscroll-behavior:none; }
   #toolbar, #pop-badge { top:calc(env(safe-area-inset-top) + 46px); }
 }
 
-/* v123: screen-fit audit fixes. The bottom bar's real height is
+/* v124: screen-fit audit fixes. The bottom bar's real height is
    measured in main.js (--bottom-bar-height) so the talk button, talk
    bar and bubble reserve always clear it, however long the sync text
    gets. Approved iPhone 16 Pro Max layout is otherwise unchanged. */
@@ -583,7 +583,7 @@ body { position:fixed; inset:0; overscroll-behavior:none; }
   }
 }
 
-/* v123: on-device standalone fit. iOS Home Screen mode can report
+/* v124: on-device standalone fit. iOS Home Screen mode can report
    100dvh short / settle late, leaving bands or clipped controls even
    when headless passes. JS measures the real layout viewport into
    --app-w/--app-h; CSS uses those, with dvh only as pre-JS fallback.
@@ -641,4 +641,32 @@ body{position:fixed;left:0;top:0;right:auto;bottom:auto}
 
 @media (orientation:landscape) and (max-height:500px){
   #talk-bar{left:calc(76px + var(--safe-left));right:calc(8px + var(--safe-right));transform:none;width:auto}
+}
+
+/* v124: undo v119-v123 measured-viewport optimisation. It made the
+   Home Screen build full-screen but unclickable on iPhone. Restore
+   the simple pre-optimisation stage: fixed inset stage, canvas fills
+   it, controls are ordinary positioned elements above the canvas.
+   The Tommy live pill stays. */
+html,body{width:100%;height:100%;overflow:hidden}
+body{position:static;inset:auto}
+#stage{position:fixed;inset:0;width:auto;height:auto;overflow:hidden}
+#game{position:absolute;inset:0;width:100%!important;height:100%!important;z-index:0}
+[hidden]{display:none!important}
+#loading{pointer-events:none}
+#loading:not([hidden]){pointer-events:auto}
+#live-status{pointer-events:none;z-index:30;top:calc(env(safe-area-inset-top) + 16px);left:calc(12px + env(safe-area-inset-left))}
+#toolbar{z-index:20;pointer-events:auto;top:calc(env(safe-area-inset-top) + 46px);left:calc(12px + env(safe-area-inset-left))}
+#pop-badge{z-index:20;pointer-events:none;top:calc(env(safe-area-inset-top) + 46px);right:calc(12px + env(safe-area-inset-right))}
+#bottom-bar{z-index:20;pointer-events:none;width:100%;max-width:100%;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 8px)}
+#bottom-bar button,#bottom-bar #sync-status{pointer-events:auto;touch-action:manipulation}
+#toolbar button,#panel button,#log-panel button,#journal-panel button,#talk-bar button,#memorial button{touch-action:manipulation}
+#panel,#log-panel,#journal-panel{z-index:25;pointer-events:auto}
+#talk-bar{z-index:35;pointer-events:auto}
+#memorial{z-index:40;pointer-events:auto}
+#toast{pointer-events:none;z-index:30}
+#safe-probe{display:none!important;pointer-events:none!important}
+@media (orientation:landscape) and (max-height:500px){
+  #live-status{top:calc(env(safe-area-inset-top) + 6px)}
+  #toolbar,#pop-badge{top:calc(env(safe-area-inset-top) + 40px)}
 }
