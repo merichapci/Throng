@@ -1,10 +1,23 @@
 // Isometric renderer: checkered-green diamond clearing, royal-blue
 // zigzag river down the left, grey-blue rocks, round pixel trees.
-import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=100";
-import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=100";
-import { seasonForDate } from "./ecosystem.js?v=100";
+import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=101";
+import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=101";
+import { seasonForDate } from "./ecosystem.js?v=101";
 const seasonOf = (w) => w?.ecosystem?.season || w?.environment?.season || seasonForDate().name;
 
+export function computeFraming(wpx,hpx,cols=22,rows=22){
+  const sum=cols+rows,portrait=hpx>wpx;
+  const ratio=Math.max(.5,Math.min(.85,(hpx/wpx)*.42));
+  const tw=Math.min((hpx*.9*2)/(sum*ratio),((wpx*2)/sum)*(portrait?1.85:1.06));
+  const th=tw*ratio;
+  // v101: portrait world fills to the bottom edge like the old
+  // screenshot. Previously oy centred the diamond, leaving its
+  // bottom tip at ~87% height with a dark band + button stack
+  // cutting it. Anchor the bottom tip at the viewport bottom;
+  // border trees extend beyond, compact buttons overlay sides.
+  const oy=portrait?hpx-(sum*th)/2-2:hpx/2-(sum*th)/4+hpx*.01;
+  return {w:wpx,h:hpx,tw,th,ox:wpx/2,oy,topTip:oy-th/2,bottomTip:oy+(sum*th)/2};
+}
 export function project(v, x, y) {
   return { sx: v.ox + (x - y) * (v.tw / 2), sy: v.oy + (x + y) * (v.th / 2) };
 }
