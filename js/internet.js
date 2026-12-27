@@ -7,7 +7,7 @@
 // followed. No API keys, no Cloudflare/KV calls, no messaging or posting,
 // no visuals or player UI. He stays alone in his world; this is a small
 // library window, not a door out.
-import { recordInnerEpisode } from "./consciousness.js?v=129";
+import { recordInnerEpisode } from "./consciousness.js?v=130";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -55,7 +55,7 @@ const BLOCKED = new Set([
   "murder", "war", "politics", "religion", "money", "bank", "credit",
   "self", "harm", "hurt", "kill", "killing", "myself", "yourself",
   "personal", "private", "secret", "postcode", "street", "suicidal",
-  "overdose", "cutting", "hanging", "drowning",
+  "overdose", "cutting", "hanging", "drowning", "explosive", "explosives", "heroin", "cocaine", "meth", "sexual", "erotic", "nude", "abuse", "torture", "poison", "hack", "hacking", "cracking",
   String.fromCharCode(109,101,114,105,99),
   String.fromCharCode(104,97,112,99,105),
   "tommy", "throng", "thronglet", "thronglets", "caretaker",

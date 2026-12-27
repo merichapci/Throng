@@ -29,7 +29,7 @@
 // remains alone, truthful, simulated (not truly conscious), and the
 // person beyond the screen is only ever "caretaker" to him. No
 // visuals, no UI, no extra cloud calls.
-import { recordInnerEpisode } from "./consciousness.js?v=129";
+import { recordInnerEpisode } from "./consciousness.js?v=130";
 
 const finite = (v, f) => Number.isFinite(v) ? v : f;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, finite(v, a)));
@@ -327,16 +327,16 @@ function refreshDomainKnowledge(c, m) {
   set("tv", 25 + (c.tv?.knowledge?.length || 0) * 5
     + (c.tv?.recent?.length || 0) * 3 + (c.tv?.favourites?.length || 0) * 4);
   set("home", 35 + (c.home?.interior?.comfort || 40) * 0.4
-    + (c.home?.upgradesDone || 0) * 6);
+    + (Array.isArray(c.home?.upgradesDone)?c.home.upgradesDone.length:0) * 6);
   set("planning", 30 + (c.autonomy?.completedGoals || 0) * 4
     + (c.mindcode?.intel?.planning || 40) * 0.4);
-  set("body", 35 + (c.embodiment?.associations?.length || 0) * 5);
+  set("body", 35 + (c.embodiment?.associations && typeof c.embodiment.associations==="object"?Object.keys(c.embodiment.associations).length:0) * 5);
   set("caretaker", 40 + Math.min(35, (c.caretakerBond?.familiarity || 0) * 0.4)
     + (c.deliberation?.history?.length || 0) * 2);
   set("exploration", 30 + Math.min(45, (c.brain?.explored?.length || 0) * 1.2));
   set("food", 35 + Math.min(40, (c.memory?.food?.length || 0) * 6)
     + Math.min(15, (c.home?.storage?.food || 0) * 2));
-  set("weather", 35 + (c.embodiment?.associations?.length || 0) * 4);
+  set("weather", 35 + (c.embodiment?.associations && typeof c.embodiment.associations==="object"?Object.keys(c.embodiment.associations).length:0) * 4);
   set("river", 40 + (c.bravery || 50) * 0.25);
   // Confidence drifts toward calibrated accuracy where evidence exists,
   // and toward knowledge where it does not. Overconfidence is visible:

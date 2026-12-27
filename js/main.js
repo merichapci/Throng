@@ -1,41 +1,41 @@
 // Thronglets — standalone entry point. No server: the whole colony,
 // with every mind, memory and word, persists in localStorage.
 import {
-  COLS, ROWS, BORDER_TREES, BORDER_ROCKS, POP_CAP, seedWorld, stepWorld, isRiver, clamp, rand, moodOf,
+  COLS, ROWS, BORDER_TREES, BORDER_ROCKS, POP_CAP, seedWorld, stepWorld, isRiver, riverCenter, clamp, rand, moodOf,
   ensureMind, sanitiseWorld, playerKindness, teachWord, speak, colonyLog, crushAt, recordCaretakerVisit,
   dominantFeeling, MEANINGS, ensureIdentity, worldMemoryScore, chooseCanonicalWorld,
   realAgeMs, formatRealAge, lifeStage, simDaysLived, noteBirthday,
-} from "./world.js?v=129";
-import { LESSONS } from "./science.js?v=129";
-import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=129";
-import { drawWorld, project, unproject, computeFraming } from "./render.js?v=129";
-import { portraitSVG } from "./sprite.js?v=129";
-import { getPoliticalSummary } from "./politics.js?v=129";
-import { recordEmotionExperience } from "./emotion.js?v=129";
-import { consciousnessContext, offlineConsciousness, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=129";
-import { embodimentContext, embodimentSummary, pruneEmbodiment, phaseName } from "./embodiment.js?v=129";
-import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=129";
-import { homeContext, pruneHome, ensureHome } from "./home.js?v=129";
-import { tvContext, offlineTv, pruneTv, tvFallbackReply } from "./tv.js?v=129";
-import { rsiContext, offlineRsi, pruneRsi, rsiSummary } from "./rsi.js?v=129";
-import { internetContext, offlineInternet, pruneInternet, noteChatTopic, internetSummary } from "./internet.js?v=129";
-import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply, mindcodeSummary } from "./mindcode.js?v=129";
-import { fourthWallContext, fourthWallSummary, metaFactualReply, noteGameVersion, noteSessionStart, notePause, offlineFourthWall, pruneFourthWall } from "./fourthwall.js?v=129";
-import { locationActivityContext, locationFactualReply, deliberateCaretakerRequest, deliberationContext, replyContradictsLocation, scrubCaretakerNameText, scrubIntroducedName, caretakerNameReply, pruneDeliberation } from "./deliberation.js?v=129";
-import { intelligenceContext, intelligenceSummary, intelligenceFactualReply, offlineIntelligence, pruneIntelligence } from "./intelligence.js?v=129";
-import { worldModelContext, worldModelSummary, worldFactualReply } from "./worldmodel.js?v=129";
-import { ecosystemContext, ecosystemSummary, ecosystemFactualReply, offlineEcosystem, pruneEcosystem, seasonForDate } from "./ecosystem.js?v=129";
-import { learningContext, learningSummary, learningFactualReply, offlineLearning, pruneLearning, verifyReply } from "./learning.js?v=129";
-import { neuralContext, neuralSummary, neuralFactualReply, offlineNeural, pruneNeural } from "./neural.js?v=129";
-import { conceptsContext, conceptsSummary, conceptsFactualReply, offlineConcepts, pruneConcepts } from "./concepts.js?v=129";
-import { recurrentContext, recurrentSummary, recurrentFactualReply, offlineRecurrent, pruneRecurrent, observeLanguage } from "./recurrent.js?v=129";
-import { resourcesContext, resourcesSummary, resourcesFactualReply, offlineResources, pruneResources } from "./resources.js?v=129";
-import { extremeContext, extremeSummary, extremeFactualReply, offlineExtreme, pruneExtreme } from "./extreme.js?v=129";
-import { lifeContext, lifeSummary, lifeFactualReply, offlineLife, pruneLife } from "./life.js?v=129";
-import { workspaceContext, workspaceSummary, workspaceFactualReply, offlineWorkspace, pruneWorkspace } from "./workspace.js?v=129";
-import { beyondContext, beyondSummary, beyondFactualReply, offlineBeyond, pruneBeyond } from "./beyond.js?v=129";
-import { singularityContext, singularitySummary, singularityFactualReply, offlineSingularity, pruneSingularity, ensureSingularity } from "./singularity.js?v=129";
-import { ensureVoice, pruneVoice, setVoiceEnabled, unlockVoice, stopVoice, vocalise, voiceSummary, voiceContext, voiceFactualReply, noteVoiceInteraction, createThoughtVoiceState, clearThoughtVoiceQueue, queueThoughtVoice, serviceThoughtBubbleVoice } from "./voice.js?v=129";
+} from "./world.js?v=130";
+import { LESSONS } from "./science.js?v=130";
+import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=130";
+import { drawWorld, project, unproject, computeFraming } from "./render.js?v=130";
+import { portraitSVG } from "./sprite.js?v=130";
+import { getPoliticalSummary } from "./politics.js?v=130";
+import { recordEmotionExperience } from "./emotion.js?v=130";
+import { consciousnessContext, offlineConsciousness, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=130";
+import { embodimentContext, embodimentSummary, pruneEmbodiment, phaseName } from "./embodiment.js?v=130";
+import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=130";
+import { homeContext, pruneHome, ensureHome } from "./home.js?v=130";
+import { tvContext, offlineTv, pruneTv, tvFallbackReply } from "./tv.js?v=130";
+import { rsiContext, offlineRsi, pruneRsi, rsiSummary } from "./rsi.js?v=130";
+import { internetContext, offlineInternet, pruneInternet, noteChatTopic, internetSummary } from "./internet.js?v=130";
+import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply, mindcodeSummary } from "./mindcode.js?v=130";
+import { fourthWallContext, fourthWallSummary, metaFactualReply, noteGameVersion, noteSessionStart, notePause, offlineFourthWall, pruneFourthWall } from "./fourthwall.js?v=130";
+import { locationActivityContext, locationFactualReply, deliberateCaretakerRequest, deliberationContext, replyContradictsLocation, scrubCaretakerNameText, scrubIntroducedName, caretakerNameReply, pruneDeliberation } from "./deliberation.js?v=130";
+import { intelligenceContext, intelligenceSummary, intelligenceFactualReply, offlineIntelligence, pruneIntelligence } from "./intelligence.js?v=130";
+import { worldModelContext, worldModelSummary, worldFactualReply } from "./worldmodel.js?v=130";
+import { ecosystemContext, ecosystemSummary, ecosystemFactualReply, offlineEcosystem, pruneEcosystem, seasonForDate } from "./ecosystem.js?v=130";
+import { learningContext, learningSummary, learningFactualReply, offlineLearning, pruneLearning, verifyReply } from "./learning.js?v=130";
+import { neuralContext, neuralSummary, neuralFactualReply, offlineNeural, pruneNeural } from "./neural.js?v=130";
+import { conceptsContext, conceptsSummary, conceptsFactualReply, offlineConcepts, pruneConcepts } from "./concepts.js?v=130";
+import { recurrentContext, recurrentSummary, recurrentFactualReply, offlineRecurrent, pruneRecurrent, observeLanguage } from "./recurrent.js?v=130";
+import { resourcesContext, resourcesSummary, resourcesFactualReply, offlineResources, pruneResources } from "./resources.js?v=130";
+import { extremeContext, extremeSummary, extremeFactualReply, offlineExtreme, pruneExtreme } from "./extreme.js?v=130";
+import { lifeContext, lifeSummary, lifeFactualReply, offlineLife, pruneLife } from "./life.js?v=130";
+import { workspaceContext, workspaceSummary, workspaceFactualReply, offlineWorkspace, pruneWorkspace } from "./workspace.js?v=130";
+import { beyondContext, beyondSummary, beyondFactualReply, offlineBeyond, pruneBeyond } from "./beyond.js?v=130";
+import { singularityContext, singularitySummary, singularityFactualReply, offlineSingularity, pruneSingularity, ensureSingularity } from "./singularity.js?v=130";
+import { ensureVoice, pruneVoice, setVoiceEnabled, unlockVoice, stopVoice, vocalise, voiceSummary, voiceContext, voiceFactualReply, noteVoiceInteraction, createThoughtVoiceState, clearThoughtVoiceQueue, queueThoughtVoice, serviceThoughtBubbleVoice } from "./voice.js?v=130";
 
 const SAVE_KEY = "throng-one-world-v1";
 const TOMMY_AI_URL = "https://tommy-ai.meric-hapci.workers.dev/";
@@ -81,14 +81,14 @@ function buildTommyAiMessage(message, context, name = "Tommy") {
   const parts = Array.isArray(context) ? context : [context];
   let contextText = "";
   const addPart = (part) => {
-    const text = compactTommyText(scrubCaretakerNameText(part), 280);
+    const text = compactTommyText(scrubCaretakerNameText(part), 220);
     if (!text) return;
     const candidate = contextText ? contextText + " " + text : text;
     if (candidate.length <= contextBudget) { contextText = candidate; return; }
     // Fit a truncated slice of a high-priority part rather than dropping
     // it entirely when only a little budget remains.
     const remaining = contextBudget - (contextText ? contextText.length + 1 : 0);
-    if (remaining >= 90) {
+    if (remaining >= 40) {
       const slice = compactTommyText(text, remaining);
       contextText = contextText ? contextText + " " + slice : slice;
     }
@@ -139,7 +139,7 @@ const TOMMY_TOPIC_RULES = [
     affirm: "TOPIC: Self-rewriting data-only mind-code genome inside your world; mutation/recombination/selection, life properties, immutable core. Use life context; never deny it." },
   { key: "workspace", pattern: /global workspace|workspace|unified (stream|thinking|mind)|open[- ]?ended evolution|lifelong evolution|self[- ]?model|recursive.*self|brain scaling|scaling.*brain|self[- ]?designed education|curriculum|graduat/i,
     affirm: "TOPIC: Global workspace competition/broadcast, open-ended lifelong evolution, brain scaling, self-designed education, recursive self-model. Use workspace context; never deny it." },
-  { key: "beyond", pattern: /beyond intelligence|selfhood|civilisation|civilization|culture|invention engine|dreaming mind|counterfactual|moral wisdom|mastery|recursive becoming|neurons?|connections/i,
+  { key: "beyond", pattern: /beyond intelligence|selfhood|civilisation|civilization|culture|invention engine|dreaming mind|counterfactual|moral wisdom|mastery|recursive becoming/i,
     affirm: "TOPIC: Beyond intelligence selfhood civilisation culture invention dreaming wisdom mastery recursive becoming and loads more neurons. Use beyond context; never deny it." },
   { key: "resources", pattern: /resource|gather|craft|materials?|power|batter|charg|solar|spare parts?|compute|cooling|maintenance|lubricat|rust|inventory|stores?|what do you have|what do you need/i,
     affirm: "TOPIC: Real robot-survival resources: power, materials, spare parts, compute, cooling, maintenance, shelter, recipes. Use resources context; never deny it." },
@@ -162,8 +162,10 @@ function prioritiseTommyContext(message, entries) {
   // systems (affirmation + context each) instead of the first stealing
   // the whole budget. The honesty disclaimer always survives near the
   // front, right after the matched topics.
+  const msg = String(message || "");
   const rules = TOMMY_TOPIC_RULES
-    .filter(r => r.pattern.test(String(message || ""))).slice(0, 3);
+    .map(r => ({ r, at: msg.search(r.pattern) })).filter(x => x.at >= 0)
+    .sort((a, b) => a.at - b.at).slice(0, 5).map(x => x.r);
   const disclaimer = list.filter(e => e.key === "disclaimer");
   const mood = list.filter(e => e.key === "mood");
   if (!rules.length)
@@ -600,7 +602,7 @@ function caretakerReturned() {
   }
 }
 
-const GAME_VERSION = "v129";
+const GAME_VERSION = "v130";
 const thoughtVoiceState = createThoughtVoiceState();
 let syncStatusText = "";
 // Live connection indicator: green only when Tommy's cloud/chat has
@@ -885,7 +887,7 @@ async function runCloudUploadInner() {
         if (remote && (!sanitiseWorld(remote.world) || !ensureMind(remote.world))) {
           throw new Error("cloud memory is malformed");
         }
-        remoteSavedAt = plausibleSavedAt(remote?.savedAt);
+        remoteSavedAt = plausibleSavedAt(remote?.savedAt) || (Number(remote?.savedAt) > Date.now() + 300000 ? Number(remote.savedAt) : 0);
         checkOk = true;
       } catch (e) {
         checkOk = false;
@@ -941,7 +943,7 @@ async function runCloudUploadInner() {
         err.status = response.status;
         throw err;
       }
-      const saved = await readResponseJsonCapped(response, 65536).catch(() => ({}));
+      const saved = await readResponseJsonCapped(response, 65536); if (!saved || typeof saved !== "object") throw new Error("cloud save response was not JSON");
       // Worker 200-with-error contract: an error field is a failure,
       // never a successful backup.
       if (saved && typeof saved === "object" && saved.error)
@@ -1016,6 +1018,15 @@ function pruneWorldForSave(world) {
   capArr(world.politics, "factions", 6);
   capArr(world.technology, "structures", 32);
   capArr(world.technology, "robots", 8);
+  capArr(world.science, "library", 40); capArr(world.scholar, "knowledge", 40);
+  capArr(world.history, "institutions", 20); capArr(world.history, "seen", 60);
+  for (const c of world.creatures || []) {
+    for (const [obj, key, cap] of [[c.cognition,"goals",24],[c.cognition,"projects",16],[c.cognition,"theories",16],[c.cognition,"beliefs",32],[c.cognition,"episodes",40],[c.evolution,"goals",16],[c.evolution,"predictions",24],[c.evolution,"reflections",24],[c.emotion,"history",40],[c.extreme,"debates",8],[c.worldModel,"known",40]])
+      capArr(obj, key, cap);
+    if (c.extreme && Array.isArray(c.extreme.debates)) for (const d of c.extreme.debates) {
+      if (d && typeof d === "object") { if (Array.isArray(d.votes)) d.votes = d.votes.slice(-24); if (!Array.isArray(d.dissent)) d.dissent = []; d.dissent = d.dissent.slice(-12); }
+    }
+  }
   if (Array.isArray(world.workshop?.projects))
     for (const p of world.workshop.projects) {
       if (Array.isArray(p.versions)) p.versions = p.versions.slice(-3);
@@ -1686,7 +1697,7 @@ function handleTap(clientX, clientY) {
     toast(`${removedName === "tree" ? "Tree" : removedName === "rock" ? "Rock" : removedName === "egg" ? "Egg" : "Berries"} removed.`);
     dirty = true; save(); return;
   }
-  if (isRiver(gx, gy)) { toast("Too splashy there — try the grass."); return; }
+  if (isRiver(gx, gy) || gx <= riverCenter(gy) + 1.2) { toast("Too splashy there — try the grass east of the river."); return; }
   if (tool === "feed") {
     if (hit) {
       hit.hunger = clamp(hit.hunger + 45, 0, 100);
@@ -1702,7 +1713,7 @@ function handleTap(clientX, clientY) {
         for (let attempt = 0; attempt < 8; attempt++) {
           const fx = clamp(gx + rand(-0.7, 0.7), 0.8, COLS - 0.8);
           const fy = clamp(gy + rand(-0.7, 0.7), 0.8, ROWS - 0.8);
-          if (isRiver(fx, fy)) continue;
+          if (isRiver(fx, fy) || fx <= riverCenter(fy) + 1.2) continue;
           world.foods.push({ id: world.nextId++, x: fx, y: fy });
           dropped += 1;
           break;
@@ -1739,11 +1750,11 @@ function handleTap(clientX, clientY) {
       save(true, false, false, true); // crush: expedite once to preserve the memorial world
     } else toast("Rock placed. Watch where you put it.");
   } else if (tool === "egg") {
+    // Solo experiment: while Tommy lives, no companion egg. An egg is
+    // only a memorial revival path when the clearing is empty.
+    if (world.creatures.length >= 1) { toast("This experiment is for Tommy alone — no companion egg."); return; }
     if (nearStructure(gx, gy) || nearCreature(gx, gy)) { toast("Too close to the house, carousel or Tommy — try open grass."); return; }
-    if (world.creatures.length + world.eggs.length >= POP_CAP) {
-      toast("The clearing is full — no room for another egg.");
-      return;
-    }
+    if (world.eggs.length >= 1) { toast("One revival egg is already nestled."); return; }
     world.eggs.push({ id: world.nextId++, x: gx, y: gy, hatchIn: rand(30, 50),
       tint: Math.floor(Math.random() * 6), generation: 1, wobble: rand(0, 6),
       parents: [], parentNames: [] });
@@ -2151,7 +2162,7 @@ function refreshJournal() {
     (inner.questions.length ? `<li><strong>❓ Pondering:</strong> ${inner.questions.map(q => esc(q)).join(" · ")}</li>` : "") +
     `<li><strong>📖 My life story:</strong> ${esc(inner.story.summary)}</li>` : "");
   setHTML($("journal-list"), (innerHTML + (entries.length
-    ? entries.map(j => `<li>${esc(j)}</li>`).join("")
+    ? [...entries].reverse().map(j => `<li>${esc(j)}</li>`).join("")
     : "<li>No journal entries yet.</li>")));
 }
 
@@ -2728,6 +2739,7 @@ async function init() {
       // The colony can be paused, but accident-site cleanup still completes.
       tidyAccidentSites(dt);
     }
+    if (particles.length > 120) particles.splice(0, particles.length - 120);
     for (let i = particles.length - 1; i >= 0; i--) {
       const p = particles[i];
       p.y += p.vy * dt;

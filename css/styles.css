@@ -762,3 +762,10 @@ html{background:#17463a}
 @media (orientation:landscape) and (max-height:500px){
   #world-clock{top:calc(env(safe-area-inset-top) + 6px)}
 }
+
+/* v130 major audit: narrow screens pills must not overlap. */
+@media (max-width:360px){
+  #live-status{font-size:9px;max-width:46vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #world-clock{font-size:9px;max-width:48vw}
+  #world-time{font-size:8px}
+}

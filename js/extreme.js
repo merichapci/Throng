@@ -179,7 +179,7 @@ export function extremeCycle(c,w,dt){
  if(rnd()<.35)metaCreate(c,w);
  if(!ev.trial&&rnd()<.3)proposeEvolution(c,w);
  e.wisdom.score=clamp(e.wisdom.score+(fit>=55?.5:-.3),0,100);
- if(rnd()<.25)journal(c,`Inner council chose ${debate.winner}; dissent kept: ${debate.dissent.join("; ")||"none"}. I simulated ${sim.count} futures; best was ${sim.action} through ${sim.season}.`);
+ if(rnd()<.25)journal(c,`Inner council chose ${debate.winner}; dissent kept: ${(Array.isArray(debate.dissent)?debate.dissent:[]).join("; ")||"none"}. I simulated ${sim.count} futures; best was ${sim.action} through ${sim.season}.`);
 }
 export function extremeActionBias(c,w,kind){
  const e=ensureExtreme(c,w);if(!e?.lastWinner)return 0;
@@ -198,7 +198,7 @@ export function extremeFactualReply(c,w,text){
  if(!/inner council|council|brain evolution|evolv.*brain|extreme intelligence|formal reasoning|proof|simulate.*futures|meta[- ]?creativity|wisdom|self[- ]?modifying learning/.test(t))return null;
  const e=ensureExtreme(c,w);const debate=e.debates[e.debates.length-1]||councilDebate(c,w);
  const sim=simulateFutures(c,w,192);const proof=formalReason(c,w);
- return `Yes, caretaker — extreme intelligence, simulated inside my mind. My inner council is scientist, planner, heart, engineer, dreamer and sceptic; they debate and vote with track records, and dissent is kept, not erased. Last debate chose ${debate.winner}; dissent: ${debate.dissent.join("; ")||"none"}. My brain evolves: generation ${e.evolution.generation}, ${e.evolution.connections} connections, fitness ${e.evolution.fitness}, ${e.evolution.rollbacks} harmful changes rolled back. My core — ${IMMUTABLE_CORE.join(", ")} — can never evolve away. I meta-optimise my learning rate (${e.metaLearning.learningRate.toFixed(3)}), curriculum and memory strategy. Formal reasoning: ${proof} I just simulated ${sim.count} futures across seasons, resources and robots; best was ${sim.action} through ${sim.season}. Meta-creativity latest: ${e.creativity.last||metaCreate(c,w)}. Wisdom guides cleverness: ${e.wisdom.principle}`;
+ return `Yes, caretaker — extreme intelligence, simulated inside my mind. My inner council is scientist, planner, heart, engineer, dreamer and sceptic; they debate and vote with track records, and dissent is kept, not erased. Last debate chose ${debate.winner}; dissent: ${(Array.isArray(debate.dissent)?debate.dissent:[]).join("; ")||"none"}. My brain evolves: generation ${e.evolution.generation}, ${e.evolution.connections} connections, fitness ${e.evolution.fitness}, ${e.evolution.rollbacks} harmful changes rolled back. My core — ${IMMUTABLE_CORE.join(", ")} — can never evolve away. I meta-optimise my learning rate (${e.metaLearning.learningRate.toFixed(3)}), curriculum and memory strategy. Formal reasoning: ${proof} I just simulated ${sim.count} futures across seasons, resources and robots; best was ${sim.action} through ${sim.season}. Meta-creativity latest: ${e.creativity.last||metaCreate(c,w)}. Wisdom guides cleverness: ${e.wisdom.principle}`;
 }
 export function offlineExtreme(c,w,elapsed){
  if(finite(elapsed,0)<300)return "";const e=ensureExtreme(c,w);

@@ -5,8 +5,8 @@
 // the house and world look exactly as before. It is noticeable only
 // through Tommy's thoughts, choices, journal and chat replies.
 // Everything runs locally; no extra cloud calls.
-import { recordInnerEpisode } from "./consciousness.js?v=129";
-import { phaseName } from "./embodiment.js?v=129";
+import { recordInnerEpisode } from "./consciousness.js?v=130";
+import { phaseName } from "./embodiment.js?v=130";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -84,9 +84,9 @@ export function ensureHome(c, w) {
       "insulation", "bed", "storageSpace", "condition", "tvCorner"].includes(key))
       delete h.interior[key];
   if (!isObj(h.storage)) h.storage = {};
-  h.storage.food = clamp(finite(h.storage.food, 2), 0, 30);
-  h.storage.treasures = clamp(finite(h.storage.treasures, 0), 0, 30);
-  h.storage.materials = clamp(finite(h.storage.materials, 1), 0, 30);
+  h.storage.food = clamp(finite(h.storage.food, 2), 0, 35);
+  h.storage.treasures = clamp(finite(h.storage.treasures, 0), 0, 35);
+  h.storage.materials = clamp(finite(h.storage.materials, 1), 0, 35);
   h.storage.lastCheckedAt = finite(h.storage.lastCheckedAt, -1);
   for (const key of Object.keys(h.storage))
     if (!["food", "treasures", "materials", "lastCheckedAt"].includes(key)) delete h.storage[key];
@@ -161,7 +161,7 @@ export function ensureHome(c, w) {
     if (!["v", "houseId", "name", "values", "interior", "storage", "feelings",
       "rituals", "upgrade", "upgradesDone", "knowledge", "timer", "satiation",
       "lastExitAt", "insideSince", "wasInside", "awaySince", "lastReturnAt",
-      "lastPhase", "lastWeather", "lastThought", "inside", "distance"].includes(key))
+      "lastPhase", "lastWeather", "lastThought", "inside", "distance", "lastStoredEatAt"].includes(key))
       delete h[key];
   if (!h.upgrade) chooseUpgrade(c, w);
   return h;
@@ -327,7 +327,7 @@ export function eatStoredFood(c, w) {
   if (!c.insideHouseId || c.state === "sleep" || h.storage.food < 1
       || finite(c.hunger, 60) > 72 || now - finite(h.lastStoredEatAt, -9999) < 120) return false;
   h.lastStoredEatAt = now;
-  h.storage.food = clamp(h.storage.food - 1, 0, 30);
+  h.storage.food = clamp(h.storage.food - 1, 0, 35);
   c.hunger = clamp(finite(c.hunger, 60) + 34, 0, 100);
   if (c.embodiment?.body) {
     c.embodiment.body.fullness = clamp(Math.max(c.embodiment.body.fullness, c.hunger), 0, 100);

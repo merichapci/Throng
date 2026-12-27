@@ -5,8 +5,8 @@
 // and he may say yes, not yet, or no, with reasons. He knows the person
 // beyond the screen only as "caretaker": no personal name is known,
 // used, learned or retained.
-import { recordInnerEpisode } from "./consciousness.js?v=129";
-import { arbitrate } from "./intelligence.js?v=129";
+import { recordInnerEpisode } from "./consciousness.js?v=130";
+import { arbitrate } from "./intelligence.js?v=130";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -53,7 +53,13 @@ export function scrubCaretakerNameText(text) {
   // prefix) are still the name. Letter-substring words are not touched,
   // so ordinary words containing the same letters stay intact.
   const nameAlt = `(?:${NAME_FIRST}|${NAME_LAST})`;
+  const leet = (name) => name.split("").map(ch => ({a:"[a@4]",e:"[e3]",i:"[i1!|]",o:"[o0]",s:"[s$5]"}[ch.toLowerCase()] || ch)).join("[\\s._\\-/*]*");
+  out = out.replace(new RegExp(`\\b(?:${leet(NAME_FIRST)}|${leet(NAME_LAST)})\\b`, "gi"), replace);
+  const sepName = (name) => name.split("").join("[\\s._\\-/*\\u200b]*");
   out = out
+    .replace(new RegExp(`\\b(?:${sepName(NAME_FIRST)}|${sepName(NAME_LAST)})(?:'s|’s|s)?\\b`, "gi"), replace)
+    .replace(new RegExp(`\\b[a-z]{1,12}(?:${nameAlt})\\b`, "gi"), replace)
+    .replace(new RegExp(`\\b(?:${nameAlt})[a-z]{1,12}\\b`, "gi"), replace)
     .replace(new RegExp(`\\b${nameAlt}\\d+\\b`, "gi"), replace)
     .replace(new RegExp(`\\b\\d+${nameAlt}\\b`, "gi"), replace)
     .replace(new RegExp(`([a-z])(${nameAlt})(?=$|[^a-z])`, "g"),
@@ -124,7 +130,7 @@ export function scrubIntroducedName(message) {
     const bareAm = /^(i am|i'm)$/i.test(match[1]);
     const nameStart = match.index + match[0].length;
     const rest = text.slice(nameStart);
-    const wordRe = /^[A-Za-z][A-Za-z'’-]*/;
+    const wordRe = /^[\p{L}][\p{L}'’-]*/u;
     const parts = [];
     let cursor = 0;
     while (parts.length < 3) {
@@ -133,10 +139,10 @@ export function scrubIntroducedName(message) {
       const word = wm[0];
       if (NAME_STOPWORDS.has(word.toLowerCase())) break;
       if (bareAm && !parts.length
-          && (!/^[A-Z]/.test(word) || COMMON_WORLD_WORDS.has(word.toLowerCase()))) break;
+          && COMMON_WORLD_WORDS.has(word.toLowerCase())) break;
       if (parts.length && /^[a-z]/.test(word)
           && COMMON_WORLD_WORDS.has(word.toLowerCase())) break;
-      if (bareAm && parts.length && !/^[A-Z]/.test(word)) break;
+      if (bareAm && parts.length && COMMON_WORLD_WORDS.has(word.toLowerCase())) break;
       parts.push(word);
       cursor += word.length;
       const sep = rest.slice(cursor).match(/^\s+/);

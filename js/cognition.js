@@ -380,9 +380,9 @@ export function cognitiveActionBias(c,kind){
   if(m.intellectualHubris>0.72&&kind==="explore")bias+=3; // Confidence can become reckless curiosity.
   const goal=m.goals.find(g=>g.priority>0.35&&!g.done);
   if(goal){
-    if(goal.text.includes("river")&&kind==="explore")bias+=3;
-    if(goal.text.includes("neighbour")&&kind==="social")bias+=3;
-    if(goal.text.includes("unfamiliar")&&kind==="explore")bias+=4;
+    if(String(goal?.text||"").includes("river")&&kind==="explore")bias+=3;
+    if(String(goal?.text||"").includes("neighbour")&&kind==="social")bias+=3;
+    if(String(goal?.text||"").includes("unfamiliar")&&kind==="explore")bias+=4;
   }
   return bias;
 }

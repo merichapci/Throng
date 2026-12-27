@@ -122,7 +122,7 @@ export function technologyCycle(w,dt){
     // Never strip-mine: leave a reserve for Tommy, stop at materials cap.
     const reserve=w.ecosystem?.season==="winter"?5:8;
     const target=(t.resources.materials>=30||(w.foods||[]).length<=reserve)?null
-     :(w.foods||[]).filter(f=>!f.robotClaimed).sort((a,b)=>Math.hypot(a.x-robot.x,a.y-robot.y)-Math.hypot(b.x-robot.x,b.y-robot.y))[0];
+     :(w.foods||[]).filter(f=>!f.robotClaimed&&f.x>(f.y-8.6+(Math.floor(f.y/2.2)%2===0?0.85:-0.85))+1.2).sort((a,b)=>Math.hypot(a.x-robot.x,a.y-robot.y)-Math.hypot(b.x-robot.x,b.y-robot.y))[0];
     if(target){robot.targetFoodId=target.id;target.robotClaimed=robot.id;robot.tx=target.x;robot.ty=target.y;robot.task="collecting";robot.taskTimer=14;}
     else {robot.tx=8+Math.random()*8;robot.ty=8+Math.random()*8;robot.task="patrolling";robot.taskTimer=4;}
    }
