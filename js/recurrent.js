@@ -20,7 +20,7 @@ export const RECURRENT_INPUTS=["hunger","energy","thirst","comfort","joy","calm"
  "weatherEvent","caretakerEvent","homeEvent","foodEvent","repairEvent","languageEvent"];
 export const RECURRENT_OUTPUTS=["wellbeing","risk","comfort","curiosity",...NEURAL_ACTIONS];
 const NIN=RECURRENT_INPUTS.length,NOUT=RECURRENT_OUTPUTS.length;
-const BASE_HIDDEN=64,MAX_HIDDEN=96,WM_SLOTS=12,SEQ_CAP=16,TRUNC=6;
+const BASE_HIDDEN=128,MAX_HIDDEN=192,WM_SLOTS=12,SEQ_CAP=16,TRUNC=6;
 const Q=0.02;
 const quantise=v=>Math.round(clamp(v,-2.54,2.54)/Q);
 const dequantise=v=>clamp(Math.round(num(v)),-127,127)*Q;
@@ -57,7 +57,7 @@ function requantise(m){const f=floatMasters(m);
  m.wxh=f.wxh.map(r=>r.map(quantise));m.whh=f.whh.map(r=>r.map(quantise));
  m.why=f.why.map(r=>r.map(quantise));m.bh=f.bh.map(quantise);m.by=f.by.map(quantise);
  m.attentionWeights=f.att.map(quantise);}
-const GROWTH_THRESHOLDS=Array.from({length:32},(_,i)=>Math.round(250*Math.pow(1.28,i)));
+const GROWTH_THRESHOLDS=Array.from({length:64},(_,i)=>Math.round(250*Math.pow(1.28,i)));
 export function desiredHidden(c,m){
  // Growth from learning (training steps) and lived time, hard-capped.
  const livedDays=Math.max(0,num(c?.age)/600);

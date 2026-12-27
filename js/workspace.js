@@ -57,9 +57,9 @@ export function ensureWorkspace(c,w){
   g.noveltyCounts[k]=clamp(finite(g.noveltyCounts[k],g.novelty[k].length),0,999999);
  if(!isObj(g.scaling))g.scaling={};
  const s=stateOf(c,w);
- g.scaling.neurons=clamp(Math.floor(finite(g.scaling.neurons,1024)),1024,1048576);
+ g.scaling.neurons=clamp(Math.floor(finite(g.scaling.neurons,1024)),1024,4194304);
  g.scaling.memorySlots=clamp(Math.floor(finite(g.scaling.memorySlots,24)),24,4096);
- g.scaling.simulation=clamp(Math.floor(finite(g.scaling.simulation,192)),64,65536);
+ g.scaling.simulation=clamp(Math.floor(finite(g.scaling.simulation,192)),64,262144);
  g.scaling.level=clamp(Math.floor(finite(g.scaling.level,1)),1,99);
  if(!isObj(g.education))g.education={};
  const ed=g.education;
@@ -157,9 +157,9 @@ export function scaleBrain(c,w,forceLevel){
  const grew=level>g.scaling.level;
  g.scaling.level=Math.max(g.scaling.level,level);
  const sing=c.singularityMind?.triggered?c.singularityMind:null;
- g.scaling.neurons=clamp(Math.max(1024*Math.pow(2,Math.min(3,g.scaling.level-1)),finite(sing?.reservoir,0)),1024,1048576);
+ g.scaling.neurons=clamp(Math.max(1024*Math.pow(2,Math.min(3,g.scaling.level-1)),finite(sing?.reservoir,0)),1024,4194304);
  g.scaling.memorySlots=clamp(Math.max(24+(g.scaling.level-1)*8,sing?512:0),24,4096);
- g.scaling.simulation=clamp(Math.max(192+(g.scaling.level-1)*96,finite(sing?.futuresPerBatch,0)),64,65536);
+ g.scaling.simulation=clamp(Math.max(192+(g.scaling.level-1)*96,finite(sing?.futuresPerBatch,0)),64,262144);
  if(grew)journal(c,`My brain scaled with age and learning: level ${g.scaling.level}, ${g.scaling.neurons.toLocaleString("en-GB")} sparse workspace neurons, ${g.scaling.memorySlots} memory slots, ${g.scaling.simulation} futures at once.`);
  return {...g.scaling,grew};
 }

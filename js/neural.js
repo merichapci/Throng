@@ -1,5 +1,5 @@
 // Neural brain + imagination (simulated).
-// A real small neural network in plain JS: 18 sensed inputs -> 128 tanh
+// A real small neural network in plain JS: 18 sensed inputs -> 384 tanh
 // hidden units -> 12 sigmoid outputs (wellbeing, risk, comfort,
 // curiosity and 8 action values). It trains online from lived outcomes
 // and by replaying experience in sleep. Weights persist quantised to
@@ -12,7 +12,7 @@ export const NEURAL_INPUTS=["hunger","energy","thirst","comfort","joy","fear","l
  "robotHealth","repair","curiosity"];
 export const NEURAL_ACTIONS=["stay","home","forage","store","repair","rest","study","play"];
 export const NEURAL_OUTPUTS=["wellbeing","risk","comfort","curiosity",...NEURAL_ACTIONS];
-const NIN=NEURAL_INPUTS.length,NHID=128,NOUT=NEURAL_OUTPUTS.length;
+const NIN=NEURAL_INPUTS.length,NHID=384,NOUT=NEURAL_OUTPUTS.length;
 const Q=0.02; // int8 quantisation step; weights clamp to +-2.54
 const quantise=v=>Math.round(clamp(v,-2.54,2.54)/Q);
 const dequantise=v=>clamp(Math.round(num(v)),-127,127)*Q;

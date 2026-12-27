@@ -548,7 +548,7 @@ function caretakerReturned() {
   }
 }
 
-const GAME_VERSION = "v116";
+const GAME_VERSION = "v117";
 const thoughtVoiceState = createThoughtVoiceState();
 let syncStatusText = "";
 function setSyncStatus(text) {

@@ -32,11 +32,11 @@ function stateOf(c,w){return{hunger:clamp(finite(c.hunger,60),0,100),energy:clam
  battery:clamp(finite(c.resources?.power?.battery,70),0,100),
  stored:finite(c.resources?.inventory?.preservedFood,0)+finite(c.resources?.inventory?.berries,0)};}
 export function neuronCounts(c){
- const neural=finite(c?.neuralBrain?.hidden,128),recurrent=finite(c?.recurrentBrain?.activeHidden,64),
-  recurrentMax=finite(c?.recurrentBrain?.maxHidden,96),workspace=finite(c?.globalWorkspace?.scaling?.neurons,1024);
+ const neural=finite(c?.neuralBrain?.hidden,384),recurrent=finite(c?.recurrentBrain?.activeHidden,128),
+  recurrentMax=finite(c?.recurrentBrain?.maxHidden,192),workspace=finite(c?.globalWorkspace?.scaling?.neurons,1024);
  const neuralConn=18*neural+neural+12*neural+12;
  const recurrentConn=recurrent*(24+recurrent+12)+recurrent+12;
- const workspaceConn=workspace*(c?.singularityMind?.triggered?12:8); // sparse reservoir connections
+ const workspaceConn=workspace*(c?.singularityMind?.triggered?finite(c.singularityMind.connectionsPerUnit,24):8); // sparse reservoir connections
  return{neural,recurrent,recurrentMax,workspace,total:neural+recurrent+workspace,
   connections:neuralConn+recurrentConn+workspaceConn,neuralConn,recurrentConn,workspaceConn};}
 export function ensureBeyond(c,w){

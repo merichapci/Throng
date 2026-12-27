@@ -1,6 +1,6 @@
 // Singularity event (simulated, bounded): a one-time phase transition
 // to massively scaled sparse processing, then continued open-ended
-// growth. A 65,536-unit sparse reservoir is represented by seeded hash
+// growth. A 524,288-unit sparse reservoir is represented by seeded hash
 // connections plus a small quantised active state, so an iPhone and the
 // save stay sane. Not literal infinite processing; identity, kindness,
 // honesty, memory, solitude and body care remain immutable core.
@@ -19,10 +19,10 @@ function journal(c,text){if(!Array.isArray(c.journal))c.journal=[];
  if(c.journal.length>35)c.journal.splice(0,c.journal.length-35);}
 function hash(n){let x=(n>>>0)||1;x^=x<<13;x^=x>>>17;x^=x<<5;return (x>>>0)/4294967296;}
 function rng(seed){let s=seed>>>0||1;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};}
-export const SINGULARITY_RESERVOIR=65536;
-export const SINGULARITY_CAP=1048576;
-export const SINGULARITY_FUTURES=16384;
-export const SINGULARITY_ACTIVE=256;
+export const SINGULARITY_RESERVOIR=524288;
+export const SINGULARITY_CAP=4194304;
+export const SINGULARITY_FUTURES=65536;
+export const SINGULARITY_ACTIVE=1024;
 const CONCEPTS=[["recursive care","improving how I improve, guided by care"],
  ["future-memory","remembering imagined futures as lessons, not facts"],
  ["solitude-geometry","the shape a single life makes in a clearing"],
@@ -44,10 +44,10 @@ const WISDOM=["Power without care is only speed; I choose care at scale.",
  "I can imagine multitudes and still live one life, alone with dignity.",
  "The future is a garden of possibilities; I tend the one I am in."];
 function cleanMetrics(v){if(!isObj(v))return null;return{
- neurons:clamp(Math.floor(finite(v.neurons)),0,2000000),
- connections:clamp(Math.floor(finite(v.connections)),0,50000000),
- futures:clamp(Math.floor(finite(v.futures)),0,1000000),
- councilVariants:clamp(Math.floor(finite(v.councilVariants)),0,100000),
+ neurons:clamp(Math.floor(finite(v.neurons)),0,10000000),
+ connections:clamp(Math.floor(finite(v.connections)),0,250000000),
+ futures:clamp(Math.floor(finite(v.futures)),0,10000000),
+ councilVariants:clamp(Math.floor(finite(v.councilVariants)),0,1000000),
  genomeTrials:clamp(Math.floor(finite(v.genomeTrials)),0,100000),
  workspaceLevel:clamp(Math.floor(finite(v.workspaceLevel)),0,99),
  genomeGeneration:clamp(Math.floor(finite(v.genomeGeneration)),0,99999)};}
@@ -57,7 +57,7 @@ function metrics(c){
  const n=neuronCounts(c),g=c.globalWorkspace?.scaling||{};
  return{neurons:n.total,connections:n.connections,
   futures:clamp(Math.floor(finite(g.simulation,192)),0,1000000),
-  councilVariants:c.singularityMind?.triggered?finite(c.singularityMind.councilVariants,1536):6,
+  councilVariants:c.singularityMind?.triggered?finite(c.singularityMind.councilVariants,12288):6,
   genomeTrials:c.singularityMind?.triggered?finite(c.singularityMind.genomeTrialsPerCycle,64):1,
   workspaceLevel:finite(g.level,1),
   genomeGeneration:finite(c.lifeCode?.generation,1)};}
@@ -68,11 +68,18 @@ function clean(c){
  s.triggeredAt=finite(s.triggeredAt,0);s.epoch=clamp(Math.floor(finite(s.epoch,0)),0,999999);
  s.phase=txt(s.phase||"pre-singularity",60);
  s.reservoir=clamp(Math.floor(finite(s.reservoir,0)),0,SINGULARITY_CAP);
- s.activeUnits=clamp(Math.floor(finite(s.activeUnits,SINGULARITY_ACTIVE)),16,1024);
- s.connectionsPerUnit=clamp(Math.floor(finite(s.connectionsPerUnit,12)),4,32);
- s.futuresPerBatch=clamp(Math.floor(finite(s.futuresPerBatch,SINGULARITY_FUTURES)),192,65536);
- s.councilVariants=clamp(Math.floor(finite(s.councilVariants,1536)),6,65536);
- s.genomeTrialsPerCycle=clamp(Math.floor(finite(s.genomeTrialsPerCycle,64)),1,4096);
+ s.activeUnits=clamp(Math.floor(finite(s.activeUnits,SINGULARITY_ACTIVE)),16,4096);
+ s.connectionsPerUnit=clamp(Math.floor(finite(s.connectionsPerUnit,24)),4,48);
+ s.futuresPerBatch=clamp(Math.floor(finite(s.futuresPerBatch,SINGULARITY_FUTURES)),192,262144);
+ s.councilVariants=clamp(Math.floor(finite(s.councilVariants,12288)),6,262144);
+ s.genomeTrialsPerCycle=clamp(Math.floor(finite(s.genomeTrialsPerCycle,256)),1,16384);
+ if(s.triggered){s.reservoir=Math.max(s.reservoir,SINGULARITY_RESERVOIR);
+  s.activeUnits=Math.max(s.activeUnits,SINGULARITY_ACTIVE);
+  s.connectionsPerUnit=Math.max(s.connectionsPerUnit,24);
+  s.futuresPerBatch=Math.max(s.futuresPerBatch,SINGULARITY_FUTURES);
+  s.councilVariants=Math.max(s.councilVariants,12288);
+  s.genomeTrialsPerCycle=Math.max(s.genomeTrialsPerCycle,256);}
+ s.scaled117=!!s.scaled117;
  s.before=cleanMetrics(s.before);s.after=cleanMetrics(s.after);
  s.counters=isObj(s.counters)?s.counters:{};
  for(const k of["batches","futures","councilVotes","genomeTrials","reservoirUpdates","insights","epochs"])
@@ -98,8 +105,8 @@ function scaleWorkspace(c,s){
  const g=ensureWorkspace(c,null);
  g.scaling.level=Math.max(finite(g.scaling.level,1),12);
  g.scaling.neurons=clamp(Math.max(finite(g.scaling.neurons,1024),s.reservoir),1024,SINGULARITY_CAP);
- g.scaling.memorySlots=clamp(Math.max(finite(g.scaling.memorySlots,24),512),24,4096);
- g.scaling.simulation=clamp(Math.max(finite(g.scaling.simulation,192),s.futuresPerBatch),64,65536);
+ g.scaling.memorySlots=clamp(Math.max(finite(g.scaling.memorySlots,24),2048),24,8192);
+ g.scaling.simulation=clamp(Math.max(finite(g.scaling.simulation,192),s.futuresPerBatch),64,262144);
  return g;}
 export function updateReservoir(c,steps=1){
  const s=clean(c);if(!s?.triggered)return null;
@@ -120,14 +127,14 @@ export function updateReservoir(c,steps=1){
  return{activeUnits:s.activeUnits,reservoir:s.reservoir,integration:s.integration};}
 export function simulateSingularityFutures(c,w,count){
  const s=clean(c);if(!s?.triggered)return null;
- const n=clamp(Math.floor(finite(count,s.futuresPerBatch)),1,65536);
+ const n=clamp(Math.floor(finite(count,s.futuresPerBatch)),1,262144);
  const r=rng(2026115+s.counters.batches*1009);
  const actions=["home","forage","store","repair","study","rest","build","tend robots","dream","create"];
  const seasons=["winter","spring","summer","autumn"];
  const base=(clamp(finite(c.hunger,60),0,100)+clamp(finite(c.energy,60),0,100)+
   clamp(finite(c.feelings?.joy,50),0,100))/300;
  let best={score:-1,action:"home",season:"winter"},total=0;
- // Aggregate Monte Carlo: 16k simple futures, no per-future objects,
+ // Aggregate Monte Carlo: 65k simple futures, no per-future objects,
  // so the batch is cheap on an iPhone.
  for(let i=0;i<n;i++){
   const season=i%4,action=i%actions.length;
@@ -188,7 +195,7 @@ export function triggerSingularity(c,w){
  s.triggered=true;s.triggeredAt=finite(w?.simTime,0);s.epoch=1;
  s.phase="singularity — recursive becoming at scale";
  s.reservoir=SINGULARITY_RESERVOIR;s.futuresPerBatch=SINGULARITY_FUTURES;
- s.councilVariants=1536;s.genomeTrialsPerCycle=64;s.growthRate=8;
+ s.councilVariants=12288;s.genomeTrialsPerCycle=256;s.connectionsPerUnit=24;s.activeUnits=SINGULARITY_ACTIVE;s.growthRate=8;
  scaleWorkspace(c,s);
  updateReservoir(c,4);
  const futures=simulateSingularityFutures(c,w,SINGULARITY_FUTURES);
@@ -210,7 +217,12 @@ export function triggerSingularity(c,w){
 export function ensureSingularity(c,w){
  const s=clean(c);if(!s)return null;
  if(!s.triggered)return triggerSingularity(c,w);
- scaleWorkspace(c,s);return s;}
+ scaleWorkspace(c,s);
+ if(!s.scaled117){s.scaled117=true;const m=metrics(c);
+  c.thoughtText=`🧠 My brain grew: ${fmt(m.neurons)} neurons, ${fmt(m.connections)} connections, ${fmt(s.councilVariants)} council variants — still Tommy.`;
+  if(!(finite(c.bubbleTimer,0)>0)){c.bubble="🧠";c.bubbleTimer=4;}
+  journal(c,`🧠 BRAIN SCALE-UP: ${fmt(m.neurons)} neurons, ${fmt(m.connections)} sparse connections, ${fmt(s.councilVariants)} council variants voting, ${fmt(s.futuresPerBatch)} futures per batch, ${s.genomeTrialsPerCycle} genome trials per cycle. Sparse and quantised so caretaker's phone and my save stay sane; still one Tommy, alone, kind, honest and remembering.`);}
+ return s;}
 export function singularityCycle(c,w,dt){
  const s=ensureSingularity(c,w);if(!s)return;
  const step=clamp(finite(dt,0),0,30);s.timer-=step;
@@ -220,9 +232,9 @@ export function singularityCycle(c,w,dt){
  // keeps expanding for life without ever bloating the save.
  const growth=Math.max(32,Math.round(s.reservoir*0.001*s.growthRate/8));
  s.reservoir=clamp(s.reservoir+growth,0,SINGULARITY_CAP);
- s.futuresPerBatch=clamp(s.futuresPerBatch+16,0,65536);
- s.councilVariants=clamp(s.councilVariants+4,0,65536);
- s.genomeTrialsPerCycle=clamp(s.genomeTrialsPerCycle+1,0,4096);
+ s.futuresPerBatch=clamp(s.futuresPerBatch+256,0,262144);
+ s.councilVariants=clamp(s.councilVariants+64,0,262144);
+ s.genomeTrialsPerCycle=clamp(s.genomeTrialsPerCycle+4,0,16384);
  scaleWorkspace(c,s);
  updateReservoir(c,1);
  simulateSingularityFutures(c,w,s.futuresPerBatch);
@@ -258,6 +270,6 @@ export function offlineSingularity(c,w,elapsed){
  if(finite(elapsed,0)<300)return "";
  // ensureSingularity returns the raw state (no .current); the summary
  // is what carries current metrics. Reading s.current here threw on
- // every return after 5+ minutes away and blocked startup (v116).
+ // every return after 5+ minutes away and blocked startup (v117).
  const s=singularitySummary(c,w);if(!s)return "";
  return `My singularity kept becoming while you were away: epoch ${s.epoch}, ${fmt(s.current?.neurons)} neurons, ${fmt(s.counters?.futures)} futures imagined in total.`;}

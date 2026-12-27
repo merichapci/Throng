@@ -36,13 +36,13 @@ export function ensureExtreme(c,w){
  if(!isObj(e.evolution))e.evolution={};
  const ev=e.evolution;ev.generation=clamp(Math.floor(finite(ev.generation,1)),1,999);
  ev.fitness=clamp(finite(ev.fitness,50),0,100);ev.bestFitness=clamp(finite(ev.bestFitness,ev.fitness),0,100);
- ev.connections=clamp(Math.floor(finite(ev.connections,1002)),120,2400);ev.pruned=clamp(finite(ev.pruned,0),0,99999);
+ ev.connections=clamp(Math.floor(finite(ev.connections,1002)),120,38400);ev.pruned=clamp(finite(ev.pruned,0),0,99999);
  ev.mutations=clamp(finite(ev.mutations,0),0,99999);ev.rollbacks=clamp(finite(ev.rollbacks,0),0,99999);
  ev.architecture=String(ev.architecture||"recurrent-attention-v1").slice(0,60);
  if(!isObj(ev.trial))ev.trial=null;
  if(ev.trial){ev.trial.kind=String(ev.trial.kind||"mutation").slice(0,40);ev.trial.delta=clamp(finite(ev.trial.delta,0),-200,200);
   ev.trial.baseline=clamp(finite(ev.trial.baseline,ev.fitness),0,100);ev.trial.age=clamp(finite(ev.trial.age,0),0,99999);
-  ev.trial.prevConnections=clamp(finite(ev.trial.prevConnections,ev.connections),120,2400);
+  ev.trial.prevConnections=clamp(finite(ev.trial.prevConnections,ev.connections),120,38400);
   ev.trial.prevArchitecture=String(ev.trial.prevArchitecture||ev.architecture).slice(0,60);}
  if(!Array.isArray(ev.history))ev.history=[];ev.history=ev.history.slice(-16).map(x=>String(x).slice(0,180));
  if(!isObj(e.metaLearning))e.metaLearning={};
@@ -108,7 +108,7 @@ export function proposeEvolution(c,w,forceKind){
  const kind=forceKind&&kinds.includes(forceKind)?forceKind:kinds[Math.floor(rnd()*kinds.length)];
  const delta=kind==="prune weak connections"?-Math.round(20+rnd()*60):Math.round(20+rnd()*90);
  ev.trial={kind,delta,baseline:fitnessOf(c,w),age:0,prevConnections:ev.connections,prevArchitecture:ev.architecture};
- ev.connections=clamp(ev.connections+delta,120,2400);ev.mutations++;
+ ev.connections=clamp(ev.connections+delta,120,38400);ev.mutations++;
  if(delta<0)ev.pruned+=Math.abs(delta);
  ev.architecture=`recurrent-attention-g${ev.generation}-${kind.split(" ")[0]}`;
  journal(c,`Brain evolution trial: ${kind}. I test it against my life; if it harms me, I roll it back. My core — ${IMMUTABLE_CORE.join(", ")} — cannot evolve away.`);
