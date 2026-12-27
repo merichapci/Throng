@@ -842,3 +842,22 @@ html{background:#17463a}
   #log-panel,#journal-panel{
     max-height:calc(var(--locked-app-h) - env(safe-area-inset-top,0px) - 112px - var(--bottom-clearance) - 8px)}
 }
+
+
+/* v134: use the large viewport as the stable physical canvas boundary. iOS standalone can retain a shorter locked
+   layout height after its first viewport settles. Keep the stage and
+   bottom controls attached to the device's large viewport; the game
+   canvas keeps its existing overscan and drawing/input logic. */
+@supports (height: 100lvh) {
+  #stage {
+    height: 100lvh !important;
+    min-height: 100lvh !important;
+  }
+  #bottom-bar {
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 8px) !important;
+  }
+  #talk-quick {
+    top: calc(100lvh - var(--bottom-clearance) - 72px) !important;
+    bottom: auto !important;
+  }
+}
