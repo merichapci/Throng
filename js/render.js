@@ -1,8 +1,8 @@
 // Isometric renderer: checkered-green diamond clearing, royal-blue
 // zigzag river down the left, grey-blue rocks, round pixel trees.
-import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=125";
-import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=125";
-import { seasonForDate } from "./ecosystem.js?v=125";
+import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=126";
+import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=126";
+import { seasonForDate } from "./ecosystem.js?v=126";
 const seasonOf = (w) => w?.ecosystem?.season || w?.environment?.season || seasonForDate().name;
 
 export function computeFraming(wpx,hpx,cols=22,rows=22){
@@ -165,7 +165,11 @@ export function bubbleSafeArea(canvasW, canvasH = 640) {
   // v124: reserve the bottom bar's measured height, not a fixed guess.
   const measured = typeof window !== "undefined"
     ? Number(window.__throngBottomClearance) || 0 : 0;
-  const bottom = Math.max(96 + (Number(device.bottom) || 0), measured + 8);
+  // v126: canvas overscans below the visible viewport; bubbles must
+  // still clear the visible bottom bar, not the overscan bottom.
+  const overscan = typeof window !== "undefined"
+    ? Number(window.__throngOverscan) || 0 : 0;
+  const bottom = Math.max(96 + (Number(device.bottom) || 0), measured + 8) + overscan;
   return {
     left, right, top, bottom,
     maxWidth: Math.max(72, Math.min(340, w - left - right)),

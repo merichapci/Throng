@@ -5,37 +5,37 @@ import {
   ensureMind, sanitiseWorld, playerKindness, teachWord, speak, colonyLog, crushAt, recordCaretakerVisit,
   dominantFeeling, MEANINGS, ensureIdentity, worldMemoryScore, chooseCanonicalWorld,
   realAgeMs, formatRealAge, lifeStage, simDaysLived, noteBirthday,
-} from "./world.js?v=125";
-import { LESSONS } from "./science.js?v=125";
-import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=125";
-import { drawWorld, project, unproject, computeFraming } from "./render.js?v=125";
-import { portraitSVG } from "./sprite.js?v=125";
-import { getPoliticalSummary } from "./politics.js?v=125";
-import { recordEmotionExperience } from "./emotion.js?v=125";
-import { consciousnessContext, offlineConsciousness, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=125";
-import { embodimentContext, embodimentSummary, pruneEmbodiment } from "./embodiment.js?v=125";
-import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=125";
-import { homeContext, pruneHome, ensureHome } from "./home.js?v=125";
-import { tvContext, offlineTv, pruneTv, tvFallbackReply } from "./tv.js?v=125";
-import { rsiContext, offlineRsi, pruneRsi, rsiSummary } from "./rsi.js?v=125";
-import { internetContext, offlineInternet, pruneInternet, noteChatTopic, internetSummary } from "./internet.js?v=125";
-import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply, mindcodeSummary } from "./mindcode.js?v=125";
-import { fourthWallContext, fourthWallSummary, metaFactualReply, noteGameVersion, noteSessionStart, notePause, offlineFourthWall, pruneFourthWall } from "./fourthwall.js?v=125";
-import { locationActivityContext, locationFactualReply, deliberateCaretakerRequest, deliberationContext, replyContradictsLocation, scrubCaretakerNameText, scrubIntroducedName, caretakerNameReply, pruneDeliberation } from "./deliberation.js?v=125";
-import { intelligenceContext, intelligenceSummary, intelligenceFactualReply, offlineIntelligence, pruneIntelligence } from "./intelligence.js?v=125";
-import { worldModelContext, worldModelSummary, worldFactualReply } from "./worldmodel.js?v=125";
-import { ecosystemContext, ecosystemSummary, ecosystemFactualReply, offlineEcosystem, pruneEcosystem } from "./ecosystem.js?v=125";
-import { learningContext, learningSummary, learningFactualReply, offlineLearning, pruneLearning, verifyReply } from "./learning.js?v=125";
-import { neuralContext, neuralSummary, neuralFactualReply, offlineNeural, pruneNeural } from "./neural.js?v=125";
-import { conceptsContext, conceptsSummary, conceptsFactualReply, offlineConcepts, pruneConcepts } from "./concepts.js?v=125";
-import { recurrentContext, recurrentSummary, recurrentFactualReply, offlineRecurrent, pruneRecurrent, observeLanguage } from "./recurrent.js?v=125";
-import { resourcesContext, resourcesSummary, resourcesFactualReply, offlineResources, pruneResources } from "./resources.js?v=125";
-import { extremeContext, extremeSummary, extremeFactualReply, offlineExtreme, pruneExtreme } from "./extreme.js?v=125";
-import { lifeContext, lifeSummary, lifeFactualReply, offlineLife, pruneLife } from "./life.js?v=125";
-import { workspaceContext, workspaceSummary, workspaceFactualReply, offlineWorkspace, pruneWorkspace } from "./workspace.js?v=125";
-import { beyondContext, beyondSummary, beyondFactualReply, offlineBeyond, pruneBeyond } from "./beyond.js?v=125";
-import { singularityContext, singularitySummary, singularityFactualReply, offlineSingularity, pruneSingularity, ensureSingularity } from "./singularity.js?v=125";
-import { ensureVoice, pruneVoice, setVoiceEnabled, unlockVoice, stopVoice, vocalise, voiceSummary, voiceContext, voiceFactualReply, noteVoiceInteraction, createThoughtVoiceState, clearThoughtVoiceQueue, queueThoughtVoice, serviceThoughtBubbleVoice } from "./voice.js?v=125";
+} from "./world.js?v=126";
+import { LESSONS } from "./science.js?v=126";
+import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=126";
+import { drawWorld, project, unproject, computeFraming } from "./render.js?v=126";
+import { portraitSVG } from "./sprite.js?v=126";
+import { getPoliticalSummary } from "./politics.js?v=126";
+import { recordEmotionExperience } from "./emotion.js?v=126";
+import { consciousnessContext, offlineConsciousness, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=126";
+import { embodimentContext, embodimentSummary, pruneEmbodiment } from "./embodiment.js?v=126";
+import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=126";
+import { homeContext, pruneHome, ensureHome } from "./home.js?v=126";
+import { tvContext, offlineTv, pruneTv, tvFallbackReply } from "./tv.js?v=126";
+import { rsiContext, offlineRsi, pruneRsi, rsiSummary } from "./rsi.js?v=126";
+import { internetContext, offlineInternet, pruneInternet, noteChatTopic, internetSummary } from "./internet.js?v=126";
+import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply, mindcodeSummary } from "./mindcode.js?v=126";
+import { fourthWallContext, fourthWallSummary, metaFactualReply, noteGameVersion, noteSessionStart, notePause, offlineFourthWall, pruneFourthWall } from "./fourthwall.js?v=126";
+import { locationActivityContext, locationFactualReply, deliberateCaretakerRequest, deliberationContext, replyContradictsLocation, scrubCaretakerNameText, scrubIntroducedName, caretakerNameReply, pruneDeliberation } from "./deliberation.js?v=126";
+import { intelligenceContext, intelligenceSummary, intelligenceFactualReply, offlineIntelligence, pruneIntelligence } from "./intelligence.js?v=126";
+import { worldModelContext, worldModelSummary, worldFactualReply } from "./worldmodel.js?v=126";
+import { ecosystemContext, ecosystemSummary, ecosystemFactualReply, offlineEcosystem, pruneEcosystem } from "./ecosystem.js?v=126";
+import { learningContext, learningSummary, learningFactualReply, offlineLearning, pruneLearning, verifyReply } from "./learning.js?v=126";
+import { neuralContext, neuralSummary, neuralFactualReply, offlineNeural, pruneNeural } from "./neural.js?v=126";
+import { conceptsContext, conceptsSummary, conceptsFactualReply, offlineConcepts, pruneConcepts } from "./concepts.js?v=126";
+import { recurrentContext, recurrentSummary, recurrentFactualReply, offlineRecurrent, pruneRecurrent, observeLanguage } from "./recurrent.js?v=126";
+import { resourcesContext, resourcesSummary, resourcesFactualReply, offlineResources, pruneResources } from "./resources.js?v=126";
+import { extremeContext, extremeSummary, extremeFactualReply, offlineExtreme, pruneExtreme } from "./extreme.js?v=126";
+import { lifeContext, lifeSummary, lifeFactualReply, offlineLife, pruneLife } from "./life.js?v=126";
+import { workspaceContext, workspaceSummary, workspaceFactualReply, offlineWorkspace, pruneWorkspace } from "./workspace.js?v=126";
+import { beyondContext, beyondSummary, beyondFactualReply, offlineBeyond, pruneBeyond } from "./beyond.js?v=126";
+import { singularityContext, singularitySummary, singularityFactualReply, offlineSingularity, pruneSingularity, ensureSingularity } from "./singularity.js?v=126";
+import { ensureVoice, pruneVoice, setVoiceEnabled, unlockVoice, stopVoice, vocalise, voiceSummary, voiceContext, voiceFactualReply, noteVoiceInteraction, createThoughtVoiceState, clearThoughtVoiceQueue, queueThoughtVoice, serviceThoughtBubbleVoice } from "./voice.js?v=126";
 
 const SAVE_KEY = "throng-one-world-v1";
 const TOMMY_AI_URL = "https://tommy-ai.meric-hapci.workers.dev/";
@@ -600,7 +600,7 @@ function caretakerReturned() {
   }
 }
 
-const GAME_VERSION = "v125";
+const GAME_VERSION = "v126";
 const thoughtVoiceState = createThoughtVoiceState();
 let syncStatusText = "";
 // Live connection indicator: green only when Tommy's cloud/chat has
@@ -1515,10 +1515,18 @@ function resize() {
   // is the floor so the keyboard (visual viewport only) never
   // shrinks/reframes the world.
   const stageEl = document.getElementById("stage");
+  // v126: canvas CSS overscans past the (possibly short) iOS
+  // standalone layout viewport so the world fills the physical
+  // bottom. Frame/back the canvas at its real overscanned size;
+  // controls stay anchored to the visible viewport in CSS.
   const wpx = Math.round(Math.max(window.innerWidth || 0,
-    stageEl?.clientWidth || 0, document.documentElement.clientWidth || 0));
-  const hpx = Math.round(Math.max(window.innerHeight || 0,
-    stageEl?.clientHeight || 0, document.documentElement.clientHeight || 0));
+    stageEl?.clientWidth || 0, canvas.clientWidth || 0,
+    document.documentElement.clientWidth || 0));
+  const visibleH = Math.round(Math.max(window.innerHeight || 0,
+    stageEl?.clientHeight || 0,
+    document.documentElement.clientHeight || 0));
+  const hpx = Math.round(Math.max(visibleH, canvas.clientHeight || 0));
+  window.__throngOverscan = Math.max(0, hpx - visibleH);
   // Measure real safe-area insets for the canvas bubble safe area.
   try {
     let probe = document.getElementById("safe-probe");
@@ -1548,7 +1556,11 @@ function resize() {
   // v101: same v92 scale, anchored so the diamond bottom tip
   // reaches the viewport bottom (old bottom-filled screenshot),
   // instead of centred at ~87% with a dark band under it.
-  view = computeFraming(wpx, hpx, COLS, ROWS);
+  // Frame the diamond to the visible viewport (world position and
+  // scale unchanged), then extend the painted height into the
+  // overscan so background/trees fill the physical bottom band.
+  view = computeFraming(wpx, visibleH, COLS, ROWS);
+  view.h = hpx;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.imageSmoothingEnabled = false;
   measureBottomBar();
