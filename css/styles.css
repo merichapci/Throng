@@ -776,3 +776,27 @@ html{background:#17463a}
   #world-clock{overflow:hidden}
   #world-date,#world-time{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
+
+/* v132 targeted optimisation only. Portrait iPhone fit, stage,
+   canvas overscan, pills, bottom bar and talk shortcut untouched. */
+/* Toast text is summarised in JS; no unreachable internal scroll. */
+#toast{overflow:hidden}
+/* Panels keep their own scroll; no chaining into page rubber-band. */
+#panel,#log-panel,#journal-panel,#memorial{overscroll-behavior:contain}
+@media (orientation:landscape) and (max-height:500px){
+  /* Journal/log clear clock + population badge row in landscape. */
+  #log-panel,#journal-panel{
+    top:calc(env(safe-area-inset-top) + 112px);
+    max-height:calc(100dvh - env(safe-area-inset-top) - 112px - var(--bottom-clearance) - 8px)}
+  /* Keyboard talk bar sits above keyboard; hide top controls it
+     would otherwise cover until the keyboard closes. */
+  body.keyboard-open #toolbar,
+  body.keyboard-open #pop-badge,
+  body.keyboard-open #live-status,
+  body.keyboard-open #world-clock{visibility:hidden}
+}
+/* Very narrow screens: live/date pills share width, never overlap. */
+@media (max-width:300px){
+  #live-status{max-width:calc(50vw - 18px)}
+  #world-clock{max-width:calc(50vw - 18px)}
+}

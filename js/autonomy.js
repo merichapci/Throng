@@ -3,10 +3,10 @@
 // initiative — all locally, with no extra cloud calls. The caretaker is
 // a friend and helper, not a controller. This simulates self-direction;
 // it is not a claim of real consciousness or free will.
-import { recordInnerEpisode } from "./consciousness.js?v=131";
-import { phaseName } from "./embodiment.js?v=131";
-import { ensureHome, homeDirective, storeAtHome } from "./home.js?v=131";
-import { tvDirective } from "./tv.js?v=131";
+import { recordInnerEpisode } from "./consciousness.js?v=132";
+import { phaseName } from "./embodiment.js?v=132";
+import { ensureHome, homeDirective, storeAtHome } from "./home.js?v=132";
+import { tvDirective } from "./tv.js?v=132";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
