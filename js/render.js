@@ -1,7 +1,9 @@
 // Isometric renderer: checkered-green diamond clearing, royal-blue
 // zigzag river down the left, grey-blue rocks, round pixel trees.
-import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=97";
-import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=97";
+import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=98";
+import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=98";
+import { seasonForDate } from "./ecosystem.js?v=98";
+const seasonOf = (w) => w?.ecosystem?.season || w?.environment?.season || seasonForDate().name;
 
 export function project(v, x, y) {
   return { sx: v.ox + (x - y) * (v.tw / 2), sy: v.oy + (x + y) * (v.th / 2) };
@@ -12,7 +14,7 @@ export function unproject(v, sx, sy) {
   return { x: (a + b) / 2, y: (b - a) / 2 };
 }
 
-function drawTree(ctx, sx, sy, s, seed, dark) {
+function drawTree(ctx, sx, sy, s, seed, dark, season = "summer") {
   ctx.fillStyle = "rgba(0,0,0,0.16)";
   ctx.beginPath();
   ctx.ellipse(sx, sy + 1.5 * s, 13 * s, 4 * s, 0, 0, Math.PI * 2);
@@ -23,8 +25,14 @@ function drawTree(ctx, sx, sy, s, seed, dark) {
   ctx.fillRect(sx + 0.6 * s, sy - 12 * s, 1.6 * s, 12 * s);
   const blobs = [[0, -26, 15], [-11, -19, 11], [11, -19, 11],
     [-6, -31, 10], [7, -32, 10], [0, -17, 12]];
-  const greens = dark ? ["#1d5c38", "#256b41", "#2c7a49"]
-    : ["#2e7d3f", "#3a9a4c", "#4cb85c"];
+  const greens = season === "autumn"
+    ? (dark ? ["#8a4b24", "#a85a28", "#c47a2e"] : ["#c46a2a", "#d98a35", "#b8542e"])
+    : season === "winter"
+      ? (dark ? ["#274d3d", "#2f5c48", "#3a6b54"] : ["#356854", "#427a60", "#528a6c"])
+      : season === "spring"
+        ? (dark ? ["#256b41", "#2f8a4e", "#3fae5f"] : ["#3a9a4c", "#55c46a", "#7ed98a"])
+        : dark ? ["#1d5c38", "#256b41", "#2c7a49"]
+        : ["#2e7d3f", "#3a9a4c", "#4cb85c"];
   for (let i = 0; i < blobs.length; i++) {
     const b = blobs[i];
     ctx.fillStyle = greens[(i + seed) % greens.length];
@@ -32,7 +40,9 @@ function drawTree(ctx, sx, sy, s, seed, dark) {
     ctx.arc(sx + b[0] * s, sy + b[1] * s, b[2] * s, 0, Math.PI * 2);
     ctx.fill();
   }
-  ctx.fillStyle = dark ? "#3f9e5f" : "#74d97e";
+  ctx.fillStyle = season === "winter" ? "rgba(240,248,255,0.85)"
+    : season === "autumn" ? "#e8a84e" : season === "spring" ? "#ffd7e8"
+    : dark ? "#3f9e5f" : "#74d97e";
   for (let i = 0; i < 9; i++) {
     const hx = sx + (hash(seed * 31 + i) - 0.5) * 30 * s;
     const hy = sy - (16 + hash(seed * 57 + i) * 20) * s;
@@ -364,7 +374,7 @@ function drawEgg(ctx, sx, sy, s, egg) {
   ctx.restore();
 }
 
-function drawHouse(ctx,sx,sy,s,time,occupied){
+function drawHouse(ctx,sx,sy,s,time,occupied,condition=100){
   ctx.save();
   const bob=Math.sin(time*1.2)*0.35*s;
   ctx.fillStyle="rgba(0,0,0,0.22)";ctx.beginPath();ctx.ellipse(sx,sy+2*s,17*s,6*s,0,0,Math.PI*2);ctx.fill();
@@ -381,6 +391,9 @@ function drawHouse(ctx,sx,sy,s,time,occupied){
   ctx.fillStyle=occupied?"#ffd97a":"#c9b489";
   ctx.fillRect(sx-10*s,sy-13*s+bob,4*s,4*s);ctx.fillRect(sx+6*s,sy-13*s+bob,4*s,4*s);
   ctx.fillStyle="#ffe8a8";ctx.font=`bold ${Math.max(8,8*s)}px sans-serif`;ctx.textAlign="center";
+  if(condition<72){ctx.strokeStyle="rgba(40,26,18,0.85)";ctx.lineWidth=1.4*s;ctx.beginPath();
+    ctx.moveTo(sx-8*s,sy-24*s+bob);ctx.lineTo(sx-4*s,sy-17*s+bob);ctx.lineTo(sx-7*s,sy-10*s+bob);ctx.stroke();
+    ctx.fillStyle="#ffd97a";ctx.font=`bold ${Math.max(8,7*s)}px sans-serif`;ctx.fillText("🔧",sx+13*s,sy-24*s+bob);}
   ctx.fillText(occupied?"🏠":"⌂",sx,sy-35*s+bob);ctx.restore();
 }
 function drawFood(ctx, sx, sy, s, id) {
@@ -400,7 +413,7 @@ function drawFood(ctx, sx, sy, s, id) {
   ctx.fill();
 }
 
-function drawCarousel(ctx,sx,sy,scale,time,spinning=false){
+function drawCarousel(ctx,sx,sy,scale,time,spinning=false,condition=100){
  const angle=spinning?time*2.35:0;
  ctx.save();
  ctx.fillStyle="rgba(20,35,25,.3)";ctx.beginPath();ctx.ellipse(sx,sy+5*scale,27*scale,9*scale,0,0,Math.PI*2);ctx.fill();
@@ -421,12 +434,15 @@ function drawCarousel(ctx,sx,sy,scale,time,spinning=false){
  ctx.fillStyle="#f6e5b4";ctx.beginPath();ctx.moveTo(sx,sy-46*scale);ctx.lineTo(sx-17*scale,sy-29*scale);ctx.lineTo(sx+17*scale,sy-29*scale);ctx.closePath();ctx.fill();
  ctx.fillStyle="#d95761";ctx.beginPath();ctx.moveTo(sx,sy-46*scale);ctx.lineTo(sx-6*scale,sy-29*scale);ctx.lineTo(sx+2*scale,sy-29*scale);ctx.closePath();ctx.fill();
  ctx.fillStyle="#ffe27a";ctx.beginPath();ctx.arc(sx,sy-46*scale,3.5*scale,0,Math.PI*2);ctx.fill();
+ if(condition<72){ctx.fillStyle="#ffd97a";ctx.font=`bold ${Math.max(9,8*scale)}px sans-serif`;ctx.textAlign="center";ctx.fillText("🔧",sx+20*scale,sy-38*scale);}
  // tiny lights around the rim twinkle while it is moving
  for(let n=0;n<8;n++){const a=n*Math.PI/4+angle;ctx.fillStyle=spinning?"#fff4a8":"#e9c979";ctx.beginPath();ctx.arc(sx+Math.cos(a)*23*scale,sy-20*scale+Math.sin(a)*7*scale,1.3*scale,0,Math.PI*2);ctx.fill();}
  ctx.restore();
 }
 
 export function drawWorld(ctx, v, w, particles, time, selectedId, caretakerLooking = false) {
+  const season = seasonOf(w);
+  const eco = w.ecosystem || {};
   const grad = ctx.createLinearGradient(0, 0, 0, v.h);
   grad.addColorStop(0, "#17463a");
   grad.addColorStop(0.55, "#1e5540");
@@ -445,6 +461,9 @@ export function drawWorld(ctx, v, w, particles, time, selectedId, caretakerLooki
       const blotch = hash(Math.floor(x / 4) * 13 + Math.floor(y / 4) * 7);
       let fill;
       if (isRiver(x + 0.5, y + 0.5)) fill = (x + y) % 2 === 0 ? "#1d46d8" : "#1a3fc4";
+      else if (season === "winter") fill = (x + y) % 2 === 0 ? "#7d9a84" : "#74917c";
+      else if (season === "autumn") fill = (x + y) % 2 === 0 ? "#6d7f3a" : "#647637";
+      else if (season === "spring") fill = (x + y) % 2 === 0 ? "#63a24c" : "#5a9645";
       else if (blotch > 0.78) fill = (x + y) % 2 === 0 ? "#527f3d" : "#4c7838";
       else if (blotch < 0.16) fill = (x + y) % 2 === 0 ? "#67984e" : "#609148";
       else fill = (x + y) % 2 === 0 ? "#5b8c45" : "#548240";
@@ -458,7 +477,7 @@ export function drawWorld(ctx, v, w, particles, time, selectedId, caretakerLooki
     }
   }
   // A continuous water ribbon ties the diamond tiles into one river.
-  ctx.save(); ctx.strokeStyle = "#2459d9"; ctx.lineWidth = Math.max(7, v.tw * 0.34);
+  ctx.save(); ctx.strokeStyle = "#2459d9"; ctx.lineWidth = Math.max(5, v.tw * (0.2 + (eco.riverLevel ?? 50) / 100 * 0.28));
   ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.beginPath();
   for (let y = 0; y <= ROWS; y += 0.25) {
     const p = project(v, riverCenter(y), y);
@@ -485,6 +504,43 @@ export function drawWorld(ctx, v, w, particles, time, selectedId, caretakerLooki
       ctx.stroke();
     }
   }
+  // Worn paths: the land remembers where his paws go (v98).
+  for (const [key, wear] of Object.entries(eco.paths || {})) {
+    if (!(wear > 0.18)) continue;
+    const [px, py] = key.split(":").map(Number);
+    if (!Number.isFinite(px) || !Number.isFinite(py) || isRiver(px + 0.5, py + 0.5)) continue;
+    const p = project(v, px + 0.5, py + 0.5);
+    ctx.fillStyle = `rgba(150,124,82,${(wear * 0.34).toFixed(3)})`;
+    ctx.beginPath();
+    ctx.ellipse(p.sx, p.sy, v.tw * 0.3, v.th * 0.3, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  // Berry patches: tended bushes whose size/colour show growth & health.
+  for (const patch of (eco.patches || [])) {
+    const p = project(v, patch.x, patch.y);
+    const scale = (v.tw / 30) * (0.55 + (patch.growth ?? 50) / 110);
+    ctx.fillStyle = "rgba(25,45,34,.22)";
+    ctx.beginPath(); ctx.ellipse(p.sx, p.sy + 2 * scale, 9 * scale, 3.4 * scale, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = (patch.health ?? 80) < 40 ? "#6d7a3a"
+      : season === "winter" ? "#3d6b52" : season === "autumn" ? "#8a6a2e" : "#2f7d45";
+    for (const [ox, oy, r] of [[0, -6, 7], [-6, -3, 5], [6, -3, 5]]) {
+      ctx.beginPath(); ctx.arc(p.sx + ox * scale, p.sy + oy * scale, r * scale, 0, Math.PI * 2); ctx.fill();
+    }
+    if ((patch.fruit ?? 0) > 0.6 && season !== "winter") {
+      ctx.fillStyle = "#e23b4e";
+      for (let i = 0; i < 4; i++) {
+        ctx.beginPath();
+        ctx.arc(p.sx + (hash(patch.x * 7 + i) - 0.5) * 11 * scale,
+          p.sy - (3 + hash(patch.y * 11 + i) * 6) * scale, 1.5 * scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+  // Snow cover settles over the clearing in winter.
+  if ((eco.snowCover ?? 0) > 8) {
+    ctx.fillStyle = `rgba(238,246,255,${Math.min(0.34, (eco.snowCover / 100) * 0.4).toFixed(3)})`;
+    ctx.fillRect(0, 0, v.w, v.h);
+  }
   // Living sky: darkness/dusk tint and rain over the clearing (under
   // creatures and bubbles, so Tommy and his words stay readable).
   const env = w.environment || {};
@@ -493,15 +549,66 @@ export function drawWorld(ctx, v, w, particles, time, selectedId, caretakerLooki
     ctx.fillStyle = `rgba(10,18,54,${((0.82 - light) * 0.42).toFixed(3)})`;
     ctx.fillRect(0, 0, v.w, v.h);
   }
-  if (env.weather === "rain" || env.weather === "drizzle") {
-    const drops = env.weather === "rain" ? 110 : 55;
+  if (env.weather === "snow") {
+    ctx.fillStyle = "rgba(255,255,255,0.85)";
+    for (let i = 0; i < 90; i++) {
+      const rx = ((hash(i * 4.3) * (v.w + 60) + time * (10 + (env.wind || 0) * 26)) % (v.w + 60)) - 30;
+      const ry = (hash(i * 8.7) * v.h + time * 42) % v.h;
+      ctx.beginPath(); ctx.arc(rx + Math.sin(time * 2 + i) * 4, ry, 1.6, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+  if (season === "autumn" && env.weather !== "rain" && env.weather !== "storm") {
+    for (let i = 0; i < 26; i++) {
+      const rx = ((hash(i * 5.9) * (v.w + 60) + time * (16 + (env.wind || 0) * 30)) % (v.w + 60)) - 30;
+      const ry = (hash(i * 6.3) * v.h + time * 30) % v.h;
+      ctx.fillStyle = i % 2 ? "rgba(216,138,53,0.8)" : "rgba(184,84,46,0.8)";
+      ctx.save(); ctx.translate(rx, ry); ctx.rotate(time + i);
+      ctx.fillRect(-2.4, -1.2, 4.8, 2.4); ctx.restore();
+    }
+  }
+  // Small life: birds, insects, fish — ambient, subtle, under bubbles.
+  {
+    const small = eco.smallLife || {};
+    const unit0 = v.tw / 30;
+    if ((small.birds ?? 0) > 0.3 && light > 0.35) {
+      ctx.strokeStyle = "rgba(30,45,40,0.75)"; ctx.lineWidth = Math.max(1.2, unit0 * 0.9);
+      for (let i = 0; i < Math.round(small.birds * 4); i++) {
+        const bx = ((hash(i * 13.7) * (v.w + 120) + time * (26 + i * 7)) % (v.w + 120)) - 60;
+        const by = v.h * (0.14 + hash(i * 3.3) * 0.2) + Math.sin(time * 2 + i * 2) * 6;
+        const flap = Math.sin(time * 9 + i * 2.4) * 3.4 * unit0;
+        ctx.beginPath();
+        ctx.moveTo(bx - 5 * unit0, by - flap); ctx.lineTo(bx, by);
+        ctx.lineTo(bx + 5 * unit0, by - flap); ctx.stroke();
+      }
+    }
+    if ((small.insects ?? 0) > 0.4 && light > 0.4) {
+      ctx.fillStyle = "rgba(255,240,170,0.85)";
+      for (let i = 0; i < Math.round(small.insects * 10); i++) {
+        const gx = 4 + hash(i * 7.1) * 16, gy = 4 + hash(i * 9.4) * 16;
+        if (isRiver(gx, gy)) continue;
+        const p = project(v, gx + Math.sin(time * 1.7 + i * 3) * 0.35,
+          gy + Math.cos(time * 1.3 + i * 2) * 0.35);
+        ctx.beginPath(); ctx.arc(p.sx, p.sy - 8 * unit0, 1.3, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+    if ((small.fish ?? 0) > 0.4) {
+      ctx.fillStyle = "rgba(190,225,255,0.8)";
+      for (let i = 0; i < Math.round(small.fish * 5); i++) {
+        const fy = 8 + ((hash(i * 11.3) * 9 + time * 0.14) % 9);
+        const p = project(v, riverCenter(fy) + Math.sin(time * 2 + i * 4) * 0.35, fy);
+        ctx.beginPath(); ctx.ellipse(p.sx, p.sy, 3.2 * unit0, 1.4 * unit0, 0.4, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  }
+  if (env.weather === "rain" || env.weather === "drizzle" || env.weather === "storm") {
+    const drops = env.weather === "storm" ? 150 : env.weather === "rain" ? 110 : 55;
     const slant = 3 + (env.wind || 0.25) * 7;
     ctx.strokeStyle = env.weather === "rain" ? "rgba(170,205,255,0.5)" : "rgba(170,205,255,0.34)";
     ctx.lineWidth = 1.1;
     ctx.beginPath();
     for (let i = 0; i < drops; i++) {
       const rx = ((hash(i * 3.7) * (v.w + 80) + time * (24 + (env.wind || 0) * 40)) % (v.w + 80)) - 40;
-      const ry = ((hash(i * 9.1) * v.h + time * (env.weather === "rain" ? 330 : 190)) % v.h);
+      const ry = ((hash(i * 9.1) * v.h + time * (env.weather === "storm" ? 430 : env.weather === "rain" ? 330 : 190)) % v.h);
       ctx.moveTo(rx, ry);
       ctx.lineTo(rx + slant, ry + (env.weather === "rain" ? 13 : 8));
     }
@@ -526,10 +633,10 @@ export function drawWorld(ctx, v, w, particles, time, selectedId, caretakerLooki
   let visibleThoughtBubbles = 0;
   const deferredBubbles = []; // drawn last, topmost (v92)
   for (const e of ents) {
-    if (e.k === "tree") { const p = project(v, e.x, e.y); drawTree(ctx, p.sx, p.sy, e.s, e.seed, e.dark); }
+    if (e.k === "tree") { const p = project(v, e.x, e.y); drawTree(ctx, p.sx, p.sy, e.s, e.seed, e.dark, season); }
     else if (e.k === "rock") { const p = project(v, e.x, e.y); drawRock(ctx, p.sx, p.sy, e.s, e.seed); }
-    else if (e.k === "house") { const p=project(v,e.o.x,e.o.y); drawHouse(ctx,p.sx,p.sy,unit*1.15,time,(w.creatures||[]).some(c=>c.insideHouseId===e.o.id)); }
-    else if(e.k==="carousel"){const p=project(v,e.o.x,e.o.y);drawCarousel(ctx,p.sx,p.sy,unit*1.05,time,(w.creatures||[]).some(c=>(c.carouselRideTimer||0)>0));}
+    else if (e.k === "house") { const p=project(v,e.o.x,e.o.y); drawHouse(ctx,p.sx,p.sy,unit*1.15,time,(w.creatures||[]).some(c=>c.insideHouseId===e.o.id),e.o.condition??100); }
+    else if(e.k==="carousel"){const p=project(v,e.o.x,e.o.y);drawCarousel(ctx,p.sx,p.sy,unit*1.05,time,(w.creatures||[]).some(c=>(c.carouselRideTimer||0)>0),e.o.condition??100);}
     else if (e.k === "robot") {
       const p=project(v,e.o.x,e.o.y),scale=unit;
       ctx.save();ctx.fillStyle="rgba(25,45,34,.25)";ctx.beginPath();ctx.ellipse(p.sx,p.sy+2*scale,7*scale,3*scale,0,0,Math.PI*2);ctx.fill();
@@ -538,6 +645,7 @@ export function drawWorld(ctx, v, w, particles, time, selectedId, caretakerLooki
       ctx.fillStyle="#263746";ctx.fillRect(p.sx-3*scale,p.sy-7*scale,2*scale,2*scale);ctx.fillRect(p.sx+1*scale,p.sy-7*scale,2*scale,2*scale);
       ctx.strokeStyle="#526777";ctx.lineWidth=1.5*scale;ctx.strokeRect(p.sx-5*scale,p.sy-9*scale,10*scale,8*scale);
       ctx.fillStyle="#f4df9a";ctx.fillRect(p.sx-1*scale,p.sy-12*scale,2*scale,3*scale);
+      if((e.o.condition??100)<72||e.o.task==="repairing"){ctx.fillStyle="#ffd97a";ctx.font=`bold ${Math.max(8,7*scale)}px sans-serif`;ctx.textAlign="center";ctx.fillText("🔧",p.sx+8*scale,p.sy-12*scale);}
       ctx.restore();
     }
     else if (e.k === "technology") {
@@ -558,6 +666,7 @@ export function drawWorld(ctx, v, w, particles, time, selectedId, caretakerLooki
         ctx.fillRect(p.sx-8*scale,p.sy-12*scale,16*scale,12*scale);
         ctx.fillStyle="#f7e7ae";ctx.fillRect(p.sx-4*scale,p.sy-9*scale,3*scale,3*scale);ctx.fillRect(p.sx+2*scale,p.sy-9*scale,3*scale,3*scale);
         ctx.strokeStyle="#684f34";ctx.lineWidth=2*scale;ctx.strokeRect(p.sx-8*scale,p.sy-12*scale,16*scale,12*scale);
+        if((e.o.condition??100)<72){ctx.fillStyle="#ffd97a";ctx.font=`bold ${Math.max(8,7*scale)}px sans-serif`;ctx.textAlign="center";ctx.fillText("🔧",p.sx+11*scale,p.sy-14*scale);}
       }
       ctx.restore();
     }

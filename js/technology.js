@@ -60,7 +60,9 @@ export function technologyCycle(w,dt){
   while(t.farmTimer>=18){
    t.farmTimer-=18;
    const farms=t.structures.filter(s=>s.kind==="farm");
-   for(const farm of farms){
+   const seasonGrowth = { winter: 0.2, spring: 1.2, summer: 1.1, autumn: 0.65 }[w.ecosystem?.season] ?? 1;
+   if (Math.random() > seasonGrowth) { t.automationTicks++; }
+   else for(const farm of farms){
     if((w.foods||[]).length>=Math.min(65,18+Math.floor((w.creatures||[]).length/2)))break;
     w.foods ||= [];
     w.foods.push({id:w.nextId++,x:farm.x+(Math.random()-.5)*.8,y:farm.y+(Math.random()-.5)*.8,source:"seed-farm"});
@@ -85,7 +87,9 @@ export function technologyCycle(w,dt){
  t.robotTimer+=dt;
  for(const robot of t.robots){
   robot.taskTimer=Math.max(0,(robot.taskTimer||0)-dt);
-  if(robot.role==="gatherer"){
+  if(robot.task==="charging"){
+   robot.tx=12;robot.ty=10;
+  } else if(robot.role==="gatherer"){
    if(robot.task!=="collecting"||robot.taskTimer<=0){
     const target=(w.foods||[]).filter(f=>!f.robotClaimed).sort((a,b)=>Math.hypot(a.x-robot.x,a.y-robot.y)-Math.hypot(b.x-robot.x,b.y-robot.y))[0];
     if(target){robot.targetFoodId=target.id;target.robotClaimed=robot.id;robot.tx=target.x;robot.ty=target.y;robot.task="collecting";robot.taskTimer=5;}
@@ -104,6 +108,11 @@ export function technologyCycle(w,dt){
    robot.task="researching";robot.work+=dt;
    robot.tx=15+Math.sin((w.simTime||0)*0.12)*2;robot.ty=8+Math.cos((w.simTime||0)*0.12)*2;
    if(robot.work>=20){robot.work-=20;t.resources.research++;robot.cycles++;for(const c of (w.creatures||[])){if(c.scholar&&Number.isFinite(c.scholar.nextStudyAt))c.scholar.nextStudyAt=Math.max(w.simTime||0,c.scholar.nextStudyAt-2);}}
+  } else if(robot.task==="repairing"&&robot.repairTargetId){
+   // Tommy directed his builder robot to help mend something (v98):
+   // go there and work; ecosystemCycle applies the repair itself.
+   robot.work+=dt;
+   if((robot.condition??86)<45||(robot.energy??80)<=8){robot.repairTargetId="";robot.task="charging";}
   } else if(robot.role==="builder"){
    robot.task="constructing";robot.work+=dt;robot.tx=13+Math.sin((w.simTime||0)*0.08)*1.5;robot.ty=7+Math.cos((w.simTime||0)*0.08)*1.5;
    if(robot.work>=45){robot.work-=45;

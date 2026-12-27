@@ -6,7 +6,8 @@
 // questions about it deterministically, and feeds a topic-sliced slice
 // into chat context. Robots are machines he made — not companions; the
 // alone experiment is unchanged. No extra cloud calls.
-import { recordInnerEpisode } from "./consciousness.js?v=97";
+import { recordInnerEpisode } from "./consciousness.js?v=98";
+import { ecosystemSummary } from "./ecosystem.js?v=98";
 
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const arr = (v) => (Array.isArray(v) ? v.filter(isObj) : []);
@@ -171,6 +172,7 @@ export function worldModelSummary(c, w) {
       research: Math.round(finite(resources.research)),
       builds: Math.round(finite(resources.builds)),
     },
+    ecosystem: (() => { try { return ecosystemSummary(c, w); } catch { return null; } })(),
     simTime: finite(w?.simTime),
     simDay: Math.floor(finite(w?.simTime) / SIM_DAY),
   };
@@ -430,7 +432,14 @@ export function worldModelContext(c, w, message = "") {
   const s = worldModelSummary(c, w);
   const lower = String(message || "").toLowerCase();
   let text;
-  if (/robot|crate|structure|building|invention|technology|built|made/.test(lower)) {
+  if (/season|winter|spring|summer|autumn|ecosystem|ecology|soil|drought|frost|storm|snow|fix|repair|broken|damage/.test(lower) && s.ecosystem) {
+    const eco = s.ecosystem;
+    text = `My living world: ${eco.seasonIcon} ${eco.seasonLabel} (${eco.monthName}), ${eco.weather}, ${eco.temperature}°C; ` +
+      `soil ${eco.soilMoisture}/100, river ${eco.riverLevel}/100, ${eco.healthyPatches} healthy berry patches, ` +
+      `${eco.ripeBerries} lots of ripe berries, stored food ${eco.storedFood}. ` +
+      (eco.repairNeeds.length ? `Needs my repair: ${eco.repairNeeds.map(n => `${n.label} (${n.condition}/100)`).join(", ")}. ` : `Nothing badly broken. `) +
+      `I fix my own world myself, house first, and I plan around the season — never hedge.`;
+  } else if (/robot|crate|structure|building|invention|technology|built|made/.test(lower)) {
     text = `My world model: I have ${plural(s.robots.length, "robot")}` +
       (s.robots.length ? ` (${s.robots.map(r => `${r.name} the ${r.role}, ${r.task}, ${r.cycles} jobs`).join("; ")})` : "") +
       `, structures: ${structuresLine(s)}, inventions: ${s.inventions.map(i => i.name).join(", ") || "none yet"}. ` +

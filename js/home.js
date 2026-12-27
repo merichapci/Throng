@@ -5,8 +5,8 @@
 // the house and world look exactly as before. It is noticeable only
 // through Tommy's thoughts, choices, journal and chat replies.
 // Everything runs locally; no extra cloud calls.
-import { recordInnerEpisode } from "./consciousness.js?v=97";
-import { phaseName } from "./embodiment.js?v=97";
+import { recordInnerEpisode } from "./consciousness.js?v=98";
+import { phaseName } from "./embodiment.js?v=98";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -366,7 +366,9 @@ export function homeCycle(c, w, dtRaw) {
   i.light = clamp(30 + i.fireplace * 0.45 + (e.light ?? 0.7) * 35, 15, 100);
   i.quiet = clamp(88 - (e.wind ?? 0.2) * 26 - (e.weather === "rain" ? 12 : 0) + i.insulation * 0.12, 20, 100);
   i.comfort = clamp((i.warmth + i.dryness + i.softness + i.bed + i.quiet) / 5, 0, 100);
-  if (e.weather === "rain") i.condition = clamp(i.condition - dt * 0.008, 35, 100);
+  if (e.weather === "storm") i.condition = clamp(i.condition - dt * 0.03, 5, 100);
+  else if (e.weather === "rain") i.condition = clamp(i.condition - dt * 0.008, 20, 100);
+  else if (e.weather === "snow") i.condition = clamp(i.condition - dt * 0.004, 20, 100);
 
   // --- inside vs outside: the contrast he understands in his body ---
   h.knowledge.insideOutside = growTo1(h.knowledge.insideOutside,

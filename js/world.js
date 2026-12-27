@@ -1,23 +1,24 @@
-import { ensureCognition, cognitiveCycle, cognitiveActionBias, cognitiveCompareOptions, cognitiveOutcome, cognitiveUnderstandLanguage } from "./cognition.js?v=97";
-import { ensureEvolution, evolutionCycle, evolutionActionBias, evolutionOutcome } from "./evolution.js?v=97";
-import { ensureEmotion, emotionalCycle, recordEmotionExperience } from "./emotion.js?v=97";
-import { ensureScholar, ensureScience, studyCycle } from "./science.js?v=97";
-import { ensureWorkshopWorld, ensureWorkshopCreature, workshopCycle } from "./workshop.js?v=97";
-import { ensureInventionWorld, ensureInventor, inventionCycle } from "./inventions.js?v=97";
-import { ensureTechnologyWorld, technologyCycle } from "./technology.js?v=97";
-import { ensurePoliticsWorld, politicalCycle, politicalActionBias } from "./politics.js?v=97";
-import { ensureConsciousness, consciousnessCycle, consciousnessActionBias, recordInnerEpisode, noteCaretakerInteraction, pruneConsciousness } from "./consciousness.js?v=97";
-import { ensureEnvironment, stepEnvironment, ensureEmbodiment, embodimentCycle, embodimentActionBias, bodySpeedFactor, noteBodyEvent, pruneEmbodiment } from "./embodiment.js?v=97";
-import { ensureAutonomy, autonomyCycle, autonomyActionBias, autonomyDirective, noteAutonomyOutcome, pruneAutonomy } from "./autonomy.js?v=97";
-import { ensureHome, homeCycle, homeActionBias, pruneHome } from "./home.js?v=97";
-import { ensureTv, tvCycle, pruneTv } from "./tv.js?v=97";
-import { ensureRsi, rsiCycle, rsiActionBias, pruneRsi } from "./rsi.js?v=97";
-import { ensureInternet, internetCycle, pruneInternet } from "./internet.js?v=97";
-import { ensureMindcode, mindcodeCycle, mindActionBias, pruneMindcode } from "./mindcode.js?v=97";
-import { ensureFourthWall, fourthWallCycle, pruneFourthWall } from "./fourthwall.js?v=97";
-import { ensureDeliberation, deliberationCycle, pruneDeliberation, scrubCaretakerNameText } from "./deliberation.js?v=97";
-import { ensureIntelligence, intelligenceCycle, intelligenceActionBias, deliberateOptions, noteIntelligenceOutcome, pruneIntelligence } from "./intelligence.js?v=97";
-import { ensureWorldModel, pruneWorldModel, worldModelCycle } from "./worldmodel.js?v=97";
+import { ensureCognition, cognitiveCycle, cognitiveActionBias, cognitiveCompareOptions, cognitiveOutcome, cognitiveUnderstandLanguage } from "./cognition.js?v=98";
+import { ensureEvolution, evolutionCycle, evolutionActionBias, evolutionOutcome } from "./evolution.js?v=98";
+import { ensureEmotion, emotionalCycle, recordEmotionExperience } from "./emotion.js?v=98";
+import { ensureScholar, ensureScience, studyCycle } from "./science.js?v=98";
+import { ensureWorkshopWorld, ensureWorkshopCreature, workshopCycle } from "./workshop.js?v=98";
+import { ensureInventionWorld, ensureInventor, inventionCycle } from "./inventions.js?v=98";
+import { ensureTechnologyWorld, technologyCycle } from "./technology.js?v=98";
+import { ensurePoliticsWorld, politicalCycle, politicalActionBias } from "./politics.js?v=98";
+import { ensureConsciousness, consciousnessCycle, consciousnessActionBias, recordInnerEpisode, noteCaretakerInteraction, pruneConsciousness } from "./consciousness.js?v=98";
+import { ensureEnvironment, stepEnvironment, ensureEmbodiment, embodimentCycle, embodimentActionBias, bodySpeedFactor, noteBodyEvent, pruneEmbodiment } from "./embodiment.js?v=98";
+import { ensureAutonomy, autonomyCycle, autonomyActionBias, autonomyDirective, noteAutonomyOutcome, pruneAutonomy } from "./autonomy.js?v=98";
+import { ensureHome, homeCycle, homeActionBias, pruneHome } from "./home.js?v=98";
+import { ensureTv, tvCycle, pruneTv } from "./tv.js?v=98";
+import { ensureRsi, rsiCycle, rsiActionBias, pruneRsi } from "./rsi.js?v=98";
+import { ensureInternet, internetCycle, pruneInternet } from "./internet.js?v=98";
+import { ensureMindcode, mindcodeCycle, mindActionBias, pruneMindcode } from "./mindcode.js?v=98";
+import { ensureFourthWall, fourthWallCycle, pruneFourthWall } from "./fourthwall.js?v=98";
+import { ensureDeliberation, deliberationCycle, pruneDeliberation, scrubCaretakerNameText } from "./deliberation.js?v=98";
+import { ensureIntelligence, intelligenceCycle, intelligenceActionBias, deliberateOptions, noteIntelligenceOutcome, pruneIntelligence } from "./intelligence.js?v=98";
+import { ensureWorldModel, pruneWorldModel, worldModelCycle } from "./worldmodel.js?v=98";
+import { ensureEcosystemWorld, ensureEcosystemCreature, pruneEcosystem, ecosystemCycle } from "./ecosystem.js?v=98";
 // World model + simulation: autonomous Thronglets that wander, group up,
 // chat, forage, sleep, lay eggs and reproduce in the isometric clearing.
 
@@ -137,6 +138,7 @@ export function seedWorld(now = Date.now()) {
     nextHouseId:2,splats:[],graves:[],removedScenery:[],settlements:[],
     deaths:0,nextId:2,born:0,hatched:0,simTime:0,language:{},log:[],
     environment:{weather:"clear",phase:0.34,weatherTimer:150,wind:0.25,temperature:16,light:0.83,changedAt:-1} };
+  ensureEcosystemWorld(world, now);
   for (const meaning of ["hello","food","friend","love","wonder","thank-you"])
     learnWord(world,tommy,meaning,coinWord(meaning),0.8,true);
   colonyLog(world,"🌱 Tommy wakes alone in a quiet clearing. His story begins.");
@@ -527,18 +529,12 @@ export function stepWorld(w, dt, particles) {
   w.graves = w.graves.filter(grave => grave.age < 180);
   if (w.graves.length > 60) w.graves.splice(0, w.graves.length - 60);
   stepMind(w, dt, particles);
+  ecosystemCycle(w, dt, particles);
   technologyCycle(w, dt);
   politicalCycle(w, dt);
   updateSettlements(w);
-  // Food supply grows with the colony, but remains finite so good foraging matters.
-  const foodCapacity = Math.min(50, 14 + Math.floor(Math.max(0, w.creatures.length - 38) / 3));
-  if (w.foods.length < foodCapacity && Math.random() < dt * 0.16) {
-    const x = rand(3, COLS - 3);
-    const y = rand(3, ROWS - 3);
-    if (!isRiver(x, y) && x > riverCenter(y) + 1.4) {
-      w.foods.push({ id: w.nextId++, x, y });
-    }
-  }
+  // Food comes from the living ecosystem's berry patches now (v98):
+  // seasonal, depletable, regrowing — no free respawn from nowhere.
 
   for (const c of w.creatures) {
     c.age += dt;
@@ -710,11 +706,14 @@ export function stepWorld(w, dt, particles) {
       } else if(c.state==="play") {
         const lastRide = finiteOr(c.playMemory?.lastRide, -9999);
         if (c.hunger < 55 || c.energy < 48 || (c.feelings?.fear || 0) > 45
+            || (w.carousel?.condition ?? 85) < 35
             || (w.simTime || 0) - lastRide < CAROUSEL_COOLDOWN) {
           // Needs dropped (or he only just rode): no ride this time,
           // whichever system sent him here.
           c.goal = "look after myself first, then play another time";
-          c.thoughtText = "I wanted a ride, but my body needs something else first. The merry-go-round will wait.";
+          c.thoughtText = (w.carousel?.condition ?? 85) < 35
+            ? "The merry-go-round is too worn to ride safely. I will repair it myself first."
+            : "I wanted a ride, but my body needs something else first. The merry-go-round will wait.";
           reward = -0.05;
         } else {
         c.carouselRideTimer=rand(7,11);c.x=w.carousel.x+0.55;c.y=w.carousel.y+0.5;
@@ -1055,10 +1054,10 @@ const CREATURE_OBJECT_FIELDS = ["feelings", "memory", "words", "friends", "brain
   "caretakerBond", "playMemory", "independence", "cognition", "evolution",
   "emotion", "scholar", "inventor", "workshop", "politics", "inner",
   "embodiment", "autonomy", "home", "tv", "rsi", "internet", "mindcode",
-  "fourthWall", "deliberation", "completeIntelligence", "_stuck", "_still"];
+  "fourthWall", "deliberation", "completeIntelligence", "worldModel", "ecosystem", "_stuck", "_still"];
 const WORLD_OBJECT_FIELDS = ["language", "caretaker", "environment", "cultures",
   "science", "workshop", "inventions", "technology", "politics", "history",
-  "theorems"];
+  "theorems", "ecosystem"];
 
 /** Deep-repair a loaded save. Malformed-but-parseable saves are repaired,
  * never thrown on and never reseeded over: null/non-object entries are
@@ -1313,6 +1312,7 @@ export function ensureMind(w) {
   ensureInventionWorld(w);
   ensureTechnologyWorld(w);
   ensurePoliticsWorld(w);
+  ensureEcosystemWorld(w);
   for (const c of w.creatures) {
     ensureWorkshopCreature(c);
     ensureInventor(c);
@@ -1359,6 +1359,7 @@ export function ensureMind(w) {
     ensureDeliberation(c, w);
     ensureIntelligence(c, w);
     ensureWorldModel(c, w);
+    ensureEcosystemCreature(c, w);
     pruneConsciousness(c);
     pruneEmbodiment(c);
     pruneAutonomy(c);
@@ -1371,6 +1372,7 @@ export function ensureMind(w) {
     pruneDeliberation(c);
     pruneIntelligence(c);
     pruneWorldModel(c);
+    pruneEcosystem(c, w);
     c.independence ||= { nextInitiative: (w.simTime || 0) + rand(8, 18), discoveries: 0, currentProject: null, lastProject: "" };
     c.independence.discoveries = Number.isFinite(c.independence.discoveries) ? c.independence.discoveries : 0;
     ensureScholar(c);

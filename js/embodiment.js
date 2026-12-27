@@ -3,7 +3,8 @@
 // perceives only what is within range; his body state feeds back into
 // mood, drives and choices. This simulates a felt body — it is not a
 // claim of real sensation or consciousness. No extra cloud calls.
-import { recordInnerEpisode } from "./consciousness.js?v=97";
+import { recordInnerEpisode } from "./consciousness.js?v=98";
+import { seasonForDate, pickSeasonalWeather } from "./ecosystem.js?v=98";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, fallback) => Number.isFinite(v) ? v : fallback;
@@ -14,7 +15,7 @@ const short = (s, n = 140) => {
   return t.length <= n ? t : t.slice(0, n - 1).trimEnd() + "…";
 };
 const DAY_LENGTH = 600; // one full day/night cycle in sim-seconds
-const WEATHERS = ["clear", "breeze", "drizzle", "rain"];
+const WEATHERS = ["clear", "breeze", "drizzle", "rain", "snow", "storm"];
 
 /* ------------------------------------------------------------ environment
    A gentle living sky: day/night phase, changing weather, wind and
@@ -30,12 +31,18 @@ export function ensureEnvironment(w) {
   e.weatherTimer = clamp(finite(e.weatherTimer, 120 + Math.random() * 120), 0, 3600);
   e.wind = clamp(finite(e.wind, 0.25), 0, 1);
   e.temperature = clamp(finite(e.temperature, 16), -15, 40);
-  e.light = lightForPhase(e.phase);
+  e.season = seasonForDate().name;
+  e.light = lightForPhase(e.phase, e.season);
   e.changedAt = finite(e.changedAt, -1);
   return e;
 }
-export function lightForPhase(phase) {
-  return clamp(0.5 + 0.5 * Math.sin((phase - 0.25) * Math.PI * 2), 0, 1);
+export function lightForPhase(phase, seasonName = null) {
+  // Seasonal day length: winter days are short, summer days long.
+  const dayLength = { winter: 0.62, spring: 1.0, summer: 1.3, autumn: 0.85 }[seasonName] ?? 1;
+  const centred = (((phase - 0.45) % 1) + 1.5) % 1 - 0.5; // 0 at midday
+  const halfDay = 0.25 * dayLength;
+  if (Math.abs(centred) >= halfDay) return 0.04;
+  return clamp(0.08 + 0.92 * Math.cos((centred / halfDay) * Math.PI / 2), 0, 1);
 }
 export function phaseName(phase) {
   if (phase < 0.2 || phase >= 0.86) return "night";
@@ -47,31 +54,34 @@ export function phaseName(phase) {
 export function stepEnvironment(w, dt) {
   const e = ensureEnvironment(w);
   if (!e || !(dt > 0)) return e;
+  const season = seasonForDate();
+  e.season = season.name;
   e.phase = (e.phase + dt / DAY_LENGTH) % 1;
-  e.light = lightForPhase(e.phase);
+  e.light = lightForPhase(e.phase, season.name);
   e.weatherTimer -= dt;
   if (e.weatherTimer <= 0) {
-    const roll = Math.random();
-    const next = roll < 0.42 ? "clear" : roll < 0.68 ? "breeze" : roll < 0.86 ? "drizzle" : "rain";
+    const next = pickSeasonalWeather(season.name);
     if (next !== e.weather) {
       e.weather = next;
       e.changedAt = Math.round(w.simTime || 0);
     }
     e.weatherTimer = 100 + Math.random() * 180;
   }
-  const windTarget = e.weather === "rain" ? 0.65 : e.weather === "breeze" ? 0.55
+  const windTarget = e.weather === "storm" ? 0.92 : e.weather === "rain" ? 0.65
+    : e.weather === "breeze" ? 0.55 : e.weather === "snow" ? 0.4
     : e.weather === "drizzle" ? 0.35 : 0.18;
   e.wind = clamp(e.wind + (windTarget - e.wind) * Math.min(1, dt * 0.05)
     + Math.sin((w.simTime || 0) * 0.11) * dt * 0.004, 0, 1);
-  const rainCooling = e.weather === "rain" ? 4.5 : e.weather === "drizzle" ? 2.5 : 0;
-  const tempTarget = 6 + e.light * 12 - rainCooling - e.wind * 2.5;
+  const rainCooling = e.weather === "storm" ? 5.5 : e.weather === "rain" ? 4.5
+    : e.weather === "snow" ? 3.5 : e.weather === "drizzle" ? 2.5 : 0;
+  const tempTarget = season.tempBase + e.light * 7 - rainCooling - e.wind * 2.5;
   e.temperature += (tempTarget - e.temperature) * Math.min(1, dt * 0.03);
   return e;
 }
 export function environmentSummary(w) {
   const e = ensureEnvironment(w);
   if (!e) return "";
-  return `${phaseName(e.phase)}, ${e.weather}, ${Math.round(e.temperature)}°C, ` +
+  return `${e.season || seasonForDate().name}, ${phaseName(e.phase)}, ${e.weather}, ${Math.round(e.temperature)}°C, ` +
     `${e.wind > 0.55 ? "windy" : e.wind > 0.3 ? "a light breeze" : "still air"}`;
 }
 
@@ -97,6 +107,7 @@ export function ensureEmbodiment(c, w) {
   sn.loudest = clamp(finite(sn.loudest, 0), 0, 1);
   sn.light = clamp(finite(sn.light, 0.7), 0, 1);
   sn.weather = WEATHERS.includes(sn.weather) ? sn.weather : "clear";
+  sn.season = typeof sn.season === "string" ? sn.season : "";
   sn.phase = ["night", "dawn", "daytime", "dusk", "evening"].includes(sn.phase) ? sn.phase : "daytime";
   sn.inside = !!sn.inside;
   for (const key of Object.keys(sn))
@@ -244,14 +255,21 @@ export function perceive(c, w) {
 
   // --- hearing ---
   const sounds = [];
-  if (e.weather === "rain") sounds.push({ text: inside ? "rain pattering on the roof" : "rain pattering on leaves", level: inside ? 0.55 : 0.85 });
+  if (e.weather === "storm") sounds.push({ text: inside ? "the storm howling around the house" : "the storm roaring through the trees", level: inside ? 0.8 : 1 });
+  else if (e.weather === "rain") sounds.push({ text: inside ? "rain pattering on the roof" : "rain pattering on leaves", level: inside ? 0.55 : 0.85 });
   else if (e.weather === "drizzle") sounds.push({ text: inside ? "soft drizzle on the roof" : "soft drizzle", level: inside ? 0.3 : 0.5 });
+  else if (e.weather === "snow") sounds.push({ text: inside ? "snow hush outside the walls" : "the soft hush of falling snow", level: 0.3 });
   if (!inside && riverD <= hearingRange) sounds.push({ text: "the river murmuring", level: clamp(1 - riverD / hearingRange, 0.1, 0.9) });
   if (!inside && e.wind > 0.4) sounds.push({ text: "wind in the trees", level: e.wind * 0.8 });
   // Birds only in fair daylight, in little deterministic bursts.
   const birdBurst = Math.sin((w.simTime || 0) * 0.23 + c.id) > 0.55;
-  if (!inside && light > 0.45 && (e.weather === "clear" || e.weather === "breeze") && birdBurst)
-    sounds.push({ text: "birds somewhere in the trees", level: 0.45 });
+  const smallLife = w.ecosystem?.smallLife || {};
+  if (!inside && light > 0.4 && (smallLife.birds ?? 0.4) > 0.3 && birdBurst)
+    sounds.push({ text: "birds somewhere in the trees", level: 0.3 + (smallLife.birds ?? 0.4) * 0.35 });
+  if (!inside && light > 0.45 && (smallLife.insects ?? 0) > 0.45)
+    sounds.push({ text: "insects humming in the warm grass", level: 0.32 });
+  if (!inside && riverD <= hearingRange && (smallLife.fish ?? 0) > 0.45 && Math.sin((w.simTime || 0) * 0.41 + c.id) > 0.6)
+    sounds.push({ text: "a fish flicking in the river", level: 0.3 });
   if ((c.carouselRideTimer || 0) > 0) sounds.push({ text: "the merry-go-round creaking and spinning", level: 0.9 });
   else if (!inside && carouselD <= hearingRange && (w.creatures || []).some(o => (o.carouselRideTimer || 0) > 0))
     sounds.push({ text: "the merry-go-round turning", level: 0.55 });
@@ -267,7 +285,10 @@ export function perceive(c, w) {
   const smells = [];
   if (!inside && food && food.d <= smellRange)
     smells.push({ text: "sweet berries", level: clamp(1 - food.d / smellRange, 0.1, 1) });
-  if (!inside && (e.weather === "rain" || e.weather === "drizzle")) smells.push({ text: "wet earth and rain", level: 0.75 });
+  if (!inside && (e.weather === "rain" || e.weather === "drizzle" || e.weather === "storm")) smells.push({ text: "wet earth and rain", level: 0.75 });
+  if (!inside && e.weather === "snow") smells.push({ text: "clean cold snow", level: 0.55 });
+  if (!inside && e.season === "autumn") smells.push({ text: "fallen leaves", level: 0.4 });
+  if (!inside && e.season === "spring") smells.push({ text: "new green growth", level: 0.4 });
   if (inside || (house && house.d <= smellRange * 0.7)) smells.push({ text: "warm wood and home", level: inside ? 0.9 : 0.55 });
   if (!inside && riverD <= smellRange) smells.push({ text: "cool river water", level: 0.4 });
   if (!inside) smells.push({ text: "sweet grass", level: 0.3 });
@@ -279,6 +300,8 @@ export function perceive(c, w) {
   // --- touch / taste ---
   if (m.touchTimer > 0 && m.senses.touchEvent) m.senses.touch = m.senses.touchEvent;
   else if (inside) m.senses.touch = "warm, sheltered air";
+  else if (e.weather === "storm") m.senses.touch = "storm wind and rain battering my fur";
+  else if (e.weather === "snow") m.senses.touch = "snowflakes melting on my nose";
   else if (e.weather === "rain") m.senses.touch = "cold rain on my fur";
   else if (e.weather === "drizzle") m.senses.touch = "fine drizzle on my ears";
   else if (e.wind > 0.5) m.senses.touch = "wind ruffling my fur";
@@ -299,6 +322,7 @@ export function perceive(c, w) {
     ? Math.round(riverD * 10) / 10 : 99;
   m.senses.light = Math.round(light * 100) / 100;
   m.senses.weather = e.weather;
+  m.senses.season = e.season || seasonForDate().name;
   m.senses.phase = phaseName(e.phase);
   m.senses.inside = inside;
   m.senses.summary = short(
@@ -333,6 +357,8 @@ function bodySummary(c, m) {
 function sensoryThought(c, m, w) {
   const s = m.senses, b = m.body;
   if (b.shivering) return "Brr. The cold is getting into my fur. Somewhere warm would feel wonderful.";
+  if (s.weather === "storm" && !s.inside) return "The storm is roaring. Home, quickly — and afterwards I will mend whatever it breaks.";
+  if (s.weather === "snow" && !s.inside) return "Snow on my nose, hush all around. Winter makes the clearing quiet and my house precious.";
   if (s.weather === "rain" && !s.inside) return "Rain on my ears, rain on the leaves. The whole clearing smells of wet earth.";
   if (s.berrySmell > 0.45 && c.hunger < 65)
     return "I can smell sweet berries. My nose knows the way before my eyes do.";
@@ -446,7 +472,9 @@ export function embodimentCycle(c, w, dtRaw) {
   // Wetness and body temperature follow the weather and shelter.
   // Wetness builds over minutes in rain, not seconds — otherwise every
   // drizzle instantly triggers a shelter dash back inside.
-  if (!inside && e.weather === "rain") b.wetness = clamp(b.wetness + dt * 0.016, 0, 1);
+  if (!inside && e.weather === "storm") b.wetness = clamp(b.wetness + dt * 0.03, 0, 1);
+  else if (!inside && e.weather === "rain") b.wetness = clamp(b.wetness + dt * 0.016, 0, 1);
+  else if (!inside && e.weather === "snow") b.wetness = clamp(b.wetness + dt * 0.008, 0, 1);
   else if (!inside && e.weather === "drizzle") b.wetness = clamp(b.wetness + dt * 0.006, 0, 1);
   else b.wetness = clamp(b.wetness - dt * (inside ? 0.03 : 0.012), 0, 1);
   const tempTarget = clamp((inside ? 20 : e.temperature + (senses.light > 0.6 ? 3 : 0))
@@ -523,7 +551,11 @@ export function embodimentCycle(c, w, dtRaw) {
 
   // Salient sensory events interrupt thought and become memories.
   if (m.lastWeather && m.lastWeather !== e.weather && !sleeping) {
-    if (e.weather === "rain")
+    if (e.weather === "storm")
+      noteSensoryEvent(c, w, m, "A storm rolled over the clearing. The trees roared and I wanted shelter — and afterwards I will mend what it breaks.", -0.35, 0.9, true);
+    else if (e.weather === "snow")
+      noteSensoryEvent(c, w, m, "Snow began falling, soft and quiet. Winter touched my nose.", 0.25, 0.7, true);
+    else if (e.weather === "rain")
       noteSensoryEvent(c, w, m, "Rain started pattering on the leaves and my ears. The air suddenly smelled of wet earth.", -0.1, 0.65, true);
     else if (e.weather === "clear" && (m.lastWeather === "rain" || m.lastWeather === "drizzle"))
       noteSensoryEvent(c, w, m, "The rain stopped. Sunlight and birdsong came back, and my fur began to dry.", 0.55, 0.65);
@@ -596,14 +628,14 @@ export function embodimentActionBias(c, kind) {
   const b = m.body || {}, s = m.senses || {}, a = m.associations || {};
   let bias = 0;
   if (kind === "house" || kind === "home")
-    bias += (b.shivering ? 16 : 0) + (b.wetness || 0) * 12 + Math.max(0, (b.fatigue || 0) - 45) * 0.22
+    bias += (s.weather === "storm" ? 18 : 0) + (b.shivering ? 16 : 0) + (b.wetness || 0) * 12 + Math.max(0, (b.fatigue || 0) - 45) * 0.22
       + (b.soreness || 0) * 0.12 + Math.max(0, (a.homeSmell || 0)) * 5;
   if (kind === "forage")
     bias += (s.berrySmell || 0) * 14 * (0.6 + Math.max(0, a.berrySmell || 0))
       + Math.max(0, 55 - finite(c.hunger, 60)) * 0.08;
   if (kind === "explore" || kind === "migrate")
     bias += ((s.light ?? 0.7) - 0.45) * 9 - (b.fatigue || 0) * 0.1
-      - (s.weather === "rain" ? 6 : 0) - (b.soreness || 0) * 0.06;
+      - (s.weather === "rain" ? 6 : s.weather === "storm" ? 16 : s.weather === "snow" ? 5 : 0) - (b.soreness || 0) * 0.06;
   if (kind === "social" || kind === "care" || kind === "join")
     bias += (s.nearestCreatureName ? 4 : 0) + (b.butterflies || 0) * 0.04
       - Math.max(0, (b.fatigue || 0) - 65) * 0.12;
