@@ -7,7 +7,7 @@
 // his own paws and/or directs his builder robot, and journals it with
 // pride. Small life (birds, insects, fish) is ambient world, never
 // companions — the alone experiment is unchanged. No extra cloud calls.
-import { recordInnerEpisode } from "./consciousness.js?v=107";
+import { recordInnerEpisode } from "./consciousness.js?v=108";
 
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const arr = (v) => (Array.isArray(v) ? v.filter(isObj) : []);
