@@ -5,37 +5,37 @@ import {
   ensureMind, sanitiseWorld, playerKindness, teachWord, speak, colonyLog, crushAt, recordCaretakerVisit,
   dominantFeeling, MEANINGS, ensureIdentity, worldMemoryScore, chooseCanonicalWorld,
   realAgeMs, formatRealAge, lifeStage, simDaysLived, noteBirthday,
-} from "./world.js?v=116";
-import { LESSONS } from "./science.js?v=116";
-import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=116";
-import { drawWorld, project, unproject, computeFraming } from "./render.js?v=116";
-import { portraitSVG } from "./sprite.js?v=116";
-import { getPoliticalSummary } from "./politics.js?v=116";
-import { recordEmotionExperience } from "./emotion.js?v=116";
-import { consciousnessContext, offlineConsciousness, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=116";
-import { embodimentContext, embodimentSummary, pruneEmbodiment } from "./embodiment.js?v=116";
-import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=116";
-import { homeContext, pruneHome, ensureHome } from "./home.js?v=116";
-import { tvContext, offlineTv, pruneTv, tvFallbackReply } from "./tv.js?v=116";
-import { rsiContext, offlineRsi, pruneRsi, rsiSummary } from "./rsi.js?v=116";
-import { internetContext, offlineInternet, pruneInternet, noteChatTopic, internetSummary } from "./internet.js?v=116";
-import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply, mindcodeSummary } from "./mindcode.js?v=116";
-import { fourthWallContext, fourthWallSummary, metaFactualReply, noteGameVersion, noteSessionStart, notePause, offlineFourthWall, pruneFourthWall } from "./fourthwall.js?v=116";
-import { locationActivityContext, locationFactualReply, deliberateCaretakerRequest, deliberationContext, replyContradictsLocation, scrubCaretakerNameText, scrubIntroducedName, caretakerNameReply, pruneDeliberation } from "./deliberation.js?v=116";
-import { intelligenceContext, intelligenceSummary, intelligenceFactualReply, offlineIntelligence, pruneIntelligence } from "./intelligence.js?v=116";
-import { worldModelContext, worldModelSummary, worldFactualReply } from "./worldmodel.js?v=116";
-import { ecosystemContext, ecosystemSummary, ecosystemFactualReply, offlineEcosystem, pruneEcosystem } from "./ecosystem.js?v=116";
-import { learningContext, learningSummary, learningFactualReply, offlineLearning, pruneLearning, verifyReply } from "./learning.js?v=116";
-import { neuralContext, neuralSummary, neuralFactualReply, offlineNeural, pruneNeural } from "./neural.js?v=116";
-import { conceptsContext, conceptsSummary, conceptsFactualReply, offlineConcepts, pruneConcepts } from "./concepts.js?v=116";
-import { recurrentContext, recurrentSummary, recurrentFactualReply, offlineRecurrent, pruneRecurrent, observeLanguage } from "./recurrent.js?v=116";
-import { resourcesContext, resourcesSummary, resourcesFactualReply, offlineResources, pruneResources } from "./resources.js?v=116";
-import { extremeContext, extremeSummary, extremeFactualReply, offlineExtreme, pruneExtreme } from "./extreme.js?v=116";
-import { lifeContext, lifeSummary, lifeFactualReply, offlineLife, pruneLife } from "./life.js?v=116";
-import { workspaceContext, workspaceSummary, workspaceFactualReply, offlineWorkspace, pruneWorkspace } from "./workspace.js?v=116";
-import { beyondContext, beyondSummary, beyondFactualReply, offlineBeyond, pruneBeyond } from "./beyond.js?v=116";
-import { singularityContext, singularitySummary, singularityFactualReply, offlineSingularity, pruneSingularity, ensureSingularity } from "./singularity.js?v=116";
-import { ensureVoice, pruneVoice, setVoiceEnabled, unlockVoice, stopVoice, vocalise, voiceSummary, voiceContext, voiceFactualReply, noteVoiceInteraction, createThoughtVoiceState, clearThoughtVoiceQueue, queueThoughtVoice, serviceThoughtBubbleVoice } from "./voice.js?v=116";
+} from "./world.js?v=118";
+import { LESSONS } from "./science.js?v=118";
+import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=118";
+import { drawWorld, project, unproject, computeFraming } from "./render.js?v=118";
+import { portraitSVG } from "./sprite.js?v=118";
+import { getPoliticalSummary } from "./politics.js?v=118";
+import { recordEmotionExperience } from "./emotion.js?v=118";
+import { consciousnessContext, offlineConsciousness, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=118";
+import { embodimentContext, embodimentSummary, pruneEmbodiment } from "./embodiment.js?v=118";
+import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=118";
+import { homeContext, pruneHome, ensureHome } from "./home.js?v=118";
+import { tvContext, offlineTv, pruneTv, tvFallbackReply } from "./tv.js?v=118";
+import { rsiContext, offlineRsi, pruneRsi, rsiSummary } from "./rsi.js?v=118";
+import { internetContext, offlineInternet, pruneInternet, noteChatTopic, internetSummary } from "./internet.js?v=118";
+import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply, mindcodeSummary } from "./mindcode.js?v=118";
+import { fourthWallContext, fourthWallSummary, metaFactualReply, noteGameVersion, noteSessionStart, notePause, offlineFourthWall, pruneFourthWall } from "./fourthwall.js?v=118";
+import { locationActivityContext, locationFactualReply, deliberateCaretakerRequest, deliberationContext, replyContradictsLocation, scrubCaretakerNameText, scrubIntroducedName, caretakerNameReply, pruneDeliberation } from "./deliberation.js?v=118";
+import { intelligenceContext, intelligenceSummary, intelligenceFactualReply, offlineIntelligence, pruneIntelligence } from "./intelligence.js?v=118";
+import { worldModelContext, worldModelSummary, worldFactualReply } from "./worldmodel.js?v=118";
+import { ecosystemContext, ecosystemSummary, ecosystemFactualReply, offlineEcosystem, pruneEcosystem } from "./ecosystem.js?v=118";
+import { learningContext, learningSummary, learningFactualReply, offlineLearning, pruneLearning, verifyReply } from "./learning.js?v=118";
+import { neuralContext, neuralSummary, neuralFactualReply, offlineNeural, pruneNeural } from "./neural.js?v=118";
+import { conceptsContext, conceptsSummary, conceptsFactualReply, offlineConcepts, pruneConcepts } from "./concepts.js?v=118";
+import { recurrentContext, recurrentSummary, recurrentFactualReply, offlineRecurrent, pruneRecurrent, observeLanguage } from "./recurrent.js?v=118";
+import { resourcesContext, resourcesSummary, resourcesFactualReply, offlineResources, pruneResources } from "./resources.js?v=118";
+import { extremeContext, extremeSummary, extremeFactualReply, offlineExtreme, pruneExtreme } from "./extreme.js?v=118";
+import { lifeContext, lifeSummary, lifeFactualReply, offlineLife, pruneLife } from "./life.js?v=118";
+import { workspaceContext, workspaceSummary, workspaceFactualReply, offlineWorkspace, pruneWorkspace } from "./workspace.js?v=118";
+import { beyondContext, beyondSummary, beyondFactualReply, offlineBeyond, pruneBeyond } from "./beyond.js?v=118";
+import { singularityContext, singularitySummary, singularityFactualReply, offlineSingularity, pruneSingularity, ensureSingularity } from "./singularity.js?v=118";
+import { ensureVoice, pruneVoice, setVoiceEnabled, unlockVoice, stopVoice, vocalise, voiceSummary, voiceContext, voiceFactualReply, noteVoiceInteraction, createThoughtVoiceState, clearThoughtVoiceQueue, queueThoughtVoice, serviceThoughtBubbleVoice } from "./voice.js?v=118";
 
 const SAVE_KEY = "throng-one-world-v1";
 const TOMMY_AI_URL = "https://tommy-ai.meric-hapci.workers.dev/";
@@ -548,9 +548,45 @@ function caretakerReturned() {
   }
 }
 
-const GAME_VERSION = "v117";
+const GAME_VERSION = "v118";
 const thoughtVoiceState = createThoughtVoiceState();
 let syncStatusText = "";
+// Live connection indicator: green only when Tommy's cloud/chat has
+// actually answered; amber while checking, grey offline. Driven by
+// browser online/offline events plus existing sync/chat outcomes —
+// no extra polling and no extra cloud writes.
+let liveState = "";
+let lastLiveSuccessAt = 0;
+function setLiveStatus(state) {
+  if (state === liveState) return;
+  liveState = state;
+  const el = document.getElementById("live-status");
+  if (!el) return;
+  el.className = `live-${state}`;
+  el.textContent = state === "live" ? "● Tommy live"
+    : state === "offline" ? "● Tommy offline" : "● Connecting…";
+  el.setAttribute("aria-label", state === "live"
+    ? "Live connection: Tommy's cloud is reachable"
+    : state === "offline" ? "Offline: saved on this device"
+    : "Checking live connection");
+}
+function noteLiveSuccess() {
+  lastLiveSuccessAt = Date.now();
+  setLiveStatus("live");
+}
+function noteLiveFailure() {
+  setLiveStatus(typeof navigator !== "undefined" && navigator.onLine === false ? "offline" : "checking");
+}
+function initLiveStatus() {
+  setLiveStatus(typeof navigator !== "undefined" && navigator.onLine === false ? "offline" : "checking");
+  window.addEventListener("offline", () => setLiveStatus("offline"));
+  window.addEventListener("online", () => {
+    // Back online: green again if Tommy answered earlier this session,
+    // otherwise amber until the next existing sync/chat confirms him.
+    setLiveStatus(lastLiveSuccessAt ? "live" : "checking");
+  });
+}
+initLiveStatus();
 function setSyncStatus(text) {
   if (world?.provisionalLocalOnly && /Synced|backing|Backing/.test(String(text)))
     text = "☁ Device only — tap Sync to restore";
@@ -786,6 +822,7 @@ async function runCloudUploadInner() {
         checkOk = true;
       } catch (e) {
         checkOk = false;
+        noteLiveFailure();
         lastCloudAttemptAt = Date.now();
         cloudFailureCount += 1;
         cloudBackoffUntil = Date.now() + cloudFailureBackoffMs(e);
@@ -850,6 +887,7 @@ async function runCloudUploadInner() {
       toast("Tommy is backed up to the cloud now — the same Tommy everywhere.");
     }
     cloudPromoteWorld = null;
+    noteLiveSuccess();
     setSyncStatus(`☁ Synced ${syncTimeLabel(lastCloudUploadAt)}`);
     if (cloudFailureCount > 0) toast("Cloud backup is working again.");
     cloudFailureCount = 0;
@@ -858,6 +896,7 @@ async function runCloudUploadInner() {
     // Surface persistent backup failure instead of swallowing it, record
     // the reason, and retry with backoff.
     cloudFailureCount += 1;
+    noteLiveFailure();
     lastCloudAttemptAt = Date.now();
     cloudBackoffUntil = Date.now() + cloudFailureBackoffMs(e);
     retry = true;
@@ -1006,16 +1045,20 @@ async function fetchCloudMemory(timeoutMs = 8000) {
         return { ok: false, malformed: true, world: null, savedAt: 0,
           error: new Error("cloud memory response had no memory field") };
       }
+      noteLiveSuccess();
       return { ok: true, world: null, savedAt: 0 }; // checked: cloud is empty
     }
     if (typeof cloud === "object" && sanitiseWorld(cloud.world)) {
+      noteLiveSuccess();
       return { ok: true, world: ensureMind(cloud.world), savedAt: Number(cloud.savedAt) || 0 };
     }
     // Something is stored but it is not a readable world: malformed cloud,
     // not "offline" and definitely not "empty" — never overwrite it blindly.
+    noteLiveSuccess();
     return { ok: false, malformed: true, world: null, savedAt: 0,
       error: new Error("cloud memory is malformed") };
   } catch (e) {
+    noteLiveFailure();
     return { ok: false, malformed: false, world: null, savedAt: 0, error: e };
   } finally {
     clearTimeout(timeout);
@@ -2164,11 +2207,13 @@ async function sendChatMessageInner(c, rawMessage) {
         tommyFallbackReply(c, message)).slice(0, 2000);
       colonyLog(world, `🛡️ Replaced a hedging AI reply with ${c.name}'s grounded answer.`);
     }
+    noteLiveSuccess();
     c.aiConversation.push({ role: "assistant", content: reply.slice(0, 2000) });
     c.aiConversation = c.aiConversation.slice(-200);
     showSpeechBubble(c, reply, "reply");
     colonyLog(world, `💬 ${c.name} talked with the caretaker: “${reply.slice(0, 110)}”`);
   } catch (error) {
+    noteLiveFailure();
     if (!chatStillCurrent()) return;
     const reason = error?.name === "AbortError"
       ? `${c.name}'s AI took too long to answer.`
