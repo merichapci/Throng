@@ -861,3 +861,22 @@ html{background:#17463a}
     bottom: auto !important;
   }
 }
+
+
+/* v135: extend the actual stage through the iPhone home-indicator safe area.
+   The standalone viewport can end above the physical screen edge.
+   Extend the stage and its world canvas through the bottom safe area;
+   keep controls anchored to the physical bottom using their existing
+   safe-area offsets. This is display-only and does not touch simulation
+   state, cloud storage, or Tommy's AI. */
+#stage{
+  height:calc(100lvh + env(safe-area-inset-bottom,0px))!important;
+  min-height:calc(100lvh + env(safe-area-inset-bottom,0px))!important;
+  bottom:auto!important;
+}
+#game{
+  height:calc(var(--locked-app-h) + 2 * env(safe-area-inset-top,0px)
+    + env(safe-area-inset-bottom,0px) + 256px)!important;
+  min-height:calc(var(--locked-app-h) + env(safe-area-inset-top,0px)
+    + env(safe-area-inset-bottom,0px) + 256px)!important;
+}
