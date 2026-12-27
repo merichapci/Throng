@@ -730,3 +730,22 @@ html{background:#17463a}
   height:calc(100dvh + 160px + env(safe-area-inset-top,0px) + 96px)!important;
   height:calc(100lvh + 2 * env(safe-area-inset-top,0px) + 192px)!important;
   min-height:calc(100dvh + 160px + env(safe-area-inset-top,0px) + 96px)}
+
+/* v128: date/time in Tommy's world, top-right above the population
+   badge. Small two-line pill mirroring the live pill; pointer-events
+   none so it can never block taps. Bottom/top overscan unchanged. */
+#world-clock{position:absolute;z-index:30;pointer-events:none;
+  top:calc(env(safe-area-inset-top) + 6px);
+  right:calc(12px + env(safe-area-inset-right));
+  display:flex;flex-direction:column;align-items:flex-end;gap:0;
+  padding:3px 9px;border-radius:999px;text-align:right;white-space:nowrap;
+  color:#eafff1;background:rgba(6,32,24,.92);
+  border:1px solid rgba(125,255,176,.55);
+  box-shadow:0 2px 8px rgba(0,0,0,.45);
+  font-size:11px;font-weight:800;line-height:1.25}
+#world-date{color:#ffffff}
+#world-time{color:#7dffb0;font-size:10px}
+@media (orientation:landscape) and (max-height:500px){
+  #world-clock{top:calc(env(safe-area-inset-top) + 2px);padding:2px 8px;font-size:10px;line-height:1.15}
+  #world-time{font-size:9px}
+}
