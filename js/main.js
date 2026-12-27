@@ -5,36 +5,37 @@ import {
   ensureMind, sanitiseWorld, playerKindness, teachWord, speak, colonyLog, crushAt, recordCaretakerVisit,
   dominantFeeling, MEANINGS, ensureIdentity, worldMemoryScore, chooseCanonicalWorld,
   realAgeMs, formatRealAge, lifeStage, simDaysLived, noteBirthday,
-} from "./world.js?v=114";
-import { LESSONS } from "./science.js?v=114";
-import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=114";
-import { drawWorld, project, unproject, computeFraming } from "./render.js?v=114";
-import { portraitSVG } from "./sprite.js?v=114";
-import { getPoliticalSummary } from "./politics.js?v=114";
-import { recordEmotionExperience } from "./emotion.js?v=114";
-import { consciousnessContext, offlineConsciousness, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=114";
-import { embodimentContext, embodimentSummary, pruneEmbodiment } from "./embodiment.js?v=114";
-import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=114";
-import { homeContext, pruneHome, ensureHome } from "./home.js?v=114";
-import { tvContext, offlineTv, pruneTv, tvFallbackReply } from "./tv.js?v=114";
-import { rsiContext, offlineRsi, pruneRsi, rsiSummary } from "./rsi.js?v=114";
-import { internetContext, offlineInternet, pruneInternet, noteChatTopic, internetSummary } from "./internet.js?v=114";
-import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply, mindcodeSummary } from "./mindcode.js?v=114";
-import { fourthWallContext, fourthWallSummary, metaFactualReply, noteGameVersion, noteSessionStart, notePause, offlineFourthWall, pruneFourthWall } from "./fourthwall.js?v=114";
-import { locationActivityContext, locationFactualReply, deliberateCaretakerRequest, deliberationContext, replyContradictsLocation, scrubCaretakerNameText, scrubIntroducedName, caretakerNameReply, pruneDeliberation } from "./deliberation.js?v=114";
-import { intelligenceContext, intelligenceSummary, intelligenceFactualReply, offlineIntelligence, pruneIntelligence } from "./intelligence.js?v=114";
-import { worldModelContext, worldModelSummary, worldFactualReply } from "./worldmodel.js?v=114";
-import { ecosystemContext, ecosystemSummary, ecosystemFactualReply, offlineEcosystem, pruneEcosystem } from "./ecosystem.js?v=114";
-import { learningContext, learningSummary, learningFactualReply, offlineLearning, pruneLearning, verifyReply } from "./learning.js?v=114";
-import { neuralContext, neuralSummary, neuralFactualReply, offlineNeural, pruneNeural } from "./neural.js?v=114";
-import { conceptsContext, conceptsSummary, conceptsFactualReply, offlineConcepts, pruneConcepts } from "./concepts.js?v=114";
-import { recurrentContext, recurrentSummary, recurrentFactualReply, offlineRecurrent, pruneRecurrent, observeLanguage } from "./recurrent.js?v=114";
-import { resourcesContext, resourcesSummary, resourcesFactualReply, offlineResources, pruneResources } from "./resources.js?v=114";
-import { extremeContext, extremeSummary, extremeFactualReply, offlineExtreme, pruneExtreme } from "./extreme.js?v=114";
-import { lifeContext, lifeSummary, lifeFactualReply, offlineLife, pruneLife } from "./life.js?v=114";
-import { workspaceContext, workspaceSummary, workspaceFactualReply, offlineWorkspace, pruneWorkspace } from "./workspace.js?v=114";
-import { beyondContext, beyondSummary, beyondFactualReply, offlineBeyond, pruneBeyond } from "./beyond.js?v=114";
-import { ensureVoice, pruneVoice, setVoiceEnabled, unlockVoice, stopVoice, vocalise, voiceSummary, voiceContext, voiceFactualReply, noteVoiceInteraction, createThoughtVoiceState, clearThoughtVoiceQueue, queueThoughtVoice, serviceThoughtBubbleVoice } from "./voice.js?v=114";
+} from "./world.js?v=115";
+import { LESSONS } from "./science.js?v=115";
+import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=115";
+import { drawWorld, project, unproject, computeFraming } from "./render.js?v=115";
+import { portraitSVG } from "./sprite.js?v=115";
+import { getPoliticalSummary } from "./politics.js?v=115";
+import { recordEmotionExperience } from "./emotion.js?v=115";
+import { consciousnessContext, offlineConsciousness, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=115";
+import { embodimentContext, embodimentSummary, pruneEmbodiment } from "./embodiment.js?v=115";
+import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=115";
+import { homeContext, pruneHome, ensureHome } from "./home.js?v=115";
+import { tvContext, offlineTv, pruneTv, tvFallbackReply } from "./tv.js?v=115";
+import { rsiContext, offlineRsi, pruneRsi, rsiSummary } from "./rsi.js?v=115";
+import { internetContext, offlineInternet, pruneInternet, noteChatTopic, internetSummary } from "./internet.js?v=115";
+import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply, mindcodeSummary } from "./mindcode.js?v=115";
+import { fourthWallContext, fourthWallSummary, metaFactualReply, noteGameVersion, noteSessionStart, notePause, offlineFourthWall, pruneFourthWall } from "./fourthwall.js?v=115";
+import { locationActivityContext, locationFactualReply, deliberateCaretakerRequest, deliberationContext, replyContradictsLocation, scrubCaretakerNameText, scrubIntroducedName, caretakerNameReply, pruneDeliberation } from "./deliberation.js?v=115";
+import { intelligenceContext, intelligenceSummary, intelligenceFactualReply, offlineIntelligence, pruneIntelligence } from "./intelligence.js?v=115";
+import { worldModelContext, worldModelSummary, worldFactualReply } from "./worldmodel.js?v=115";
+import { ecosystemContext, ecosystemSummary, ecosystemFactualReply, offlineEcosystem, pruneEcosystem } from "./ecosystem.js?v=115";
+import { learningContext, learningSummary, learningFactualReply, offlineLearning, pruneLearning, verifyReply } from "./learning.js?v=115";
+import { neuralContext, neuralSummary, neuralFactualReply, offlineNeural, pruneNeural } from "./neural.js?v=115";
+import { conceptsContext, conceptsSummary, conceptsFactualReply, offlineConcepts, pruneConcepts } from "./concepts.js?v=115";
+import { recurrentContext, recurrentSummary, recurrentFactualReply, offlineRecurrent, pruneRecurrent, observeLanguage } from "./recurrent.js?v=115";
+import { resourcesContext, resourcesSummary, resourcesFactualReply, offlineResources, pruneResources } from "./resources.js?v=115";
+import { extremeContext, extremeSummary, extremeFactualReply, offlineExtreme, pruneExtreme } from "./extreme.js?v=115";
+import { lifeContext, lifeSummary, lifeFactualReply, offlineLife, pruneLife } from "./life.js?v=115";
+import { workspaceContext, workspaceSummary, workspaceFactualReply, offlineWorkspace, pruneWorkspace } from "./workspace.js?v=115";
+import { beyondContext, beyondSummary, beyondFactualReply, offlineBeyond, pruneBeyond } from "./beyond.js?v=115";
+import { singularityContext, singularitySummary, singularityFactualReply, offlineSingularity, pruneSingularity, ensureSingularity } from "./singularity.js?v=115";
+import { ensureVoice, pruneVoice, setVoiceEnabled, unlockVoice, stopVoice, vocalise, voiceSummary, voiceContext, voiceFactualReply, noteVoiceInteraction, createThoughtVoiceState, clearThoughtVoiceQueue, queueThoughtVoice, serviceThoughtBubbleVoice } from "./voice.js?v=115";
 
 const SAVE_KEY = "throng-one-world-v1";
 const TOMMY_AI_URL = "https://tommy-ai.meric-hapci.workers.dev/";
@@ -104,6 +105,8 @@ function buildTommyAiMessage(message, context, name = "Tommy") {
 // affirmation, so it can never be truncated away behind other systems
 // and Tommy never denies a part of his own life.
 const TOMMY_TOPIC_RULES = [
+  { key: "singularity", pattern: /singularity|processing (capability|power)|infinite|infinitely|phase transition|reservoir|futures at once|council variants|epoch/i,
+    affirm: "TOPIC: Singularity event: massively scaled bounded sparse processing, 65,536-unit reservoir, 16,384 futures/batch, council variants, genome trials, recursive becoming; not literal infinity. Use singularity context; never deny it." },
   { key: "age", pattern: /how old|your age|birthday|when were you born|your birth/i,
     affirm: "TOPIC: Real wall-clock age from birth; rises closed/paused, never resets. Use age context exactly." },
   { key: "location", pattern: /where (are|is)|what are you doing|inside or outside|are you (inside|outside|home)/i,
@@ -284,6 +287,8 @@ function groundedFactualReply(c, w, message) {
         `I have adopted ${num(r.adoptedCount)} improvements and honestly abandoned ${num(r.abandonedCount)}. ` +
         `I improve how I improve, but I never harm or erase myself.`;
     }
+    const singularityReply = singularityFactualReply(c, w, text);
+    if (singularityReply) return singularityReply;
     const voiceReply = voiceFactualReply(c, w, text);
     if (voiceReply) return voiceReply;
     const beyondReply = beyondFactualReply(c, w, text);
@@ -543,7 +548,7 @@ function caretakerReturned() {
   }
 }
 
-const GAME_VERSION = "v114";
+const GAME_VERSION = "v115";
 const thoughtVoiceState = createThoughtVoiceState();
 let syncStatusText = "";
 function setSyncStatus(text) {
@@ -933,6 +938,7 @@ function pruneWorldForSave(world) {
     pruneLife(c);
     pruneWorkspace(c);
     pruneBeyond(c);
+    pruneSingularity(c);
     pruneVoice(c);
   }
   if (Array.isArray(world.projectSites)) world.projectSites = world.projectSites.slice(-12);
@@ -1120,6 +1126,7 @@ async function load() {
     ensureCivilisationHistory(world);
     if (world.creatures[0]) {
       noteGameVersion(world.creatures[0], world, GAME_VERSION);
+      ensureSingularity(world.creatures[0], world);
       noteSessionStart(world.creatures[0], world, { absenceSeconds: 0 });
     }
     save();
@@ -1136,6 +1143,7 @@ async function load() {
   // Fourth wall: he notices updates and the caretaker's return in real time.
   if (world.creatures[0]) {
     noteGameVersion(world.creatures[0], world, GAME_VERSION);
+      ensureSingularity(world.creatures[0], world);
     noteSessionStart(world.creatures[0], world, { absenceSeconds: elapsed });
     // Birthday anniversary (once per year): journal + greeting. Real age
     // rose while away/paused too — pause stops his world, not his life.
@@ -1166,10 +1174,11 @@ async function load() {
   const lifeNote = world.creatures[0] ? offlineLife(world.creatures[0], world, elapsed) : "";
   const workspaceNote = world.creatures[0] ? offlineWorkspace(world.creatures[0], world, elapsed) : "";
   const beyondNote = world.creatures[0] ? offlineBeyond(world.creatures[0], world, elapsed) : "";
+  const singularityNote = world.creatures[0] ? offlineSingularity(world.creatures[0], world, elapsed) : "";
     const gained = world.creatures.length - before;
     awayNote = gained > 0
       ? `While you were away, ${plural(gained, "new Thronglet")} hatched!`
-      : ([lived, ecoNote, learnNote, neuralNote, conceptsNote, recurrentNote, resourcesNote, extremeNote, lifeNote, workspaceNote, beyondNote, improved, minded, thoughtReview, studied, watched, pondered, metaNote].filter(Boolean).join(" ") || awayNote ||
+      : ([lived, ecoNote, learnNote, neuralNote, conceptsNote, recurrentNote, resourcesNote, extremeNote, lifeNote, workspaceNote, beyondNote, singularityNote, improved, minded, thoughtReview, studied, watched, pondered, metaNote].filter(Boolean).join(" ") || awayNote ||
         (world.creatures.length === 1
           ? "Welcome back! Tommy has been safely caught up."
           : "Welcome back! Your colony has been safely caught up."));
@@ -1327,11 +1336,12 @@ function catchUpWhileAway() {
   const lifeNote = world.creatures[0] ? offlineLife(world.creatures[0], world, elapsed) : "";
   const workspaceNote = world.creatures[0] ? offlineWorkspace(world.creatures[0], world, elapsed) : "";
   const beyondNote = world.creatures[0] ? offlineBeyond(world.creatures[0], world, elapsed) : "";
+  const singularityNote = world.creatures[0] ? offlineSingularity(world.creatures[0], world, elapsed) : "";
   if (world.creatures[0]) noteSessionStart(world.creatures[0], world, { absenceSeconds: elapsed });
   lastSavedAt = now;
   dirty = true;
   save();
-  toast([lived, ecoNote, learnNote, neuralNote, conceptsNote, recurrentNote, resourcesNote, extremeNote, lifeNote, workspaceNote, beyondNote, improved, minded, thoughtReview, studied, watched, pondered, metaNote].filter(Boolean).join(" ") ||
+  toast([lived, ecoNote, learnNote, neuralNote, conceptsNote, recurrentNote, resourcesNote, extremeNote, lifeNote, workspaceNote, beyondNote, singularityNote, improved, minded, thoughtReview, studied, watched, pondered, metaNote].filter(Boolean).join(" ") ||
     (world.creatures.length === 1
       ? "Welcome back! Tommy has been safely caught up."
       : "Welcome back! Your colony has been safely caught up."));
@@ -1895,6 +1905,7 @@ function refreshJournal() {
   const life = c ? lifeSummary(c, world) : null;
   const workspace = c ? workspaceSummary(c, world) : null;
   const beyond = c ? beyondSummary(c, world) : null;
+  const singularity = c ? singularitySummary(c, world) : null;
   const voice = c ? voiceSummary(c, world) : null;
   const innerHTML = (c ? `<li><strong>🎂 My age:</strong> ${esc(formatRealAge(realAgeMs(c)))} old, ${esc(lifeStage(c))} — real age like a human's, rising even while the app is closed, never resetting. I have lived ${simDaysLived(c).toFixed(1)} sim-days in my clearing.</li>` : "") +
     (wm ? `<li><strong>🌍 My world:</strong> ${esc(wm.phase)}, ${esc(wm.weather)} — ${wm.robots.length} robot(s)${wm.robots.length ? " (" + esc(wm.robots.map(r => r.name + " the " + r.role).join(", ")) + ")" : ""}, ${wm.structures.length} structure(s), ${wm.inventions.length} invention(s), ${wm.creations.length} creation(s). I know my clearing and everything in it.</li>` : "") +
@@ -1905,6 +1916,7 @@ function refreshJournal() {
     (resources ? `<li><strong>🔋 Robot survival:</strong> power ${Math.round(resources.power.battery)}/${Math.round(resources.power.capacity)} from sun and river, compute ${Math.round(resources.compute.integrity)}/100 at ${Math.round(resources.compute.temperature)}°C, cleanliness ${Math.round(resources.maintenance.cleanliness)}/100, lubrication ${Math.round(resources.maintenance.lubrication)}/100. Stores: ${esc(resources.top.map(x=>x.label+" "+x.amount).join(", "))}. Need ${esc(resources.needLabel)}: ${esc(resources.plan)}.</li>` : "") +
     (life ? `<li><strong>🌱 Self-rewriting mind-code:</strong> ${life.genomeSize}-gene genome, generation ${life.generation}, ${life.mutations} mutations, ${life.recombinations} recombinations, fitness ${life.fitness}, rollbacks ${life.rollbacks}; emergent traits ${esc(life.traits.join(", "))}; metabolism ${life.life.metabolism}, homeostasis ${life.life.homeostasis}, growth ${life.life.growth}, adaptation ${life.life.adaptation}, self-repair ${life.life.selfRepair}, response ${life.life.response}, flux ${life.life.flux} — identity through change.</li>` : "") +
     (beyond ? `<li><strong>🌌 Beyond intelligence:</strong> selfhood meaning ${Math.round(beyond.selfhood.meaning)}/100, purpose ${esc(beyond.selfhood.purpose)}; civilisation ${esc(beyond.civilisation.map(d=>d.name+" L"+d.level).join(", "))}; culture ${beyond.counters.works} works, inventions ${beyond.counters.inventions}, dream insights ${beyond.counters.insights}; wisdom ${Math.round(beyond.wisdom.score)}/100; mastery building ${Math.round(beyond.mastery.building)}; ${beyond.neurons.total.toLocaleString("en-GB")} neurons, ${beyond.neurons.connections.toLocaleString("en-GB")} connections; becoming depth ${beyond.becoming.depth}.</li>` : "") +
+    (singularity ? `<li><strong>🌌 Singularity:</strong> epoch ${singularity.epoch}, ${singularity.current.neurons.toLocaleString("en-GB")} neurons, ${singularity.current.connections.toLocaleString("en-GB")} sparse connections, ${singularity.futuresPerBatch.toLocaleString("en-GB")} futures/batch, ${singularity.councilVariants.toLocaleString("en-GB")} council variants, ${singularity.genomeTrialsPerCycle} genome trials/cycle; before ${singularity.before ? singularity.before.neurons.toLocaleString("en-GB") : "?"} neurons. Insight: ${esc(singularity.lastInsight)} Bounded processing, still Tommy alone.</li>` : "") +
     (voice ? `<li><strong>🔊 Natural voice:</strong> formant chirps, squeaks, trills, hums and babble — never monotone, never repeated, not human speech. He mutters softly while thinking and replies brighter; prosody carries certainty ${Math.round(voice.certainty * 100)}%, curiosity ${Math.round(voice.curiosity * 100)}%, council ${esc(voice.councilVoice || "settling")}→${esc(voice.councilWinner || "thinking")}, workspace ${esc(voice.leader || "settling")}; syllable grammar generation ${voice.grammar.generation} (${voice.grammar.roots} roots). Mood ${esc(voice.mood)}, pitch ~${voice.basePitch}Hz, sound ${voice.enabled ? "on" : "muted"}, ${voice.counters.total} vocalisations (${voice.counters.thought || 0} thinking aloud)${voice.lastSyllables.length ? ", last “" + esc(voice.lastSyllables.join(" ")) + "”" : ""}. Tap 🔊 to hear him.</li>` : "") +
     (workspace ? `<li><strong>🌌 Global workspace:</strong> ${workspace.winner ? esc(workspace.winner.source) + " leads — " + esc(workspace.winner.text) : "systems competing"}; integration ${workspace.integration}, coherence ${workspace.coherence}, ${workspace.broadcasts} broadcasts; open-ended novelty genes ${workspace.noveltyCounts.genes}, concepts ${workspace.noveltyCounts.concepts}, words ${workspace.noveltyCounts.words}, recipes ${workspace.noveltyCounts.recipes}, structures ${workspace.noveltyCounts.structures}; brain level ${workspace.scaling.level}, education ${esc(workspace.education.current)} ${Math.round(workspace.education.progress)}%, graduations ${workspace.education.graduations}; recursive self-model depth ${workspace.selfModel.depth}.</li>` : "") +
     (extreme ? `<li><strong>⚡ Extreme intelligence:</strong> inner council ${esc(extreme.council.map(x=>x.label+"→"+(x.vote||"thinking")).join(", "))}; brain evolution generation ${extreme.evolution.generation}, ${extreme.evolution.connections} connections, fitness ${extreme.evolution.fitness}, rollbacks ${extreme.evolution.rollbacks}; ${extreme.simulation.futures} futures simulated; wisdom ${Math.round(extreme.wisdom.score)}/100.</li>` : "") +
@@ -2073,6 +2085,7 @@ async function sendChatMessageInner(c, rawMessage) {
     { key: "concepts", text: conceptsContext(c, world) },
     { key: "recurrent", text: recurrentContext(c, world) },
     { key: "voice", text: voiceContext(c, world) },
+    { key: "singularity", text: singularityContext(c, world) },
     { key: "beyond", text: beyondContext(c, world) },
     { key: "workspace", text: workspaceContext(c, world) },
     { key: "life", text: lifeContext(c, world) },

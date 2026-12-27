@@ -36,7 +36,7 @@ export function neuronCounts(c){
   recurrentMax=finite(c?.recurrentBrain?.maxHidden,96),workspace=finite(c?.globalWorkspace?.scaling?.neurons,1024);
  const neuralConn=18*neural+neural+12*neural+12;
  const recurrentConn=recurrent*(24+recurrent+12)+recurrent+12;
- const workspaceConn=workspace*8; // sparse: 8 connections per workspace neuron
+ const workspaceConn=workspace*(c?.singularityMind?.triggered?12:8); // sparse reservoir connections
  return{neural,recurrent,recurrentMax,workspace,total:neural+recurrent+workspace,
   connections:neuralConn+recurrentConn+workspaceConn,neuralConn,recurrentConn,workspaceConn};}
 export function ensureBeyond(c,w){

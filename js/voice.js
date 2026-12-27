@@ -127,7 +127,9 @@ function mindSignals(c) {
     lessons: clamp(finite(scholar.lessonsCompleted, 0), 0, 99999),
     educationTopic: txt(education.current || "", 40),
     generation: clamp(finite(c?.lifeCode?.generation, 1), 1, 99999),
-    brainGeneration: clamp(finite(c?.extremeMind?.evolution?.generation, 1), 1, 99999)
+    brainGeneration: clamp(finite(c?.extremeMind?.evolution?.generation, 1), 1, 99999),
+    singularityEpoch: clamp(finite(c?.singularityMind?.epoch, 0), 0, 999999),
+    singularity: !!c?.singularityMind?.triggered
   };
 }
 
@@ -310,6 +312,7 @@ export function voiceProfile(c, w) {
     councilVoice: mind.councilVoice, dissent: mind.dissent,
     coherence: round(mind.coherence), integration: round(mind.integration),
     grammarGeneration: v.grammar.generation, grammarRoots: v.grammar.roots.length,
+    singularityEpoch: mind.singularityEpoch, singularity: mind.singularity,
     grammarComplexity: round(v.grammar.complexity),
     interactions: v.learning.interactions,
     wave: g.song > g.bright ? "sine" : "triangle"
