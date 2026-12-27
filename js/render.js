@@ -1,8 +1,8 @@
 // Isometric renderer: checkered-green diamond clearing, royal-blue
 // zigzag river down the left, grey-blue rocks, round pixel trees.
-import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=132";
-import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=132";
-import { seasonForDate } from "./ecosystem.js?v=132";
+import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=133";
+import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=133";
+import { seasonForDate } from "./ecosystem.js?v=133";
 const seasonOf = (w) => w?.ecosystem?.season || w?.environment?.season || seasonForDate().name;
 
 export function computeFraming(wpx,hpx,cols=22,rows=22){
@@ -166,8 +166,12 @@ export function bubbleSafeArea(canvasW, canvasH = 640) {
   // Real device safe-area insets (notch / home indicator), measured by
   // main.js; landscape notch insets widen the side margins too.
   const device = (typeof window !== "undefined" && window.__throngSafeInsets) || {};
-  const left = inset + (Number(device.left) || 0);
-  const right = inset + (Number(device.right) || 0);
+  // v133: canvas overscans into both side corners too; bubbles stay
+  // inside the visible screen, not the overscan.
+  const sideOver = typeof window !== "undefined"
+    ? Number(window.__throngLeftOverscan) || 0 : 0;
+  const left = inset + (Number(device.left) || 0) + sideOver;
+  const right = inset + (Number(device.right) || 0) + sideOver;
   const topOver = typeof window !== "undefined"
     ? Number(window.__throngTopOverscan) || 0 : 0;
   const top = 48 + (Number(device.top) || 0) + topOver; // v119 pill row; v127 top overscan

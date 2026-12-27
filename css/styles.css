@@ -777,7 +777,7 @@ html{background:#17463a}
   #world-date,#world-time{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 }
 
-/* v132 targeted optimisation only. Portrait iPhone fit, stage,
+/* v133 targeted optimisation only. Portrait iPhone fit, stage,
    canvas overscan, pills, bottom bar and talk shortcut untouched. */
 /* Toast text is summarised in JS; no unreachable internal scroll. */
 #toast{overflow:hidden}
@@ -799,4 +799,46 @@ html{background:#17463a}
 @media (max-width:300px){
   #live-status{max-width:calc(50vw - 18px)}
   #world-clock{max-width:calc(50vw - 18px)}
+}
+
+/* v133: Home Screen fit regression. The game fitted for a second,
+   then iOS standalone shrank the reported viewport after cloud
+   restore: stage/controls dropped, bottom controls were cut and a
+   dark band returned. The early inline script locks the largest
+   standalone height/width ever seen (--locked-app-h/w, captured
+   before cloud restore and persisted per screen/orientation).
+   Stage, canvas and every bottom control anchor to that locked
+   size, so nothing can shrink back. World overscans into ALL
+   corners: top, bottom and both sides. Pills sit fully below the
+   status blur. html/body are not sized from the lock (v123 tapping
+   bug); controls remain ordinary elements above the canvas. */
+:root{--locked-app-h:100lvh;--locked-app-w:100lvw}
+#stage{width:var(--locked-app-w)!important;height:var(--locked-app-h)!important;
+  min-height:var(--locked-app-h);overflow:visible}
+#game{left:-40px!important;right:auto!important;
+  top:calc(-1 * (env(safe-area-inset-top,0px) + 96px))!important;
+  width:calc(var(--locked-app-w) + 80px)!important;
+  height:calc(var(--locked-app-h) + 2 * env(safe-area-inset-top,0px) + 256px)!important;
+  min-height:calc(var(--locked-app-h) + env(safe-area-inset-top,0px) + 256px)}
+/* Bottom controls anchor to the locked physical bottom. */
+#bottom-bar{bottom:calc(env(safe-area-inset-bottom) + 8px)}
+#talk-quick{top:calc(var(--locked-app-h) - var(--bottom-clearance) - 72px)!important;
+  bottom:auto!important}
+#talk-bar{bottom:min(max(calc(var(--bottom-clearance) + 8px),
+  calc(var(--keyboard-inset,0px) + 6px)),
+  calc(var(--locked-app-h) - 72px - env(safe-area-inset-top,0px)))}
+#panel{max-height:calc(var(--locked-app-h) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 64px)}
+#log-panel,#journal-panel{max-height:calc(var(--locked-app-h) - var(--log-top) - var(--bottom-clearance) - 8px)}
+#memorial{max-height:calc(var(--locked-app-h) - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px) - 24px)}
+#toast{max-height:min(40dvh,calc(var(--locked-app-h) - var(--bottom-clearance) - 120px))}
+/* Both pills fully below the status blur, aligned, clear of the
+   toolbar/population row at safe-top + 46px. */
+#live-status{top:calc(env(safe-area-inset-top) + 20px)}
+#world-clock{top:calc(env(safe-area-inset-top) + 20px);
+  padding:1px 8px;line-height:1.12}
+@media (orientation:landscape) and (max-height:500px){
+  #live-status{top:calc(env(safe-area-inset-top) + 10px)}
+  #world-clock{top:calc(env(safe-area-inset-top) + 10px)}
+  #log-panel,#journal-panel{
+    max-height:calc(var(--locked-app-h) - env(safe-area-inset-top,0px) - 112px - var(--bottom-clearance) - 8px)}
 }
