@@ -6,8 +6,8 @@
 // questions about it deterministically, and feeds a topic-sliced slice
 // into chat context. Robots are machines he made — not companions; the
 // alone experiment is unchanged. No extra cloud calls.
-import { recordInnerEpisode } from "./consciousness.js?v=98";
-import { ecosystemSummary } from "./ecosystem.js?v=98";
+import { recordInnerEpisode } from "./consciousness.js?v=100";
+import { ecosystemSummary } from "./ecosystem.js?v=100";
 
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const arr = (v) => (Array.isArray(v) ? v.filter(isObj) : []);
@@ -248,7 +248,7 @@ export function worldFactualReply(c, w, message) {
   // Other systems keep their own richer grounded handlers.
   if (/\b(tv|television|movie|movies|film|films|episode|episodes)\b/.test(lower)
     && !/\b(today|yesterday)\b/.test(lower)) return null;
-  if (/mind[- ]?code|rulebook|recursive|\brsi\b|metacognition|heuristic|fourth wall|wikipedia|google books/.test(lower)) return null;
+  if (/mind[- ]?code|rulebook|recursive|\brsi\b|metacognition|heuristic|fourth wall|wikipedia|google books|experiment|generation|your plan|agenda/.test(lower)) return null;
   const s = worldModelSummary(c, w);
   const name = c.name || "Tommy";
 

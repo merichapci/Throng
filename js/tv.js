@@ -6,9 +6,9 @@
 // preferences persist (capped). The characters are fictional stories
 // he watches — he understands they are not real companions, which
 // matters: this experiment is for him to be alone.
-import { recordInnerEpisode } from "./consciousness.js?v=98";
-import { phaseName } from "./embodiment.js?v=98";
-import { ensureHome } from "./home.js?v=98";
+import { recordInnerEpisode } from "./consciousness.js?v=100";
+import { phaseName } from "./embodiment.js?v=100";
+import { ensureHome } from "./home.js?v=100";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -292,7 +292,10 @@ export function ensureTv(c, w) {
       seenKnowledge.add(key); return true;
     }).slice(-CAPS.knowledge);
   t.current = cleanCurrent(t.current);
-  t.watching = !!t.watching && !!t.current && !t.current.paused;
+  // Truth: he can only be watching inside his house.
+  if (t.current && !c.insideHouseId) t.current.paused = true;
+  t.watching = !!t.watching && !!t.current && !t.current.paused
+    && !!c.insideHouseId;
   t.totalWatched = Math.max(0, finite(t.totalWatched, 0) | 0);
   t.moviesWatched = Math.max(0, finite(t.moviesWatched, 0) | 0);
   t.episodesWatched = Math.max(0, finite(t.episodesWatched, 0) | 0);
@@ -642,7 +645,7 @@ export function tvDirective(c, w) {
   const neverWatched = t.totalWatched === 0 && !t.recent.length;
   const sinceWatched = now - t.lastWatchedAt;
   // Unconditional gates (no first-film exemption):
-  if (now - (c.home?.lastExitAt ?? -9999) < 80) return null; // just left
+  if (now - (c.home?.lastExitAt ?? -9999) < 130) return null; // just left
   if ((c.home?.satiation || 0) > 0.55) return null; // full of home
   if (t.eyeFatigue > 62 || t.watchedToday > 220 || now < t.restUntil) return null;
   if (finite(c.energy, 70) <= 32 || finite(c.hunger, 60) <= 38) return null;
@@ -839,6 +842,9 @@ export function offlineTv(c, w, awaySeconds, simulatedSeconds = 0) {
   const away = clamp(finite(Number(awaySeconds), 0), 0, 86400);
   const abstract = Math.max(0, away - clamp(finite(Number(simulatedSeconds), 0), 0, 86400));
   if (abstract < 1800) return "";
+  // Offline film night only if he is actually home: never claim he
+  // watched TV inside while his saved place is outside.
+  if (!c.insideHouseId) return "";
   if (t.current) return ""; // mid-story: the stepped sim owns that viewing
   const now = finite(w?.simTime, 0);
   // If he watched very recently in sim time, the stepped simulation

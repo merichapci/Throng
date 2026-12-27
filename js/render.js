@@ -1,8 +1,8 @@
 // Isometric renderer: checkered-green diamond clearing, royal-blue
 // zigzag river down the left, grey-blue rocks, round pixel trees.
-import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=98";
-import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=98";
-import { seasonForDate } from "./ecosystem.js?v=98";
+import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=100";
+import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=100";
+import { seasonForDate } from "./ecosystem.js?v=100";
 const seasonOf = (w) => w?.ecosystem?.season || w?.environment?.season || seasonForDate().name;
 
 export function project(v, x, y) {
@@ -127,12 +127,29 @@ export function replyBubbleMaxLines(canvasH, fontSize) {
   const maxHeight = Math.floor(canvasH * REPLY_BUBBLE_MAX_HEIGHT_FRACTION);
   return Math.max(2, Math.floor((maxHeight - 44) / lineHeight));
 }
+function roundRectPath(ctx, x, y, w, h, r) {
+  // Older Safari has no ctx.roundRect: fall back to a plain path.
+  if (typeof ctx.roundRect === "function") { ctx.roundRect(x, y, w, h, r); return; }
+  const rad = Math.min(r, w / 2, h / 2);
+  ctx.moveTo(x + rad, y);
+  ctx.lineTo(x + w - rad, y); ctx.arcTo(x + w, y, x + w, y + rad, rad);
+  ctx.lineTo(x + w, y + h - rad); ctx.arcTo(x + w, y + h, x + w - rad, y + h, rad);
+  ctx.lineTo(x + rad, y + h); ctx.arcTo(x, y + h, x, y + h - rad, rad);
+  ctx.lineTo(x, y + rad); ctx.arcTo(x, y, x + rad, y, rad);
+  ctx.closePath();
+}
 export function bubbleSafeArea(canvasW, canvasH = 640) {
   const w = Number.isFinite(canvasW) && canvasW > 0 ? canvasW : 360;
   // Below 320px the fixed 84px insets would leave almost no bubble:
   // scale them with the canvas so words stay readable on tiny screens.
   const inset = w < 320 ? Math.max(12, Math.floor(84 * w / 320)) : 84;
-  const left = inset, right = inset, top = 8, bottom = 96;
+  // Real device safe-area insets (notch / home indicator), measured by
+  // main.js; landscape notch insets widen the side margins too.
+  const device = (typeof window !== "undefined" && window.__throngSafeInsets) || {};
+  const left = inset + (Number(device.left) || 0);
+  const right = inset + (Number(device.right) || 0);
+  const top = 8 + (Number(device.top) || 0);
+  const bottom = 96 + (Number(device.bottom) || 0);
   return {
     left, right, top, bottom,
     maxWidth: Math.max(72, Math.min(340, w - left - right)),
@@ -201,8 +218,11 @@ function drawReplyBubble(ctx, sx, sy, spriteH, bob, c, time) {
   const page = thinking ? 0
     : Math.min(pages - 1, Math.floor(elapsed / Math.max(1, duration / pages)));
   const shown = lines.slice(page * maxLines, (page + 1) * maxLines);
-  const footer = thinking ? "" : c.replyBubbleKind === "fallback"
-    ? "(local reply)" : pages > 1 ? `${page + 1}/${pages} · tap to dismiss` : "tap to dismiss";
+  const footer = thinking ? ""
+    : pages > 1
+      ? `${page + 1}/${pages}${c.replyBubbleKind === "fallback" ? " · local reply" : ""} · tap to dismiss`
+      : c.replyBubbleKind === "fallback" ? "(local reply) · tap to dismiss"
+      : "tap to dismiss";
   const footerH = footer ? fontSize * 1.25 : 0;
   const wantedW = Math.min(maxWidth,
     Math.max(90, ...shown.map(part => ctx.measureText(part).width + 28),
@@ -214,7 +234,7 @@ function drawReplyBubble(ctx, sx, sy, spriteH, bob, c, time) {
   c._replyBubbleRect = { x: geo.x, y: geo.y, w: bw, h: bh };
   ctx.fillStyle = "rgba(255,255,252,0.98)";
   ctx.strokeStyle = "rgba(40,60,48,0.75)"; ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.roundRect(bx - bw / 2, by - bh / 2, bw, bh, 12); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); roundRectPath(ctx, bx - bw / 2, by - bh / 2, bw, bh, 12); ctx.fill(); ctx.stroke();
   // Tail pointing down toward Tommy.
   const tailX = geo.tailX;
   const bubbleBelow = by - bh / 2 > topY; // placed under him (near screen top)
@@ -245,7 +265,7 @@ function drawThoughtBubble(ctx, sx, sy, spriteH, bob, px, c) {
   const maxWidth = Math.max(72, Math.min(220, safe.maxWidth));
   // Never silently truncate a thought: wrap (breaking long words),
   // widen, and shrink the font until every line fits the safe height.
-  const maxBubbleH = Math.max(48, canvasH - safe.top - safe.bottom);
+  const maxBubbleH = Math.max(48, Math.min(canvasH - safe.top - safe.bottom, canvasH * 0.22));
   let fontSize = Math.max(9, 6.2 * px);
   let lines = [], lineHeight = Math.max(11, 7.2 * px);
   for (;;) {
@@ -255,6 +275,7 @@ function drawThoughtBubble(ctx, sx, sy, spriteH, bob, px, c) {
     if (lines.length * lineHeight + 8 <= maxBubbleH || fontSize <= 7) break;
     fontSize = Math.max(7, fontSize - 1);
   }
+  if (lines.length > 4) lines = [...lines.slice(0, 3), lines[3].slice(0, 24) + "…"];
   const bw = Math.min(maxWidth, Math.max(28, ...lines.map(part => ctx.measureText(part).width + 16)));
   const bh = Math.max(16, lines.length * lineHeight + 8);
   const bx = clamp(sx, safe.left + bw / 2,
@@ -263,7 +284,7 @@ function drawThoughtBubble(ctx, sx, sy, spriteH, bob, px, c) {
     Math.max(safe.top + bh / 2, ctx.canvas.clientHeight - safe.bottom - bh / 2));
   ctx.fillStyle = c.thought ? "rgba(240,246,255,0.96)" : "rgba(255,255,252,0.96)";
   ctx.strokeStyle = "rgba(40,60,48,0.65)"; ctx.lineWidth = 1;
-  ctx.beginPath(); ctx.roundRect(bx - bw / 2, by - bh / 2, bw, bh, 5); ctx.fill(); ctx.stroke();
+  ctx.beginPath(); roundRectPath(ctx, bx - bw / 2, by - bh / 2, bw, bh, 5); ctx.fill(); ctx.stroke();
   ctx.fillStyle = text.includes("♥") ? "#ff5d85" : "#4a5a4a";
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
   lines.forEach((part, i) => ctx.fillText(part, bx, by - (lines.length - 1) * lineHeight / 2 + i * lineHeight, bw - 12));
@@ -275,7 +296,7 @@ function drawCreature(ctx, sx, sy, s, c, time, selected, caretakerLooking, showB
   const moving = !caretakerLooking && c.state !== "idle" && c.state !== "sleep";
   const body = c.embodiment?.body || {};
   const attention = c.embodiment?.attention || {};
-  const sleeping = c.state === "sleep" || !!c.insideHouseId;
+  const sleeping = c.state === "sleep"; // awake indoors is not sleeping
   const breathe = Math.sin(body.breathPhase || time * 2) * (sleeping ? 0.55 : 0.22) * px;
   const excitedBounce = (body.butterflies || 0) > 45 && !sleeping
     ? Math.abs(Math.sin(time * 7 + c.id)) * 1.6 * px : 0;
@@ -441,6 +462,8 @@ function drawCarousel(ctx,sx,sy,scale,time,spinning=false,condition=100){
 }
 
 export function drawWorld(ctx, v, w, particles, time, selectedId, caretakerLooking = false) {
+  // Reduced motion: decorative animation freezes; Tommy still lives.
+  if (typeof window !== "undefined" && window.__throngReducedMotion) time = 0;
   const season = seasonOf(w);
   const eco = w.ecosystem || {};
   const grad = ctx.createLinearGradient(0, 0, 0, v.h);
@@ -731,6 +754,7 @@ export function drawWorld(ctx, v, w, particles, time, selectedId, caretakerLooki
   }
   // Small signs mark communities the Thronglets founded on their own.
   for(const settlement of (w.settlements||[])) {
+    if ((w.creatures||[]).some(c => Math.hypot(c.x-settlement.x,c.y-settlement.y) < 1.6)) continue;
     const p=project(v,settlement.x,settlement.y), scale=Math.max(0.75,v.tw/30);
     ctx.save();ctx.fillStyle="rgba(28,54,35,0.82)";
     ctx.beginPath();ctx.arc(p.sx,p.sy-8*scale,7*scale,0,Math.PI*2);ctx.fill();

@@ -5,8 +5,8 @@
 // and he may say yes, not yet, or no, with reasons. He knows the person
 // beyond the screen only as "caretaker": no personal name is known,
 // used, learned or retained.
-import { recordInnerEpisode } from "./consciousness.js?v=98";
-import { arbitrate } from "./intelligence.js?v=98";
+import { recordInnerEpisode } from "./consciousness.js?v=100";
+import { arbitrate } from "./intelligence.js?v=100";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -31,6 +31,9 @@ const NAME_RE = new RegExp(
 const NAME_JOINED_RE = new RegExp(
   `(?:${NAME_FIRST}${NAME_LAST}|${NAME_LAST}${NAME_FIRST})(?:'s|’s|s)?`, "gi");
 
+const spacedName = (name) => name.split("").join("[\\s._-]*");
+const NAME_SPACED_RE = new RegExp(
+  `\\b(?:${spacedName(NAME_FIRST)}|${spacedName(NAME_LAST)})(?:'s|’s|s)?\\b`, "gi");
 export function scrubCaretakerNameText(text) {
   const replace = (match, offset, whole) => {
     const possessive = /['’]s$/i.test(match);
@@ -41,7 +44,8 @@ export function scrubCaretakerNameText(text) {
   };
   return String(text ?? "")
     .replace(NAME_JOINED_RE, replace)
-    .replace(NAME_RE, replace);
+    .replace(NAME_RE, replace)
+    .replace(NAME_SPACED_RE, replace);
 }
 
 export function scrubWorldCaretakerName(w, seen = new WeakSet()) {
@@ -374,7 +378,7 @@ export function locationFactualReply(c, w, message) {
   const lower = String(message || "").toLowerCase().trim();
   if (!lower || lower.length > 220) return null;
   const asksWhere = /\bwhere (are|is) (you|tommy)\b|\bare you (inside|outside|home|in the house|in your house)\b|\b(are you|you) inside or outside\b/.test(lower);
-  const asksWhat = /\bwhat are you doing\b|\bwhat (are|were) you up to\b|\bdoing (inside|in there|in the house|in your house)\b|\bwhat.*inside.*house\b/.test(lower);
+  const asksWhat = /\bwhat are you doing\b|\bwhat (are|were) you up to\b|\bwhat are you doing (inside|in there|in the house|in your house)\b/.test(lower);
   if (!asksWhere && !asksWhat) return null;
   const d = describeLocationActivity(c, w);
   const sinceText = d.since !== null
@@ -411,13 +415,13 @@ export function replyContradictsLocation(c, w, reply) {
 
 /* ------------------------------------------------ request deliberation */
 const REQUEST_PATTERNS = [
-  { kind: "outside", re: /\b(come|go|step|head) (back )?(outside|out)\b|\bcome out\b|\boutside please\b/ },
-  { kind: "inside", re: /\b(come|go|step|head) (back )?(inside|indoors|home)\b|\bgo in\b|\binside please\b/ },
-  { kind: "here", re: /\bcome (here|to me|closer)\b|\bcome and see me\b/ },
-  { kind: "river", re: /\b(go|come|walk|head) to (the )?river\b|\briverbank\b/ },
+  { kind: "outside", re: /\b(come|go|step|head|pop|nip) (back )?(outside|out|outdoors)\b|\bcome out( here)?\b|\boutside please\b|\bget some fresh air\b|\bgo outdoors\b/ },
+  { kind: "inside", re: /\b(come|go|step|head|pop|nip) (back )?(inside|indoors|home|in)\b|\bgo in\b|\binside please\b|\bgo indoors\b/ },
+  { kind: "here", re: /\bcome (here|to me|closer|over here)\b|\bcome and see me\b/ },
+  { kind: "river", re: /\b(go|come|walk|head) to (the )?(river|riverbank)\b/ },
   { kind: "carousel", re: /\b(go|come|walk|head) to (the )?(carousel|merry-go-round|starspinner)\b|\bride the (carousel|merry)/ },
   { kind: "tv", re: /\b(watch|put on) (some )?(tv|television|a movie|a film|a show)\b|\bwatch tv\b/ },
-  { kind: "sleep", re: /\b(go to sleep|go to bed|have a nap|take a nap|sleep now|rest now)\b/ },
+  { kind: "sleep", re: /\b(go to sleep|go to bed|have a nap|take a nap|sleep now|rest now|get some sleep|time for bed)\b/ },
 ];
 
 export function parseCaretakerRequest(message) {
@@ -425,6 +429,11 @@ export function parseCaretakerRequest(message) {
   if (!lower || lower.length > 220) return null;
   // Questions about where/what are not requests.
   if (/\bwhere (are|is)\b|\bwhat are you doing\b/.test(lower)) return null;
+  // Idioms / well-wishes / hypotheticals are not requests.
+  if (/\b(watch out|sleep well|rest assured|go ahead|come on|headache|go home\?|come outside\?)\b/.test(lower)
+      && !/\bplease\b/.test(lower)) return null;
+  if (/^(what if|if you|do you think|did you|have you|are you|is it)\b/.test(lower)) return null;
+  if (/\?$/.test(lower) && !/\b(please|can you|could you|will you|would you)\b/.test(lower)) return null;
   // Negated requests are not requests: "don't come outside" asks him
   // to stay put, it does not ask him to come outside.
   if (/\b(don't|dont|do not|never|no need to|not)\b[^.!?]{0,30}\b(come|go|step|head|walk|watch|put|sleep|rest|outside|inside|indoors|outdoors|river|carousel|tv|home)\b/.test(lower)) {

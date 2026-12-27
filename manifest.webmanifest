@@ -11,13 +11,13 @@
   "theme_color": "#17463a",
   "icons": [
     {
-      "src": "assets/thronglet.svg",
+      "src": "assets/favicon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"
     },
     {
-      "src": "assets/favicon.svg",
+      "src": "assets/thronglet.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any"

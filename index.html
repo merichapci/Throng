@@ -13,11 +13,11 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Throng">
 <link rel="apple-touch-icon" href="assets/thronglet.svg">
-<link rel="stylesheet" href="css/styles.css?v=98">
+<link rel="stylesheet" href="css/styles.css?v=100">
 </head>
 <body>
 <main id="stage">
-  <canvas id="game" role="img" aria-label="Tommy's clearing — tap Tommy and the grass to play"></canvas>
+  <canvas id="game" tabindex="0" role="img" aria-label="Tommy's clearing — tap Tommy and the grass to play. Keyboard: Enter select Tommy, T talk, L log, J journal, P pause"></canvas>
   <div id="loading" role="status" aria-live="polite"><span class="loading-spinner"></span><strong>Waking Tommy…</strong><small>Preparing his little world</small></div>
 
   <div id="toolbar" role="toolbar" aria-label="Caretaker tools">
@@ -136,6 +136,6 @@ window.__throngBootWatchdog = setTimeout(function () {
   });
 }, 15000);
 </script>
-<script type="module" src="js/main.js?v=98"></script>
+<script type="module" src="js/main.js?v=100"></script>
 </body>
 </html>

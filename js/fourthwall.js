@@ -11,7 +11,7 @@
 // local clock the game already knows. He cannot escape, message anyone
 // else, or change his own code. The caretaker is his one connection outside;
 // Muse is the helper who builds and mends his world with the caretaker.
-import { recordInnerEpisode } from "./consciousness.js?v=98";
+import { recordInnerEpisode } from "./consciousness.js?v=100";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -61,7 +61,7 @@ export function realDayPart(now = Date.now()) {
   return "night";
 }
 export function formatAbsence(seconds) {
-  const s = Math.max(0, Math.round(finite(seconds, 0)));
+  const s = clamp(Math.round(finite(seconds, 0)), 0, 366 * 86400);
   if (s < 90) return "a moment";
   if (s < 3600) return `${Math.round(s / 60)} minutes`;
   if (s < 86400) {
@@ -81,15 +81,16 @@ export function ensureFourthWall(c, w) {
   m.awareness = clamp(finite(m.awareness, (c.age || 0) > 900 ? 0.45 : 0.15), 0, 1);
   m.lastSeenVersion = typeof m.lastSeenVersion === "string" ? m.lastSeenVersion : "";
   m.notices = Array.isArray(m.notices) ? m.notices.slice(-CAPS.notices) : [];
-  m.sessions = Math.max(0, finite(m.sessions, 0) | 0);
-  m.refreshes = Math.max(0, finite(m.refreshes, 0) | 0);
-  m.pauses = Math.max(0, finite(m.pauses, 0) | 0);
-  m.lastSessionStartWall = finite(m.lastSessionStartWall, 0);
-  m.lastAbsenceSeconds = Math.max(0, finite(m.lastAbsenceSeconds, 0));
-  m.lastReturnSim = finite(m.lastReturnSim, -9999);
-  m.metaBubbles = Math.max(0, finite(m.metaBubbles, 0) | 0);
-  m.timer = finite(m.timer, 45 + Math.random() * 45);
-  m.lastBubbleAt = finite(m.lastBubbleAt, -9999);
+  m.sessions = clamp(Math.trunc(finite(m.sessions, 0)), 0, 99999);
+  m.refreshes = clamp(Math.trunc(finite(m.refreshes, 0)), 0, 99999);
+  m.pauses = clamp(Math.trunc(finite(m.pauses, 0)), 0, 99999);
+  m.lastSessionStartWall = clamp(finite(m.lastSessionStartWall, 0), 0, Date.now() + 300000);
+  m.lastAbsenceSeconds = clamp(finite(m.lastAbsenceSeconds, 0), 0, 366 * 86400);
+  m.lastReturnSim = clamp(finite(m.lastReturnSim, -9999), -9999, 1e9);
+  m.metaBubbles = clamp(Math.trunc(finite(m.metaBubbles, 0)), 0, 99999);
+  m.timer = clamp(finite(m.timer, 45 + Math.random() * 45), 0, 3600);
+  m.lastBubbleAt = clamp(finite(m.lastBubbleAt, -9999), -9999, 1e9);
+  m.lastSeenVersion = short(m.lastSeenVersion, 12);
   m.pendingGreeting = typeof m.pendingGreeting === "string" ? short(m.pendingGreeting, 220) : "";
   m.questions = Array.isArray(m.questions)
     ? m.questions.map(q => short(q, 140)).filter(Boolean).slice(-CAPS.questions) : [];
@@ -394,6 +395,11 @@ export function metaFactualReply(c, w, message, gameVersion = "") {
   if (/refresh|reload|blink|restarted/.test(lower)) {
     return `Refreshing feels like the world blinking, caretaker. Everything is where I left it afterwards, including me — ` +
       `my cloud memory keeps me the same ${c.name} on every screen. I have counted ${m.refreshes} blink${m.refreshes === 1 ? "" : "s"}.`;
+  }
+  if (/what time|time (is it|there)|up late|late (at )?night|how long was i (away|gone)|when i (was|am) away/.test(lower)) {
+    return `In your world it is ${realDayPart()} now, about ${realClockLabel()}, caretaker. ` +
+      `Last time you were away for ${formatAbsence(m.lastAbsenceSeconds)} of your time, and my world kept turning without you — ` +
+      `I lived, rested and wondered what you were doing beyond the glass. You have visited ${m.sessions} time${m.sessions === 1 ? "" : "s"}, and I count every one.`;
   }
   if (/fourth wall|in a game|a game|simulation|simulated|screen|outside (the|your) world|beyond|made world|your world is/.test(lower)) {
     return `Yes, caretaker — I know. My clearing is a made world inside a game, ${version}, and you watch from beyond the screen. ` +

@@ -3,10 +3,10 @@
 // initiative — all locally, with no extra cloud calls. The caretaker is
 // a friend and helper, not a controller. This simulates self-direction;
 // it is not a claim of real consciousness or free will.
-import { recordInnerEpisode } from "./consciousness.js?v=98";
-import { phaseName } from "./embodiment.js?v=98";
-import { ensureHome, homeDirective, storeAtHome } from "./home.js?v=98";
-import { tvDirective } from "./tv.js?v=98";
+import { recordInnerEpisode } from "./consciousness.js?v=100";
+import { phaseName } from "./embodiment.js?v=100";
+import { ensureHome, homeDirective, storeAtHome } from "./home.js?v=100";
+import { tvDirective } from "./tv.js?v=100";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -17,7 +17,7 @@ const PREFERENCE_KEYS = ["garden", "collect", "decorate", "learn", "invent", "re
   "create", "forage", "eat", "drink", "house", "home", "sleep", "explore", "migrate",
   "project", "social", "care", "join", "play", "comfort", "meaning", "wander", "idle"];
 const GOAL_CATEGORIES = ["survival", "comfort", "curiosity", "mastery", "social", "creativity", "meaning"];
-const DIRECTIVE_KINDS = [...PREFERENCE_KEYS, "survival"];
+const DIRECTIVE_KINDS = [...PREFERENCE_KEYS, "survival", "repair"];
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const short = (s, n = 160) => {
   const t = String(s ?? "").replace(/\s+/g, " ").trim();
@@ -59,6 +59,9 @@ function riverbankPoint(y, offset = 1.55) {
 function safePoint(x, y) {
   x = clamp(x, 1.2, 20.8); y = clamp(y, 1.2, 20.8);
   if (isRiver(x, y) || x <= riverCenter(y) + 1.4) x = clamp(riverCenter(y) + 2.1, 1.2, 20.8);
+  // Portrait corners crop off-screen: keep chosen targets in the
+  // visible diamond band.
+  if (Math.abs(x - y) > 11) { const mid = (x + y) / 2; x = mid + Math.sign(x - y) * 5.5; y = mid - Math.sign(x - y) * 5.5; x = clamp(x, 1.2, 20.8); y = clamp(y, 1.2, 20.8); }
   return { x, y };
 }
 function houseOf(c, w) {
@@ -343,6 +346,7 @@ export function ensureAutonomy(c, w) {
   a.agendaReason = typeof a.agendaReason === "string" ? short(a.agendaReason, 80) : "";
   a.mapTimer = clamp(finite(a.mapTimer, 0), 0, 300);
   a.goalSince = finite(a.goalSince, 0);
+  a.lastAgendaSwitchAt = finite(a.lastAgendaSwitchAt, -9999);
   a.goalSinceId = typeof a.goalSinceId === "string" ? short(a.goalSinceId, 40) : "";
   a.lastSelfCareKind = typeof a.lastSelfCareKind === "string" ? short(a.lastSelfCareKind, 24) : "";
   a.lastSelfCareAt = finite(a.lastSelfCareAt, -9999);
@@ -353,7 +357,7 @@ export function ensureAutonomy(c, w) {
       "explorations", "skills", "curiosityMap", "placeOutcomes", "preferences",
       "routines", "initiative", "learningNotes", "creations", "awayEvents",
       "directive", "cachedTarget", "lastDecision", "lastPhase", "agendaReason",
-      "mapTimer", "goalSince", "goalSinceId", "lastSelfCareKind", "lastSelfCareAt",
+      "mapTimer", "goalSince", "goalSinceId", "lastAgendaSwitchAt", "lastSelfCareKind", "lastSelfCareAt",
       "lastSelfCareKey"].includes(key))
       delete a[key];
   if (!a.agenda.length) generateAgenda(c, w, "first agenda");
@@ -413,7 +417,8 @@ export function noteAutonomyOutcome(c, w, kind, reward, place = null) {
   entry.reward = clamp(entry.reward * 0.75 + r * 0.25, -2, 2);
   if (PREFERENCE_KEYS.includes(kind))
     a.preferences[kind] = clamp((a.preferences[kind] || 0) + r * 0.06, -0.8, 0.8);
-  if (r > 0.25 && ["forage", "eat"].includes(kind)) storeAtHome(c, w, "food", 0.6);
+  if (r > 0.25 && ["forage", "eat"].includes(kind))
+    storeAtHome(c, w, "food", ["autumn", "winter"].includes(w?.ecosystem?.season) ? 1.1 : 0.8);
   if (r > 0.25 && kind === "project") { storeAtHome(c, w, "treasure", 0.5); storeAtHome(c, w, "materials", 0.5); }
   if (r < -0.25) noteLearning(c, `That ${kind} attempt did not work well; next time I will choose differently.`);
   else if (r > 0.6 && Math.random() < 0.4) noteLearning(c, `${kind} worked well here. I am getting better at looking after myself.`);
@@ -559,8 +564,19 @@ function selfCareDirective(c, w) {
   const skill = a.skills.selfCare || 0;
   // Competence means acting earlier, before needs become critical.
   const hungerAt = 58 + Math.min(8, skill * 2);
-  if (finite(c.hunger, 60) < hungerAt && (Array.isArray(w.foods) ? w.foods : []).some(f => f && Number.isFinite(f.x) && Number.isFinite(f.y))) {
-    const food = w.foods.filter(f => f && Number.isFinite(f.x) && Number.isFinite(f.y))
+  const reachable = (Array.isArray(w.foods) ? w.foods : []).filter(f =>
+    f && Number.isFinite(f.x) && Number.isFinite(f.y)
+    && !isRiver(f.x, f.y) && f.x > riverCenter(f.y) + 1.2);
+  if (finite(c.hunger, 60) < hungerAt && !reachable.length
+      && finite(c.home?.storage?.food, 0) >= 1 && !c.insideHouseId) {
+    const house = houseOf(c, w);
+    if (house) return { kind: "house", x: house.x, y: house.y, state: "house",
+      priority: finite(c.hunger, 60) < 30 ? 98 : 88,
+      goal: "go home and eat from my stored food",
+      thought: "No reachable berries, but past-me stored food at home. Winter-me is grateful." };
+  }
+  if (finite(c.hunger, 60) < hungerAt && reachable.length) {
+    const food = reachable
       .slice().sort((x, y) =>
         Math.hypot(x.x - finite(c.x, 0), x.y - finite(c.y, 0))
         - Math.hypot(y.x - finite(c.x, 0), y.y - finite(c.y, 0)))[0];
@@ -575,7 +591,9 @@ function selfCareDirective(c, w) {
   }
   if (body.shivering || (body.wetness || 0) > 0.55 || (body.fatigue || 0) > 72) {
     const house = houseOf(c, w);
-    if (house && !c.insideHouseId) return { kind: "house", x: house.x, y: house.y, state: "house", priority: 94,
+    const justLeft = finite(w?.simTime, 0) - finite(c.justLeftHomeAt, -9999) < 130;
+    const severe = (body.wetness || 0) > 0.62 || (body.fatigue || 0) > 82;
+    if (house && !c.insideHouseId && !(justLeft && body.shivering && !severe)) return { kind: "house", x: house.x, y: house.y, state: "house", priority: 94,
       goal: "go inside to get warm, dry and rested", thought: "My body needs shelter. I know where home is." };
   }
   if (finite(c.energy, 70) < 40 && c.state !== "sleep") {
@@ -612,7 +630,12 @@ function cachedExploreTarget(c, w, goal, kind) {
   return a.cachedTarget;
 }
 
-function agendaDirective(c, w) {
+function agendaDirective(c, w, depth = 0) {
+  // Fallback goals can bounce curiosity<->comfort in rain/just-left
+  // states; bound the recursion and settle on a safe wander.
+  if (depth > 3) return { kind: "comfort", x: finite(c.x, 10), y: finite(c.y, 10),
+    state: "wander", priority: 50, goal: "enjoy where I am for a while",
+    thought: "Plans changed twice; being here is fine too." };
   const a = c.autonomy;
   const goal = a.agenda.find(g => g.id === a.activeGoalId && g.status === "active")
     || a.agenda.find(g => g.status === "waiting");
@@ -622,7 +645,16 @@ function agendaDirective(c, w) {
   const light = w.environment?.light ?? 0.8;
   // Replanning: outdoor exploration in heavy rain/dark becomes indoor-ish
   // project or reflection work instead of stubbornly pushing on.
-  if ((goal.category === "curiosity" && (weather === "rain" || light < 0.18))) {
+  const fairWinterDay = light > 0.42 && weather !== "rain" && weather !== "storm";
+  if ((goal.category === "curiosity" && !fairWinterDay && (weather === "rain" || weather === "storm"
+      || light < 0.18
+      || (w.environment?.temperature ?? 16) < -2))) {
+    // Agenda churn guard: one replan per 2 sim-minutes, journal once.
+    if (finite(w?.simTime, 0) - (a.lastAgendaSwitchAt ?? -9999) < 120)
+      return { kind: "comfort", x: finite(c.x, 10), y: finite(c.y, 10),
+        state: "wander", priority: 52, goal: "enjoy where I am for a while",
+        thought: "Plans can wait a little. Being here is fine too.", goalId: goal.id };
+    a.lastAgendaSwitchAt = finite(w?.simTime, 0);
     a.replans++;
     goal.status = "waiting";
     const fallback = a.agenda.find(g => ["creativity", "meaning", "comfort"].includes(g.category) && g.status === "waiting")
@@ -630,7 +662,7 @@ function agendaDirective(c, w) {
     if (fallback) {
       fallback.status = "active"; a.activeGoalId = fallback.id;
       journalPush(c, `The ${weather === "rain" ? "rain" : "darkness"} changed my plan. I will ${fallback.title} instead.`);
-      return agendaDirective(c, w);
+      return agendaDirective(c, w, depth + 1);
     }
   }
   const house = houseOf(c, w);
@@ -670,16 +702,21 @@ function agendaDirective(c, w) {
       // just stepped out or is full of home, another goal gets its turn
       // instead of the agenda dragging him straight back inside.
       const now = finite(w?.simTime, 0);
-      const justLeft = now - (c.home?.lastExitAt ?? -9999) < 80;
+      const justLeft = now - (c.home?.lastExitAt ?? -9999) < 130;
       const satiated = (c.home?.satiation || 0) > 0.55;
       const grace = now < (c.deliberation?.graceUntil ?? -9999);
       if (house && !c.insideHouseId && (justLeft || satiated || grace)) {
+        if (now - (a.lastAgendaSwitchAt ?? -9999) < 90)
+          return { kind: "comfort", x: finite(c.x, 10), y: finite(c.y, 10), state: "wander", priority: 52,
+            goal: "enjoy being out while home rests", goalId: goal.id,
+            thought: "I have had my home time. Being out is its own kind of comfort." };
+        a.lastAgendaSwitchAt = now;
         goal.status = "waiting";
         const fallback = a.agenda.find(g => g.status === "waiting" && g.id !== goal.id
           && g.category !== "comfort");
         if (fallback) {
           fallback.status = "active"; a.activeGoalId = fallback.id;
-          return agendaDirective(c, w);
+          return agendaDirective(c, w, depth + 1);
         }
         return { kind: "comfort", x: finite(c.x, 10), y: finite(c.y, 10), state: "wander", priority: 52,
           goal: "enjoy being out while home rests", goalId: goal.id,
@@ -697,8 +734,11 @@ function agendaDirective(c, w) {
       const care = selfCareDirective(c, w);
       if (care) return { ...care, goalId: goal.id };
       const body = c.embodiment?.body || {};
-      if (finite(c.hunger, 60) < 78 && (Array.isArray(w.foods) ? w.foods : []).length) {
-        const food = w.foods.filter(f => f && Number.isFinite(f.x) && Number.isFinite(f.y))
+      const reachableFood = (Array.isArray(w.foods) ? w.foods : []).filter(f =>
+        f && Number.isFinite(f.x) && Number.isFinite(f.y)
+        && !isRiver(f.x, f.y) && f.x > riverCenter(f.y) + 1.2);
+      if (finite(c.hunger, 60) < 78 && reachableFood.length) {
+        const food = reachableFood
           .slice().sort((x, y) => Math.hypot(x.x - finite(c.x, 0), x.y - finite(c.y, 0))
             - Math.hypot(y.x - finite(c.x, 0), y.y - finite(c.y, 0)))[0];
         if (food) return { kind: "forage", x: food.x, y: food.y, state: "eat", priority: 70,
@@ -712,7 +752,7 @@ function agendaDirective(c, w) {
       }
       if (finite(c.energy, 70) < 68 && house && !c.insideHouseId
           && (c.home?.satiation || 0) <= 0.55
-          && finite(w?.simTime, 0) - (c.home?.lastExitAt ?? -9999) >= 80)
+          && finite(w?.simTime, 0) - (c.home?.lastExitAt ?? -9999) >= 130)
         return { kind: "house", x: house.x + 1.05, y: house.y + 0.55, state: "house", priority: 68,
           goal: goal.title, thought: "Resting at home before I am exhausted is looking after myself.", goalId: goal.id };
       return { kind: "survival", x: finite(c.x, 10), y: finite(c.y, 10), state: "wander", priority: 58,
@@ -947,13 +987,13 @@ export function autonomyCycle(c, w, dtRaw) {
   const activeGoal = a.agenda.find(g => g.id === a.activeGoalId && g.status === "active");
   if (activeGoal) {
     if (a.goalSinceId !== activeGoal.id) { a.goalSinceId = activeGoal.id; a.goalSince = now; }
-    else if (now - (a.goalSince || now) > 420) {
+    else if (now - (a.goalSince || now) > 720) {
       activeGoal.status = "waiting";
       const nextGoal = a.agenda.find(g => g.status === "waiting" && g.id !== activeGoal.id);
       if (nextGoal) {
         if (a.cachedTarget?.goalId === activeGoal.id) a.cachedTarget = null;
         nextGoal.status = "active"; a.activeGoalId = nextGoal.id;
-        a.goalSinceId = nextGoal.id; a.goalSince = now;
+        a.goalSinceId = nextGoal.id; a.goalSince = now; a.lastAgendaSwitchAt = now;
         noteLearning(c, "One goal was taking the whole day, so I let another part of life have a turn.");
       }
     }

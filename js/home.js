@@ -5,8 +5,8 @@
 // the house and world look exactly as before. It is noticeable only
 // through Tommy's thoughts, choices, journal and chat replies.
 // Everything runs locally; no extra cloud calls.
-import { recordInnerEpisode } from "./consciousness.js?v=98";
-import { phaseName } from "./embodiment.js?v=98";
+import { recordInnerEpisode } from "./consciousness.js?v=100";
+import { phaseName } from "./embodiment.js?v=100";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -77,7 +77,7 @@ export function ensureHome(c, w) {
   for (const [key, base] of Object.entries({
     warmth: 62, dryness: 85, softness: 45, light: 55, quiet: 70,
     comfort: 58, fireplace: 35, insulation: 35, bed: 40,
-    storageSpace: 40, condition: 70, tvCorner: 30,
+    storageSpace: 40, condition: 86, tvCorner: 30,
   })) h.interior[key] = clamp(finite(h.interior[key], base), 0, 100);
   for (const key of Object.keys(h.interior))
     if (!["warmth", "dryness", "softness", "light", "quiet", "comfort", "fireplace",
@@ -208,7 +208,7 @@ function chooseUpgrade(c, w) {
 /** Put something by at home: food, treasures or building materials. */
 export function storeAtHome(c, w, kind, amount = 1) {
   const h = ensureHome(c, w);
-  const capacity = 6 + h.interior.storageSpace / 5;
+  const capacity = 10 + h.interior.storageSpace / 4; // stores can accumulate
   const amt = clamp(finite(amount, 0), 0, 5);
   if (kind === "food") h.storage.food = clamp(h.storage.food + amt, 0, capacity);
   else if (kind === "treasure") h.storage.treasures = clamp(h.storage.treasures + amt, 0, capacity);
@@ -322,7 +322,7 @@ export function workOnHome(c, w, dtRaw) {
 export function eatStoredFood(c, w) {
   const h = ensureHome(c, w);
   const atHome = !!c.insideHouseId || houseDistance(c, w) < 2.2;
-  if (!atHome || h.storage.food < 1 || finite(c.hunger, 60) > 72) return false;
+  if (!atHome || c.state === "sleep" || h.storage.food < 1 || finite(c.hunger, 60) > 72) return false;
   h.storage.food = clamp(h.storage.food - 1, 0, 30);
   c.hunger = clamp(finite(c.hunger, 60) + 34, 0, 100);
   if (c.embodiment?.body) {
@@ -381,7 +381,11 @@ export function homeCycle(c, w, dtRaw) {
     body.calm = clamp(body.calm + dt * 0.01, 0, 1);
     body.fatigue = clamp(body.fatigue - dt * (1.1 + i.bed / 55), 0, 100);
     body.soreness = clamp(body.soreness - dt * 0.7, 0, 100);
-    c.energy = clamp(finite(c.energy, 70) + dt * (0.35 + i.bed / 160), 0, 100);
+    // Awake rest at home is gentle and capped; deep recovery is sleep.
+    if (c.state === "sleep")
+      c.energy = clamp(finite(c.energy, 70) + dt * (0.35 + i.bed / 160), 0, 100);
+    else if (finite(c.energy, 70) < 62)
+      c.energy = clamp(Math.min(62, finite(c.energy, 70) + dt * 0.2), 0, 100);
     h.feelings.security = clamp(h.feelings.security + dt * 0.01, 0, 1);
     h.feelings.contentment = clamp(h.feelings.contentment + dt * 0.008, 0, 1);
     // A real stay actually satisfies the longing — otherwise he would
@@ -499,7 +503,7 @@ export function homeDirective(c, w) {
   const body = c.embodiment?.body || {};
   const bodyNeedsShelter = body.shivering || (body.wetness || 0) > 0.55 || (body.fatigue || 0) > 72;
   const awayFor = h.awaySince >= 0 ? clamp(now - h.awaySince, 0, 86400) : 0;
-  const justLeft = now - (h.lastExitAt ?? -9999) < 80;
+  const justLeft = now - (h.lastExitAt ?? -9999) < 130;
   const door = { x: house.x + 1.05, y: house.y + 0.55 };
   // Genuine shelter need always wins, even straight after leaving.
   if (bodyNeedsShelter || harsh.score >= 0.8)

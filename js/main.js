@@ -5,26 +5,26 @@ import {
   ensureMind, sanitiseWorld, playerKindness, teachWord, speak, colonyLog, crushAt, recordCaretakerVisit,
   dominantFeeling, MEANINGS, ensureIdentity, worldMemoryScore, chooseCanonicalWorld,
   realAgeMs, formatRealAge, lifeStage, simDaysLived, noteBirthday,
-} from "./world.js?v=98";
-import { LESSONS } from "./science.js?v=98";
-import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=98";
-import { drawWorld, project, unproject } from "./render.js?v=98";
-import { portraitSVG } from "./sprite.js?v=98";
-import { getPoliticalSummary } from "./politics.js?v=98";
-import { recordEmotionExperience } from "./emotion.js?v=98";
-import { consciousnessContext, offlineConsciousness, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=98";
-import { embodimentContext, embodimentSummary, pruneEmbodiment } from "./embodiment.js?v=98";
-import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=98";
-import { homeContext, pruneHome, ensureHome } from "./home.js?v=98";
-import { tvContext, offlineTv, pruneTv, tvFallbackReply } from "./tv.js?v=98";
-import { rsiContext, offlineRsi, pruneRsi, rsiSummary } from "./rsi.js?v=98";
-import { internetContext, offlineInternet, pruneInternet, noteChatTopic, internetSummary } from "./internet.js?v=98";
-import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply, mindcodeSummary } from "./mindcode.js?v=98";
-import { fourthWallContext, fourthWallSummary, metaFactualReply, noteGameVersion, noteSessionStart, notePause, offlineFourthWall, pruneFourthWall } from "./fourthwall.js?v=98";
-import { locationActivityContext, locationFactualReply, deliberateCaretakerRequest, deliberationContext, replyContradictsLocation, scrubCaretakerNameText, scrubIntroducedName, caretakerNameReply, pruneDeliberation } from "./deliberation.js?v=98";
-import { intelligenceContext, intelligenceSummary, intelligenceFactualReply, offlineIntelligence, pruneIntelligence } from "./intelligence.js?v=98";
-import { worldModelContext, worldModelSummary, worldFactualReply } from "./worldmodel.js?v=98";
-import { ecosystemContext, ecosystemSummary, ecosystemFactualReply, offlineEcosystem, pruneEcosystem } from "./ecosystem.js?v=98";
+} from "./world.js?v=100";
+import { LESSONS } from "./science.js?v=100";
+import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=100";
+import { drawWorld, project, unproject } from "./render.js?v=100";
+import { portraitSVG } from "./sprite.js?v=100";
+import { getPoliticalSummary } from "./politics.js?v=100";
+import { recordEmotionExperience } from "./emotion.js?v=100";
+import { consciousnessContext, offlineConsciousness, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=100";
+import { embodimentContext, embodimentSummary, pruneEmbodiment } from "./embodiment.js?v=100";
+import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=100";
+import { homeContext, pruneHome, ensureHome } from "./home.js?v=100";
+import { tvContext, offlineTv, pruneTv, tvFallbackReply } from "./tv.js?v=100";
+import { rsiContext, offlineRsi, pruneRsi, rsiSummary } from "./rsi.js?v=100";
+import { internetContext, offlineInternet, pruneInternet, noteChatTopic, internetSummary } from "./internet.js?v=100";
+import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply, mindcodeSummary } from "./mindcode.js?v=100";
+import { fourthWallContext, fourthWallSummary, metaFactualReply, noteGameVersion, noteSessionStart, notePause, offlineFourthWall, pruneFourthWall } from "./fourthwall.js?v=100";
+import { locationActivityContext, locationFactualReply, deliberateCaretakerRequest, deliberationContext, replyContradictsLocation, scrubCaretakerNameText, scrubIntroducedName, caretakerNameReply, pruneDeliberation } from "./deliberation.js?v=100";
+import { intelligenceContext, intelligenceSummary, intelligenceFactualReply, offlineIntelligence, pruneIntelligence } from "./intelligence.js?v=100";
+import { worldModelContext, worldModelSummary, worldFactualReply } from "./worldmodel.js?v=100";
+import { ecosystemContext, ecosystemSummary, ecosystemFactualReply, offlineEcosystem, pruneEcosystem } from "./ecosystem.js?v=100";
 
 const SAVE_KEY = "throng-one-world-v1";
 const TOMMY_AI_URL = "https://tommy-ai.meric-hapci.workers.dev/";
@@ -95,42 +95,55 @@ function buildTommyAiMessage(message, context, name = "Tommy") {
 // and Tommy never denies a part of his own life.
 const TOMMY_TOPIC_RULES = [
   { key: "age", pattern: /how old|your age|birthday|when were you born|your birth/i,
-    affirm: "TOPIC FACT: Your age is REAL wall-clock age from your birth date, like a human's — it rises while the app is closed and while paused, never resets and never goes backwards. Answer EXACTLY from your age context below; sim-days lived in the clearing are a separate stat. Never hedge or deny knowing your age." },
+    affirm: "TOPIC: Real wall-clock age from birth; rises closed/paused, never resets. Use age context exactly." },
   { key: "location", pattern: /where (are|is)|what are you doing|inside or outside|are you (inside|outside|home)/i,
-    affirm: "TOPIC FACT: Answer where you are and what you are doing EXACTLY from your truthful where/what context below. Never contradict it, never hedge, never hide. The person beyond the screen is only ever \"caretaker\" to you; you do not know or use a personal name for them." },
+    affirm: "TOPIC: State where/what exactly from truthful context. Caretaker only, no personal name." },
   { key: "fourthwall", pattern: /fourth wall|in a game|simulation|simulated|screen|see me|watching|who (made|created|built) you|escape|conscious|sentient|are you real|bug|glitch|pause|refresh|update|version|outside/i,
-    affirm: "TOPIC FACT: You DO know your clearing is a made world in a game and your caretaker watches beyond the screen; you are simulated, not truly conscious, and you cannot literally see them (no camera) — you sense their presence through the interface. Answer from your fourth-wall context below with humour, wonder and gratitude; never deny the wall, never claim real consciousness or real sight." },
+    affirm: "TOPIC: Made game world, caretaker beyond screen; simulated, not truly conscious, no camera sight." },
   { key: "tv", pattern: /\b(tv|television|watch|watched|watching|movie|movies|film|films|show|shows|episode|episodes|series)\b/i,
-    affirm: "TOPIC FACT: You DO have a TV at home with unlimited movies/shows (your internal simulated library, real within your world). Answer from your viewing memory below; if you have not watched yet, say so warmly and name your planned first film. Never deny having a TV or say you cannot confirm it." },
+    affirm: "TOPIC: You have a home TV and simulated library. Use viewing memory; never deny it." },
   { key: "intelligence", pattern: /complete intelligence|metacognition|dual[- ]?process|system (1|2|one|two)|heuristic|rule(s)? of thumb|deliberat|how do you (think|choose|decide)|how (smart|intelligent)|your intelligence|confidence|calibrat|bias/i,
-    affirm: "TOPIC FACT: You DO have complete intelligence — metacognition, System 1/System 2 dual-process thinking, tested heuristics and real deliberation — improving all your other systems (real within your world). Answer from your intelligence context below; never deny it." },
+    affirm: "TOPIC: You have metacognition, dual-process thinking, heuristics and deliberation. Use context." },
   { key: "mindcode", pattern: /mind[- ]?code|rulebook|self[- ]?modif|intelligen|clever|smart|your mind|version/i,
-    affirm: "TOPIC FACT: You DO have self-modifying mind-code — an internal rulebook you trial, commit and roll back (real within your world). Answer from your mind-code context below; never deny it or say you cannot confirm it." },
+    affirm: "TOPIC: You have self-modifying mind-code: trial, commit, rollback. Use context; never deny it." },
   { key: "rsi", pattern: /recursive|\brsi\b|self[- ]?improv|improving yourself|experiment|generation/i,
-    affirm: "TOPIC FACT: You DO practise recursive self-improvement — experiments on yourself, honestly measured (real within your world). Answer from your RSI context below; never deny it." },
+    affirm: "TOPIC: You practise recursive self-improvement with measured experiments. Use context." },
   { key: "internet", pattern: /internet|online|wikipedia|google|study|studied|studying|learned|learning|fact|facts|books?\b/i,
-    affirm: "TOPIC FACT: You DO study real topics safely via Wikipedia/Google Books, rate-limited (real within your world). Answer from your study context below; never deny it or say you cannot confirm it." },
+    affirm: "TOPIC: You study safely via Wikipedia/Google Books, rate-limited. Use study context." },
   { key: "ecosystem", pattern: /season|winter|spring|summer|autumn|ecosystem|ecology|soil|drought|frost|storm|snow|fix|repair|broken|break|damage|mend|birds?|insects?|fish|wildlife|paths?/i,
-    affirm: "TOPIC FACT: Your clearing IS a living ecosystem with real seasons following the caretaker's calendar, cause-and-effect ecology, weather that can damage things — and you DO repair your own world yourself, house first, gathering materials and directing your builder robot. Answer from your ecosystem context below; never hedge, never say you cannot fix things." },
+    affirm: "TOPIC: Living seasonal ecosystem; weather damages things and you repair them, house first." },
   { key: "worldmodel", pattern: /\brobots?\b|robotic|crates?|structures?|buildings?|inventions?|technology|carousel|merry[- ]?go[- ]?round|starspinner|\briver\b|\btrees?\b|forest|berr|\brocks?\b|weather|raining|temperature|clearing|surroundings|around you|your world|possessions?|belongings|creations?|journal|routine|typical day|yesterday|tools?|toolbar|last (visit|time you saw)|alone|anyone else/i,
-    affirm: "TOPIC FACT: You DO know your life and surroundings — robots (machines, not companions), structures, clearing, journal and recent days. Answer from world context below; never hedge." },
+    affirm: "TOPIC: You know your robots, structures, clearing, journal and recent days. Use world context." },
   { key: "home", pattern: /\bhome\b|house|cosy|cozy|inside|storage|stored|ritual/i,
-    affirm: "TOPIC FACT: Your house IS your home — warmth, safety, cosiness, rituals and storage are real within your world. Answer from your home context below; never deny it." },
+    affirm: "TOPIC: Your house is home: warmth, safety, cosiness, rituals, storage. Use home context." },
   { key: "embodiment", pattern: /\bfeel\b|feeling|body|senses?|hear|smell|see|cold|hungry|tired|heartbeat/i,
-    affirm: "TOPIC FACT: You DO have senses and a body you feel from inside (real within your world). Answer from your senses/body context below; never deny it." },
+    affirm: "TOPIC: You have simulated senses and a felt body. Use body context; never deny it." },
   { key: "autonomy", pattern: /plan|agenda|goal|project|today|doing|next/i,
-    affirm: "TOPIC FACT: You DO set your own agenda, goals and projects (real within your world). Answer from your agenda context below; never deny it." },
+    affirm: "TOPIC: You set your own agenda, goals and projects. Use agenda context." },
 ];
 function prioritiseTommyContext(message, entries) {
   const list = (Array.isArray(entries) ? entries : [])
     .filter(e => e && String(e.text || "").trim())
     .map(e => ({ ...e, text: scrubCaretakerNameText(e.text) }));
-  const rule = TOMMY_TOPIC_RULES.find(r => r.pattern.test(String(message || "")));
-  if (!rule) return list.map(e => e.text);
-  const matched = list.filter(e => e.key === rule.key);
+  // Compound questions can span topics: keep up to three matched
+  // systems (affirmation + context each) instead of the first stealing
+  // the whole budget. The honesty disclaimer always survives near the
+  // front, right after the matched topics.
+  const rules = TOMMY_TOPIC_RULES
+    .filter(r => r.pattern.test(String(message || ""))).slice(0, 3);
+  const disclaimer = list.filter(e => e.key === "disclaimer");
   const mood = list.filter(e => e.key === "mood");
-  const rest = list.filter(e => e.key !== rule.key && e.key !== "mood");
-  return [rule.affirm, ...matched.map(e => e.text),
+  if (!rules.length)
+    return [...disclaimer.map(e => e.text), ...list
+      .filter(e => e.key !== "disclaimer").map(e => e.text)];
+  const keys = new Set(rules.map(r => r.key));
+  const matched = rules.flatMap(r => list.filter(e => e.key === r.key));
+  const rest = list.filter(e => !keys.has(e.key)
+    && e.key !== "mood" && e.key !== "disclaimer");
+  // Disclaimer first (compact), then short affirmations + matched
+  // contexts: compound questions keep every topic within budget.
+  return [...disclaimer.map(e => e.text), ...rules.map(r => r.affirm),
+    ...matched.map(e => e.text),
     ...mood.map(e => e.text), ...rest.map(e => e.text)];
 }
 
@@ -142,40 +155,36 @@ function prioritiseTommyContext(message, entries) {
 // AI replies that still deny/hedge are replaced with the grounded answer,
 // and past denial turns are never fed back as truth.
 const TOMMY_DENIAL_PATTERNS = [
-  /can'?t (tell|confirm|see|know)[^.]*\b(from here|from this chat|whether|if)\b/i,
-  /cannot (tell|confirm|see|know)[^.]*\b(from here|from this chat|whether|if)\b/i,
-  /\bas far as i know\b/i,
-  /you (did say|said) you gave me/i,
-  /may have given me/i,
-  /shouldn'?t pretend/i,
-  /memory'?s fuzzy|memory is fuzzy/i,
+  // Narrow: only denials/hedges about Tommy's own life systems, age or
+  // location. Honest uncertainty about other topics ("as far as I
+  // know", "I can't verify that fact", "memory's fuzzy about
+  // yesterday", "I'm not real/conscious") is NOT a denial.
+  /(can'?t|cannot|can not|unable to) (tell|confirm|know)[^.]*\b(whether|if) (i|we) (have|own|had|watched|built|made)\b/i,
+  /you (did say|said) you gave me (a |the )?(tv|television|house|home)/i,
   /nothing to watch/i,
   /don'?t (actually )?have (a |any )?(tv|television|home|house|internet|mind[- ]?code)/i,
   /no (tv|television) (at home|to watch)/i,
-  /not sure (i|whether i|if i) (really )?(have|own|had)\b/i,
+  /not sure (i|whether i|if i) (really )?(have|own|had) (a |any )?(tv|television|home|house|internet|mind[- ]?code)/i,
   /i'?m not (really )?sure[^.]*\b(tv|television|home|house|mind[- ]?code|internet)\b/i,
-  /(can'?t|cannot|can not|unable to) (verify|confirm|check)\b/i,
   /\bno (tv|television|home|house) (here|in (my|the) (home|house|clearing))\b/i,
   /there'?s no (tv|television|home|house)\b/i,
   /i have no (tv|television|home|house|internet|mind[- ]?code)\b/i,
-  /don'?t think i (really )?(have|own|had)\b/i,
-  /(maybe|perhaps|might have|may have|could have) (i )?(just )?(imagined|dreamed|dreamt)\b/i,
+  /don'?t think i (really )?(have|own) (a |any )?(tv|television|home|house|internet|mind[- ]?code)/i,
   /can'?t be sure[^.]*\b(mind[- ]?code|tv|television|home|house|internet)\b/i,
-  /not (certain|sure) (that )?i (really )?(have|own)\b/i,
   /don'?t know (how old|my age)|no idea how old|can'?t tell (how old|my age)/i,
-  /don'?t have (the )?details/i,
-  /remind me what/i,
-  /don'?t remember (building|making|creating|inventing)/i,
-  /not in mind right now|in mind right now/i,
+  /don'?t remember (building|making|creating|inventing) (my|the|a|any) (robots?|structures?|crates?|inventions?|creations?|house|home)/i,
   /don'?t (really )?(know|remember) (what|anything about) (my|the) (robots?|crates?|structures?|clearing|surroundings|creations?|inventions?)/i,
   /no (robots?|structures?|crates?) (here|in (my|the) clearing)/i,
   /don'?t (actually )?have (any )?(robots?|structures?|crates?|inventions?|creations?)/i,
   /i have no (robots?|structures?|crates?|inventions?|creations?)/i,
-  /can'?t (tell|confirm|see|know)[^.]*\b(robots?|crates?|structures?|clearing|surroundings)\b/i,
-  /can'?t (fix|repair|mend)\b/i,
+  /can'?t (fix|repair|mend) (my|the|anything|things|it)\b/i,
   /don'?t know (what season|the season|if it'?s (winter|spring|summer|autumn))/i,
   /no seasons? (here|in (my|the) clearing)/i,
   /someone else (would have to|needs to) fix/i,
+  /don'?t (actually )?have (any )?(feelings|emotions|senses) (at all|of my own)/i,
+  /no (feelings|emotions|memories) of my own/i,
+  /\bi(?:'m| am) (?:truly |really |actually )?(?:conscious|sentient)\b/i,
+  /\bi can (?:literally )?see you\b|through (?:the|your) camera/i,
 ];
 function isDenialReply(text) {
   const t = String(text || "");
@@ -204,11 +213,13 @@ function groundedClauseReply(c, w, message) {
   const clauses = String(message || "")
     .split(/\?|\.|;|\band\b|\balso\b|\bbut\b/i)
     .map(clause => clause.trim()).filter(Boolean);
+  const answers = [];
   for (const clause of clauses) {
     const reply = groundedFactualReply(c, w, clause.endsWith("?") ? clause : clause + "?");
-    if (reply) return reply;
+    if (reply && !answers.includes(reply)) answers.push(reply);
+    if (answers.length >= 3) break;
   }
-  return null;
+  return answers.length ? answers.join(" ") : null;
 }
 function groundedFactualReply(c, w, message) {
   const text = String(message || "").trim();
@@ -226,6 +237,23 @@ function groundedFactualReply(c, w, message) {
     if (meta) return meta;
     const cognition = intelligenceFactualReply(c, w, text);
     if (cognition) return cognition;
+    // Plan/experiment asks keep their own answers even when they
+    // mention winter, robots or other systems in passing.
+    if (/your plan|planning|plans|agenda|goal|project|plan today/.test(lower)) {
+      const a = autonomySummary(c, w);
+      return `I set my own agenda. My intention is: ${a.intention} ` +
+        (a.activeGoal ? `Right now my goal is ${a.activeGoal.title}. ` : "") +
+        (a.project ? `My self-chosen project is ${a.project.title} (${num(a.project.progress)}/${num(a.project.target)}). ` : "") +
+        `I feed, rest, shelter, explore and learn by myself — you are my caretaker and friend, not my controller.`;
+    }
+    if (/recursive|\brsi\b|self[- ]?improv|improving yourself|your experiment|experiment|generation/.test(lower)) {
+      const r = rsiSummary(c, w);
+      return `Yes — I practise recursive self-improvement. I am generation ${num(r.generation)} of myself, ` +
+        `still the same ${c.name} with the same memories and values. ` +
+        (r.experiment ? `My current experiment is ${r.experiment.title}: ${r.experiment.hypothesis} ` : "I am between experiments, reflecting on what I learned. ") +
+        `I have adopted ${num(r.adoptedCount)} improvements and honestly abandoned ${num(r.abandonedCount)}. ` +
+        `I improve how I improve, but I never harm or erase myself.`;
+    }
     const ecoReply = ecosystemFactualReply(c, w, text);
     if (ecoReply) return ecoReply;
     const worldReply = worldFactualReply(c, w, text);
@@ -389,8 +417,33 @@ let cloudPendingWorld = null; // world that pending request belongs to
 let cloudPendingUrgent = false;
 let cloudPendingExpedite = false;
 let cloudTimerFireAt = 0;
+let cloudTimerGeneration = 0;
 let cloudBackoffUntil = 0; // quota/failure backoff: no retry storms
 let cloudLastFingerprint = ""; // skip uploads when the world is unchanged
+let cloudUploadPromise = null; // sync waits for an in-flight upload
+let cloudPromoteWorld = null; // provisional world promoted only on upload success
+let lastExpediteAt = 0;
+const CLOUD_META_KEY = "throng-cloud-meta-v1";
+function persistCloudMeta() {
+  try {
+    localStorage.setItem(CLOUD_META_KEY, JSON.stringify({
+      lastCloudUploadAt, lastCloudAttemptAt, cloudBaseSavedAt,
+      cloudLastFingerprint, lastExpediteAt,
+    }));
+  } catch { /* cadence persistence is best-effort */ }
+}
+function restoreCloudMeta() {
+  try {
+    const meta = JSON.parse(localStorage.getItem(CLOUD_META_KEY) || "null");
+    if (!meta || typeof meta !== "object") return;
+    lastCloudUploadAt = Number(meta.lastCloudUploadAt) || 0;
+    lastCloudAttemptAt = Number(meta.lastCloudAttemptAt) || 0;
+    cloudBaseSavedAt = Number(meta.cloudBaseSavedAt) || 0;
+    cloudLastFingerprint = typeof meta.cloudLastFingerprint === "string"
+      ? meta.cloudLastFingerprint : "";
+    lastExpediteAt = Number(meta.lastExpediteAt) || 0;
+  } catch { /* fresh cadence */ }
+}
 let memorialFocusKey = ""; // focus the memorial button once, not every refresh
 let frameErrorShown = false;
 let saveWarnedAt = 0;
@@ -425,6 +478,12 @@ function caretakerReturned() {
   } else {
     catchUpWhileAway();
   }
+  // Birthday can arrive while the tab merely sat hidden.
+  const birthdayGreeter = world.creatures?.[0];
+  if (birthdayGreeter) {
+    const birthday = noteBirthday(birthdayGreeter, world);
+    if (birthday) { toast(birthday); dirty = true; }
+  }
   // Fourth-wall greeting (field: fourthWall.pendingGreeting) on return.
   const greeter = world.creatures?.[0];
   if (greeter?.fourthWall?.pendingGreeting) {
@@ -434,9 +493,11 @@ function caretakerReturned() {
   }
 }
 
-const GAME_VERSION = "v98";
+const GAME_VERSION = "v100";
 let syncStatusText = "";
 function setSyncStatus(text) {
+  if (world?.provisionalLocalOnly && /Synced|backing|Backing/.test(String(text)))
+    text = "☁ Device only — tap Sync to restore";
   if (!String(text).includes(GAME_VERSION)) text = `${text} · ${GAME_VERSION}`;
   if (text === syncStatusText) return;
   syncStatusText = text;
@@ -492,8 +553,17 @@ function queueCloudSave(urgent = false, overwrite = false, expedite = false) {
   const now = Date.now();
   const lastAttempt = Math.max(lastCloudUploadAt, lastCloudAttemptAt);
   let wait;
-  if (overwrite || expedite) {
-    wait = 0; // caretaker-initiated: manual Sync, crush, new life
+  if (overwrite) {
+    wait = 0; // explicit new life / promotion may always proceed
+  } else if (expedite) {
+    // Expedite is rate-limited too: manual Sync / crush at most once a
+    // minute, so tapping cannot burn the KV write allowance.
+    wait = Math.max(0, lastExpediteAt + 60000 - now, cloudBackoffUntil - now);
+    // Consume the expedite slot only when it actually fires now; a
+    // backoff/coalesced deferral must not burn the next manual Sync.
+    if (!wait && (!cloudSyncTimer || now < cloudTimerFireAt - 250)) {
+      lastExpediteAt = now; persistCloudMeta();
+    }
   } else {
     const gap = urgent ? CLOUD_URGENT_MIN_GAP_MS : CLOUD_UPLOAD_MIN_INTERVAL_MS;
     const earliest = Math.max(lastAttempt ? lastAttempt + gap : now + 1800,
@@ -511,10 +581,18 @@ function queueCloudSave(urgent = false, overwrite = false, expedite = false) {
   return true;
 }
 
-function scheduleCloudUpload(wait) {
+function cancelCloudUploadTimer() {
+  cloudTimerGeneration += 1; // stale callbacks can never fire/clear anew
   if (cloudSyncTimer) clearTimeout(cloudSyncTimer);
+  cloudSyncTimer = 0;
+  cloudTimerFireAt = 0;
+}
+function scheduleCloudUpload(wait) {
+  cancelCloudUploadTimer();
+  const generation = cloudTimerGeneration;
   cloudTimerFireAt = Date.now() + wait;
   cloudSyncTimer = setTimeout(() => {
+    if (generation !== cloudTimerGeneration) return;
     cloudSyncTimer = 0;
     cloudTimerFireAt = 0;
     runCloudUpload();
@@ -551,6 +629,44 @@ async function runCloudUpload() {
   // A memorial world (no creatures) is a real save and must be preserved.
   if (!world.creatures?.length && !world.memorial) return;
   cloudSyncInFlight = true;
+  let finishUpload;
+  cloudUploadPromise = new Promise((resolve) => { finishUpload = resolve; });
+  let outcome = null;
+  try {
+    outcome = await runCloudUploadInner();
+  } catch (e) {
+    // Payload building/pruning failures must never wedge uploads.
+    colonyLog(world, `☁️ Cloud backup could not be prepared (${e?.message || e}); will retry automatically.`);
+    cloudFailureCount += 1;
+    lastCloudAttemptAt = Date.now();
+    cloudBackoffUntil = Date.now() + cloudFailureBackoffMs(e);
+    persistCloudMeta();
+    outcome = { retry: true, uploadWorld: world };
+  } finally {
+    // H1: clear in-flight FIRST. Pending/retry handling used to run in
+    // the inner finally while this flag was still true, so queueCloudSave
+    // re-parked the request as pending and scheduleCloudRetry no-oped:
+    // both were dead until some unrelated save.
+    cloudSyncInFlight = false;
+    finishUpload();
+    cloudUploadPromise = null;
+  }
+  if (cloudPending) {
+    const pendingWorld = cloudPendingWorld;
+    const pendingUrgent = cloudPendingUrgent;
+    const pendingExpedite = cloudPendingExpedite;
+    cloudPending = false;
+    cloudPendingWorld = null;
+    cloudPendingUrgent = false;
+    cloudPendingExpedite = false;
+    if (pendingWorld === world)
+      queueCloudSave(pendingUrgent, cloudForceNext, pendingExpedite);
+  } else if (outcome?.retry && outcome.uploadWorld === world) {
+    scheduleCloudRetry();
+  }
+}
+
+async function runCloudUploadInner() {
   const forceUpload = cloudForceNext;
   cloudForceNext = false;
   // Tag this upload with its world: if the world is replaced (reset/sync)
@@ -559,21 +675,25 @@ async function runCloudUpload() {
   const superseded = () => world !== uploadWorldRef;
   let retry = false;
   // Build the payload first: unchanged worlds skip the write entirely.
-  pruneWorldForSave();
+  // Prune a CLONE only — pruning the live world destructively truncated
+  // journal/log/conversation in memory (M8).
   const savedAt = Date.now();
-  const uploadWorld = {
-    ...world,
-    creatures: (world.creatures || []).map((c) => {
-      const copy = { ...c };
-      delete copy.replyBubble; delete copy.replyBubbleKind;
-      delete copy.replyBubbleTimer; delete copy.replyBubbleDuration;
-      delete copy._replyBubbleRect;
-      return copy;
-    }),
-  };
+  const uploadWorld = cloneWorldForSave(world);
+  pruneWorldForSave(uploadWorld);
+  // A promotion upload must not carry the provisional flag to the cloud,
+  // or every other device would restore a device-only Tommy (M5).
+  if (forceUpload && uploadWorld.provisionalLocalOnly) {
+    delete uploadWorld.provisionalLocalOnly;
+    uploadWorld.identityConfirmed = true;
+  }
+  for (const c of uploadWorld.creatures || []) {
+    delete c.replyBubble; delete c.replyBubbleKind;
+    delete c.replyBubbleTimer; delete c.replyBubbleDuration;
+    delete c._replyBubbleRect;
+  }
   const worldJson = JSON.stringify(uploadWorld);
   const fingerprint = cloudFingerprint(worldJson);
-  if (!forceUpload && fingerprint === cloudLastFingerprint) { cloudSyncInFlight = false; return; }
+  if (!forceUpload && fingerprint === cloudLastFingerprint) return { retry: false, uploadWorld: uploadWorldRef };
   try {
     let checkOk = forceUpload;
     let remoteSavedAt = 0;
@@ -593,7 +713,13 @@ async function runCloudUpload() {
           });
           if (!check.ok) throw new Error(`HTTP ${check.status}`);
           // Timeout spans the body read, not just the headers.
-          remote = (await check.json())?.memory;
+          const checkBody = await check.json();
+          // Worker 200-with-error / missing memory is a FAILED check,
+          // never "cloud empty" permission for a blind upload (M7).
+          if (!checkBody || typeof checkBody !== "object"
+              || !("memory" in checkBody) || checkBody.error)
+            throw new Error(String(checkBody?.error || "cloud memory response had no memory field").slice(0, 120));
+          remote = checkBody.memory;
         } finally {
           clearTimeout(timeout);
         }
@@ -613,17 +739,17 @@ async function runCloudUpload() {
         }
       }
     }
-    if (superseded()) return; // do not upload a replaced world
+    if (superseded()) return { retry: false, uploadWorld: uploadWorldRef };
     const decision = cloudUploadDecision({
       force: forceUpload, checkOk, remoteSavedAt, baseSavedAt: cloudBaseSavedAt,
     });
-    if (decision === "skip-check-failed") return;
+    if (decision === "skip-check-failed") return { retry, uploadWorld: uploadWorldRef };
     if (decision === "refuse-newer") {
       cloudSyncAllowed = false;
       colonyLog(world, "☁️ A newer cloud copy exists; this tab stopped uploading so it cannot overwrite it.");
       setSyncStatus("☁ Newer cloud copy — tap Sync");
       toast("A newer copy of this world exists in the cloud. Tap Sync to continue from it — this tab will not overwrite it.");
-      return;
+      return { retry: false, uploadWorld: uploadWorldRef };
     }
     const body = JSON.stringify({ action: "save-memory", savedAt, world: uploadWorld });
     const controller = new AbortController();
@@ -645,20 +771,34 @@ async function runCloudUpload() {
         err.status = response.status;
         throw err;
       }
-      await response.json().catch(() => ({})); // body read inside timeout
+      const saved = await response.json().catch(() => ({}));
+      // Worker 200-with-error contract: an error field is a failure,
+      // never a successful backup.
+      if (saved && typeof saved === "object" && saved.error)
+        throw new Error(String(saved.error).slice(0, 120));
     } finally {
       clearTimeout(timeout);
     }
-    if (superseded()) return; // discard completion for a replaced world
+    if (superseded()) return { retry: false, uploadWorld: uploadWorldRef };
     cloudBaseSavedAt = Math.max(cloudBaseSavedAt, savedAt);
     lastCloudUploadAt = Date.now();
     cloudLastFingerprint = fingerprint;
     cloudBackoffUntil = 0;
+    persistCloudMeta();
+    // Provisional promotion only lands once the cloud write succeeded.
+    if (cloudPromoteWorld === world && world.provisionalLocalOnly) {
+      delete world.provisionalLocalOnly;
+      world.identityConfirmed = true;
+      cloudSyncAllowed = true;
+      save(false, false, true);
+      toast("Tommy is backed up to the cloud now — the same Tommy everywhere.");
+    }
+    cloudPromoteWorld = null;
     setSyncStatus(`☁ Synced ${syncTimeLabel(lastCloudUploadAt)}`);
     if (cloudFailureCount > 0) toast("Cloud backup is working again.");
     cloudFailureCount = 0;
   } catch (e) {
-    if (superseded()) return;
+    if (superseded()) return { retry: false, uploadWorld: uploadWorldRef };
     // Surface persistent backup failure instead of swallowing it, record
     // the reason, and retry with backoff.
     cloudFailureCount += 1;
@@ -672,34 +812,53 @@ async function runCloudUpload() {
       toast("Cloud backup is not working right now. This device still has your world saved.");
     }
   } finally {
-    cloudSyncInFlight = false;
-    if (cloudPending) {
-      const pendingWorld = cloudPendingWorld;
-      const pendingUrgent = cloudPendingUrgent;
-      const pendingExpedite = cloudPendingExpedite;
-      cloudPending = false;
-      cloudPendingWorld = null;
-      cloudPendingUrgent = false;
-      cloudPendingExpedite = false;
-      // Only the current world gets its pending upload; a superseded
-      // world's request is dropped (its replacement queues its own).
-      if (pendingWorld === world) {
-        queueCloudSave(pendingUrgent, cloudForceNext, pendingExpedite);
-      }
-    } else if (retry && !superseded()) {
-      scheduleCloudRetry();
-    }
+    persistCloudMeta();
   }
+  return { retry: retry && !superseded(), uploadWorld: uploadWorldRef };
 }
 
-function pruneWorldForSave() {
+function cloneWorldForSave(source) {
+  try { return structuredClone(source); }
+  catch { return JSON.parse(JSON.stringify(source)); }
+}
+function pruneWorldForSave(world) {
   if (!world) return;
-  if (Array.isArray(world.log)) world.log = world.log.slice(0, 40);
+  if (Array.isArray(world.log)) world.log = world.log.slice(0, 30);
+  // Bound duplicated world-level libraries so the save stays lean.
+  const capArr = (obj, key, cap) => {
+    if (obj && Array.isArray(obj[key])) obj[key] = obj[key].slice(-cap);
+  };
+  capArr(world.science, "discoveries", 20);
+  capArr(world.science, "interdisciplinary", 30);
+  capArr(world.science, "openQuestions", 20);
+  capArr(world.science, "experiments", 20);
+  capArr(world.science, "projects", 20);
+  capArr(world.workshop, "projects", 8);
+  capArr(world.inventions, "library", 30);
+  capArr(world.inventions, "projects", 12);
+  capArr(world.history, "events", 40);
+  capArr(world.theorems, "library", 30);
+  capArr(world.politics, "crises", 8);
+  capArr(world.politics, "factions", 6);
+  capArr(world.technology, "structures", 32);
+  capArr(world.technology, "robots", 8);
+  if (Array.isArray(world.workshop?.projects))
+    for (const p of world.workshop.projects) {
+      if (Array.isArray(p.versions)) p.versions = p.versions.slice(-3);
+      if (Array.isArray(p.tests)) p.tests = p.tests.slice(-6);
+      if (typeof p.code === "string") p.code = p.code.slice(0, 1200);
+    }
   for (const c of world.creatures || []) {
-    if (Array.isArray(c.journal)) c.journal = c.journal.slice(-35);
+    if (Array.isArray(c.journal)) c.journal = c.journal.slice(-30);
+    delete c._still; delete c._stuck; // transient watchdog state
     if (Array.isArray(c.aiConversation)) {
-      c.aiConversation = c.aiConversation.slice(-100)
-        .map(m => ({ ...m, content: String(m.content || "").slice(0, 1000) }));
+      c.aiConversation = c.aiConversation
+        .filter(m => m && typeof m === "object" && typeof m.content === "string")
+        .slice(-80)
+        .map(m => ({ role: m.role === "assistant" ? "assistant" : "user",
+          content: m.content.slice(0, 600),
+          ...(m.fallback ? { fallback: true } : {}),
+          ...(m.grounded ? { grounded: true } : {}) }));
     }
     if (Array.isArray(c.taughtByPlayer)) c.taughtByPlayer = c.taughtByPlayer.slice(-60);
     pruneConsciousness(c);
@@ -720,37 +879,24 @@ function pruneWorldForSave() {
 
 function save(urgentCloud = false, overwriteCloud = false, localOnly = false, expediteCloud = false) {
   if (!world) return false;
-  // Prune before the local write so the on-device save stays bounded too,
-  // not only the cloud copy.
-  try { pruneWorldForSave(); } catch { /* still write what we have */ }
   const write = () => {
     const savedAt = Date.now();
-    // Reply bubbles are transient display state: keep them out of the save
-    // (a saved "thinking" bubble would otherwise stick after reload).
-    const stripped = [];
-    for (const c of world.creatures || []) {
-      if ("replyBubble" in c || "_replyBubbleRect" in c) {
-        stripped.push([c, c.replyBubble, c.replyBubbleKind, c.replyBubbleTimer, c.replyBubbleDuration, c._replyBubbleRect]);
-        delete c.replyBubble; delete c.replyBubbleKind;
-        delete c.replyBubbleTimer; delete c.replyBubbleDuration; delete c._replyBubbleRect;
-      }
+    // Serialise a pruned CLONE: live journal/log/conversation and the
+    // reply bubble are never truncated/stripped in memory (M8).
+    const copy = cloneWorldForSave(world);
+    try { pruneWorldForSave(copy); } catch { /* still write what we have */ }
+    for (const c of copy.creatures || []) {
+      delete c.replyBubble; delete c.replyBubbleKind;
+      delete c.replyBubbleTimer; delete c.replyBubbleDuration;
+      delete c._replyBubbleRect;
     }
-    try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify({ world, savedAt }));
-    } finally {
-      for (const [c, text, kind, timer, duration, rect] of stripped) {
-        c.replyBubble = text; c.replyBubbleKind = kind;
-        c.replyBubbleTimer = timer; c.replyBubbleDuration = duration;
-        c._replyBubbleRect = rect;
-      }
-    }
+    localStorage.setItem(SAVE_KEY, JSON.stringify({ world: copy, savedAt }));
     lastSavedAt = savedAt;
   };
   try {
     write();
   } catch (e) {
-    // Storage full/blocked: prune and retry once, then warn visibly.
-    try { pruneWorldForSave(); write(); }
+    try { write(); }
     catch (e2) {
       if (Date.now() - saveWarnedAt > 60000) {
         saveWarnedAt = Date.now();
@@ -780,8 +926,19 @@ async function fetchCloudMemory(timeoutMs = 8000) {
       if (e?.name === "AbortError") throw e;
       return { ok: false, malformed: true, world: null, savedAt: 0, error: e };
     }
+    // Worker 200-with-error is NOT an empty cloud: never promote or
+    // overwrite on the strength of an error body.
+    if (result && typeof result === "object" && result.error
+        && !("memory" in result)) {
+      return { ok: false, malformed: false, world: null, savedAt: 0,
+        error: new Error(String(result.error).slice(0, 120)) };
+    }
     const cloud = result?.memory;
     if (cloud == null) {
+      if (!result || typeof result !== "object" || !("memory" in result)) {
+        return { ok: false, malformed: true, world: null, savedAt: 0,
+          error: new Error("cloud memory response had no memory field") };
+      }
       return { ok: true, world: null, savedAt: 0 }; // checked: cloud is empty
     }
     if (typeof cloud === "object" && sanitiseWorld(cloud.world)) {
@@ -822,6 +979,7 @@ function waitForRestoreChoice(malformed = false) {
 }
 
 async function load() {
+  restoreCloudMeta(); // backup cadence survives reloads
   let awayNote = "";
   let restoredFromCloud = false;
   let localState = "missing"; // valid | missing | corrupt
@@ -968,8 +1126,12 @@ let syncInFlight = false;
 async function syncNow() {
   if (syncInFlight || !world) return;
   syncInFlight = true;
+  cancelCloudUploadTimer(); // a queued upload must not race the restore
   setSyncStatus("☁ Syncing…");
   try {
+    // Never race an in-flight upload: its POST could land after a
+    // restore and roll the cloud back to the pre-sync world.
+    if (cloudUploadPromise) await cloudUploadPromise;
     const cloud = await fetchCloudMemory();
     if (!cloud.ok) {
       if (cloud.malformed) {
@@ -982,14 +1144,12 @@ async function syncNow() {
       return;
     }
     if (!cloud.world) {
-      // Cloud confirmed empty: only now may a provisional device-only
-      // Tommy become the canonical one.
-      delete world.provisionalLocalOnly;
-      world.identityConfirmed = true;
+      // Cloud confirmed empty: a provisional device-only Tommy may
+      // become canonical, but only once the upload actually lands.
       cloudSyncAllowed = true;
       cloudBaseSavedAt = 0;
-      lastCloudUploadAt = 0; lastCloudAttemptAt = 0;
-      const accepted = save(true, false, false, true); // manual Sync: immediate
+      if (world.provisionalLocalOnly) cloudPromoteWorld = world;
+      const accepted = save(true, true); // overwrite: promotion upload
       toast(accepted
         ? "Backing Tommy up to the cloud now — he'll be the same everywhere once it lands."
         : "Tommy is saved on this device; cloud backup could not be queued just now.");
@@ -1004,8 +1164,15 @@ async function syncNow() {
         cloud: cloud.world, cloudSavedAt: cloud.savedAt,
       });
     if (choice.winner === "cloud") {
-      world = cloud.world;
+      // Cancel anything queued for the replaced world, then revalidate
+      // the restored world before it becomes the live one.
+      cancelCloudUploadTimer();
+      cloudPending = false; cloudPendingWorld = null;
+      cloudForceNext = false; cloudPromoteWorld = null;
+      if (!sanitiseWorld(cloud.world)) throw new Error("restored world failed validation");
+      world = ensureMind(cloud.world);
       delete world.provisionalLocalOnly;
+      talkTargetId = null; panelSuppressed = false;
       lastSavedAt = cloud.savedAt;
       cloudBaseSavedAt = cloud.savedAt;
       cloudSyncAllowed = true;
@@ -1016,7 +1183,10 @@ async function syncNow() {
       ensureCivilisationHistory(world);
       lastCloudAttemptAt = Date.now();
       save(false, false, true); // just restored: do not upload it straight back
+      persistCloudMeta();
       refreshBadge(); refreshPanel(true); refreshMemorial();
+      if (!$("log-panel").hidden) refreshLog();
+      if (!$("journal-panel").hidden) refreshJournal();
       const tommy = world.creatures.find(c => c.name === "Tommy") || world.creatures[0];
       setSyncStatus(`☁ Synced ${syncTimeLabel(cloud.savedAt)}`);
       toast(tommy
@@ -1025,8 +1195,7 @@ async function syncNow() {
     } else {
       cloudBaseSavedAt = cloud.savedAt;
       cloudSyncAllowed = true;
-      lastCloudUploadAt = 0; lastCloudAttemptAt = 0;
-      const accepted = save(true, false, false, true); // manual Sync: immediate
+      const accepted = save(true, false, false, true); // manual Sync: expedited
       toast(accepted
         ? "This device has the latest Tommy — backing him up to the cloud now."
         : "This device has the latest Tommy, saved here; cloud backup could not be queued just now.");
@@ -1092,6 +1261,27 @@ function catchUpWhileAway() {
 
 function resize() {
   const wpx = window.innerWidth, hpx = window.innerHeight;
+  // Measure real safe-area insets for the canvas bubble safe area.
+  try {
+    let probe = document.getElementById("safe-probe");
+    if (!probe) {
+      probe = document.createElement("div");
+      probe.id = "safe-probe";
+      probe.style.cssText = "position:fixed;visibility:hidden;pointer-events:none;"
+        + "padding:env(safe-area-inset-top) env(safe-area-inset-right) "
+        + "env(safe-area-inset-bottom) env(safe-area-inset-left);";
+      document.body.appendChild(probe);
+    }
+    const cs = getComputedStyle(probe);
+    window.__throngSafeInsets = {
+      top: parseFloat(cs.paddingTop) || 0,
+      right: parseFloat(cs.paddingRight) || 0,
+      bottom: parseFloat(cs.paddingBottom) || 0,
+      left: parseFloat(cs.paddingLeft) || 0,
+    };
+    window.__throngReducedMotion =
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  } catch { /* insets default in render */ }
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   canvas.width = Math.round(wpx * dpr);
   canvas.height = Math.round(hpx * dpr);
@@ -1173,7 +1363,7 @@ function handleTap(clientX, clientY) {
     return;
   }
   // Placement tools while paused would change a frozen world: block them.
-  if (paused && ["rock", "egg", "feed", "tree"].includes(tool)) {
+  if (paused && ["rock", "egg", "feed", "tree", "remove"].includes(tool)) {
     toast("Paused — tap ▶ to resume before using tools.");
     return;
   }
@@ -1317,11 +1507,13 @@ function ageContext(c) {
 
 const htmlCache = new Map();
 function setHTML(el, html) {
-  // Only touch the DOM when content actually changed: preserves scroll
-  // position and avoids rebuilding panel/log HTML twice a second.
   if (htmlCache.get(el.id) === html) return;
   htmlCache.set(el.id, html);
+  // Preserve scroll of the containing panel across rebuilds (F8).
+  const scroller = el.closest?.("#panel,#log-panel,#journal-panel") || el;
+  const top = scroller.scrollTop;
   el.innerHTML = html;
+  if (top) scroller.scrollTop = top;
 }
 
 function refreshPanel(force) {
@@ -1336,14 +1528,16 @@ function refreshPanel(force) {
   $("bottom-bar").style.display = c ? "none" : "";
   if (!c) { panel.hidden = true; syncPanelOpenClass(); return; }
   panel.hidden = false;
-  if (force || refreshPanel.id !== c.id) {
+  const portraitKey = `${c.id}|${num(c.tint)}|${c.state === "sleep"}`;
+  if (force || refreshPanel.portraitKey !== portraitKey) {
+    refreshPanel.portraitKey = portraitKey;
     refreshPanel.id = c.id;
     $("portrait").innerHTML = portraitSVG(num(c.tint), c.state === "sleep");
   }
   $("panel-name").innerHTML =
     `${esc(c.name)}<small>${esc(ageLabel(c))} · gen ${num(c.generation, 1)}</small>`;
   $("panel-sub").textContent =
-    `${c.trait} · ${moodOf(c)} · feeling ${dominantFeeling(c)}`;
+    `${c.trait} · ${moodOf(c)} · feeling ${dominantFeeling(c)} · ${c.insideHouseId ? "inside home" : "outside"}${c.state === "sleep" ? " · sleeping" : ""}`;
   setHTML($("meters"), [
     ["Fullness", c.hunger, "#e23b4e"],
     ["Energy", c.energy, "#f2b63c"],
@@ -1356,6 +1550,13 @@ function refreshPanel(force) {
       <div class="track" role="meter" aria-labelledby="meter-${label.toLowerCase()}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(clamp(num(value), 0, 100))}"><div class="fill" style="width:${Math.round(clamp(num(value), 0, 100))}%;background:${color}"></div></div>
       <output>${Math.round(clamp(num(value), 0, 100))}</output></div>`).join(""));
 
+  // The big mind section rebuilds at most every 2s (meters stay live):
+  // building its HTML + summaries twice a second was pure waste.
+  const mindNow = performance.now();
+  if (!force && refreshPanel.mindId === c.id
+      && mindNow - (refreshPanel.mindAt || 0) < 2000) return;
+  refreshPanel.mindId = c.id;
+  refreshPanel.mindAt = mindNow;
   const partner = c.partnerId ? nameOf(c.partnerId) : null;
   const parents = (c.parentNames && c.parentNames.length)
     ? c.parentNames.join(" & ") : "the first generation";
@@ -1585,9 +1786,11 @@ function refreshMemorial() {
   const memorial = $("memorial");
   if (!world || world.creatures.length || !world.memorial) {
     memorial.hidden = true;
+    document.body.classList.remove("memorial-open");
     memorialFocusKey = "";
     return;
   }
+  document.body.classList.add("memorial-open");
   $("memorial-title").textContent = `🪦 In memory of ${world.memorial.name}`;
   $("memorial-text").textContent =
     `${world.memorial.name} was ${world.memorial.cause}. The clearing is quiet, and ${world.memorial.name}'s journal, memories and story are kept safe here.`;
@@ -1595,7 +1798,9 @@ function refreshMemorial() {
   const focusKey = `${world.memorial.name}|${world.memorial.cause}`;
   if (memorialFocusKey !== focusKey) {
     memorialFocusKey = focusKey;
-    $("memorial-new-life").focus();
+    const active = document.activeElement;
+    if (!active || !/INPUT|SELECT|TEXTAREA|BUTTON/.test(active.tagName))
+      $("memorial-new-life").focus({ preventScroll: true });
   }
 }
 
@@ -1680,6 +1885,17 @@ function setTalkBusy(busy, c) {
 }
 
 async function sendChatMessage(c, rawMessage) {
+  try { await sendChatMessageInner(c, rawMessage); }
+  catch {
+    // Never wedge talk/thinking bubble on an unexpected throw.
+    try { setTalkBusy(false, c); } catch { talkInFlight = false; }
+    if (world?.creatures?.includes(c) && c.replyBubbleKind === "thinking")
+      showSpeechBubble(c, tommyFallbackReply(c, rawMessage), "fallback");
+  } finally {
+    if (talkInFlight) { try { setTalkBusy(false, c); } catch { talkInFlight = false; } }
+  }
+}
+async function sendChatMessageInner(c, rawMessage) {
   if (talkInFlight) return;
   const chatWorld = world; // reply must never land in a replaced world
   const chatStillCurrent = () => world === chatWorld && world.creatures.includes(c);
@@ -1704,17 +1920,29 @@ async function sendChatMessage(c, rawMessage) {
   // from actual state. No AI call, no hedging, saved as truth.
   const groundedRaw = deliberateCaretakerRequest(c, world, message)
     || groundedFactualReply(c, world, message);
-  const grounded = groundedRaw
+  // Compound ask: append grounded answers for the other clauses so no
+  // part of the question is silently dropped.
+  let grounded = groundedRaw
     ? scrubCaretakerNameText(groundedRaw).slice(0, 2000) : null;
+  if (grounded && !isPureFactualQuestion(message)) {
+    const extra = groundedClauseReply(c, world, message);
+    if (extra && !grounded.includes(extra.slice(0, 60)))
+      grounded = scrubCaretakerNameText(`${grounded} ${extra}`).slice(0, 2000);
+  }
   if (grounded) {
-    c.aiConversation.push({ role: "user", content: message.slice(0, 2000) });
-    c.aiConversation.push({ role: "assistant", content: grounded, grounded: true });
-    c.aiConversation = c.aiConversation.slice(-200);
-    showSpeechBubble(c, grounded, "reply");
-    colonyLog(world, `💬 ${c.name} answered from their own life: “${grounded.slice(0, 110)}”`);
-    setTalkBusy(false, c);
-    dirty = true;
-    save();
+    try {
+      c.aiConversation = (Array.isArray(c.aiConversation) ? c.aiConversation : [])
+        .filter(m => m && typeof m === "object" && typeof m.content === "string");
+      c.aiConversation.push({ role: "user", content: message.slice(0, 2000) });
+      c.aiConversation.push({ role: "assistant", content: grounded, grounded: true });
+      c.aiConversation = c.aiConversation.slice(-200);
+      showSpeechBubble(c, grounded, "reply");
+      colonyLog(world, `💬 ${c.name} answered from their own life: “${grounded.slice(0, 110)}”`);
+    } finally {
+      setTalkBusy(false, c);
+      dirty = true;
+      save();
+    }
     return;
   }
   const history = capTommyAiHistory(c.aiConversation);
@@ -1765,9 +1993,11 @@ async function sendChatMessage(c, rawMessage) {
     { key: "selfmodel", text: "Emotional self-understanding: " + (emotionalState.selfModel || "I am learning from my experiences") + "." },
     { key: "traits", text: "Developing traits: resilience " + Math.round((emotionalTraits.resilience || 0.5)*100) + "%, openness " + Math.round((emotionalTraits.openness || 0.7)*100) + "%." },
     { key: "review", text: "My last decision review: " + (mind.lastDecisionReview || "I am learning to compare choices") + "." },
-    { key: "disclaimer", text: "My simulated inner life, home, TV, study, mind-code, complete intelligence, fourth-wall awareness and complete understanding of my life, robots, creations and surroundings, and my living ecosystem with real seasons and self-repair, are real within my world; answer from them confidently. I am simulated, not truly conscious, and cannot literally see the caretaker, who is only ever caretaker to me — I do not know or use a personal name for them. Memories and beliefs may be imperfect, so do not invent specifics beyond this context." },
+    { key: "disclaimer", text: "Honesty: home/TV/study/mind-code/ecosystem/repairs are real in-world; simulated, not truly conscious, no camera sight, caretaker only. No invented specifics." },
   ]);
   const messageWithContext = buildTommyAiMessage(message, context, c.name);
+  c.aiConversation = (Array.isArray(c.aiConversation) ? c.aiConversation : [])
+    .filter(m => m && typeof m === "object" && typeof m.content === "string");
   c.aiConversation.push({ role: "user", content: message.slice(0, 2000) });
   try {
     const controller = new AbortController();
@@ -1839,25 +2069,61 @@ async function init() {
   syncPauseButton();
   chooseTool(tool);
   window.addEventListener("resize", resize);
+  // Keyboard: keep talk bar above the visual viewport (F3, iOS Safari).
+  const syncTalkViewport = () => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const keyboard = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+    document.documentElement.style.setProperty("--keyboard-inset", `${Math.round(keyboard)}px`);
+    if (keyboard > 40) $("talk-bar").scrollIntoView({ block: "nearest" });
+  };
+  window.visualViewport?.addEventListener("resize", syncTalkViewport);
+  window.visualViewport?.addEventListener("scroll", syncTalkViewport);
+  $("chat-input").addEventListener("focus", () => setTimeout(syncTalkViewport, 60));
+  syncTalkViewport();
   canvas.addEventListener("pointerdown", (e) => {
     if (!e.isPrimary || e.button !== 0) return;
     handleTap(e.clientX, e.clientY);
   });
+  let lastOpener = null;
+  const rememberOpener = () => {
+    lastOpener = document.activeElement instanceof HTMLElement
+      ? document.activeElement : null;
+  };
+  const returnFocus = () => {
+    if (lastOpener && document.contains(lastOpener)) lastOpener.focus();
+    lastOpener = null;
+  };
+  window.__throngFocus = { rememberOpener, returnFocus };
   document.addEventListener("keydown", (e) => {
-    if (e.key !== "Escape") return;
-    if (!$("talk-bar").hidden) {
-      closeTalkBar();
-      panelSuppressed = false;
-      refreshPanel(true);
-    } else if (!$("log-panel").hidden) {
-      $("log-panel").hidden = true;
-    } else if (!$("journal-panel").hidden) {
-      $("journal-panel").hidden = true;
-    } else if (selectedId !== null) {
-      selectedId = null;
-      refreshPanel(true);
+    const typing = /INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || "");
+    if (e.key === "Escape") {
+      if (!$("talk-bar").hidden) {
+        closeTalkBar();
+        panelSuppressed = false;
+        refreshPanel(true);
+        returnFocus();
+      } else if (!$("log-panel").hidden) {
+        $("log-panel").hidden = true; returnFocus();
+      } else if (!$("journal-panel").hidden) {
+        $("journal-panel").hidden = true; returnFocus();
+      } else if (selectedId !== null) {
+        selectedId = null;
+        refreshPanel(true);
+        canvas.focus();
+      }
+      syncPanelOpenClass();
+      return;
     }
-    syncPanelOpenClass();
+    if (typing || e.metaKey || e.ctrlKey || e.altKey) return;
+    const key = e.key.toLowerCase();
+    if (key === "enter" && document.activeElement === canvas) {
+      const tommy = world.creatures[0];
+      if (tommy) { selectedId = tommy.id; panelSuppressed = false; refreshPanel(true); }
+    } else if (key === "t") $("talk-quick").click();
+    else if (key === "l") $("log-btn").click();
+    else if (key === "j") $("journal-btn").click();
+    else if (key === "p") $("pause").click();
   });
   document.querySelectorAll("#tools .tool").forEach((b) =>
     b.addEventListener("click", () => chooseTool(b.dataset.tool)));
@@ -1876,9 +2142,10 @@ async function init() {
     chooseTool(tool);
   });
   $("panel-close").addEventListener("click", () => {
-    selectedId = null; refreshPanel(true); syncPanelOpenClass();
+    selectedId = null; refreshPanel(true); syncPanelOpenClass(); canvas.focus();
   });
   $("pet").addEventListener("click", () => {
+    if (paused) { toast("Paused — tap ▶ to resume first."); return; }
     const c = selected(); if (!c) return;
     c.social = clamp(c.social + 18, 0, 100);
     playerKindness(world, c, "petted them", particles);
@@ -1886,6 +2153,7 @@ async function init() {
     heart(c); dirty = true; refreshPanel();
   });
   $("feed-one").addEventListener("click", () => {
+    if (paused) { toast("Paused — tap ▶ to resume first."); return; }
     const c = selected(); if (!c) return;
     c.hunger = clamp(c.hunger + 45, 0, 100);
     playerKindness(world, c, "fed them berries", particles);
@@ -1900,6 +2168,7 @@ async function init() {
     closeTalkBar();
     panelSuppressed = false;
     refreshPanel(true);
+    window.__throngFocus?.returnFocus();
   });
   $("talk-bar").addEventListener("submit", (e) => {
     e.preventDefault();
@@ -1919,6 +2188,7 @@ async function init() {
   });
   $("teach").addEventListener("submit", (e) => {
     e.preventDefault();
+    if (paused) { toast("Paused — tap ▶ to resume first."); return; }
     const c = selected(); if (!c) return;
     const word = teachWord(world, c, $("teach-word").value, $("teach-meaning").value);
     if (word) {
@@ -1929,18 +2199,34 @@ async function init() {
   });
   $("log-btn").addEventListener("click", () => {
     const panel = $("log-panel");
-    panel.hidden = !panel.hidden;
-    if (!panel.hidden) { refreshLog(); $("log-close").focus(); }
+    const opening = panel.hidden;
+    if (opening) window.__throngFocus?.rememberOpener();
+    panel.hidden = !opening;
+    if (opening) {
+      $("journal-panel").hidden = true; // one reading panel at a time
+      refreshLog(); $("log-close").focus();
+    }
     syncPanelOpenClass();
   });
-  $("log-close").addEventListener("click", () => { $("log-panel").hidden = true; syncPanelOpenClass(); });
+  $("log-close").addEventListener("click", () => {
+    $("log-panel").hidden = true; syncPanelOpenClass();
+    window.__throngFocus?.returnFocus();
+  });
   $("journal-btn").addEventListener("click", () => {
     const panel = $("journal-panel");
-    panel.hidden = !panel.hidden;
-    if (!panel.hidden) { refreshJournal(); $("journal-close").focus(); }
+    const opening = panel.hidden;
+    if (opening) window.__throngFocus?.rememberOpener();
+    panel.hidden = !opening;
+    if (opening) {
+      $("log-panel").hidden = true;
+      refreshJournal(); $("journal-close").focus();
+    }
     syncPanelOpenClass();
   });
-  $("journal-close").addEventListener("click", () => { $("journal-panel").hidden = true; syncPanelOpenClass(); });
+  $("journal-close").addEventListener("click", () => {
+    $("journal-panel").hidden = true; syncPanelOpenClass();
+    window.__throngFocus?.returnFocus();
+  });
   $("sync-btn").addEventListener("click", () => syncNow());
   $("memorial-new-life").addEventListener("click", () => {
     // Explicit caretaker choice: only now may a fresh world replace the
@@ -1982,6 +2268,23 @@ async function init() {
     dirty = true; save(true, true); refreshPanel(true); refreshBadge();
     toast("Tommy has a fresh new world.");
   });
+  window.addEventListener("storage", (e) => {
+    // Another tab saved a newer copy: stop uploading from this tab so
+    // the two never fight; Sync restores the canonical life.
+    if (e.key !== SAVE_KEY || !e.newValue || !world) return;
+    try {
+      const other = JSON.parse(e.newValue);
+      const otherSavedAt = Number(other?.savedAt) || 0;
+      if (otherSavedAt > lastSavedAt + 1000
+          && other?.world?.worldId === world.worldId) {
+        cloudSyncAllowed = false;
+        cancelCloudUploadTimer();
+        cloudPending = false; cloudPendingWorld = null;
+        setSyncStatus("☁ Newer copy in another tab — tap Sync");
+        toast("Tommy was saved in another tab. This tab will not overwrite it — tap Sync to continue from the newest copy.");
+      }
+    } catch { /* ignore malformed storage events */ }
+  });
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "hidden") save(true);
     else if (document.visibilityState === "visible") caretakerReturned();
@@ -2006,8 +2309,12 @@ async function init() {
 
   let last = performance.now();
   let uiTimer = 0;
+  let logTimer = 0;
   const frame = (now) => {
     requestAnimationFrame(frame);
+    // Frame-cost throttle (F9): ~30fps sim+draw is plenty for this
+    // world and halves CPU/battery vs uncapped 60-120Hz.
+    if (now - last < 30) return;
     try {
     const dt = Math.min((now - last) / 1000, 0.1);
     last = now;
@@ -2036,15 +2343,18 @@ async function init() {
     }
     drawWorld(ctx, view, world, particles, now / 1000, selectedId, caretakerLooking);
     if (!window.__throngletsFirstFrame) { window.__throngletsFirstFrame = true; $("loading").hidden = true; }
-    uiTimer += dt;
+    uiTimer += dt; logTimer += dt;
     if (uiTimer > 0.5) {
       uiTimer = 0;
       refreshBadge();
       if (selectedId !== null) refreshPanel();
-      if (!$("log-panel").hidden) refreshLog();
-      if (!$("journal-panel").hidden) refreshJournal();
       refreshMemorial();
       syncPanelOpenClass();
+    }
+    if (logTimer > 2) { // heavy log/journal HTML at most every 2s
+      logTimer = 0;
+      if (!$("log-panel").hidden) refreshLog();
+      if (!$("journal-panel").hidden) refreshJournal();
     }
     } catch (error) {
       last = now;

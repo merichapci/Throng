@@ -213,7 +213,7 @@ export const LESSONS=[
 const DISCOVERY_LINKS=[
 {topics:["biology","human biology"],name:"Cells and whole-body systems",question:"How do tiny living units support an entire organism?"},
 {topics:["biology","mathematics"],name:"Patterns in living populations",question:"Can mathematics describe changes in a population?"},
-{topics:["neuroscience","language and communication"],name:"Brains and communication",question:"How might nervous systems support learning?"},
+{topics:["neuroscience","human life"],name:"Brains and communication",question:"How might nervous systems support learning?"},
 {topics:["ecology","biology"],name:"Living things and ecosystems",question:"How do changes in one population affect another?"},
 {topics:["physics","mathematics"],name:"Measuring motion and forces",question:"How can measurements help explain movement?"},
 {topics:["religion and worldviews","history"],name:"Beliefs in historical context",question:"How have historical settings shaped worldviews?"},

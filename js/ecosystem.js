@@ -7,7 +7,7 @@
 // his own paws and/or directs his builder robot, and journals it with
 // pride. Small life (birds, insects, fish) is ambient world, never
 // companions — the alone experiment is unchanged. No extra cloud calls.
-import { recordInnerEpisode } from "./consciousness.js?v=98";
+import { recordInnerEpisode } from "./consciousness.js?v=100";
 
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const arr = (v) => (Array.isArray(v) ? v.filter(isObj) : []);
@@ -37,8 +37,8 @@ function logPush(w, text) {
    Dec–Feb winter, Mar–May spring, Jun–Aug summer, Sep–Nov autumn.
    December is winter: cold, short days, scarce berries, cosy home. */
 export const SEASONS = {
-  winter: { label: "winter", icon: "❄️", tempBase: 2, dayLength: 0.62, growth: 0.22,
-    berry: 0.25, soilDry: 0.4, birds: 0.25, insects: 0.05, fish: 0.35,
+  winter: { label: "winter", icon: "❄️", tempBase: 2, dayLength: 0.62, growth: 0.18,
+    berry: 0.14, soilDry: 0.4, birds: 0.25, insects: 0.05, fish: 0.35,
     weather: { clear: 0.34, breeze: 0.2, drizzle: 0.14, rain: 0.14, snow: 0.14, storm: 0.04 },
     blurb: "cold and quiet, short days, berries scarce — stored food and a warm home matter" },
   spring: { label: "spring", icon: "🌱", tempBase: 11, dayLength: 1.0, growth: 1.25,
@@ -115,9 +115,17 @@ export function ensureEcosystemWorld(w, now = Date.now()) {
       age: 600 + i * 120, depletion: 0, lastForagedAt: -9999, seedTimer: 0,
     }));
   }
-  e.patches = arr(e.patches).slice(0, 24).map((p, i) => ({
+  e.patches = arr(e.patches).slice(0, 24).map((p, i) => {
+    // A patch in the river or on its unreachable west bank can never
+    // be foraged: move it to the reachable east bank.
+    let px = clamp(finite(p.x, 10), 1, 21);
+    const py = clamp(finite(p.y, 10), 1, 21);
+    if (isRiver(px, py) || px <= riverCenter(py) + 1.35)
+      px = clamp(riverCenter(py) + 2.2, 1.6, 20.4);
+    if (isRiver(px, py)) px = clamp(px + 1.2, 1.6, 20.4);
+    return {
     id: String(p.id || `patch-${i + 1}`),
-    x: clamp(finite(p.x, 10), 1, 21), y: clamp(finite(p.y, 10), 1, 21),
+    x: px, y: py,
     growth: clamp(finite(p.growth, 50), 0, 100),
     fruit: clamp(finite(p.fruit, 0), 0, 12),
     health: clamp(finite(p.health, 80), 0, 100),
@@ -126,7 +134,8 @@ export function ensureEcosystemWorld(w, now = Date.now()) {
     lastForagedAt: finite(p.lastForagedAt, -9999),
     seedTimer: clamp(finite(p.seedTimer, 0), 0, 3600),
     lastFoodIds: (Array.isArray(p.lastFoodIds) ? p.lastFoodIds : []).filter(id => Number.isFinite(Number(id))).slice(-8),
-  }));
+    };
+  });
   e.knownFoodIds = (Array.isArray(e.knownFoodIds) ? e.knownFoodIds : [])
     .filter(id => Number.isFinite(Number(id))).slice(-90);
   e.repairsTotal = Math.max(0, Math.trunc(finite(e.repairsTotal, 0)));
@@ -290,7 +299,7 @@ function gatherSpot(c, w) {
   const trees = arr(w.placed).filter(p => p.kind === "tree");
   const spots = [...rocks, ...trees,
     { x: 19.5, y: 6.5 }, { x: 8.5, y: 19.5 }, { x: 18.5, y: 18.5 }];
-  return spots.filter(s => !isRiver(finite(s.x), finite(s.y)))
+  return spots.filter(s => !isRiver(finite(s.x), finite(s.y)) && finite(s.x) > riverCenter(finite(s.y)) + 1.35 && Math.abs(finite(s.x)-finite(s.y)) < 12)
     .sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y))[0]
     || { x: 18, y: 18 };
 }
@@ -497,6 +506,11 @@ function repairCycle(c, w, dt, particles) {
       target = current;
   }
   if (!target) { m.repair = null; return; }
+  // No repair churn: a fresh non-urgent repair waits a while after the
+  // last completed one, so mending never becomes his whole life.
+  const sinceRepair = finite(w.simTime) - finite(m.lastRepairAt, -9999);
+  if (!m.repair && target.condition >= 45 && sinceRepair < 600) return;
+  if (!m.repair && target.kind !== "house" && target.condition >= 65) return; // worn, not yet worth a trip
   const urgentBody = finite(c.hunger, 60) < 22 || finite(c.energy, 60) < 16;
   if (urgentBody && target.condition >= 35) return; // eat/rest first, then mend
   if (c.state === "sleep" || (c.carouselRideTimer || 0) > 0) return;
@@ -520,6 +534,15 @@ function repairCycle(c, w, dt, particles) {
   const materialsNeeded = Math.max(0.4, (92 - target.condition) / 45);
   const gathering = materialsAvailable(c, w) < Math.min(1.2, materialsNeeded);
   m.repair.gathering = gathering;
+  // Gathering while indoors: step OUT first — movement loop cannot
+  // move an inside creature, so this used to stall forever (F6).
+  if (gathering && c.insideHouseId) {
+    const house = arr(w.houses).find(h => h.id === c.insideHouseId) || arr(w.houses)[0];
+    c.insideHouseId = null; c.houseStay = 0;
+    if (house) { c.x = house.x + 1.05; c.y = house.y + 0.55; }
+    c.justLeftHomeAt = finite(w.simTime); c.houseExitedAt = finite(w.simTime);
+    c.state = "wander";
+  }
   const dest = gathering ? gatherSpot(c, w)
     : target.kind === "house" ? { x: target.x + 1.05, y: target.y + 0.55 }
     : { x: target.x, y: target.y };
@@ -530,14 +553,16 @@ function repairCycle(c, w, dt, particles) {
   if (!c.insideHouseId || gathering) {
     c.tx = clamp(dest.x, 0.8, 21.2); c.ty = clamp(dest.y, 0.8, 21.2);
     if (isRiver(c.tx, c.ty)) c.tx = riverCenter(c.ty) + 1.8;
-    if (!atDest && ["idle", "wander"].includes(c.state)) c.state = "wander";
+    if (!atDest && c.state !== "sleep" && !(c.state === "eat" && finite(c.hunger, 60) < 30)) c.state = "wander";
   }
   c.goal = gathering ? `gather materials to repair ${target.label}`
     : `repair ${target.label} myself`;
   if (isObj(c.autonomy)) {
+    const prevDir = c.autonomy.directive;
     c.autonomy.directive = { kind: "repair", x: c.tx, y: c.ty, state: "wander",
       priority: target.kind === "house" ? 94 : 88, goal: c.goal,
-      thought: c.thoughtText || c.goal, startedAt: Math.round(finite(w.simTime)) };
+      thought: c.thoughtText || c.goal,
+      startedAt: prevDir?.kind === "repair" ? prevDir.startedAt : Math.round(finite(w.simTime)) };
   }
   c._still = { x: c.x, y: c.y, t: 0 }; // repairing is intentional stillness
   if (!atDest) return;
@@ -600,12 +625,17 @@ export function ecosystemCycle(w, dtRaw, particles = null, now = Date.now()) {
   } else e.season = season.name;
 
   // Soil, river, drought, frost, snow: cause and effect.
-  const rainIn = weather === "rain" ? 0.55 : weather === "drizzle" ? 0.22
-    : weather === "storm" ? 0.8 : weather === "snow" ? 0.08 : 0;
-  const dryOut = dt * 0.02 * season.soilDry * (0.5 + light) * (temp > 18 ? 1.5 : 1);
-  e.soilMoisture = clamp(e.soilMoisture + dt * rainIn - dryOut, 0, 100);
-  e.riverLevel = clamp(e.riverLevel + dt * (rainIn * 0.7 - 0.018 * season.soilDry), 5, 100);
-  e.drought = clamp(e.drought + dt * (e.soilMoisture < 28 ? 0.14 : -0.3), 0, 100);
+  const rainIn = weather === "rain" ? 0.09 : weather === "drizzle" ? 0.035
+    : weather === "storm" ? 0.13 : weather === "snow" ? 0.012 : 0;
+  // Drying slows as soil dries and the river seeps back: summer drought
+  // bites but cannot collapse the clearing to zero forever.
+  const dryOut = dt * 0.035 * season.soilDry * (0.5 + light) * (temp > 18 ? 1.6 : 1)
+    * (0.08 + e.soilMoisture / 120);
+  const seepage = dt * 0.008 * clamp(e.riverLevel / 50, 0.2, 1);
+  e.soilMoisture = clamp(e.soilMoisture + dt * rainIn - dryOut + seepage, 0, 100);
+  e.riverLevel = clamp(e.riverLevel + dt * (rainIn * 0.7 - 0.012 * season.soilDry
+    + (e.riverLevel < 45 ? 0.022 : 0)), 16, 100);
+  e.drought = clamp(e.drought + dt * (e.soilMoisture < 28 ? 0.12 : -0.3), 0, 100);
   e.frost = clamp(e.frost + dt * (temp < 1 ? 0.35 : temp < 4 ? 0.1 : -0.4), 0, 100);
   e.snowCover = clamp(e.snowCover + dt * (weather === "snow" ? 0.5 : temp > 5 ? -0.25 : -0.03), 0, 100);
 
@@ -634,8 +664,8 @@ export function ecosystemCycle(w, dtRaw, particles = null, now = Date.now()) {
       + dt * 0.05 * season.growth * soilFactor * stress
       - dt * (patch.depletion > 55 ? 0.02 : 0), 0, 100);
     patch.health = clamp(patch.health
-      + dt * (patch.depletion < 35 && e.soilMoisture > 30 ? 0.03 : -0.015)
-      - dt * (e.frost > 55 ? 0.05 : 0) - dt * (e.drought > 60 ? 0.04 : 0), 0, 100);
+      + dt * (patch.depletion < 35 && e.soilMoisture > 22 ? 0.035 : -0.008)
+      - dt * (e.frost > 55 ? 0.03 : 0) - dt * (e.drought > 75 ? 0.018 : 0), 0, 100);
     patch.depletion = clamp(patch.depletion - dt * 0.045 * season.growth, 0, 100);
     if (patch.health <= 2) {
       // A patch dies back to seed; the clearing renews itself.
@@ -652,16 +682,18 @@ export function ecosystemCycle(w, dtRaw, particles = null, now = Date.now()) {
   }
   // Ripe fruit becomes visible berry lots (seasonal scarcity is real:
   // winter patches simply do not produce much).
-  const foodCap = season.name === "winter" ? 16 : season.name === "summer" ? 42 : 30;
+  const foodCap = season.name === "winter" ? 8 : season.name === "summer" ? 42 : 30;
   w.foods = Array.isArray(w.foods) ? w.foods : [];
   for (const patch of e.patches) {
     const standing = w.foods.filter(f => f.patchId === patch.id).length;
     if (patch.fruit >= 1 && standing < 2 && w.foods.length < foodCap
         && Math.random() < dt * 0.25) {
       patch.fruit -= 1;
-      w.foods.push({ id: w.nextId++, patchId: patch.id,
-        x: clamp(patch.x + (Math.random() - 0.5) * 1.1, 1, 21),
-        y: clamp(patch.y + (Math.random() - 0.5) * 1.1, 1, 21) });
+      let fx = clamp(patch.x + (Math.random() - 0.5) * 1.1, 1, 21);
+      const fy = clamp(patch.y + (Math.random() - 0.5) * 1.1, 1, 21);
+      if (isRiver(fx, fy) || fx <= riverCenter(fy) + 1.2)
+        fx = clamp(riverCenter(fy) + 1.9, 1.6, 20.4);
+      w.foods.push({ id: w.nextId++, patchId: patch.id, x: fx, y: fy });
     }
   }
   // Untagged legacy/farm foods belong to the nearest patch for depletion.

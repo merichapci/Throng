@@ -3,8 +3,8 @@
 // perceives only what is within range; his body state feeds back into
 // mood, drives and choices. This simulates a felt body — it is not a
 // claim of real sensation or consciousness. No extra cloud calls.
-import { recordInnerEpisode } from "./consciousness.js?v=98";
-import { seasonForDate, pickSeasonalWeather } from "./ecosystem.js?v=98";
+import { recordInnerEpisode } from "./consciousness.js?v=100";
+import { seasonForDate, pickSeasonalWeather } from "./ecosystem.js?v=100";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, fallback) => Number.isFinite(v) ? v : fallback;
@@ -480,7 +480,10 @@ export function embodimentCycle(c, w, dtRaw) {
   const tempTarget = clamp((inside ? 20 : e.temperature + (senses.light > 0.6 ? 3 : 0))
     + (moving ? 2 : 0) - b.wetness * 5, 4, 30);
   b.temperature += (tempTarget - b.temperature) * Math.min(1, dt * 0.05);
-  b.shivering = !inside && b.temperature < 12.5 && (b.wetness > 0.25 || e.temperature < 9);
+  // Winter fair daytime must be livable outside: shivering needs a
+  // genuinely cold body, not merely a winter morning (F1).
+  b.shivering = !inside && b.temperature < 10.5
+    && (b.wetness > 0.35 || e.temperature < 3.5 || b.temperature < 8.5);
 
   // Fatigue, soreness, thirst, fullness.
   if (sleeping) {

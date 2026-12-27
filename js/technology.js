@@ -22,16 +22,29 @@ const isObj=(v)=>!!v&&typeof v==="object"&&!Array.isArray(v);
 export function ensureTechnologyWorld(w){
  if(!isObj(w.technology))w.technology={installed:[],structures:[],effects:{},installations:0,automationTicks:0,farmTimer:0,researchTimer:0,robots:[],robotTimer:0,resources:{materials:0,foodCollected:0,cleanups:0,research:0,builds:0}};
  const t=w.technology;
- t.installed=(Array.isArray(t.installed)?t.installed:[]).filter(x=>typeof x==="string");
- for(const k of ["structures","robots"])
-  t[k]=(Array.isArray(t[k])?t[k]:[]).filter(isObj);
+ t.installed=[...new Set((Array.isArray(t.installed)?t.installed:[])
+  .filter(x=>typeof x==="string"&&BLUEPRINTS[x]))].slice(0,24);
+ t.structures=(Array.isArray(t.structures)?t.structures:[]).filter(isObj).slice(0,32);
+ const seenStruct=new Set();
+ t.structures=t.structures.filter(s=>{const id=String(s.id||s.kind||"");
+  if(!id||seenStruct.has(id))return false;seenStruct.add(id);return true;});
+ for(const s of t.structures){s.x=Math.max(1,Math.min(21,Number.isFinite(s.x)?s.x:12));
+  s.y=Math.max(1,Math.min(21,Number.isFinite(s.y)?s.y:10));
+  if(typeof s.kind!=="string")s.kind="structure";}
+ const seenRole=new Set();
+ t.robots=(Array.isArray(t.robots)?t.robots:[]).filter(isObj)
+  .filter(r=>{const role=String(r.role||"");
+   if(!role||seenRole.has(role))return false;seenRole.add(role);return true;}).slice(0,8);
  for(const robot of t.robots)
   for(const k of ["x","y","tx","ty","taskTimer","work","cycles"])
    robot[k]=Number.isFinite(robot[k])?robot[k]:(k==="x"||k==="tx"?12:k==="y"||k==="ty"?10:0);
  if(!isObj(t.resources))t.resources={materials:0,foodCollected:0,cleanups:0,research:0,builds:0};
- for(const k of ["materials","foodCollected","cleanups","research","builds"])if(!Number.isFinite(t.resources[k]))t.resources[k]=0;
+ for(const k of ["materials","foodCollected","cleanups","research","builds"])
+  t.resources[k]=Math.max(0,Math.min(k==="materials"?30:k==="research"?60:9999,Number.isFinite(t.resources[k])?t.resources[k]:0));
  if(!isObj(t.effects))t.effects={};
- for(const [k,v] of Object.entries(t.effects))if(!Number.isFinite(v))delete t.effects[k];
+ for(const [k,v] of Object.entries(t.effects))
+  if(!Number.isFinite(v))delete t.effects[k];
+  else t.effects[k]=Math.max(0,Math.min(2,v));
  for(const k of ["installations","automationTicks","farmTimer","researchTimer","robotTimer"])if(!Number.isFinite(t[k]))t[k]=0;
 
  return t;
@@ -60,10 +73,10 @@ export function technologyCycle(w,dt){
   while(t.farmTimer>=18){
    t.farmTimer-=18;
    const farms=t.structures.filter(s=>s.kind==="farm");
-   const seasonGrowth = { winter: 0.2, spring: 1.2, summer: 1.1, autumn: 0.65 }[w.ecosystem?.season] ?? 1;
+   const seasonGrowth = { winter: 0.05, spring: 1.2, summer: 1.1, autumn: 0.65 }[w.ecosystem?.season] ?? 1;
    if (Math.random() > seasonGrowth) { t.automationTicks++; }
    else for(const farm of farms){
-    if((w.foods||[]).length>=Math.min(65,18+Math.floor((w.creatures||[]).length/2)))break;
+    if((w.foods||[]).length>=(w.ecosystem?.season==="winter"?8:Math.min(40,14+Math.floor((w.creatures||[]).length/2))))break;
     w.foods ||= [];
     w.foods.push({id:w.nextId++,x:farm.x+(Math.random()-.5)*.8,y:farm.y+(Math.random()-.5)*.8,source:"seed-farm"});
    }
@@ -84,30 +97,50 @@ export function technologyCycle(w,dt){
   }
  }
  // Specialist robots are persistent simulated agents with their own jobs and movement.
+ // Clear stale food claims: a claim only lives while its gatherer is
+ // actually collecting that exact berry lot.
+ for(const food of (w.foods||[])){
+  if(food.robotClaimed&&!t.robots.some(r=>r.id===food.robotClaimed
+   &&r.task==="collecting"&&r.targetFoodId===food.id))delete food.robotClaimed;
+ }
  t.robotTimer+=dt;
  for(const robot of t.robots){
   robot.taskTimer=Math.max(0,(robot.taskTimer||0)-dt);
   if(robot.task==="charging"){
+   if(robot.targetFoodId!=null){const claimed=(w.foods||[]).find(f=>f.id===robot.targetFoodId);
+    if(claimed&&claimed.robotClaimed===robot.id)delete claimed.robotClaimed;
+    robot.targetFoodId=null;}
    robot.tx=12;robot.ty=10;
   } else if(robot.role==="gatherer"){
    if(robot.task!=="collecting"||robot.taskTimer<=0){
-    const target=(w.foods||[]).filter(f=>!f.robotClaimed).sort((a,b)=>Math.hypot(a.x-robot.x,a.y-robot.y)-Math.hypot(b.x-robot.x,b.y-robot.y))[0];
-    if(target){robot.targetFoodId=target.id;target.robotClaimed=robot.id;robot.tx=target.x;robot.ty=target.y;robot.task="collecting";robot.taskTimer=5;}
+    // Never strip-mine: leave a reserve for Tommy, stop at materials cap.
+    const reserve=w.ecosystem?.season==="winter"?5:8;
+    const target=(t.resources.materials>=30||(w.foods||[]).length<=reserve)?null
+     :(w.foods||[]).filter(f=>!f.robotClaimed).sort((a,b)=>Math.hypot(a.x-robot.x,a.y-robot.y)-Math.hypot(b.x-robot.x,b.y-robot.y))[0];
+    if(target){robot.targetFoodId=target.id;target.robotClaimed=robot.id;robot.tx=target.x;robot.ty=target.y;robot.task="collecting";robot.taskTimer=14;}
     else {robot.tx=8+Math.random()*8;robot.ty=8+Math.random()*8;robot.task="patrolling";robot.taskTimer=4;}
    }
    if(robot.task==="collecting"&&Math.hypot(robot.x-robot.tx,robot.y-robot.ty)<0.35){
     const index=(w.foods||[]).findIndex(f=>f.id===robot.targetFoodId);
-    if(index>=0){w.foods.splice(index,1);t.resources.foodCollected++;t.resources.materials+=1;robot.cycles++;}
+    if(index>=0){w.foods.splice(index,1);t.resources.foodCollected++;t.resources.materials=Math.min(30,t.resources.materials+0.5);robot.cycles++;}
     robot.task="returning";robot.tx=12;robot.ty=10;robot.taskTimer=4;
    }
   } else if(robot.role==="cleaner"){
    const mark=(w.splats||[]).slice().sort((a,b)=>Math.hypot(a.x-robot.x,a.y-robot.y)-Math.hypot(b.x-robot.x,b.y-robot.y))[0];
    if(mark){robot.tx=mark.x;robot.ty=mark.y;robot.task="cleaning";if(Math.hypot(robot.x-mark.x,robot.y-mark.y)<0.6){mark.age=(mark.age||0)+dt*3;robot.work+=dt;if(mark.age>=12){t.resources.cleanups++;robot.cycles++;}}}
-   else {robot.tx=10+Math.random()*5;robot.ty=9+Math.random()*5;robot.task="patrolling";}
+   else {
+    // Solo with nothing to bury: tidy worn paths / old graves instead.
+    robot.task="tidying";
+    const paths=w.ecosystem?.paths||{}; const keys=Object.keys(paths);
+    if(keys.length){const k=keys.sort((a,b)=>paths[b]-paths[a])[0];const [px,py]=k.split(":").map(Number);robot.tx=px+0.5;robot.ty=py+0.5;
+     if(Math.hypot(robot.x-robot.tx,robot.y-robot.ty)<0.7){paths[k]=Math.max(0,paths[k]-dt*0.05);robot.work+=dt;
+      if(robot.work>=12){robot.work=0;t.resources.cleanups++;robot.cycles++;}}}
+    else {robot.tx=10+Math.random()*5;robot.ty=9+Math.random()*5;}
+   }
   } else if(robot.role==="researcher"){
    robot.task="researching";robot.work+=dt;
    robot.tx=15+Math.sin((w.simTime||0)*0.12)*2;robot.ty=8+Math.cos((w.simTime||0)*0.12)*2;
-   if(robot.work>=20){robot.work-=20;t.resources.research++;robot.cycles++;for(const c of (w.creatures||[])){if(c.scholar&&Number.isFinite(c.scholar.nextStudyAt))c.scholar.nextStudyAt=Math.max(w.simTime||0,c.scholar.nextStudyAt-2);}}
+   if(robot.work>=45){robot.work-=45;t.resources.research=Math.min(60,t.resources.research+1);robot.cycles++;for(const c of (w.creatures||[])){if(c.scholar&&Number.isFinite(c.scholar.nextStudyAt))c.scholar.nextStudyAt=Math.max(w.simTime||0,c.scholar.nextStudyAt-2);}}
   } else if(robot.task==="repairing"&&robot.repairTargetId){
    // Tommy directed his builder robot to help mend something (v98):
    // go there and work; ecosystemCycle applies the repair itself.

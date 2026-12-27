@@ -334,3 +334,57 @@ body.panel-open #talk-quick { display:none !important; }
   #talk-quick:active { transform:none; }
   * { scroll-behavior:auto !important; }
 }
+
+/* --- v99 audit pass: talk bar, insets, log styling, targets --- */
+#toast { pointer-events:none; }
+#toolbar { left:calc(12px + env(safe-area-inset-left)); }
+#pop-badge { right:calc(12px + env(safe-area-inset-right)); }
+#talk-quick { right:calc(18px + env(safe-area-inset-right)) !important; }
+body.memorial-open #talk-quick { display:none !important; }
+#teach input, #teach select { font-size:16px; }
+#bottom-bar button, #sync-status { min-height:40px; }
+#egg-num { color:#2e353c; }
+.history-note, .history-event small { color:#5f543a; }
+.meter .meter-label, .meter output { color:#463f2e; }
+#log-panel, #journal-panel, #panel, #mind { overflow-wrap:anywhere; }
+.workshop-project {
+  background:rgba(255,255,255,.5); border-radius:5px;
+  padding:6px 8px; margin:5px 0; line-height:1.4; overflow-wrap:anywhere;
+}
+.workshop-project pre {
+  white-space:pre-wrap; overflow-wrap:anywhere;
+  font-size:11px; background:rgba(0,0,0,.06);
+  border-radius:4px; padding:5px 7px; margin:4px 0;
+}
+#language h3 { font-size:13px; color:#5b5038; margin:10px 0 4px; }
+#language p { margin:4px 0; line-height:1.45; }
+#game:focus-visible { outline:3px solid #ffe27a; outline-offset:-3px; }
+@media (max-width:560px) {
+  /* Talk box + shortcut clear the wrapped bottom bar at 421-560 too. */
+  #talk-bar { bottom:calc(104px + env(safe-area-inset-bottom)); width:calc(100vw - 16px); }
+  #talk-quick { bottom:calc(168px + env(safe-area-inset-bottom)) !important;
+    right:calc(12px + env(safe-area-inset-right)) !important; }
+  #log-panel, #journal-panel { left:calc(72px + env(safe-area-inset-left)); }
+}
+@media (orientation:landscape) and (max-height:500px) {
+  #toolbar { left:calc(8px + env(safe-area-inset-left)); }
+  #pop-badge { right:calc(8px + env(safe-area-inset-right)); }
+  #talk-bar { bottom:calc(52px + env(safe-area-inset-bottom));
+    width:min(520px, calc(100vw - 170px)); }
+  #talk-quick { right:calc(12px + env(safe-area-inset-right)) !important; }
+  #panel { width:min(92vw, 430px); }
+  #log-panel, #journal-panel { right:calc(8px + env(safe-area-inset-right));
+    width:min(46vw, 340px); }
+  #bottom-bar { max-width:calc(100vw - 150px); }
+}
+
+/* v100: keyboard-aware talk bar + landscape toolbar fits height */
+#talk-bar { bottom:calc(54px + env(safe-area-inset-bottom) + var(--keyboard-inset, 0px)); }
+@media (max-width:560px) {
+  #talk-bar { bottom:calc(104px + env(safe-area-inset-bottom) + var(--keyboard-inset, 0px)); }
+}
+@media (orientation:landscape) and (max-height:500px) {
+  #toolbar { flex-direction:row; align-items:flex-start; }
+  #tools { flex-direction:row; flex-wrap:wrap; max-width:calc(100vw - 190px); }
+  #talk-bar { bottom:calc(52px + env(safe-area-inset-bottom) + var(--keyboard-inset, 0px)); }
+}

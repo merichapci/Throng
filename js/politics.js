@@ -76,6 +76,9 @@ function buildFactions(w,p){
 }
 function beginCrisis(w,p,type,title,detail,complexity){
  if(p.crises.some(c=>c.type===type&&c.status!=="resolved"))return null;
+ // A resolved crisis type rests a long while before it can recur.
+ if(p.crises.some(c=>c.type===type&&c.status==="resolved"
+  &&(w.simTime||0)-(c.resolvedAt||0)<((w.creatures||[]).length<=1?3600:1200)))return null;
  const crisis={id:"crisis-"+p.nextCrisisId++,type,title,detail,complexity,
   severity:0.35,progress:0,status:"active",startedAt:w.simTime||0,attempts:0,capability:0};
  p.crises.unshift(crisis);if(p.crises.length>12)p.crises.length=12;
@@ -102,8 +105,12 @@ function assessCrises(w,p,factions){
   beginCrisis(w,p,"resource-strain","The Resource Allocation Crisis",
    "The colony's needs have grown faster than its shared supply.",0.72);
  for(const crisis of p.crises.filter(x=>x.status==="active"||x.status==="unresolved")){
+  // Solo capability grows with what he has actually built/learned, so a
+  // one-mind crisis is hard but never a permanent unsolvable drain.
   const capability=population.reduce((n,c)=>n+(c.intelligence||50)*0.004+(c.kindness||50)*0.002,0)/population.length
-   +Math.min(0.2,population.length/100);
+   +Math.min(0.2,population.length/100)
+   +Math.min(0.24,(w.inventions?.library||[]).length*0.04)
+   +Math.min(0.1,(population[0]?.ecosystem?.repairsDone||0)*0.01);
   crisis.capability=+clamp(capability,0,1).toFixed(3);
   crisis.attempts++;
   if(crisis.capability>=crisis.complexity*0.88){
@@ -111,17 +118,23 @@ function assessCrises(w,p,factions){
    crisis.severity=Math.max(0.1,crisis.severity-0.025);
    if(crisis.progress>=100){crisis.status="resolved";crisis.resolvedAt=w.simTime||0;log(w,population.length<=1?"🤝 "+(population[0]?.name||"Tommy")+" resolved "+crisis.title+" through patience and hard lessons.":"🤝 The colony resolved "+crisis.title+" through cooperation and hard lessons.");}
   }else{
-   crisis.status="unresolved";crisis.severity=clamp(crisis.severity+0.045,0,1);
-   if(crisis.type==="runaway-progress"){
+   crisis.status="unresolved";crisis.severity=clamp(crisis.severity+(population.length<=1?0.012:0.045),0,0.92);
+   crisis.progress=Math.min(100,crisis.progress+1.5); // slow learning still counts
+   if(crisis.progress>=100){crisis.status="resolved";crisis.resolvedAt=w.simTime||0;log(w,population.length<=1?"🤝 "+(population[0]?.name||"Tommy")+" resolved "+crisis.title+" through patience and hard lessons.":"🤝 The colony resolved "+crisis.title+" through cooperation and hard lessons.");}
+   else if(crisis.type==="runaway-progress"){
     const effects=w.technology?.effects;
-    if(effects&&Number.isFinite(effects.researchBonus))effects.researchBonus=Math.max(0,effects.researchBonus-0.015);
+    const drainRoom=Math.max(0,0.1-(p.totalDrained||0));
+    const drain=Math.min(0.015,drainRoom);
+    p.totalDrained=(p.totalDrained||0)+drain;
+    if(effects&&Number.isFinite(effects.researchBonus)&&drain>0)
+     effects.researchBonus=Math.max(0,effects.researchBonus-drain);
    }else if(crisis.type==="ideological-deadlock"){
     for(const c of population){c.politics.dissent=clamp((c.politics.dissent||0)+0.025,0,1);c.social=clamp((c.social||0)-0.25,0,100);}
    }else if(crisis.type==="resource-strain"){
     if((w.foods||[]).length)w.foods.pop();
     for(const c of population)c.hunger=clamp((c.hunger||0)-0.45,0,100);
    }
-   if(crisis.attempts===1||crisis.attempts%4===0)log(w,"🧩 "+crisis.title+(population.length<=1?" remains beyond one mind's current ability to solve.":" remains beyond the colony's current ability to solve.")+" The consequences are worsening.");
+   if(crisis.attempts===1||crisis.attempts%(population.length<=1?20:4)===0)log(w,"🧩 "+crisis.title+(population.length<=1?" remains beyond one mind's current ability to solve.":" remains beyond the colony's current ability to solve.")+" The consequences are worsening.");
   }
  }
 }
@@ -146,7 +159,7 @@ export function politicalCycle(w,dt){
  if(strongest)p.lastDebate=strongest.name+" argues: "+strongest.principle;
  if((w.simTime||0)>=p.nextCrisisAt){
   assessCrises(w,p,factions);
-  p.nextCrisisAt=(w.simTime||0)+48;
+  p.nextCrisisAt=(w.simTime||0)+((w.creatures||[]).length<=1?240:48);
  }
  return p;
 }
