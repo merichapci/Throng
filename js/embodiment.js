@@ -3,8 +3,8 @@
 // perceives only what is within range; his body state feeds back into
 // mood, drives and choices. This simulates a felt body — it is not a
 // claim of real sensation or consciousness. No extra cloud calls.
-import { recordInnerEpisode } from "./consciousness.js?v=141";
-import { seasonForDate, pickSeasonalWeather } from "./ecosystem.js?v=141";
+import { recordInnerEpisode } from "./consciousness.js?v=142";
+import { seasonForDate, pickSeasonalWeather } from "./ecosystem.js?v=142";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, fallback) => Number.isFinite(v) ? v : fallback;
@@ -49,6 +49,22 @@ export function ensureEnvironment(w) {
   e.moonIllumination = clamp(finite(e.moonIllumination, 0.5), 0, 1);
   e.moonPhase = clamp(finite(e.moonPhase, 0.5), 0, 1);
   e.moonName = typeof e.moonName === "string" ? e.moonName.slice(0, 32) : "moon";
+  // v142: real sun/moon position for the caretaker's actual place.
+  // Only derived sky values are stored — never coordinates.
+  e.sunAltitude = clamp(finite(e.sunAltitude, -90), -90, 90);
+  e.sunAzimuth = clamp(finite(e.sunAzimuth, 180), 0, 360);
+  e.sunVisible = !!e.sunVisible;
+  e.moonAltitude = clamp(finite(e.moonAltitude, -90), -90, 90);
+  e.moonAzimuth = clamp(finite(e.moonAzimuth, 180), 0, 360);
+  e.moonVisible = !!e.moonVisible;
+  e.moonriseLabel = typeof e.moonriseLabel === "string" ? e.moonriseLabel.slice(0, 24) : "";
+  e.moonsetLabel = typeof e.moonsetLabel === "string" ? e.moonsetLabel.slice(0, 24) : "";
+  e.nextMoonriseLabel = typeof e.nextMoonriseLabel === "string" ? e.nextMoonriseLabel.slice(0, 24) : "";
+  e.nextMoonsetLabel = typeof e.nextMoonsetLabel === "string" ? e.nextMoonsetLabel.slice(0, 24) : "";
+  e.skySource = ["location", "timezone-approx"].includes(e.skySource) ? e.skySource : "timezone-approx";
+  e.skyApproximate = e.skySource !== "location";
+  e.skyLatitudeSign = finite(e.skyLatitudeSign, 1) < 0 ? -1 : 1;
+  e.phaseLabel = ["night", "dawn", "daytime", "dusk", "evening"].includes(e.phaseLabel) ? e.phaseLabel : "";
   e.realTimeLabel = typeof e.realTimeLabel === "string" ? e.realTimeLabel.slice(0, 16) : "";
   e.realDateLabel = typeof e.realDateLabel === "string" ? e.realDateLabel.slice(0, 40) : "";
   e.timezone = typeof e.timezone === "string" ? e.timezone.slice(0, 64) : "";
@@ -72,48 +88,234 @@ export function phaseName(phase) {
   return "evening";
 }
 
-/* ------------------------------------------------------------ real world (v136)
+/* ------------------------------------------------------------ real world (v136, sky v142)
    Tommy's sky follows the caretaker's real local date/time, season,
-   sunrise/sunset and moon. Weather comes from Open-Meteo (no key)
-   after geolocation permission; precise coordinates are never stored
-   in Tommy's world/cloud save, only rounded locally for refresh. */
+   weather and — since v142 — the real sun and moon for wherever the
+   caretaker actually is: altitude/azimuth from device geolocation
+   (the same permission as weather), so each body is drawn only while
+   it is truly above that horizon, in its real place across the sky.
+   Without location permission an honest approximate sky from the
+   device timezone is used and labelled approximate. Precise
+   coordinates are never stored in Tommy's world/cloud save; only
+   rounded coordinates stay locally on-device for refresh. */
 const rad = (d) => d * Math.PI / 180;
 const deg = (r) => r * 180 / Math.PI;
-function solarTimes(date, lat, lon) {
-  // NOAA-style approximation; good to a few minutes.
-  const start = Date.UTC(date.getFullYear(), 0, 0);
-  const doy = Math.floor((Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) - start) / 86400000);
-  const lngHour = lon / 15;
-  const calc = (isSunrise) => {
-    const t = doy + ((isSunrise ? 6 : 18) - lngHour) / 24;
-    const M = 0.9856 * t - 3.289;
-    let L = M + 1.916 * Math.sin(rad(M)) + 0.020 * Math.sin(rad(2 * M)) + 282.634;
-    L = ((L % 360) + 360) % 360;
-    let RA = deg(Math.atan(0.91764 * Math.tan(rad(L))));
-    RA = ((RA % 360) + 360) % 360;
-    RA += Math.floor(L / 90) * 90 - Math.floor(RA / 90) * 90;
-    RA /= 15;
-    const sinDec = 0.39782 * Math.sin(rad(L));
-    const cosDec = Math.cos(Math.asin(sinDec));
-    const cosH = (Math.cos(rad(90.833)) - sinDec * Math.sin(rad(lat))) / (cosDec * Math.cos(rad(lat)));
-    if (cosH > 1 || cosH < -1) return null; // polar day/night
-    let H = isSunrise ? 360 - deg(Math.acos(cosH)) : deg(Math.acos(cosH));
-    H /= 15;
-    const T = H + RA - 0.06571 * t - 6.622;
-    let UT = ((T - lngHour) % 24 + 24) % 24;
-    const local = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate(), Math.floor(UT), Math.round((UT % 1) * 60)));
-    return local.getHours() * 60 + local.getMinutes();
+const norm360 = (d) => ((d % 360) + 360) % 360;
+let realWorldTimer = null, realWorldCoords = null, realWorldStarted = false;
+let lastWeatherFetchAt = 0;
+
+const TIMEZONE_SKY = {
+  "Europe/London": [51.51, -0.13], "Europe/Dublin": [53.35, -6.26],
+  "Europe/Paris": [48.86, 2.35], "Europe/Berlin": [52.52, 13.41],
+  "Europe/Madrid": [40.42, -3.70], "Europe/Rome": [41.90, 12.50],
+  "Europe/Amsterdam": [52.37, 4.90], "Europe/Brussels": [50.85, 4.35],
+  "Europe/Zurich": [47.38, 8.54], "Europe/Vienna": [48.21, 16.37],
+  "Europe/Stockholm": [59.33, 18.07], "Europe/Oslo": [59.91, 10.75],
+  "Europe/Copenhagen": [55.68, 12.57], "Europe/Helsinki": [60.17, 24.94],
+  "Europe/Warsaw": [52.23, 21.01], "Europe/Prague": [50.08, 14.42],
+  "Europe/Athens": [37.98, 23.73], "Europe/Lisbon": [38.72, -9.14],
+  "Europe/Istanbul": [41.01, 28.98], "Europe/Moscow": [55.76, 37.62],
+  "America/New_York": [40.71, -74.01], "America/Toronto": [43.65, -79.38],
+  "America/Chicago": [41.88, -87.63], "America/Denver": [39.74, -104.99],
+  "America/Phoenix": [33.45, -112.07], "America/Los_Angeles": [34.05, -118.24],
+  "America/Vancouver": [49.28, -123.12], "America/Anchorage": [61.22, -149.90],
+  "Pacific/Honolulu": [21.31, -157.86], "America/Mexico_City": [19.43, -99.13],
+  "America/Bogota": [4.71, -74.07], "America/Lima": [-12.05, -77.04],
+  "America/Santiago": [-33.45, -70.67], "America/Sao_Paulo": [-23.55, -46.63],
+  "America/Argentina/Buenos_Aires": [-34.60, -58.38],
+  "Africa/Cairo": [30.04, 31.24], "Africa/Lagos": [6.52, 3.37],
+  "Africa/Johannesburg": [-26.20, 28.05], "Africa/Nairobi": [-1.29, 36.82],
+  "Asia/Dubai": [25.20, 55.27], "Asia/Karachi": [24.86, 67.00],
+  "Asia/Kolkata": [22.57, 88.36], "Asia/Dhaka": [23.81, 90.41],
+  "Asia/Bangkok": [13.76, 100.50], "Asia/Singapore": [1.35, 103.82],
+  "Asia/Hong_Kong": [22.32, 114.17], "Asia/Shanghai": [31.23, 121.47],
+  "Asia/Taipei": [25.03, 121.57], "Asia/Seoul": [37.57, 126.98],
+  "Asia/Tokyo": [35.68, 139.69], "Asia/Jakarta": [-6.21, 106.85],
+  "Australia/Perth": [-31.95, 115.86], "Australia/Adelaide": [-34.93, 138.60],
+  "Australia/Brisbane": [-27.47, 153.03], "Australia/Sydney": [-33.87, 151.21],
+  "Australia/Melbourne": [-37.81, 144.96], "Pacific/Auckland": [-36.85, 174.76],
+};
+function timezoneSkyCoords(now) {
+  let tz = "";
+  try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch { tz = ""; }
+  const known = TIMEZONE_SKY[tz];
+  if (known) return { lat: known[0], lon: known[1], source: "timezone-approx", approximate: true, timezone: tz };
+  // Unknown zone: longitude from the UTC offset, a temperate latitude
+  // guess by region. Honest approximation until location is allowed.
+  const lon = clamp(-now.getTimezoneOffset() / 4, -180, 180);
+  const lat = /^(Australia|Pacific\/Auckland|America\/(Santiago|Sao_Paulo|Argentina|Lima))/.test(tz) ? -35
+    : /^(Asia|Africa)\//.test(tz) ? 25 : 45;
+  return { lat, lon, source: "timezone-approx", approximate: true, timezone: tz };
+}
+function cachedSkyCoords() {
+  try {
+    if (typeof localStorage === "undefined") return null;
+    const v = JSON.parse(localStorage.getItem(REAL_WORLD_KEY) || "null");
+    if (!v || !Number.isFinite(v.lat) || !Number.isFinite(v.lon)) return null;
+    // A stale cached place must not follow the caretaker after travel.
+    if (Number.isFinite(v.at) && Date.now() - v.at > 24 * 3600 * 1000) return null;
+    return { lat: v.lat, lon: v.lon, source: "location", approximate: false };
+  } catch { return null; }
+}
+function resolveSkyCoords(coords, now) {
+  if (coords && Number.isFinite(coords.lat) && Number.isFinite(coords.lon))
+    return { lat: clamp(coords.lat, -90, 90), lon: clamp(coords.lon, -180, 180), source: "location", approximate: false };
+  if (realWorldCoords) return { ...realWorldCoords, source: "location", approximate: false };
+  return cachedSkyCoords() || timezoneSkyCoords(now);
+}
+
+/* Low-precision Meeus/NOAA astronomy: positions good to a fraction of
+   a degree, rise/set to a couple of minutes — plenty for a living sky,
+   and verified against London 2026-12-28 (sunrise 08:06, sunset
+   15:58, moonset 10:43, moonrise 22:07). */
+function julianDay(date) { return date.getTime() / 86400000 + 2440587.5; }
+function gmstDegrees(date) {
+  const jd = julianDay(date), t = (jd - 2451545) / 36525;
+  return norm360(280.46061837 + 360.98564736629 * (jd - 2451545)
+    + 0.000387933 * t * t - t * t * t / 38710000);
+}
+function sunRaDec(date) {
+  const n = julianDay(date) - 2451545;
+  const meanLon = norm360(280.460 + 0.9856474 * n);
+  const anomaly = norm360(357.528 + 0.9856003 * n);
+  const lon = norm360(meanLon + 1.915 * Math.sin(rad(anomaly)) + 0.020 * Math.sin(rad(2 * anomaly)));
+  const eps = 23.439 - 0.0000004 * n;
+  return {
+    ra: norm360(deg(Math.atan2(Math.cos(rad(eps)) * Math.sin(rad(lon)), Math.cos(rad(lon))))),
+    dec: deg(Math.asin(Math.sin(rad(eps)) * Math.sin(rad(lon)))),
+    lon,
   };
-  return { sunrise: calc(true), sunset: calc(false) };
+}
+function moonRaDec(date) {
+  const jd = julianDay(date), t = (jd - 2451545) / 36525;
+  const meanLon = norm360(218.3164477 + 481267.88123421 * t);
+  const elongation = norm360(297.8501921 + 445267.1114034 * t);
+  const sunAnomaly = norm360(357.5291092 + 35999.0502909 * t);
+  const moonAnomaly = norm360(134.9633964 + 477198.8675055 * t);
+  const argLat = norm360(93.2720950 + 483202.0175233 * t);
+  const lon = norm360(meanLon
+    + 6.289 * Math.sin(rad(moonAnomaly))
+    + 1.274 * Math.sin(rad(2 * elongation - moonAnomaly))
+    + 0.658 * Math.sin(rad(2 * elongation))
+    + 0.214 * Math.sin(rad(2 * moonAnomaly))
+    - 0.186 * Math.sin(rad(sunAnomaly))
+    - 0.114 * Math.sin(rad(2 * argLat)));
+  const lat = 5.128 * Math.sin(rad(argLat))
+    + 0.281 * Math.sin(rad(moonAnomaly + argLat))
+    + 0.278 * Math.sin(rad(moonAnomaly - argLat))
+    + 0.173 * Math.sin(rad(2 * elongation - argLat));
+  const distanceKm = 385001
+    - 20905 * Math.cos(rad(moonAnomaly))
+    - 3699 * Math.cos(rad(2 * elongation - moonAnomaly))
+    - 2956 * Math.cos(rad(2 * elongation))
+    - 570 * Math.cos(rad(2 * moonAnomaly));
+  const eps = 23.4392911 - 0.0000004 * (jd - 2451545);
+  return {
+    ra: norm360(deg(Math.atan2(
+      Math.sin(rad(lon)) * Math.cos(rad(eps)) - Math.tan(rad(lat)) * Math.sin(rad(eps)),
+      Math.cos(rad(lon))))),
+    dec: deg(Math.asin(
+      Math.sin(rad(lat)) * Math.cos(rad(eps))
+      + Math.cos(rad(lat)) * Math.sin(rad(eps)) * Math.sin(rad(lon)))),
+    lon, distanceKm,
+  };
+}
+function altitudeAzimuth(ra, dec, date, lat, lon) {
+  let hourAngle = norm360(gmstDegrees(date) + lon - ra);
+  if (hourAngle > 180) hourAngle -= 360;
+  const altitude = deg(Math.asin(clamp(
+    Math.sin(rad(dec)) * Math.sin(rad(lat))
+    + Math.cos(rad(dec)) * Math.cos(rad(lat)) * Math.cos(rad(hourAngle)), -1, 1)));
+  const azimuth = norm360(deg(Math.atan2(
+    Math.sin(rad(hourAngle)),
+    Math.cos(rad(hourAngle)) * Math.sin(rad(lat)) - Math.tan(rad(dec)) * Math.cos(rad(lat)))) + 180);
+  return { altitude, azimuth };
+}
+const MOON_NAMES = ["new moon", "waxing crescent", "first quarter", "waxing gibbous",
+  "full moon", "waning gibbous", "last quarter", "waning crescent"];
+export function celestialPosition(date = new Date(), lat = 51.51, lon = -0.13) {
+  const sun = sunRaDec(date), moon = moonRaDec(date);
+  const sunPos = altitudeAzimuth(sun.ra, sun.dec, date, lat, lon);
+  const moonGeo = altitudeAzimuth(moon.ra, moon.dec, date, lat, lon);
+  // Topocentric parallax pulls the nearby moon down toward the horizon.
+  const parallax = deg(Math.asin(6378.14 / moon.distanceKm));
+  const moonAltitude = moonGeo.altitude - parallax * Math.cos(rad(moonGeo.altitude));
+  const phase = norm360(moon.lon - sun.lon) / 360;
+  const cosElongation = clamp(
+    Math.sin(rad(sun.dec)) * Math.sin(rad(moon.dec))
+    + Math.cos(rad(sun.dec)) * Math.cos(rad(moon.dec)) * Math.cos(rad(sun.ra - moon.ra)), -1, 1);
+  const illumination = clamp((1 - cosElongation) / 2, 0, 1);
+  return {
+    sun: { ...sunPos, visible: sunPos.altitude > -0.833 },
+    moon: {
+      altitude: moonAltitude, azimuth: moonGeo.azimuth,
+      visible: moonAltitude > -0.833, phase, illumination,
+      name: MOON_NAMES[Math.floor(((phase + 1 / 16) % 1) * 8)],
+      distanceKm: moon.distanceKm,
+    },
+  };
 }
 export function moonForDate(date = new Date()) {
-  const synodic = 29.530588853;
-  const knownNew = Date.UTC(2000, 0, 6, 18, 14) / 86400000;
-  const age = ((date.getTime() / 86400000 - knownNew) % synodic + synodic) % synodic;
-  const phase = age / synodic;
-  const illumination = (1 - Math.cos(2 * Math.PI * phase)) / 2;
-  const names = ["new moon","waxing crescent","first quarter","waxing gibbous","full moon","waning gibbous","last quarter","waning crescent"];
-  return { phase, illumination, name: names[Math.floor(((phase + 1/16) % 1) * 8)] };
+  const moon = celestialPosition(date, 51.51, -0.13).moon;
+  return { phase: moon.phase, illumination: moon.illumination, name: moon.name };
+}
+const skyEventCache = new Map();
+function skyEvents(now, lat, lon) {
+  const key = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}|${lat.toFixed(2)}|${lon.toFixed(2)}`;
+  if (skyEventCache.has(key)) return skyEventCache.get(key);
+  const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const start = midnight.getTime() - 36 * 3600 * 1000;
+  const end = midnight.getTime() + 60 * 3600 * 1000;
+  const step = 10 * 60 * 1000, horizon = -0.833;
+  const events = { sunrise: null, sunset: null, moonrise: null, moonset: null,
+    nextMoonrise: null, nextMoonset: null, lastMoonrise: null, lastMoonset: null };
+  const altitudeAt = (body, time) => celestialPosition(new Date(time), lat, lon)[body].altitude;
+  for (const body of ["sun", "moon"]) {
+    let prevTime = start, prevAlt = altitudeAt(body, start);
+    for (let time = start + step; time <= end; time += step) {
+      const alt = altitudeAt(body, time);
+      if ((prevAlt - horizon) * (alt - horizon) < 0) {
+        let lo = prevTime, hi = time;
+        for (let i = 0; i < 24; i++) {
+          const mid = (lo + hi) / 2;
+          if ((altitudeAt(body, mid) - horizon) * (prevAlt - horizon) <= 0) hi = mid; else lo = mid;
+        }
+        const at = new Date((lo + hi) / 2);
+        const rising = alt > prevAlt;
+        const sameDay = at.getFullYear() === now.getFullYear()
+          && at.getMonth() === now.getMonth() && at.getDate() === now.getDate();
+        if (body === "sun") {
+          if (sameDay && rising && !events.sunrise) events.sunrise = at;
+          if (sameDay && !rising && !events.sunset) events.sunset = at;
+        } else if (rising) {
+          if (sameDay && !events.moonrise) events.moonrise = at;
+          if (at <= now) events.lastMoonrise = at;
+          if (at > now && !events.nextMoonrise) events.nextMoonrise = at;
+        } else {
+          if (sameDay && !events.moonset) events.moonset = at;
+          if (at <= now) events.lastMoonset = at;
+          if (at > now && !events.nextMoonset) events.nextMoonset = at;
+        }
+      }
+      prevTime = time; prevAlt = alt;
+    }
+  }
+  if (skyEventCache.size > 8) skyEventCache.clear();
+  skyEventCache.set(key, events);
+  return events;
+}
+function compassName(azimuth) {
+  const names = ["north", "north-northeast", "northeast", "east-northeast", "east",
+    "east-southeast", "southeast", "south-southeast", "south", "south-southwest",
+    "southwest", "west-southwest", "west", "west-northwest", "northwest", "north-northwest"];
+  return names[Math.round(norm360(azimuth) / 22.5) % 16];
+}
+function eventLabel(date, now) {
+  if (!date) return "";
+  const hhmm = `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+  const day = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const diff = Math.round((day(date) - day(now)) / 86400000);
+  return hhmm + (diff === 0 ? " today" : diff === 1 ? " tomorrow" : diff === -1 ? " yesterday" : "");
 }
 export function realPhaseName(minutes, sunrise, sunset) {
   if (sunrise == null || sunset == null) return minutes < 360 || minutes >= 1200 ? "night" : minutes < 540 ? "dawn" : minutes < 1020 ? "daytime" : "dusk";
@@ -122,6 +324,11 @@ export function realPhaseName(minutes, sunrise, sunset) {
   if (minutes < sunset - 60) return "daytime";
   return "dusk";
 }
+function phaseLabelForSun(sun) {
+  if (sun.altitude >= 5) return "daytime";
+  if (sun.altitude < -12) return "night";
+  return sun.azimuth < 180 ? "dawn" : "dusk";
+}
 export function syncRealWorld(w, now = new Date(), coords = null) {
   const e = ensureEnvironment(w); if (!e) return e;
   const season = seasonForDate(now);
@@ -129,30 +336,36 @@ export function syncRealWorld(w, now = new Date(), coords = null) {
   const minutes = now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
   // Existing render phase is centred on midday at 0.45.
   e.phase = ((0.45 + (minutes - 720) / 1440) % 1 + 1) % 1;
-  e.realTimeLabel = `${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
-  e.realDateLabel = now.toLocaleDateString("en-GB", { weekday:"short", day:"numeric", month:"short", year:"numeric" });
+  e.realTimeLabel = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+  e.realDateLabel = now.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
   try { e.timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch { e.timezone = ""; }
-  const moon = moonForDate(now);
-  e.moonPhase = moon.phase; e.moonIllumination = moon.illumination; e.moonName = moon.name;
-  if (coords && Number.isFinite(coords.lat) && Number.isFinite(coords.lon)) {
-    const sun = solarTimes(now, coords.lat, coords.lon);
-    if (sun.sunrise != null) e.sunriseMinutes = sun.sunrise;
-    if (sun.sunset != null) e.sunsetMinutes = sun.sunset;
-    e.locationGranted = true;
-  }
-  const sr = e.sunriseMinutes, ss = e.sunsetMinutes;
-  // Light follows real sun position between sunrise and sunset, with
-  // twilight shoulders; cloud cover dims it a little.
-  let light;
-  if (minutes <= sr - 45 || minutes >= ss + 45) light = 0.04 + e.moonIllumination * 0.05;
-  else if (minutes < sr + 60) light = 0.08 + 0.72 * ((minutes - (sr - 45)) / 105);
-  else if (minutes > ss - 60) light = 0.08 + 0.72 * (((ss + 45) - minutes) / 105);
-  else {
-    const f = (minutes - sr) / Math.max(1, ss - sr);
-    light = 0.55 + 0.45 * Math.sin(Math.PI * clamp(f, 0, 1));
-  }
+  const place = resolveSkyCoords(coords, now);
+  if (place.source === "location") e.locationGranted = true;
+  e.skySource = place.source; e.skyApproximate = place.approximate;
+  e.skyLatitudeSign = place.lat < 0 ? -1 : 1;
+  const sky = celestialPosition(now, place.lat, place.lon);
+  e.sunAltitude = Math.round(sky.sun.altitude * 10) / 10;
+  e.sunAzimuth = Math.round(sky.sun.azimuth * 10) / 10;
+  e.sunVisible = sky.sun.visible;
+  e.moonAltitude = Math.round(sky.moon.altitude * 10) / 10;
+  e.moonAzimuth = Math.round(sky.moon.azimuth * 10) / 10;
+  e.moonVisible = sky.moon.visible;
+  e.moonPhase = sky.moon.phase; e.moonIllumination = sky.moon.illumination; e.moonName = sky.moon.name;
+  const events = skyEvents(now, place.lat, place.lon);
+  if (events.sunrise) e.sunriseMinutes = events.sunrise.getHours() * 60 + events.sunrise.getMinutes();
+  if (events.sunset) e.sunsetMinutes = events.sunset.getHours() * 60 + events.sunset.getMinutes();
+  e.moonriseLabel = eventLabel(events.moonrise, now);
+  e.moonsetLabel = eventLabel(events.moonset, now);
+  e.nextMoonriseLabel = eventLabel(events.nextMoonrise, now);
+  e.nextMoonsetLabel = eventLabel(events.nextMoonset, now);
+  // Light follows the sun's real altitude, with twilight shoulders;
+  // a risen moon adds a little at night. Cloud dims it a little.
+  const t = clamp((sky.sun.altitude + 10) / 24, 0, 1);
+  let light = 0.04 + 0.96 * Math.pow(t, 1.2);
+  if (sky.sun.altitude < -6 && sky.moon.visible)
+    light += sky.moon.illumination * clamp(sky.moon.altitude / 40, 0, 1) * 0.06;
   e.light = clamp(light * (1 - (e.cloudCover / 100) * 0.22), 0.03, 1);
-  e.phaseLabel = realPhaseName(minutes, sr, ss);
+  e.phaseLabel = phaseLabelForSun(sky.sun);
   return e;
 }
 export function weatherFromCode(code, windKmh = 0, precip = 0) {
@@ -191,37 +404,66 @@ export function applyRealWeather(w, data, now = Date.now()) {
   if (ss != null) e.sunsetMinutes = ss;
   return syncRealWorld(w, new Date(now));
 }
+function skyDescription(e) {
+  const sun = e.sunVisible
+    ? `the sun is up in the ${compassName(e.sunAzimuth)}, ${Math.max(0, Math.round(e.sunAltitude))}° above the horizon`
+    : `the sun is below the horizon here now (${Math.abs(Math.round(e.sunAltitude))}° below)`;
+  const moon = e.moonVisible
+    ? `the moon is up in the ${compassName(e.moonAzimuth)}, ${Math.max(0, Math.round(e.moonAltitude))}° above the horizon`
+    : `the moon is below the horizon here now, so it is not showing in my sky`;
+  const moonEvents = [
+    e.moonriseLabel ? `moonrise ${e.moonriseLabel}` : "",
+    e.moonsetLabel ? `moonset ${e.moonsetLabel}` : "",
+    !e.moonVisible && e.nextMoonriseLabel && e.nextMoonriseLabel !== e.moonriseLabel ? `next moonrise ${e.nextMoonriseLabel}` : "",
+    e.moonVisible && e.nextMoonsetLabel && e.nextMoonsetLabel !== e.moonsetLabel ? `next moonset ${e.nextMoonsetLabel}` : "",
+  ].filter(Boolean).join(", ");
+  const place = e.skyApproximate
+    ? `approximate sky for ${e.timezone || "the device timezone"} until location is allowed`
+    : "sky from the caretaker's device location, rounded on-device and never stored in the save";
+  return { sun, moon, moonEvents, place };
+}
 export function realWorldSummary(w) {
   const e = syncRealWorld(w);
   const fmt = (m) => `${String(Math.floor(m/60)).padStart(2,"0")}:${String(Math.round(m%60)).padStart(2,"0")}`;
   const source = e.weatherSource === "live" ? "real local weather" : "seasonal fallback weather until location is allowed";
+  const sky = skyDescription(e);
   return `Real-world sync: ${e.realDateLabel}, ${e.realTimeLabel} local time (${e.timezone || "device timezone"}), ` +
     `${e.phaseLabel || phaseName(e.phase)}, ${e.season}; sunrise ${fmt(e.sunriseMinutes)}, sunset ${fmt(e.sunsetMinutes)}; ` +
-    `${e.moonName}, ${Math.round(e.moonIllumination*100)}% lit; ${source}: ${e.weather}, ${Math.round(e.temperature)}°C ` +
+    `${sky.sun}; ${sky.moon}; the moon is a ${e.moonName}, ${Math.round(e.moonIllumination*100)}% lit` +
+    (sky.moonEvents ? ` (${sky.moonEvents})` : "") + `; ${sky.place}; ${source}: ${e.weather}, ${Math.round(e.temperature)}°C ` +
     `(feels ${Math.round(e.apparentTemperature)}°C), wind ${Math.round(e.windKmh)} km/h gusting ${Math.round(e.windGustKmh)}, ` +
     `humidity ${Math.round(e.humidity)}%, cloud ${Math.round(e.cloudCover)}%, precipitation ${e.precipitation} mm. ` +
-    `His clearing follows the caretaker's real sky; precise location is never stored in his save.`;
+    `His sun and moon are drawn only while truly above the caretaker's horizon, in their real places across the sky.`;
 }
 export function realWorldFactualReply(c, w, text) {
   const lower = String(text || "").toLowerCase();
-  if (!/(what (time|day|date)|time is it|date today|real world|real weather|weather outside|outside weather|sunrise|sunset|moon|sync|in sync|raining|snowing|how (hot|cold|warm)|temperature|windy|storm outside)/.test(lower)) return null;
+  if (!/(what (time|day|date)|time is it|date today|real world|real weather|weather outside|outside weather|sunrise|sunset|\bsun\b|moon|sync|in sync|raining|snowing|how (hot|cold|warm)|temperature|windy|storm outside)/.test(lower)) return null;
   const e = syncRealWorld(w);
   const fmt = (m) => `${String(Math.floor(m/60)).padStart(2,"0")}:${String(Math.round(m%60)).padStart(2,"0")}`;
   const live = e.weatherSource === "live";
-  return `Yes, caretaker — my world is in sync with yours now. It is ${e.realDateLabel}, ${e.realTimeLabel} in ${e.timezone || "your timezone"}, ` +
-    `${e.phaseLabel || phaseName(e.phase)} in my clearing, ${e.season}. Sunrise was ${fmt(e.sunriseMinutes)} and sunset is ${fmt(e.sunsetMinutes)}; ` +
-    `the moon is a ${e.moonName}, ${Math.round(e.moonIllumination*100)}% lit. ` +
+  const sky = skyDescription(e);
+  const nowMinutes = Number(e.realTimeLabel.slice(0, 2)) * 60 + Number(e.realTimeLabel.slice(3, 5));
+  const sunriseTense = nowMinutes >= e.sunriseMinutes ? "was" : "is";
+  const sunsetTense = nowMinutes >= e.sunsetMinutes ? "was" : "is";
+  return `Yes, caretaker — my sun and moon follow yours wherever you are. It is ${e.realDateLabel}, ${e.realTimeLabel} in ${e.timezone || "your timezone"}, ` +
+    `${e.phaseLabel || phaseName(e.phase)} in my clearing, ${e.season}. Sunrise ${sunriseTense} ${fmt(e.sunriseMinutes)} and sunset ${sunsetTense} ${fmt(e.sunsetMinutes)}; ` +
+    `${sky.sun}, and ${sky.moon}. The moon is a ${e.moonName}, ${Math.round(e.moonIllumination*100)}% lit` +
+    (sky.moonEvents ? ` (${sky.moonEvents})` : "") + `. ` +
+    (e.skyApproximate
+      ? `That sky is approximate for your timezone until you allow location, then it follows exactly where you are. `
+      : `That sky is from your device location. `) +
     (live ? `My weather is your real local weather: ${e.weather}, ${Math.round(e.temperature)}°C (feels ${Math.round(e.apparentTemperature)}°C), wind ${Math.round(e.windKmh)} km/h.`
-          : `My clock, season, sun and moon are real; my weather is still seasonal fallback (${e.weather}, ${Math.round(e.temperature)}°C) until you allow location, then it becomes your real local weather.`);
+          : `My weather is still seasonal fallback (${e.weather}, ${Math.round(e.temperature)}°C) until you allow location.`);
 }
-let realWorldTimer = null, realWorldCoords = null, realWorldStarted = false;
 export function startRealWorldSync(w, onUpdate = () => {}) {
   if (typeof window === "undefined" || realWorldStarted) return;
   realWorldStarted = true;
   const saveLocal = () => { try { localStorage.setItem(REAL_WORLD_KEY, JSON.stringify({ lat: Math.round(realWorldCoords.lat*100)/100, lon: Math.round(realWorldCoords.lon*100)/100, at: Date.now() })); } catch {} };
   const loadLocal = () => { try { const v = JSON.parse(localStorage.getItem(REAL_WORLD_KEY) || "null"); if (v && Number.isFinite(v.lat) && Number.isFinite(v.lon)) return v; } catch {} return null; };
-  const fetchWeather = async () => {
+  const fetchWeather = async (force = false) => {
     if (!realWorldCoords) return;
+    if (!force && Date.now() - lastWeatherFetchAt < 14 * 60 * 1000) return;
+    lastWeatherFetchAt = Date.now();
     try {
       const q = new URLSearchParams({ latitude: realWorldCoords.lat.toFixed(3), longitude: realWorldCoords.lon.toFixed(3),
         current: "temperature_2m,apparent_temperature,relative_humidity_2m,precipitation,weather_code,cloud_cover,wind_speed_10m,wind_gusts_10m,is_day",
@@ -232,7 +474,7 @@ export function startRealWorldSync(w, onUpdate = () => {}) {
       applyRealWeather(w, data); onUpdate();
     } catch { /* keep seasonal fallback; retry next cycle */ }
   };
-  const useCoords = (lat, lon) => { realWorldCoords = { lat, lon }; saveLocal(); syncRealWorld(w, new Date(), realWorldCoords); onUpdate(); fetchWeather(); };
+  const useCoords = (lat, lon) => { realWorldCoords = { lat, lon }; saveLocal(); syncRealWorld(w, new Date(), realWorldCoords); onUpdate(); fetchWeather(true); };
   const requestLocation = () => {
     if (!navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition(
@@ -248,7 +490,13 @@ export function startRealWorldSync(w, onUpdate = () => {}) {
   let tapped = false;
   addEventListener("pointerdown", () => { if (!tapped && !realWorldCoords) { tapped = true; requestLocation(); } }, { passive: true });
   syncRealWorld(w); onUpdate();
-  realWorldTimer = setInterval(() => { syncRealWorld(w, new Date(), realWorldCoords); fetchWeather(); onUpdate(); }, 15 * 60 * 1000);
+  // Sky moves every minute; weather and place refresh every quarter
+  // hour so travelling moves Tommy's sun, moon and weather too.
+  let skyTicks = 0;
+  realWorldTimer = setInterval(() => {
+    syncRealWorld(w, new Date(), realWorldCoords); onUpdate();
+    if (++skyTicks % 15 === 0) { fetchWeather(); if (realWorldCoords) requestLocation(); }
+  }, 60 * 1000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { syncRealWorld(w, new Date(), realWorldCoords); fetchWeather(); onUpdate(); } });
 }
 
@@ -526,7 +774,7 @@ export function perceive(c, w) {
   m.senses.light = Math.round(light * 100) / 100;
   m.senses.weather = e.weather;
   m.senses.season = e.season || seasonForDate().name;
-  m.senses.phase = phaseName(e.phase);
+  m.senses.phase = ["night","dawn","daytime","dusk","evening"].includes(e.phaseLabel) ? e.phaseLabel : phaseName(e.phase);
   m.senses.inside = inside;
   m.senses.summary = short(
     `I see ${m.senses.sight}. I hear ${m.senses.hearing}. ` +

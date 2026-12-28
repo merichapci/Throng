@@ -1,8 +1,8 @@
 // Isometric renderer: checkered-green diamond clearing, royal-blue
 // zigzag river down the left, grey-blue rocks, round pixel trees.
-import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=141";
-import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=141";
-import { seasonForDate } from "./ecosystem.js?v=141";
+import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=142";
+import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=142";
+import { seasonForDate } from "./ecosystem.js?v=142";
 const seasonOf = (w) => w?.ecosystem?.season || w?.environment?.season || seasonForDate().name;
 
 export function computeFraming(wpx,hpx,cols=22,rows=22){
@@ -589,25 +589,70 @@ export function drawWorld(ctx, v, w, particles, time, selectedId, caretakerLooki
     ctx.fillStyle = `rgba(10,18,54,${((0.82 - light) * 0.42).toFixed(3)})`;
     ctx.fillRect(0, 0, v.w, v.h);
   }
-  // Real moon (v136): phase/illumination from the real calendar.
-  if (light < 0.45) {
-    const mx = v.w - 96, my = 150, mr = 17;
-    ctx.save();
-    ctx.fillStyle = "rgba(255,255,240,0.9)";
-    for (let i = 0; i < 42; i++) {
-      const sx = hash(i * 17.3) * v.w, sy = hash(i * 23.7) * v.h * 0.42;
-      ctx.globalAlpha = 0.25 + hash(i * 5.1) * 0.6;
-      ctx.fillRect(sx, sy, 1.6, 1.6);
+  // Real sun and moon (v142): drawn only while truly above the
+  // caretaker's horizon, placed by real azimuth/altitude. East is to
+  // the right, south centre, west left, as if facing south; altitude
+  // lifts the body from the land's horizon toward the top of the sky.
+  {
+    const skyPoint = (azimuth, altitude) => {
+      const x = v.w * (0.5 - Math.sin((azimuth - 180) * Math.PI / 180) * 0.42);
+      const horizonY = v.h * 0.21;
+      const y = horizonY - Math.max(0, Math.min(65, altitude)) / 65 * (v.h * 0.145);
+      return { x: Math.max(34, Math.min(v.w - 34, x)), y: Math.max(88, y) };
+    };
+    const cloudDim = 1 - Math.max(0, Math.min(100, env.cloudCover ?? 0)) / 100 * 0.55;
+    // Stars only in real twilight/night, fading as the sun climbs.
+    const sunAlt = Number.isFinite(env.sunAltitude) ? env.sunAltitude : 20;
+    if (sunAlt < -4) {
+      ctx.save();
+      ctx.fillStyle = "rgba(255,255,240,0.9)";
+      const starAlpha = Math.max(0, Math.min(1, (-sunAlt - 4) / 10));
+      for (let i = 0; i < 42; i++) {
+        const sx = hash(i * 17.3) * v.w, sy = 70 + hash(i * 23.7) * v.h * 0.34;
+        ctx.globalAlpha = starAlpha * (0.25 + hash(i * 5.1) * 0.6);
+        ctx.fillRect(sx, sy, 1.6, 1.6);
+      }
+      ctx.restore();
     }
-    ctx.globalAlpha = 1;
-    ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2);
-    ctx.fillStyle = "#e8e4c8"; ctx.fill();
-    const illum = Math.max(0, Math.min(1, env.moonIllumination ?? 0.5));
-    const phase = ((env.moonPhase ?? 0.5) % 1 + 1) % 1;
-    ctx.beginPath();
-    ctx.arc(mx + (phase < 0.5 ? -1 : 1) * mr * 2 * (1 - illum) * 0.72, my, mr * 0.94, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(10,18,54,0.88)"; ctx.fill();
-    ctx.restore();
+    if (env.sunVisible) {
+      const { x, y } = skyPoint(env.sunAzimuth ?? 180, env.sunAltitude ?? 0);
+      const low = Math.max(0, Math.min(1, 1 - (env.sunAltitude ?? 0) / 18));
+      ctx.save();
+      ctx.globalAlpha = cloudDim;
+      const glow = ctx.createRadialGradient(x, y, 4, x, y, 58);
+      glow.addColorStop(0, low > 0.5 ? "rgba(255,170,70,0.75)" : "rgba(255,230,140,0.7)");
+      glow.addColorStop(1, "rgba(255,210,100,0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.arc(x, y, 58, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y, 17, 0, Math.PI * 2);
+      ctx.fillStyle = low > 0.5 ? "#ffb84d" : "#ffe27a"; ctx.fill();
+      ctx.beginPath(); ctx.arc(x - 4, y - 4, 6, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(255,255,230,0.85)"; ctx.fill();
+      ctx.restore();
+    }
+    if (env.moonVisible) {
+      const { x: mx, y: my } = skyPoint(env.moonAzimuth ?? 180, env.moonAltitude ?? 0);
+      const mr = 17;
+      const illum = Math.max(0, Math.min(1, env.moonIllumination ?? 0.5));
+      const phase = ((env.moonPhase ?? 0.5) % 1 + 1) % 1;
+      // Waxing lights the right side, waning the left (flipped in the
+      // southern hemisphere); the terminator ellipse gives the true
+      // crescent/gibbous shape for the real illumination.
+      const litRight = (phase < 0.5) === ((env.skyLatitudeSign ?? 1) >= 0);
+      ctx.save();
+      ctx.globalAlpha = cloudDim * (sunAlt > 0 ? 0.55 : sunAlt > -8 ? 0.8 : 1);
+      ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2); ctx.clip();
+      ctx.fillStyle = sunAlt > 0 ? "rgba(70,110,95,0.35)" : "rgba(24,32,64,0.92)";
+      ctx.fillRect(mx - mr, my - mr, mr * 2, mr * 2);
+      ctx.fillStyle = "#e8e4c8";
+      ctx.fillRect(litRight ? mx : mx - mr, my - mr, mr, mr * 2);
+      ctx.beginPath();
+      ctx.ellipse(mx, my, Math.max(0.1, mr * Math.abs(2 * illum - 1)), mr, 0, 0, Math.PI * 2);
+      ctx.fillStyle = illum >= 0.5 ? "#e8e4c8"
+        : sunAlt > 0 ? "rgba(70,110,95,0.35)" : "rgba(24,32,64,0.92)";
+      ctx.fill();
+      ctx.restore();
+    }
   }
   if (env.weather === "snow") {
     ctx.fillStyle = "rgba(255,255,255,0.85)";
