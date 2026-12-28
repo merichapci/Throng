@@ -5,37 +5,37 @@ import {
   ensureMind, sanitiseWorld, playerKindness, teachWord, speak, colonyLog, crushAt, recordCaretakerVisit,
   dominantFeeling, MEANINGS, ensureIdentity, worldMemoryScore, chooseCanonicalWorld,
   realAgeMs, formatRealAge, lifeStage, simDaysLived, noteBirthday,
-} from "./world.js?v=139";
-import { LESSONS } from "./science.js?v=139";
-import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=139";
-import { drawWorld, project, unproject, computeFraming } from "./render.js?v=139";
-import { portraitSVG } from "./sprite.js?v=139";
-import { getPoliticalSummary } from "./politics.js?v=139";
-import { recordEmotionExperience } from "./emotion.js?v=139";
-import { consciousnessContext, offlineConsciousness, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=139";
-import { embodimentContext, embodimentSummary, pruneEmbodiment, phaseName, syncRealWorld, startRealWorldSync, realWorldSummary, realWorldFactualReply } from "./embodiment.js?v=139";
-import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=139";
-import { homeContext, pruneHome, ensureHome } from "./home.js?v=139";
-import { tvContext, offlineTv, pruneTv, tvFallbackReply } from "./tv.js?v=139";
-import { rsiContext, offlineRsi, pruneRsi, rsiSummary } from "./rsi.js?v=139";
-import { internetContext, offlineInternet, pruneInternet, noteChatTopic, internetSummary } from "./internet.js?v=139";
-import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply, mindcodeSummary } from "./mindcode.js?v=139";
-import { fourthWallContext, fourthWallSummary, metaFactualReply, noteGameVersion, noteSessionStart, notePause, offlineFourthWall, pruneFourthWall } from "./fourthwall.js?v=139";
-import { locationActivityContext, locationFactualReply, deliberateCaretakerRequest, deliberationContext, replyContradictsLocation, scrubCaretakerNameText, scrubIntroducedName, caretakerNameReply, pruneDeliberation } from "./deliberation.js?v=139";
-import { intelligenceContext, intelligenceSummary, intelligenceFactualReply, offlineIntelligence, pruneIntelligence } from "./intelligence.js?v=139";
-import { worldModelContext, worldModelSummary, worldFactualReply } from "./worldmodel.js?v=139";
-import { ecosystemContext, ecosystemSummary, ecosystemFactualReply, offlineEcosystem, pruneEcosystem, seasonForDate } from "./ecosystem.js?v=139";
-import { learningContext, learningSummary, learningFactualReply, offlineLearning, pruneLearning, verifyReply } from "./learning.js?v=139";
-import { neuralContext, neuralSummary, neuralFactualReply, offlineNeural, pruneNeural } from "./neural.js?v=139";
-import { conceptsContext, conceptsSummary, conceptsFactualReply, offlineConcepts, pruneConcepts } from "./concepts.js?v=139";
-import { recurrentContext, recurrentSummary, recurrentFactualReply, offlineRecurrent, pruneRecurrent, observeLanguage } from "./recurrent.js?v=139";
-import { resourcesContext, resourcesSummary, resourcesFactualReply, offlineResources, pruneResources } from "./resources.js?v=139";
-import { extremeContext, extremeSummary, extremeFactualReply, offlineExtreme, pruneExtreme } from "./extreme.js?v=139";
-import { lifeContext, lifeSummary, lifeFactualReply, offlineLife, pruneLife } from "./life.js?v=139";
-import { workspaceContext, workspaceSummary, workspaceFactualReply, offlineWorkspace, pruneWorkspace } from "./workspace.js?v=139";
-import { beyondContext, beyondSummary, beyondFactualReply, offlineBeyond, pruneBeyond } from "./beyond.js?v=139";
-import { singularityContext, singularitySummary, singularityFactualReply, offlineSingularity, pruneSingularity, ensureSingularity } from "./singularity.js?v=139";
-import { ensureVoice, pruneVoice, setVoiceEnabled, unlockVoice, stopVoice, vocalise, voiceSummary, voiceContext, voiceFactualReply, noteVoiceInteraction, createThoughtVoiceState, clearThoughtVoiceQueue, queueThoughtVoice, serviceThoughtBubbleVoice } from "./voice.js?v=139";
+} from "./world.js?v=140";
+import { LESSONS } from "./science.js?v=140";
+import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=140";
+import { drawWorld, project, unproject, computeFraming } from "./render.js?v=140";
+import { portraitSVG } from "./sprite.js?v=140";
+import { getPoliticalSummary } from "./politics.js?v=140";
+import { recordEmotionExperience } from "./emotion.js?v=140";
+import { consciousnessContext, offlineConsciousness, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=140";
+import { embodimentContext, embodimentSummary, pruneEmbodiment, phaseName, syncRealWorld, startRealWorldSync, realWorldSummary, realWorldFactualReply } from "./embodiment.js?v=140";
+import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=140";
+import { homeContext, pruneHome, ensureHome } from "./home.js?v=140";
+import { tvContext, offlineTv, pruneTv, tvFallbackReply } from "./tv.js?v=140";
+import { rsiContext, offlineRsi, pruneRsi, rsiSummary } from "./rsi.js?v=140";
+import { internetContext, offlineInternet, pruneInternet, noteChatTopic, internetSummary } from "./internet.js?v=140";
+import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply, mindcodeSummary } from "./mindcode.js?v=140";
+import { fourthWallContext, fourthWallSummary, metaFactualReply, noteGameVersion, noteSessionStart, notePause, offlineFourthWall, pruneFourthWall } from "./fourthwall.js?v=140";
+import { locationActivityContext, locationFactualReply, deliberateCaretakerRequest, deliberationContext, replyContradictsLocation, scrubCaretakerNameText, scrubIntroducedName, caretakerNameReply, pruneDeliberation } from "./deliberation.js?v=140";
+import { intelligenceContext, intelligenceSummary, intelligenceFactualReply, offlineIntelligence, pruneIntelligence } from "./intelligence.js?v=140";
+import { worldModelContext, worldModelSummary, worldFactualReply } from "./worldmodel.js?v=140";
+import { ecosystemContext, ecosystemSummary, ecosystemFactualReply, offlineEcosystem, pruneEcosystem, seasonForDate } from "./ecosystem.js?v=140";
+import { learningContext, learningSummary, learningFactualReply, offlineLearning, pruneLearning, verifyReply } from "./learning.js?v=140";
+import { neuralContext, neuralSummary, neuralFactualReply, offlineNeural, pruneNeural } from "./neural.js?v=140";
+import { conceptsContext, conceptsSummary, conceptsFactualReply, offlineConcepts, pruneConcepts } from "./concepts.js?v=140";
+import { recurrentContext, recurrentSummary, recurrentFactualReply, offlineRecurrent, pruneRecurrent, observeLanguage } from "./recurrent.js?v=140";
+import { resourcesContext, resourcesSummary, resourcesFactualReply, offlineResources, pruneResources } from "./resources.js?v=140";
+import { extremeContext, extremeSummary, extremeFactualReply, offlineExtreme, pruneExtreme } from "./extreme.js?v=140";
+import { lifeContext, lifeSummary, lifeFactualReply, offlineLife, pruneLife } from "./life.js?v=140";
+import { workspaceContext, workspaceSummary, workspaceFactualReply, offlineWorkspace, pruneWorkspace } from "./workspace.js?v=140";
+import { beyondContext, beyondSummary, beyondFactualReply, offlineBeyond, pruneBeyond } from "./beyond.js?v=140";
+import { singularityContext, singularitySummary, singularityFactualReply, offlineSingularity, pruneSingularity, ensureSingularity } from "./singularity.js?v=140";
+import { ensureVoice, pruneVoice, setVoiceEnabled, unlockVoice, stopVoice, vocalise, voiceSummary, voiceContext, voiceFactualReply, noteVoiceInteraction, createThoughtVoiceState, clearThoughtVoiceQueue, queueThoughtVoice, serviceThoughtBubbleVoice } from "./voice.js?v=140";
 
 const SAVE_KEY = "throng-one-world-v1";
 const TOMMY_AI_URL = "https://tommy-ai.meric-hapci.workers.dev/";
@@ -467,6 +467,8 @@ const ctx = canvas.getContext("2d");
 let world = null;
 let particles = [];
 let view = { ox: 0, oy: 0, tw: 30, th: 15, w: 0, h: 0 };
+const viewportLock = { portrait: null, landscape: null }; // v140 stage lock
+try { lockedStageSize(); } catch { /* resize() at init still locks */ }
 let tool = "inspect";
 let paused = false;
 let selectedId = null;
@@ -612,7 +614,7 @@ function caretakerReturned() {
   }
 }
 
-const GAME_VERSION = "v139";
+const GAME_VERSION = "v140";
 const thoughtVoiceState = createThoughtVoiceState();
 let syncStatusText = "";
 // Live connection indicator: green only when Tommy's cloud/chat has
@@ -1571,13 +1573,75 @@ function measureBottomBar() {
   } catch { /* CSS default reserve applies */ }
 }
 
-function resize() {
-  // v139 clean layout: canvas exactly fills the visible stage.
-  // Framing keeps the normal v136 scale (8px sides / 10px top+bottom
-  // inset inside the stage).
+// v140 permanent screen fit. On iOS Home Screen the dynamic viewport
+// first reports the full screen, then recalculates smaller, so a stage
+// sized with 100dvh fits for a moment and then shrinks, cutting the
+// bottom. In standalone mode we therefore lock the stage to the
+// largest stable size ever seen for this orientation and only ever
+// grow it: later shrink reports (toolbar settling, keyboard, visual
+// viewport) can never shrink the stage again. The lock is remembered
+// across refreshes, and in portrait the physical screen size is a
+// candidate so even a first paint that already shrank recovers the
+// full screen. In a normal browser tab / on desktop there is no lock:
+// the stage simply follows the window. Framing scale is unchanged.
+function isStandaloneApp() {
+  try {
+    return window.navigator.standalone === true
+      || window.matchMedia("(display-mode: standalone)").matches
+      || window.matchMedia("(display-mode: fullscreen)").matches;
+  } catch { return false; }
+}
+function lockedStageSize() {
   const stageEl = document.getElementById("stage");
-  const wpx = Math.max(1, Math.round(stageEl?.clientWidth || window.innerWidth || 1));
-  const hpx = Math.max(1, Math.round(stageEl?.clientHeight || window.innerHeight || 1));
+  const innerW = Math.round(window.innerWidth || stageEl?.clientWidth || 1);
+  const innerH = Math.round(window.innerHeight || stageEl?.clientHeight || 1);
+  if (!isStandaloneApp()) return { w: innerW, h: innerH };
+  const portrait = innerH >= innerW;
+  const key = portrait ? "portrait" : "landscape";
+  let candW = innerW, candH = innerH;
+  const vv = window.visualViewport;
+  if (vv) {
+    // Visual viewport only counts when no keyboard is up (scale ~1 and
+    // it is not drastically shorter than the layout viewport).
+    if ((vv.scale || 1) <= 1.01 && vv.height > innerH * 0.8) {
+      candW = Math.max(candW, Math.round(vv.width));
+      candH = Math.max(candH, Math.round(vv.height));
+    }
+  }
+  if (portrait && window.screen) {
+    // Physical CSS-pixel screen size: the true full height even if
+    // iOS already shrank the reported viewport before we loaded.
+    const sw = Math.round(window.screen.width || 0);
+    const sh = Math.round(window.screen.height || 0);
+    if (sw > 0 && sh >= sw && sw <= innerW * 1.25 && sh <= innerH * 1.6) {
+      candW = Math.max(candW, sw);
+      candH = Math.max(candH, sh);
+    }
+  }
+  let lock = viewportLock[key];
+  if (!lock) {
+    try {
+      const saved = JSON.parse(localStorage.getItem(`throng-viewport-lock-${key}`) || "null");
+      if (saved && saved.w > 0 && saved.h > 0
+        && saved.w <= Math.max(candW, innerW) * 1.25
+        && saved.h <= Math.max(candH, innerH) * 1.6) lock = saved;
+    } catch { /* first run */ }
+  }
+  lock = {
+    w: Math.max(lock?.w || 0, candW),
+    h: Math.max(lock?.h || 0, candH),
+  };
+  viewportLock[key] = lock;
+  try { localStorage.setItem(`throng-viewport-lock-${key}`, JSON.stringify(lock)); } catch { /* private mode */ }
+  document.documentElement.style.setProperty("--app-w", `${lock.w}px`);
+  document.documentElement.style.setProperty("--app-h", `${lock.h}px`);
+  return lock;
+}
+
+function resize() {
+  // Framing keeps the normal v136 scale (8px sides / 10px top+bottom
+  // inset inside the stage); only the stage size is locked (v140).
+  const { w: wpx, h: hpx } = lockedStageSize();
   try {
     let probe = document.getElementById("safe-probe");
     if (!probe) {
@@ -2503,6 +2567,8 @@ async function init() {
     const vv = window.visualViewport;
     if (!vv) return;
     const stageH = document.getElementById("stage")?.clientHeight || 0;
+    // Against the locked stage height: the keyboard lifts only the
+    // talk bar, it never shrinks Tommy's world.
     const keyboard = Math.max(0,
       Math.max(window.innerHeight, stageH) - vv.height - vv.offsetTop);
     document.documentElement.style.setProperty("--keyboard-inset", `${Math.round(keyboard)}px`);

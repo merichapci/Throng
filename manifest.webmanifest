@@ -3,7 +3,7 @@
   "short_name": "Throng",
   "description": "One Thronglet. One mind. A whole world to discover.",
   "id": "https://merichapci.github.io/Throng/",
-  "start_url": "https://merichapci.github.io/Throng/?v=139",
+  "start_url": "https://merichapci.github.io/Throng/?v=140",
   "scope": "https://merichapci.github.io/Throng/",
   "display": "standalone",
   "orientation": "any",
