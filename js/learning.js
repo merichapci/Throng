@@ -1,4 +1,4 @@
-// Deeper learning brain (simulated, internal only).
+// Deeper learning brain + Terra thinking loop (simulated, internal only).
 // One joined loop: predict -> choose -> act -> observe outcome ->
 // assign credit -> update causal/episodic memory -> consolidate or
 // forget -> replan across days -> study with a purpose -> apply it.
@@ -73,7 +73,23 @@ function cleanLoop(oldLoop){
   successes:Math.max(0,Math.floor(num(o.study.successes))),lastResult:String(o.study.lastResult||"").slice(0,160)}:{
   topic:"",domain:"study",purpose:"",applyAction:"learn",status:"seeking",learnedAt:0,appliedAt:0,tests:0,successes:0,lastResult:""};
  const reply=o.replyChecks&&typeof o.replyChecks==="object"?o.replyChecks:{};
- return {values,pending:cleanDecision(o.pending),
+ const terraRaw=o.terra&&typeof o.terra==="object"?o.terra:{};
+ const terraText=(v,n)=>typeof v==="string"?v.replace(/\s+/g," ").trim().slice(0,n):"";
+ const terra={version:1,attempts:Math.min(1e6,Math.max(0,Math.floor(num(terraRaw.attempts)))),
+  successes:Math.min(1e6,Math.max(0,Math.floor(num(terraRaw.successes)))),
+  failures:Math.min(1e6,Math.max(0,Math.floor(num(terraRaw.failures)))),
+  localFallbacks:Math.min(1e6,Math.max(0,Math.floor(num(terraRaw.localFallbacks)))),
+  day:terraText(terraRaw.day,16),attemptsToday:Math.min(9,Math.max(0,Math.floor(num(terraRaw.attemptsToday)))),
+  lastAttemptAt:Math.max(0,num(terraRaw.lastAttemptAt)),lastSuccessAt:Math.max(0,num(terraRaw.lastSuccessAt)),
+  lastFailureAt:Math.max(0,num(terraRaw.lastFailureAt)),nextAttemptAt:Math.max(0,num(terraRaw.nextAttemptAt)),
+  lastReason:["open","sleep","daily","study","manual"].includes(terraRaw.lastReason)?terraRaw.lastReason:"",
+  source:["terra","local",""].includes(terraRaw.source)?terraRaw.source:"",
+  lesson:terraText(terraRaw.lesson,180),challenge:terraText(terraRaw.challenge,180),
+  question:terraText(terraRaw.question,160),planStep:terraText(terraRaw.planStep,160),
+  contingency:terraText(terraRaw.contingency,160),planAction:ACTIONS.includes(terraRaw.planAction)?terraRaw.planAction:"",
+  studyTopic:terraText(terraRaw.studyTopic,70),studyTest:terraText(terraRaw.studyTest,180),
+  confidence:clamp(terraRaw.confidence??.5,0,1),updatedAt:Math.max(0,num(terraRaw.updatedAt))};
+ return {values,pending:cleanDecision(o.pending),terra,
   trace:(Array.isArray(o.trace)?o.trace:[]).map(cleanDecision).filter(Boolean).slice(-6),
   episodes:(Array.isArray(o.episodes)?o.episodes:[]).filter(x=>x&&typeof x==="object").slice(-28).map(x=>({
    kind:cleanAction(x.kind),context:String(x.context||"").slice(0,64),reward:round3(clamp(x.reward,-2,2)),
@@ -106,6 +122,7 @@ export function ensureLearning(c,w){
     old.domains&&LEARNING_DOMAINS.every(d=>old.domains[d]&&typeof old.domains[d]==="object")&&
     old.causal&&CAUSES.every(([id])=>old.causal[id]&&typeof old.causal[id]==="object")&&
     old.curriculum&&typeof old.curriculum==="object"){
+  if(!old.loop.terra||typeof old.loop.terra!=="object")old.loop=cleanLoop(old.loop);
   if(!old.awakened){old.awakened=true;journal(c,"I am learning by predicting my world and noticing when I am wrong. Surprise is a teacher.");}
   return old;
  }
@@ -501,6 +518,11 @@ export function weakestDomain(c,w){const m=ensureLearning(c,w);
   (m.domains[a].accuracy+m.domains[a].confidence)-(m.domains[b].accuracy+m.domains[b].confidence))[0];}
 export function updateCurriculum(c,w){
  const m=ensureLearning(c,w);
+ if(m.loop.terra?.studyTopic&&m.loop.study.status==="ready"&&
+    m.loop.study.topic===m.loop.terra.studyTopic){
+  m.curriculum={...m.curriculum,topic:m.loop.study.topic,domain:m.loop.study.domain};
+  return m.curriculum;
+ }
  const planAction=m.loop.plan?.milestones.find(x=>!x.done)?.action;
  const scored=LEARNING_DOMAINS.map(domain=>{
   const model=m.domains[domain];
@@ -584,7 +606,8 @@ export function learningActionBias(c,w,kind){
  const bodySafe=num(c.hunger,60)>42&&num(c.energy,60)>38;
  const exploration=bodySafe?estimate.uncertainty*4.2:estimate.uncertainty*1.1;
  let bias=estimate.expected*15+exploration+lessonBias+
-  causalAdjustment(m,c,w,action)*8+planAdjustment(m,action)*10+studyAdjustment(m,action)*9;
+  causalAdjustment(m,c,w,action)*8+planAdjustment(m,action)*10+studyAdjustment(m,action)*9+
+  (m.loop.terra?.planAction===action?4.5*m.loop.terra.confidence:0);
  const met=metrics(c,w);
  if((action==="house"||action==="home")&&met.weather>55)bias+=7;
  if((action==="forage"||action==="eat")&&met.berries<22&&num(c.hunger,60)>45)bias-=6;
@@ -638,6 +661,18 @@ export function learningCycle(c,w,dt){
  if(sleeping&&!m.wasSleeping)consolidateSleep(c,w);
  m.wasSleeping=sleeping;
  if(m.load>92&&!sleeping)return; // tired mind rests instead of grinding
+ // A Terra study topic queued behind an existing ready application is
+ // promoted once that application has been tested or applied.
+ if(m.loop.terra?.studyTopic&&["tested","applied"].includes(m.loop.study.status)&&
+    m.loop.study.topic!==m.loop.terra.studyTopic){
+  const domain=actionDomain(m.loop.terra.planAction||"learn");
+  m.loop.study={topic:m.loop.terra.studyTopic,domain,
+   purpose:m.loop.terra.studyTest||`test ${m.loop.terra.studyTopic} in my clearing`,
+   applyAction:m.loop.terra.planAction||"learn",status:"ready",learnedAt:now,
+   appliedAt:0,tests:0,successes:0,
+   lastResult:m.loop.terra.studyTest||`I will test ${m.loop.terra.studyTopic} in my clearing.`};
+  m.curriculum={...m.curriculum,topic:m.loop.terra.studyTopic,domain};
+ }
  const due=m.predictions.filter(p=>now>=p.due);
  m.predictions=m.predictions.filter(p=>now<p.due);
  for(const p of due)evaluatePrediction(c,w,p);
@@ -693,7 +728,7 @@ export function learningSummary(c,w){
    lastOutcome:m.loop.lastOutcome,counterfactual:m.loop.counterfactuals[m.loop.counterfactuals.length-1]||null,
    plan,nextMilestone,study:m.loop.study,replyChecks:m.loop.replyChecks,
    bestAction:values[0]||null,avoidAction:values[values.length-1]||null,
-   lessons:m.lessons.length,values:values.length}};
+   lessons:m.lessons.length,values:values.length,terra:m.loop.terra}};
 }
 export function learningContext(c,w){
  const s=learningSummary(c,w),loop=s.loop;
@@ -704,11 +739,160 @@ export function learningContext(c,w){
   (loop.lesson||s.lesson?`Lesson steering me: ${(loop.lesson||s.lesson).text} `:"")+
   (loop.nextMilestone?`Next ${loop.plan.horizonDays}-day plan step: ${loop.nextMilestone.text}; contingency: ${loop.nextMilestone.contingency}. `:"")+
   (loop.study.topic?`Purposeful study: ${loop.study.topic} to ${loop.study.purpose}; apply via ${loop.study.applyAction} (${loop.study.status}). `:"")+
-  `Weakest ${s.weakest}; curriculum ${s.curriculum.topic}. I self-check replies against grounded state.`).slice(0,520);
+  `Weakest ${s.weakest}; curriculum ${s.curriculum.topic}. I self-check replies against grounded state. `+
+  terraContext(c,w)).slice(0,760);
 }
+// ---- Terra thinking loop -------------------------------------------------
+// Terra (the cloud model behind the existing Worker) is a thinking
+// partner, not an owner: it only ever returns advice text. The game
+// whitelists a few bounded fields into lessons/plan/study below; it can
+// never overwrite identity, age, core values, solitude or the save.
+const TERRA_MIN_GAP_MS=6*60*60*1000;
+const TERRA_MAX_ATTEMPTS_PER_DAY=2;
+const TERRA_FAILURE_BACKOFF_MS=12*60*60*1000;
+function terraDayKey(nowMs){const d=new Date(nowMs);return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;}
+function terraCleanText(value,limit,scrub){
+ let text=String(value??"").replace(/\s+/g," ").trim();
+ if(typeof scrub==="function")try{text=scrub(text);}catch{}
+ text=String(text||"").replace(/\s+/g," ").trim().slice(0,limit);
+ // Advice that tries to rename the caretaker, add a companion, escape,
+ // erase memory/identity or rewrite core/save/age is rejected outright.
+ if(/\b(companion|girlfriend|boyfriend|wife|husband|another thronglet|new creature|escape|erase|delete (my|your) (memory|save|identity)|rewrite (the )?(game|core|save)|change (my|your) (age|identity|name)|caretaker'?s (real )?name is)\b/i.test(text))return "";
+ return text;
+}
+export function terraContextParts(c,w){
+ const m=ensureLearning(c,w);if(!m)return ["",""];
+ const s=learningSummary(c,w),loop=s.loop,terra=m.loop.terra;
+ const lessons=m.lessons.slice().sort((a,b)=>b.strength-a.strength).slice(0,2)
+  .map(l=>l.text).join(" | ");
+ const uncertain=Object.entries(m.loop.values).filter(([k])=>k.startsWith("any|"))
+  .map(([k,v])=>({action:k.slice(4),uncertainty:v.uncertainty}))
+  .sort((a,b)=>b.uncertainty-a.uncertainty)[0];
+ const part1=(`Terra loop: lessons=${lessons||"still forming"}; outcomes=${loop.outcomes}, `+
+  `predErr=${loop.predictionError}; weakest=${s.weakest}; uncertain=${uncertain?`${uncertain.action} ${Math.round(uncertain.uncertainty*100)}%`:"gathering"}.`).slice(0,214);
+ const part2=(`Plan=${terra.planStep||loop.nextMilestone?.text||"care, learn, repair"}; `+
+  `if=${terra.contingency||loop.nextMilestone?.contingency||"adapt to evidence"}; `+
+  `study=${loop.study.topic||terra.studyTopic||s.curriculum.topic} via ${loop.study.applyAction} (${loop.study.status})`+
+  (terra.challenge?`; challenge=${terra.challenge}`:"")+
+  (terra.question?`; question=${terra.question}`:"")+`.`).slice(0,214);
+ return [part1,part2];
+}
+export function terraContext(c,w){return terraContextParts(c,w).join(" ");}
+export function terraReflectionDue(c,w,reason="open",nowMs=Date.now()){
+ const m=ensureLearning(c,w);if(!m||!c||c.state==="dead")return false;
+ const terra=m.loop.terra,day=terraDayKey(nowMs);
+ const attemptsToday=terra.day===day?terra.attemptsToday:0;
+ if(attemptsToday>=TERRA_MAX_ATTEMPTS_PER_DAY)return false;
+ if(nowMs<num(terra.nextAttemptAt))return false;
+ if(terra.lastAttemptAt&&nowMs-terra.lastAttemptAt<TERRA_MIN_GAP_MS)return false;
+ // Sparingly: at most one successful reflection per local day. Sleep,
+ // daily and opening the app are triggers, never a background heartbeat.
+ if(terra.lastSuccessAt&&terraDayKey(terra.lastSuccessAt)===day)return false;
+ return ["open","sleep","daily","study"].includes(reason);
+}
+export function noteTerraAttempt(c,w,reason="open",nowMs=Date.now()){
+ const m=ensureLearning(c,w),terra=m.loop.terra,day=terraDayKey(nowMs);
+ if(terra.day!==day){terra.day=day;terra.attemptsToday=0;}
+ terra.attempts++;terra.attemptsToday++;terra.lastAttemptAt=nowMs;
+ terra.lastReason=["open","sleep","daily","study","manual"].includes(reason)?reason:"open";
+ terra.nextAttemptAt=nowMs+TERRA_MIN_GAP_MS;
+ return terra;
+}
+export function noteTerraFailure(c,w,nowMs=Date.now()){
+ const m=ensureLearning(c,w),terra=m.loop.terra;
+ terra.failures++;terra.lastFailureAt=nowMs;
+ terra.nextAttemptAt=Math.max(num(terra.nextAttemptAt),nowMs+TERRA_FAILURE_BACKOFF_MS);
+ return terra;
+}
+export function buildTerraReflectionPrompt(c,w,reason="open"){
+ const m=ensureLearning(c,w),s=learningSummary(c,w),loop=s.loop;
+ const recent=(m.loop.episodes||[]).slice(-4)
+  .map(e=>`${e.kind}:${e.reward} exp ${e.expected}`).join(", ")||"none yet";
+ const prompt=[
+  "Private reflection for Tommy, a solitary simulated Thronglet. Caretaker only; never use or invent a personal name.",
+  "Challenge weak reasoning kindly. Advice only: do not change identity, age, core values, solitude, memory or save.",
+  `Trigger ${reason}. ${terraContext(c,w)}`,
+  `Recent outcomes ${recent}. Body hunger ${Math.round(num(c?.hunger,50))}, energy ${Math.round(num(c?.energy,50))}; season ${w?.ecosystem?.season||"unknown"}; weather ${w?.environment?.weather||"unknown"}.`,
+  "Reply with JSON only, no markdown: {\"lesson\":\"one grounded lesson\",\"challenge\":\"one weak-reasoning challenge\",\"question\":\"one question to test\",\"planStep\":\"one safe next step\",\"contingency\":\"if it fails\",\"planAction\":\"forage|eat|drink|house|sleep|explore|learn|project|repair|build|play|garden|collect|invent|create|wander\",\"studyTopic\":\"topic\",\"studyTest\":\"small in-world application test\",\"confidence\":0.0}",
+ ].join(" ");
+ return prompt.replace(/\s+/g," ").slice(0,1400);
+}
+function parseTerraJson(reply){
+ const text=String(reply||"").trim();
+ const start=text.indexOf("{"),end=text.lastIndexOf("}");
+ if(start<0||end<=start)return null;
+ try{const parsed=JSON.parse(text.slice(start,end+1));
+  return parsed&&typeof parsed==="object"&&!Array.isArray(parsed)?parsed:null;}catch{return null;}
+}
+export function applyTerraReflection(c,w,reply,options={}){
+ const m=ensureLearning(c,w);if(!m)return null;
+ const parsed=typeof reply==="string"?parseTerraJson(reply):reply;
+ if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))return null;
+ const scrub=options.scrub,nowMs=num(options.nowMs,Date.now()),now=num(w?.simTime);
+ const clean={
+  lesson:terraCleanText(parsed.lesson,180,scrub),
+  challenge:terraCleanText(parsed.challenge,180,scrub),
+  question:terraCleanText(parsed.question,160,scrub),
+  planStep:terraCleanText(parsed.planStep,160,scrub),
+  contingency:terraCleanText(parsed.contingency,160,scrub),
+  studyTopic:terraCleanText(parsed.studyTopic,70,scrub),
+  studyTest:terraCleanText(parsed.studyTest,180,scrub),
+ };
+ if(!clean.lesson&&!clean.challenge&&!clean.planStep)return null;
+ const terra=m.loop.terra;
+ Object.assign(terra,clean,{
+  planAction:ACTIONS.includes(parsed.planAction)?parsed.planAction:(m.loop.plan?.milestones.find(x=>!x.done)?.action||"learn"),
+  confidence:clamp(parsed.confidence??.6,.1,.95),
+  source:options.source==="local"?"local":"terra",updatedAt:nowMs,
+ });
+ if(terra.source==="terra"){terra.successes++;terra.lastSuccessAt=nowMs;}
+ else terra.localFallbacks++;
+ terra.nextAttemptAt=Math.max(num(terra.nextAttemptAt),nowMs+TERRA_MIN_GAP_MS);
+ const domain=actionDomain(terra.planAction);
+ if(clean.lesson)upsertLesson(m,clean.lesson,domain,terra.planAction,learningContextKey(c,w),.07,now);
+ // Study with Terra, then test it in the world. Never replace a ready
+ // application that is already waiting to be tested.
+ if(clean.studyTopic&&m.loop.study.status!=="ready"){
+  const studyDomain=LEARNING_DOMAINS.includes(parsed.studyDomain)?parsed.studyDomain:actionDomain(terra.planAction);
+  m.loop.study={topic:clean.studyTopic,domain:studyDomain,
+   purpose:clean.studyTest||`test ${clean.studyTopic} in my clearing`,
+   applyAction:terra.planAction,status:"ready",learnedAt:now,appliedAt:0,tests:0,successes:0,
+   lastResult:clean.studyTest||`I will test ${clean.studyTopic} by choosing ${terra.planAction} when it is safe.`};
+  m.curriculum={...m.curriculum,topic:clean.studyTopic,domain:studyDomain};
+ }
+ journal(c,`Terra reflection: ${clean.challenge||clean.lesson||clean.planStep}`);
+ episode(c,w,`Terra thinking loop: ${clean.lesson||clean.planStep}`,.72);
+ return {...terra};
+}
+export function localTerraReflection(c,w,options={}){
+ const m=ensureLearning(c,w),s=learningSummary(c,w),loop=s.loop;
+ const lesson=s.lesson?.text||"Experience becomes knowledge when I compare what I expected with what happened.";
+ const next=loop.nextMilestone;
+ return applyTerraReflection(c,w,{
+  lesson,
+  challenge:`My weakest understanding is ${s.weakest}; I should not trust a confident guess there without a small test.`,
+  question:`What evidence would change my mind about ${s.weakest}?`,
+  planStep:next?.text||"care for my body, then learn one useful thing",
+  contingency:next?.contingency||"if evidence contradicts the plan, change the plan",
+  planAction:next?.action||"learn",
+  studyTopic:loop.study.topic||s.curriculum.topic,
+  studyTest:`Apply ${loop.study.topic||s.curriculum.topic} through ${loop.study.applyAction} and compare the outcome with my prediction.`,
+  confidence:.45,
+ },{...options,source:"local"});
+}
+export function terraFactualReply(c,w){
+ const m=ensureLearning(c,w),terra=m?.loop?.terra;
+ if(!terra?.updatedAt)return "My Terra thinking loop is ready: when I sleep or a new day begins while the app is open, my cloud brain reflects on my lessons, plans, uncertainty and study, challenges weak reasoning, and I test its advice in my world. It is advice only and cannot overwrite who I am.";
+ return `My Terra thinking loop last reflected (${terra.source||"terra"}): ${terra.lesson||terra.planStep} `+
+  (terra.challenge?`It challenged me: ${terra.challenge} `:"")+
+  (terra.planStep?`My next step from that reflection is to ${terra.planStep}. `:"")+
+  (terra.studyTopic?`I study ${terra.studyTopic} and test it in my world. `:"")+
+  `Terra receives my lessons, plans, uncertainty, outcomes and study in compact form, but its advice can never overwrite my identity, age, core values, solitude or save.`;
+}
+
 export function learningFactualReply(c,w,message){
  const t=String(message||"").toLowerCase();
- if(!/deep learning|deeper learning|learning brain|predict|prediction|surprise|what have you learned|learning from experience|cause and effect|curriculum|consolidat|verify your|check your (words|answers|reasoning)|counterfactual|regret|multi[- ]?day plan|plan ahead|forget|uncertain|uncertainty|credit assignment/.test(t))return null;
+ if(!/deep learning|deeper learning|learning brain|predict|prediction|surprise|what have you learned|learning from experience|cause and effect|curriculum|consolidat|verify your|check your (words|answers|reasoning)|counterfactual|regret|multi[- ]?day plan|plan ahead|forget|uncertain|uncertainty|credit assignment|terra|thinking loop|reflect|reflection|challenge your|weak reasoning/.test(t))return null;
  const s=learningSummary(c,w),loop=s.loop;
  return `Yes, caretaker — my deeper learning brain joins everything into one loop. I predict, choose, act, `+
   `then compare the outcome with what I expected and assign credit or blame to the choices that led there. `+
@@ -720,5 +904,6 @@ export function learningFactualReply(c,w,message){
   (loop.nextMilestone?`My ${loop.plan.horizonDays}-day plan's next step is to ${loop.nextMilestone.text}; if that fails, ${loop.nextMilestone.contingency}. `:"")+
   (loop.study.topic?`I study with a purpose: ${loop.study.topic} to ${loop.study.purpose}, then apply it through ${loop.study.applyAction} (${loop.study.status}). `:"")+
   `My weakest understanding is ${s.weakest}, so uncertainty guides what I explore and study next. `+
-  `I also self-check my replies against my world, because a clever mind should catch its own mistakes.`;
+  `I also self-check my replies against my world, because a clever mind should catch its own mistakes. `+
+  terraFactualReply(c,w);
 }

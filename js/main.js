@@ -5,37 +5,37 @@ import {
   ensureMind, sanitiseWorld, playerKindness, teachWord, speak, colonyLog, crushAt, recordCaretakerVisit,
   dominantFeeling, MEANINGS, ensureIdentity, worldMemoryScore, chooseCanonicalWorld,
   realAgeMs, formatRealAge, lifeStage, simDaysLived, noteBirthday,
-} from "./world.js?v=143";
-import { LESSONS } from "./science.js?v=143";
-import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=143";
-import { drawWorld, project, unproject, computeFraming } from "./render.js?v=143";
-import { portraitSVG } from "./sprite.js?v=143";
-import { getPoliticalSummary } from "./politics.js?v=143";
-import { recordEmotionExperience } from "./emotion.js?v=143";
-import { consciousnessContext, offlineConsciousness, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=143";
-import { embodimentContext, embodimentSummary, pruneEmbodiment, phaseName, syncRealWorld, startRealWorldSync, realWorldSummary, realWorldFactualReply } from "./embodiment.js?v=143";
-import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=143";
-import { homeContext, pruneHome, ensureHome } from "./home.js?v=143";
-import { tvContext, offlineTv, pruneTv, tvFallbackReply } from "./tv.js?v=143";
-import { rsiContext, offlineRsi, pruneRsi, rsiSummary } from "./rsi.js?v=143";
-import { internetContext, offlineInternet, pruneInternet, noteChatTopic, internetSummary } from "./internet.js?v=143";
-import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply, mindcodeSummary } from "./mindcode.js?v=143";
-import { fourthWallContext, fourthWallSummary, metaFactualReply, noteGameVersion, noteSessionStart, notePause, offlineFourthWall, pruneFourthWall } from "./fourthwall.js?v=143";
-import { locationActivityContext, locationFactualReply, deliberateCaretakerRequest, deliberationContext, replyContradictsLocation, scrubCaretakerNameText, scrubIntroducedName, caretakerNameReply, pruneDeliberation } from "./deliberation.js?v=143";
-import { intelligenceContext, intelligenceSummary, intelligenceFactualReply, offlineIntelligence, pruneIntelligence } from "./intelligence.js?v=143";
-import { worldModelContext, worldModelSummary, worldFactualReply } from "./worldmodel.js?v=143";
-import { ecosystemContext, ecosystemSummary, ecosystemFactualReply, offlineEcosystem, pruneEcosystem, seasonForDate } from "./ecosystem.js?v=143";
-import { learningContext, learningSummary, learningFactualReply, offlineLearning, pruneLearning, verifyReply } from "./learning.js?v=143";
-import { neuralContext, neuralSummary, neuralFactualReply, offlineNeural, pruneNeural } from "./neural.js?v=143";
-import { conceptsContext, conceptsSummary, conceptsFactualReply, offlineConcepts, pruneConcepts } from "./concepts.js?v=143";
-import { recurrentContext, recurrentSummary, recurrentFactualReply, offlineRecurrent, pruneRecurrent, observeLanguage } from "./recurrent.js?v=143";
-import { resourcesContext, resourcesSummary, resourcesFactualReply, offlineResources, pruneResources } from "./resources.js?v=143";
-import { extremeContext, extremeSummary, extremeFactualReply, offlineExtreme, pruneExtreme } from "./extreme.js?v=143";
-import { lifeContext, lifeSummary, lifeFactualReply, offlineLife, pruneLife } from "./life.js?v=143";
-import { workspaceContext, workspaceSummary, workspaceFactualReply, offlineWorkspace, pruneWorkspace } from "./workspace.js?v=143";
-import { beyondContext, beyondSummary, beyondFactualReply, offlineBeyond, pruneBeyond } from "./beyond.js?v=143";
-import { singularityContext, singularitySummary, singularityFactualReply, offlineSingularity, pruneSingularity, ensureSingularity } from "./singularity.js?v=143";
-import { ensureVoice, pruneVoice, setVoiceEnabled, unlockVoice, stopVoice, vocalise, voiceSummary, voiceContext, voiceFactualReply, noteVoiceInteraction, createThoughtVoiceState, clearThoughtVoiceQueue, queueThoughtVoice, serviceThoughtBubbleVoice } from "./voice.js?v=143";
+} from "./world.js?v=144";
+import { LESSONS } from "./science.js?v=144";
+import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=144";
+import { drawWorld, project, unproject, computeFraming } from "./render.js?v=144";
+import { portraitSVG } from "./sprite.js?v=144";
+import { getPoliticalSummary } from "./politics.js?v=144";
+import { recordEmotionExperience } from "./emotion.js?v=144";
+import { consciousnessContext, offlineConsciousness, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=144";
+import { embodimentContext, embodimentSummary, pruneEmbodiment, phaseName, syncRealWorld, startRealWorldSync, realWorldSummary, realWorldFactualReply } from "./embodiment.js?v=144";
+import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=144";
+import { homeContext, pruneHome, ensureHome } from "./home.js?v=144";
+import { tvContext, offlineTv, pruneTv, tvFallbackReply } from "./tv.js?v=144";
+import { rsiContext, offlineRsi, pruneRsi, rsiSummary } from "./rsi.js?v=144";
+import { internetContext, offlineInternet, pruneInternet, noteChatTopic, internetSummary } from "./internet.js?v=144";
+import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply, mindcodeSummary } from "./mindcode.js?v=144";
+import { fourthWallContext, fourthWallSummary, metaFactualReply, noteGameVersion, noteSessionStart, notePause, offlineFourthWall, pruneFourthWall } from "./fourthwall.js?v=144";
+import { locationActivityContext, locationFactualReply, deliberateCaretakerRequest, deliberationContext, replyContradictsLocation, scrubCaretakerNameText, scrubIntroducedName, caretakerNameReply, pruneDeliberation } from "./deliberation.js?v=144";
+import { intelligenceContext, intelligenceSummary, intelligenceFactualReply, offlineIntelligence, pruneIntelligence } from "./intelligence.js?v=144";
+import { worldModelContext, worldModelSummary, worldFactualReply } from "./worldmodel.js?v=144";
+import { ecosystemContext, ecosystemSummary, ecosystemFactualReply, offlineEcosystem, pruneEcosystem, seasonForDate } from "./ecosystem.js?v=144";
+import { learningContext, learningSummary, learningFactualReply, offlineLearning, pruneLearning, verifyReply, terraContextParts, terraReflectionDue, noteTerraAttempt, noteTerraFailure, buildTerraReflectionPrompt, applyTerraReflection, localTerraReflection } from "./learning.js?v=144";
+import { neuralContext, neuralSummary, neuralFactualReply, offlineNeural, pruneNeural } from "./neural.js?v=144";
+import { conceptsContext, conceptsSummary, conceptsFactualReply, offlineConcepts, pruneConcepts } from "./concepts.js?v=144";
+import { recurrentContext, recurrentSummary, recurrentFactualReply, offlineRecurrent, pruneRecurrent, observeLanguage } from "./recurrent.js?v=144";
+import { resourcesContext, resourcesSummary, resourcesFactualReply, offlineResources, pruneResources } from "./resources.js?v=144";
+import { extremeContext, extremeSummary, extremeFactualReply, offlineExtreme, pruneExtreme } from "./extreme.js?v=144";
+import { lifeContext, lifeSummary, lifeFactualReply, offlineLife, pruneLife } from "./life.js?v=144";
+import { workspaceContext, workspaceSummary, workspaceFactualReply, offlineWorkspace, pruneWorkspace } from "./workspace.js?v=144";
+import { beyondContext, beyondSummary, beyondFactualReply, offlineBeyond, pruneBeyond } from "./beyond.js?v=144";
+import { singularityContext, singularitySummary, singularityFactualReply, offlineSingularity, pruneSingularity, ensureSingularity } from "./singularity.js?v=144";
+import { ensureVoice, pruneVoice, setVoiceEnabled, unlockVoice, stopVoice, vocalise, voiceSummary, voiceContext, voiceFactualReply, noteVoiceInteraction, createThoughtVoiceState, clearThoughtVoiceQueue, queueThoughtVoice, serviceThoughtBubbleVoice } from "./voice.js?v=144";
 
 const SAVE_KEY = "throng-one-world-v1";
 const TOMMY_AI_URL = "https://tommy-ai.meric-hapci.workers.dev/";
@@ -123,6 +123,8 @@ const TOMMY_TOPIC_RULES = [
     affirm: "TOPIC: You have a growing recurrent brain with attention and working memory. Use recurrent context; never deny it." },
   { key: "neural", pattern: /neural|imagin|brain|neurons?|weights|futures/i,
     affirm: "TOPIC: You have a simulated neural brain and imagination. Use neural context; never deny it." },
+  { key: "terra", pattern: /terra|thinking loop|reflect|reflection|challenge your|weak reasoning|cloud brain/i,
+    affirm: "TOPIC: Terra thinking loop: cloud brain receives compact lessons/plans/uncertainty/outcomes/study, reflects sparingly while app open, challenges weak reasoning, advice only, never overwrites identity/age/core/solitude/save. Use terra context exactly." },
   { key: "learning", pattern: /deep learning|deeper learning|learning brain|predict|prediction|surprise|learning from experience|cause and effect|curriculum|consolidat|verify your|check your|what have you learned|counterfactual|regret|multi[- ]?day plan|plan ahead|forget|uncertain|credit assignment/i,
     affirm: "TOPIC: Deeper learning brain: prediction, outcome credit assignment, counterfactuals, causal testing, sleep consolidation/forgetting, uncertainty, purposeful study application and multi-day replanning steer real choices. Use learning context exactly; never deny it." },
   { key: "intelligence", pattern: /complete intelligence|metacognition|dual[- ]?process|system (1|2|one|two)|heuristic|rule(s)? of thumb|deliberat|how do you (think|choose|decide)|how (smart|intelligent)|your intelligence|confidence|calibrat|bias/i,
@@ -170,17 +172,19 @@ function prioritiseTommyContext(message, entries) {
     .sort((a, b) => a.at - b.at).slice(0, 5).map(x => x.r);
   const disclaimer = list.filter(e => e.key === "disclaimer");
   const mood = list.filter(e => e.key === "mood");
+  const terra = list.filter(e => e.key === "terra");
   if (!rules.length)
-    return [...disclaimer.map(e => e.text), ...list
-      .filter(e => e.key !== "disclaimer").map(e => e.text)];
+    return [...disclaimer.map(e => e.text), ...terra.map(e => e.text), ...list
+      .filter(e => e.key !== "disclaimer" && e.key !== "terra").map(e => e.text)];
   const keys = new Set(rules.map(r => r.key));
   const matched = rules.flatMap(r => list.filter(e => e.key === r.key));
   const rest = list.filter(e => !keys.has(e.key)
-    && e.key !== "mood" && e.key !== "disclaimer");
+    && e.key !== "mood" && e.key !== "disclaimer" && e.key !== "terra");
   // Disclaimer first (compact), then short affirmations + matched
   // contexts: compound questions keep every topic within budget.
-  return [...disclaimer.map(e => e.text), ...rules.map(r => r.affirm),
-    ...matched.map(e => e.text),
+  return [...disclaimer.map(e => e.text), ...terra.map(e => e.text),
+    ...rules.map(r => r.affirm),
+    ...matched.filter(e => e.key !== "terra").map(e => e.text),
     ...mood.map(e => e.text), ...rest.map(e => e.text)];
 }
 
@@ -614,9 +618,10 @@ function caretakerReturned() {
     greeter.fourthWall.pendingGreeting = "";
     dirty = true;
   }
+  scheduleTerraReflection("open", 3000);
 }
 
-const GAME_VERSION = "v143";
+const GAME_VERSION = "v144";
 const thoughtVoiceState = createThoughtVoiceState();
 let syncStatusText = "";
 // Live connection indicator: green only when Tommy's cloud/chat has
@@ -2343,6 +2348,71 @@ function setTalkBusy(busy, c) {
   $("talk").textContent = busy ? `${c.name} is thinking…` : "💬 Talk";
 }
 
+
+// Terra thinking loop: one sparing structured reflection while the app
+// is open (opening, sleep, or a new day). No background heartbeat, no
+// extra cloud-save writes: the result rides the existing save cadence.
+let terraReflectionInFlight = false;
+let terraLastCheckAt = 0;
+let terraWasSleeping = false;
+async function maybeTerraReflection(reason = "open") {
+  if (terraReflectionInFlight || !world?.creatures?.length) return false;
+  if (document.visibilityState !== "visible" || paused || world.paused) return false;
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return false;
+  const c = world.creatures.find(o => String(o.name).toLowerCase() === "tommy") || world.creatures[0];
+  if (!c || talkInFlight) return false;
+  const reflectionWorld = world;
+  const nowMs = Date.now();
+  if (!terraReflectionDue(c, world, reason, nowMs)) return false;
+  terraReflectionInFlight = true;
+  noteTerraAttempt(c, world, reason, nowMs); // quota slot spent before fetch
+  dirty = true; save(); // local quota state; cloud uses existing cadence
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), TOMMY_AI_TIMEOUT_MS);
+    let response, responseText;
+    try {
+      response = await fetch(TOMMY_AI_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: buildTerraReflectionPrompt(c, world, reason),
+          history: [],
+        }),
+        signal: controller.signal,
+      });
+      responseText = await readResponseTextCapped(response, 65536);
+    } finally { clearTimeout(timeout); }
+    if (world !== reflectionWorld || !world.creatures.includes(c)) return false;
+    let result = {};
+    try { result = responseText ? JSON.parse(responseText) : {}; } catch { result = {}; }
+    if (!response.ok) throw new Error(result.error || `Terra reflection HTTP ${response.status}`);
+    const applied = applyTerraReflection(c, world, String(result.reply || ""), {
+      nowMs: Date.now(), scrub: scrubCaretakerNameText,
+    });
+    if (!applied) throw new Error("Terra reflection was not valid structured advice");
+    noteLiveSuccess();
+    colonyLog(world, `🧠 ${c.name}'s Terra thinking loop reflected and challenged weak reasoning.`);
+    dirty = true; save();
+    return true;
+  } catch (error) {
+    if (world === reflectionWorld && world.creatures.includes(c)) {
+      noteTerraFailure(c, world, Date.now());
+      // Offline/invalid Terra never stalls Tommy: local reflection from
+      // his own lessons/plan/study, clearly marked as local fallback.
+      localTerraReflection(c, world, { nowMs: Date.now(), scrub: scrubCaretakerNameText });
+      colonyLog(world, `🧠 ${c.name} reflected locally while Terra was unavailable.`);
+      dirty = true; save();
+    }
+    return false;
+  } finally {
+    terraReflectionInFlight = false;
+  }
+}
+function scheduleTerraReflection(reason = "open", delayMs = 2500) {
+  setTimeout(() => { maybeTerraReflection(reason); }, delayMs);
+}
+
 async function sendChatMessage(c, rawMessage) {
   try { await sendChatMessageInner(c, rawMessage); }
   catch {
@@ -2423,7 +2493,10 @@ async function sendChatMessageInner(c, rawMessage) {
   // Topic-aware prioritised parts: the system the caretaker asked about goes
   // first (with an affirmation), so it survives the 1,400-char cap.
   const consciousnessParts = consciousnessContext(c, world);
+  const terraParts = terraContextParts(c, world);
   const context = prioritiseTommyContext(message, [
+    { key: "terra", text: terraParts[0] },
+    { key: "terra", text: terraParts[1] },
     { key: "age", text: ageContext(c) },
     { key: "mood", text: `${c.name}'s current mood is ${moodOf(c)} and they are feeling ${dominantFeeling(c)}.` },
     { key: "location", text: locationActivityContext(c, world) },
@@ -2834,6 +2907,7 @@ async function init() {
     dirty = true;
   }
 
+  scheduleTerraReflection("open", 2500);
   let last = performance.now();
   let uiTimer = 0;
   let logTimer = 0;
@@ -2898,6 +2972,16 @@ async function init() {
     uiTimer += dt; logTimer += dt;
     if (uiTimer > 0.5) {
       uiTimer = 0;
+      // Terra reflection check at most once a minute while open: sleep
+      // transition first, otherwise daily/open quota logic decides.
+      if (!paused && Date.now() - terraLastCheckAt > 60000) {
+        terraLastCheckAt = Date.now();
+        const tommy = world.creatures[0];
+        const sleeping = tommy?.state === "sleep";
+        if (sleeping && !terraWasSleeping) scheduleTerraReflection("sleep", 1500);
+        else scheduleTerraReflection("daily", 1500);
+        terraWasSleeping = sleeping;
+      }
       refreshBadge();
       if (selectedId !== null) refreshPanel();
       refreshMemorial();
