@@ -2,6 +2,7 @@
 // thoughts, episodic memory, self-model, dreams, reflection, theory of
 // mind and narrative identity. This is a simulation of an inner life,
 // not real consciousness. Everything runs locally; no extra cloud calls.
+import { nervousThoughtBias, nervousSummary } from "./neural.js?v=145";
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
@@ -149,7 +150,7 @@ export function ensureConsciousness(c, w) {
   for (const key of Object.keys(m.meta))
     if (!["confidence", "uncertainty", "noticed"].includes(key)) delete m.meta[key];
   m.wasSleeping = !!m.wasSleeping;
-  // Original own-thought memory (v145): persisted anti-repeat history.
+  // Original own-thought memory (v146): persisted anti-repeat history.
   // Additive migration only; old saves gain an empty memory and keep
   // every existing thought, episode, age and identity field untouched.
   if (!isObj(m.ownThoughts)) m.ownThoughts = {};
@@ -724,6 +725,11 @@ function ownThoughtCandidates(c, w, m, d, f) {
     `Brain: profound. Ears: enormous. Plan: ${lowerFirst(f.goal)}. We proceed`,
     `I am one Thronglet with ${f.robotCount} robot${f.robotCount === 1 ? "" : "s"} and strong opinions about ${f.weather} weather. A civilisation of one, with chores`,
     `Future-me, if you are reading my thoughts: the stored food is ${f.storedFood} lots and I was trying my best`);
+  try { const ns = nervousSummary(c, w);
+    add("nervous", 1.1,
+      `My ${ns.strongest} neurons are firing strongest just now — ${ns.activeNeurons} little simulated sparks, generation ${ns.generation}, steering me toward ${ns.bestAction}`,
+      `${ns.spikes.toLocaleString("en-GB")} spikes through my nervous system so far, and the pathways I use keep strengthening while the weak ones fade`);
+  } catch {}
   add("opinion", 1.8,
     `I think a good day is not one where nothing went wrong; it is one where I noticed, adapted and stayed kind`,
     `Curiosity without care is just wandering. Care without curiosity is a cage. I want both, in that order on brave days`);
@@ -796,7 +802,7 @@ export function originalOwnThought(c, w, options = {}) {
     const specificity = Math.min(1, (x.text.match(/\d|°C|%|“|:/g) || []).length / 3);
     const kindPenalty = recentKinds.filter(k => k === x.kind).length * 0.16;
     return { ...x, novelty,
-      score: x.weight * (0.04 + novelty * novelty * 1.45) + specificity * 0.7 - kindPenalty + Math.random() * 0.85 };
+      score: x.weight * (0.04 + novelty * novelty * 1.45) + specificity * 0.7 - kindPenalty + Math.random() * 0.85 + nervousThoughtBias(c, x.kind) };
   }).sort((a, b) => b.score - a.score);
   const pool = scored.slice(0, Math.min(7, scored.length));
   const chosen = pool[Math.floor(Math.pow(Math.random(), 1.7) * pool.length)] || scored[0];

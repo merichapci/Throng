@@ -264,7 +264,7 @@ export function cognitiveCycle(c,w,dt){
       m.identity.selfConcept="I am "+c.name+", a mind that can turn impossible questions into new beginnings.";
     }
   }
-  // Inner thought is owned by consciousness.js (v145): composed from
+  // Inner thought is owned by consciousness.js (v146): composed from
   // real state and checked against persisted anti-repeat memory. Here
   // cognition only offers a seed; it no longer writes stock lines.
   const memory=recall(m,w.simTime||0,2+Math.floor((c.intelligence||50)/25));

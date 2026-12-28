@@ -8,6 +8,7 @@ import { phaseName } from "./embodiment.js?v=145";
 import { ensureHome, homeDirective, storeAtHome } from "./home.js?v=145";
 import { tvDirective } from "./tv.js?v=145";
 import { learningAgendaBias, learningActionBias, noteLearningDecision, noteLearningOutcome } from "./learning.js?v=145";
+import { nervousAgendaBias, nervousActionBias } from "./neural.js?v=145";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -171,6 +172,7 @@ function agendaGoals(c, w) {
     // Deeper learning brain: yesterday's outcomes, uncertainty, lessons
     // and the multi-day plan genuinely reorder today's agenda.
     try { s += learningAgendaBias(c, w, g.category); } catch {}
+    try { s += nervousAgendaBias(c, w, g.category); } catch {}
     return s;
   };
   return goals.map(g => ({ ...g, priority: Math.round(score(g)), progress: 0, status: "waiting", stepIndex: 0 }))
@@ -1027,7 +1029,7 @@ export function autonomyCycle(c, w, dtRaw) {
   if (next) {
     // Learned value can raise/lower an agenda act, bounded so body
     // needs and home satiation rules above still win.
-    try { next.priority = clamp(next.priority + learningActionBias(c, w, next.kind) * 0.35, 42, 86); } catch {}
+    try { next.priority = clamp(next.priority + learningActionBias(c, w, next.kind) * 0.35 + nervousActionBias(c, w, next.kind) * 0.3, 42, 86); } catch {}
     const d = setDirective(c, w, next);
     issueMovement(c, w, d);
   }

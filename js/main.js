@@ -26,7 +26,7 @@ import { intelligenceContext, intelligenceSummary, intelligenceFactualReply, off
 import { worldModelContext, worldModelSummary, worldFactualReply } from "./worldmodel.js?v=145";
 import { ecosystemContext, ecosystemSummary, ecosystemFactualReply, offlineEcosystem, pruneEcosystem, seasonForDate } from "./ecosystem.js?v=145";
 import { learningContext, learningSummary, learningFactualReply, offlineLearning, pruneLearning, verifyReply, terraContextParts, terraReflectionDue, noteTerraAttempt, noteTerraFailure, buildTerraReflectionPrompt, applyTerraReflection, localTerraReflection } from "./learning.js?v=145";
-import { neuralContext, neuralSummary, neuralFactualReply, offlineNeural, pruneNeural } from "./neural.js?v=145";
+import { neuralContext, neuralSummary, neuralFactualReply, offlineNeural, pruneNeural, nervousContext, nervousFactualReply } from "./neural.js?v=145";
 import { conceptsContext, conceptsSummary, conceptsFactualReply, offlineConcepts, pruneConcepts } from "./concepts.js?v=145";
 import { recurrentContext, recurrentSummary, recurrentFactualReply, offlineRecurrent, pruneRecurrent, observeLanguage } from "./recurrent.js?v=145";
 import { resourcesContext, resourcesSummary, resourcesFactualReply, offlineResources, pruneResources } from "./resources.js?v=145";
@@ -121,6 +121,8 @@ const TOMMY_TOPIC_RULES = [
     affirm: "TOPIC: You have concepts, your own growing language and scientific thinking. Use concepts context; never deny it." },
   { key: "recurrent", pattern: /recurrent|attention|working memory|growing brain|brain grow|neurons? grow|sequence|stream of thought|focused|focusing/i,
     affirm: "TOPIC: You have a growing recurrent brain with attention and working memory. Use recurrent context; never deny it." },
+  { key: "nervous", pattern: /nervous system|spiking|synaps|neuromodulator|dopamine|serotonin|noradrenaline|acetylcholine|prun|neurogenesis|individual neurons/i,
+    affirm: "TOPIC: Evolving digital nervous system: individual simulated spiking neurons in senses/body/memory/emotion/planning/language networks, STDP plasticity, pruning/growth/neurogenesis, neuromodulators, steering agenda/actions/thoughts; simulated not biological. Use nervous context exactly; never deny it." },
   { key: "neural", pattern: /neural|imagin|brain|neurons?|weights|futures/i,
     affirm: "TOPIC: You have a simulated neural brain and imagination. Use neural context; never deny it." },
   { key: "terra", pattern: /terra|thinking loop|reflect|reflection|challenge your|weak reasoning|cloud brain/i,
@@ -330,6 +332,8 @@ function groundedFactualReply(c, w, message) {
     if (recurrentReply) return recurrentReply;
     const conceptsReply = conceptsFactualReply(c, w, text);
     if (conceptsReply) return conceptsReply;
+    const nervousReply = nervousFactualReply(c, w, text);
+    if (nervousReply) return nervousReply;
     const neuralReply = neuralFactualReply(c, w, text);
     if (neuralReply) return neuralReply;
     const ecoReply = ecosystemFactualReply(c, w, text);
@@ -621,7 +625,7 @@ function caretakerReturned() {
   scheduleTerraReflection("open", 3000);
 }
 
-const GAME_VERSION = "v145";
+const GAME_VERSION = "v146";
 const thoughtVoiceState = createThoughtVoiceState();
 let syncStatusText = "";
 // Live connection indicator: green only when Tommy's cloud/chat has
@@ -2512,6 +2516,7 @@ async function sendChatMessageInner(c, rawMessage) {
     { key: "life", text: lifeContext(c, world) },
     { key: "extreme", text: extremeContext(c, world) },
     { key: "resources", text: resourcesContext(c, world) },
+    { key: "nervous", text: nervousContext(c, world) },
     { key: "neural", text: neuralContext(c, world) },
     { key: "intelligence", text: intelligenceContext(c, world) },
     { key: "deliberation", text: deliberationContext(c, world) },

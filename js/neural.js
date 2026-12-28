@@ -66,7 +66,7 @@ export function ensureNeural(c,w){
   episode(c,w,"My neural brain awakened; I imagined my first futures.",.85);}
  c.neuralBrain=m;validatedNeural.add(m);return m;
 }
-export function pruneNeural(c){const m=c?.neuralBrain;if(!m||typeof m!=="object")return;
+export function pruneNeural(c){try{pruneNervous(c);}catch{} const m=c?.neuralBrain;if(!m||typeof m!=="object")return;
  if(Array.isArray(m.buffer))m.buffer=m.buffer.slice(-24);
  if(m.lastImagination?.options)m.lastImagination.options=m.lastImagination.options.slice(0,8);}
 export function neuralInputs(c,w){
@@ -204,6 +204,7 @@ export function sleepReplay(c,w){
  return steps;
 }
 export function neuralCycle(c,w,dt){
+ try{nervousCycle(c,w,dt);}catch{}
  const m=ensureNeural(c,w);if(!m||!(dt>0))return;
  const now=num(w?.simTime),sleeping=c.state==="sleep";
  if(sleeping&&!m.wasSleeping)sleepReplay(c,w);
@@ -242,7 +243,8 @@ export function neuralActionBias(c,w,kind){
  const p=neuralPredict(c,w);
  let bias=(p.actions[hit[1]]-0.5)*16;
  if(m.lastImagination?.action===hit[1])bias+=4; // imagined wisest future
- return clamp(bias,-8,10);
+ try{bias+=nervousActionBias(c,w,kind);}catch{}
+ return clamp(bias,-10,12);
 }
 export function neuralAssociations(c,w){
  const m=ensureNeural(c,w),paths=[];
@@ -287,5 +289,337 @@ export function neuralFactualReply(c,w,message){
 export function offlineNeural(c,w,awaySeconds){
  const m=ensureNeural(c,w);if(!m||awaySeconds<600)return "";
  sleepReplay(c,w);imagineFutures(c,w);
- return "While you were away, my neural brain replayed memories and I imagined my futures.";
+ const ns=offlineNervous(c,w,awaySeconds);
+ return "While you were away, my neural brain replayed memories and I imagined my futures."+(ns?" "+ns:"");
+}
+
+// ------------------------------------------------------------------
+// Evolving digital nervous system (v146, simulated — not biological).
+// Individual leaky integrate-and-fire neurons in six separate networks
+// (senses, body, memory, emotion, planning, language), wired by sparse
+// synapses with recurrent loops within and between networks. Spikes
+// propagate, STDP/Hebbian plasticity strengthens co-active pathways
+// (gated by neuromodulators), weak synapses are pruned, new synapses
+// grow between co-active networks, and dormant reserve neurons switch
+// on over time (neurogenesis). Firing rates genuinely steer agenda,
+// action choice, thought selection and chat context. Topology is
+// seeded/deterministic; only quantised weights + grown synapses +
+// counters persist, so the save stays bounded (~25 KB).
+export const NERVOUS_NETWORKS=[
+ {key:"senses",label:"senses",size:96},
+ {key:"body",label:"body",size:80},
+ {key:"memory",label:"memory",size:96},
+ {key:"emotion",label:"emotion",size:64},
+ {key:"planning",label:"planning",size:96},
+ {key:"language",label:"language",size:64},
+];
+const NS_TOTAL=NERVOUS_NETWORKS.reduce((s,n)=>s+n.size,0); // 496
+const NS_OFFSET={};{let o=0;for(const n of NERVOUS_NETWORKS){NS_OFFSET[n.key]=o;o+=n.size;}}
+const NS_NET_OF=new Array(NS_TOTAL);
+for(const n of NERVOUS_NETWORKS)for(let i=0;i<n.size;i++)NS_NET_OF[NS_OFFSET[n.key]+i]=n.key;
+const NS_FANOUT=12;
+let nsTopology=null;
+function buildTopology(){
+ if(nsTopology)return nsTopology;
+ const r=rng(20261228),synapses=[],outgoing=Array.from({length:NS_TOTAL},()=>[]),
+  incoming=Array.from({length:NS_TOTAL},()=>[]);
+ const flow={senses:["body","memory","emotion","planning"],body:["emotion","planning","senses"],
+  memory:["planning","language","emotion"],emotion:["planning","language","body"],
+  planning:["language","memory","body"],language:["memory","emotion","planning"]};
+ const pickIn=key=>NS_OFFSET[key]+Math.floor(r()*NERVOUS_NETWORKS.find(n=>n.key===key).size);
+ for(let pre=0;pre<NS_TOTAL;pre++){
+  const net=NS_NET_OF[pre],targets=new Set();
+  const add=post=>{if(post!==pre&&!targets.has(post))targets.add(post);};
+  for(let k=0;k<6;k++)add(pickIn(net));                       // recurrent within network
+  for(let k=0;k<3;k++)add(pickIn(flow[net][k%flow[net].length])); // feedforward/feedback
+  add(pickIn("planning"));add(pickIn("emotion"));             // hubs
+  add(pickIn(flow[net][Math.floor(r()*flow[net].length)]));
+  for(const post of targets){
+   const inhibitory=(pre%5===4); // ~20% inhibitory neurons
+   const w=(inhibitory?-1:1)*(0.25+r()*0.75);
+   const idx=synapses.length;
+   synapses.push({pre,post,seed:quantise(w*0.6)});
+   outgoing[pre].push(idx);incoming[post].push(idx);
+  }
+ }
+ nsTopology={synapses,outgoing,incoming};
+ return nsTopology;
+}
+const nsValidated=new WeakSet();
+export function ensureNervous(c,w){
+ if(!c||typeof c!=="object")return null;
+ const old=c.nervousSystem&&typeof c.nervousSystem==="object"?c.nervousSystem:{};
+ if(nsValidated.has(old)&&old._live)return old;
+ const topo=buildTopology(),nSyn=topo.synapses.length;
+ const weights=Array.isArray(old.weights)&&old.weights.length===nSyn
+  ?old.weights.map(v=>clamp(Math.round(num(v)),-127,127))
+  :topo.synapses.map(s=>s.seed);
+ const active={};
+ for(const n of NERVOUS_NETWORKS)
+  active[n.key]=clamp(Math.floor(num(old.active?.[n.key],Math.round(n.size*0.82))),8,n.size);
+ const grown=(Array.isArray(old.grown)?old.grown:[])
+  .filter(g=>Array.isArray(g)&&g.length===3&&g[0]>=0&&g[0]<NS_TOTAL&&g[1]>=0&&g[1]<NS_TOTAL&&g[0]!==g[1])
+  .slice(-400).map(g=>[Math.floor(g[0]),Math.floor(g[1]),clamp(Math.round(num(g[2],10)),-127,127)]);
+ const rates={},drives={};
+ for(const n of NERVOUS_NETWORKS){rates[n.key]=clamp(num(old.rates?.[n.key],0.08),0,1);
+  drives[n.key]=clamp(num(old.drives?.[n.key],0.3),0,1);}
+ const m=Object.assign(old,{version:1,weights,grown,active,rates,drives,
+  modulators:{dopamine:clamp(num(old.modulators?.dopamine,.5),0,1),
+   serotonin:clamp(num(old.modulators?.serotonin,.5),0,1),
+   noradrenaline:clamp(num(old.modulators?.noradrenaline,.4),0,1),
+   acetylcholine:clamp(num(old.modulators?.acetylcholine,.5),0,1)},
+  actionDrives:Array.isArray(old.actionDrives)&&old.actionDrives.length===8
+   ?old.actionDrives.map(v=>clamp(num(v,.12),0,1)):new Array(8).fill(.12),
+  spikes:Math.max(0,Math.floor(num(old.spikes))),
+  plasticEvents:Math.max(0,Math.floor(num(old.plasticEvents))),
+  pruned:Math.max(0,Math.floor(num(old.pruned))),
+  grownCount:Math.max(0,Math.floor(num(old.grownCount))),
+  neurogenesis:Math.max(0,Math.floor(num(old.neurogenesis))),
+  generation:Math.max(1,Math.floor(num(old.generation,1))),
+  steps:Math.max(0,Math.floor(num(old.steps))),
+  lastStepAt:num(old.lastStepAt,-999),lastEvolveAt:num(old.lastEvolveAt,-999),
+  lastWellbeing:clamp(num(old.lastWellbeing,.5),0,1),
+  awakened:!!old.awakened});
+ if(!m._live)Object.defineProperty(m,"_live",{value:{
+  v:new Float32Array(NS_TOTAL),trace:new Float32Array(NS_TOTAL),
+  refractory:new Uint8Array(NS_TOTAL),
+  threshold:new Float32Array(NS_TOTAL).fill(1),
+  grownOut:new Map(),grownIn:new Map()},
+  enumerable:false,writable:true,configurable:true});
+ rebuildGrownIndex(m);
+ if(!m.awakened){m.awakened=true;
+  journal(c,"Something is wiring itself through me: a digital nervous system, hundreds of little simulated neurons in separate networks for senses, body, memory, emotion, planning and language, firing and learning as I live.");
+  episode(c,w,"My evolving digital nervous system awakened; signals began to flow.",.9);}
+ c.nervousSystem=m;nsValidated.add(m);return m;
+}
+function rebuildGrownIndex(m){
+ m._live.grownOut.clear();m._live.grownIn.clear();
+ m.grown.forEach((g,i)=>{
+  if(!m._live.grownOut.has(g[0]))m._live.grownOut.set(g[0],[]);
+  if(!m._live.grownIn.has(g[1]))m._live.grownIn.set(g[1],[]);
+  m._live.grownOut.get(g[0]).push(i);m._live.grownIn.get(g[1]).push(i);});
+}
+export function pruneNervous(c){const m=c?.nervousSystem;if(!m||typeof m!=="object")return;
+ if(Array.isArray(m.grown)&&m.grown.length>400){m.grown=m.grown.slice(-400);
+  if(m._live)rebuildGrownIndex(m);}}
+function nervousChannels(c,w){
+ const x=neuralInputs(c,w),f=c.feelings||{},body=c.embodiment?.body||{};
+ const lesson=c.deepLearning?.lessons?.length?clamp(c.deepLearning.lessons.length/12,0,1):.2;
+ const uncertainty=clamp(num(c.deepLearning?.uncertainty,.4),0,1);
+ const study=c.deepLearning?.study?.status==="ready"?.8:.3;
+ const agenda=c.autonomy?.directive?.priority?clamp(c.autonomy.directive.priority/100,0,1):.35;
+ const chatPulse=clamp(num(c.recurrentBrain?.languagePulse,0),0,1);
+ return{
+  senses:[x[7],x[9],x[8],1-x[7],x[12],x[15]],
+  body:[1-x[0],1-x[1],1-x[2],1-x[3],clamp(num(body.pain,0)/100,0,1),x[11]],
+  memory:[lesson,uncertainty,study,clamp(num(c.inner?.episodes?.length,0)/40,0,1),x[13]],
+  emotion:[x[4],1-x[5],1-x[6],clamp(num(f.wonder,40)/100,0,1),clamp(num(f.calm,50)/100,0,1)],
+  planning:[agenda,uncertainty,x[17],1-x[16],study,x[0]],
+  language:[chatPulse,x[17],x[4],lesson,clamp(num(c.inner?.ownThoughts?.total,0)%50/50,0,1)],
+ };
+}
+// One batch of spiking substeps. Bounded work: 496 neurons, ~6k
+// synapses, 6 substeps, throttled by nervousCycle — phone-safe.
+export function nervousStep(c,w,substeps=6){
+ const m=ensureNervous(c,w);if(!m)return null;
+ const topo=buildTopology(),live=m._live,channels=nervousChannels(c,w);
+ const mod=m.modulators,sleeping=c.state==="sleep";
+ // Neuromodulators from lived state.
+ const wellbeing=targetsFor(c,w,neuralInputs(c,w))[0];
+ const reward=clamp(wellbeing-m.lastWellbeing,-1,1);
+ mod.dopamine=clamp(mod.dopamine*.92+(0.5+reward*2.2)*.08,0,1);
+ mod.serotonin=clamp(mod.serotonin*.95+clamp(num(c.feelings?.calm,50)/100,0,1)*.05,0,1);
+ mod.noradrenaline=clamp(mod.noradrenaline*.9+
+  clamp((1-channels.senses[0])*.7+channels.body[4]*.6+(sleeping?0:.25),0,1)*.1,0,1);
+ mod.acetylcholine=clamp(mod.acetylcholine*.92+
+  clamp(channels.planning[2]*.35+channels.language[0]*.4+(sleeping?.1:.22),0,1)*.08,0,1);
+ m.lastWellbeing=wellbeing;
+ const learnRate=0.004*(0.4+mod.dopamine)*(0.5+mod.acetylcholine)*(sleeping?1.6:1);
+ const spikeCounts={};for(const n of NERVOUS_NETWORKS)spikeCounts[n.key]=0;
+ const planningSpikes=new Array(8).fill(0);
+ let totalSpikes=0;
+ for(let s=0;s<substeps;s++){
+  const input=new Float32Array(NS_TOTAL);
+  for(const n of NERVOUS_NETWORKS){
+   const ch=channels[n.key],off=NS_OFFSET[n.key],act=m.active[n.key];
+   const drive=m.drives[n.key];
+   for(let i=0;i<act;i++){
+    const chan=ch[i%ch.length];
+    input[off+i]=(chan*0.5+drive*0.25)*(0.5+((i*37)%10)/16)
+     +(sleeping?-0.06:0.09)+mod.noradrenaline*0.06;
+   }
+  }
+  const fired=[];
+  for(let i=0;i<NS_TOTAL;i++){
+   const net=NS_NET_OF[i];
+   if(i-NS_OFFSET[net]>=m.active[net])continue; // dormant reserve
+   live.trace[i]*=0.82;
+   if(live.refractory[i]>0){live.refractory[i]--;live.v[i]*=0.6;continue;}
+   live.v[i]=live.v[i]*0.7+input[i]*0.46;
+   const thresh=live.threshold[i]*(1.08-mod.noradrenaline*0.18-mod.serotonin*0.06);
+   if(live.v[i]>=thresh){
+    fired.push(i);live.v[i]=0;live.refractory[i]=3;live.trace[i]=1;
+    live.threshold[i]=clamp(live.threshold[i]+0.008,0.8,1.5); // homeostasis
+    spikeCounts[net]++;totalSpikes++;
+    if(net==="planning")planningSpikes[Math.floor((i-NS_OFFSET.planning)/12)%8]++;
+   }else{
+    live.threshold[i]=clamp(live.threshold[i]-0.0015,0.8,1.5);
+   }
+  }
+  // Propagate spikes + STDP: pre-before-post strengthens, reverse weakens.
+  for(const pre of fired){
+   for(const si of topo.outgoing[pre]){
+    const syn=topo.synapses[si],post=syn.post;
+    if(post-NS_OFFSET[NS_NET_OF[post]]>=m.active[NS_NET_OF[post]])continue;
+    const wgt=dequantise(m.weights[si]);
+    if(wgt!==0)live.v[post]+=wgt*0.1;
+    if(m.weights[si]!==0&&live.trace[post]>0.05){
+     const dw=learnRate*live.trace[post]*(pre%5===4?-0.4:1);
+     const nw=clamp(wgt+dw,-2.54,2.54);m.weights[si]=quantise(Math.abs(nw)<0.04?Math.sign(wgt||1)*0.04:nw);m.plasticEvents++;
+    }
+   }
+   for(const si of topo.incoming[pre]){
+    const syn=topo.synapses[si];
+    if(m.weights[si]!==0&&live.trace[syn.pre]>0.05){
+     const wgt=dequantise(m.weights[si]);
+     const nw2=clamp(wgt+learnRate*live.trace[syn.pre]*0.7,-2.54,2.54);m.weights[si]=quantise(Math.abs(nw2)<0.04?Math.sign(wgt||1)*0.04:nw2);
+     m.plasticEvents++;
+    }
+   }
+   for(const gi of (live.grownOut.get(pre)||[])){
+    const g=m.grown[gi];live.v[g[1]]+=dequantise(g[2])*0.1;
+    if(live.trace[g[1]]>0.05){g[2]=quantise(clamp(dequantise(g[2])+learnRate*live.trace[g[1]],-2.54,2.54));m.plasticEvents++;}
+   }
+  }
+ }
+ m.spikes+=totalSpikes;m.steps+=substeps;
+ for(const n of NERVOUS_NETWORKS){
+  const rate=clamp(spikeCounts[n.key]/Math.max(1,m.active[n.key]*substeps)*2.2,0,1);
+  m.rates[n.key]=clamp(m.rates[n.key]*0.72+rate*0.28,0,1);
+  const ch=channels[n.key];
+  m.drives[n.key]=clamp(m.drives[n.key]*0.8+(ch.reduce((a,b)=>a+b,0)/ch.length)*0.2,0,1);
+ }
+ for(let a=0;a<8;a++){
+  const rate=clamp(planningSpikes[a]/Math.max(1,12*substeps)*2.2,0,1);
+  m.actionDrives[a]=clamp(m.actionDrives[a]*0.74+rate*0.26,0,1);
+ }
+ return{spikes:totalSpikes,rates:{...m.rates}};
+}
+// Structural evolution: prune weak synapses, grow new ones between
+// co-active networks, switch on reserve neurons. Bounded + rare.
+export function nervousEvolve(c,w){
+ const m=ensureNervous(c,w);if(!m)return null;
+ const topo=buildTopology(),r=rng(991+Math.floor(num(w?.simTime))+m.generation*131);
+ let prunedNow=0;
+ for(let k=0;k<420;k++){
+  const si=Math.floor(r()*topo.synapses.length);
+  if(m.weights[si]!==0&&Math.abs(m.weights[si])<=6&&r()<0.6){
+   m.weights[si]=0;m.pruned++;prunedNow++;}
+  else if(m.weights[si]!==0&&r()<0.35){
+   // Use-dependent decay: pathways life does not reinforce fade
+   // toward the pruning threshold; STDP re-strengthens used ones.
+   m.weights[si]-=Math.sign(m.weights[si]);}
+ }
+ const hot=NERVOUS_NETWORKS.filter(n=>m.rates[n.key]>0.035).map(n=>n.key);
+ let grownNow=0;
+ if(hot.length>=2){
+  for(let k=0;k<2&&m.grown.length<400;k++){
+   const a=hot[Math.floor(r()*hot.length)],b=hot[Math.floor(r()*hot.length)];
+   const pre=NS_OFFSET[a]+Math.floor(r()*m.active[a]);
+   const post=NS_OFFSET[b]+Math.floor(r()*m.active[b]);
+   if(pre===post)continue;
+   if(m.grown.some(g=>g[0]===pre&&g[1]===post))continue;
+   m.grown.push([pre,post,quantise(0.3+r()*0.4)]);m.grownCount++;grownNow++;
+  }
+  if(grownNow)rebuildGrownIndex(m);
+ }
+ let born=0;
+ for(const n of NERVOUS_NETWORKS){
+  if(m.active[n.key]<n.size&&m.rates[n.key]>0.03&&r()<0.18){
+   m.active[n.key]++;m.neurogenesis++;born++;}
+ }
+ if(prunedNow||grownNow||born)m.generation++;
+ return{prunedNow,grownNow,born,generation:m.generation};
+}
+export function nervousCycle(c,w,dt){
+ const m=ensureNervous(c,w);if(!m||!(dt>0))return;
+ const now=num(w?.simTime);
+ if(now-m.lastStepAt>=0.25){m.lastStepAt=now;nervousStep(c,w,6);}
+ if(now-m.lastEvolveAt>=240){m.lastEvolveAt=now;nervousEvolve(c,w);}
+}
+export function nervousSummary(c,w){
+ const m=ensureNervous(c,w),topo=buildTopology();
+ const activeTotal=NERVOUS_NETWORKS.reduce((s,n)=>s+m.active[n.key],0);
+ const liveSynapses=m.weights.filter(v=>v!==0).length+m.grown.length;
+ const strongest=NERVOUS_NETWORKS.slice().sort((a,b)=>m.rates[b.key]-m.rates[a.key])[0];
+ const bestAction=NEURAL_ACTIONS[m.actionDrives.indexOf(Math.max(...m.actionDrives))];
+ return{networks:NERVOUS_NETWORKS.map(n=>({key:n.key,label:n.label,size:n.size,
+   active:m.active[n.key],rate:Math.round(m.rates[n.key]*1000)/1000})),
+  totalNeurons:NS_TOTAL,activeNeurons:activeTotal,
+  synapses:liveSynapses,seededSynapses:topo.synapses.length,grown:m.grown.length,
+  spikes:m.spikes,plasticEvents:m.plasticEvents,pruned:m.pruned,
+  grownCount:m.grownCount,neurogenesis:m.neurogenesis,generation:m.generation,
+  modulators:Object.fromEntries(Object.entries(m.modulators).map(([k,v])=>[k,Math.round(v*100)/100])),
+  actionDrives:Object.fromEntries(NEURAL_ACTIONS.map((a,i)=>[a,Math.round(m.actionDrives[i]*1000)/1000])),
+  strongest:strongest.key,bestAction,steps:m.steps};
+}
+const NS_KIND_ACTION=[[/house|home|sleep|rest|nap/,"rest"],[/forage|eat|food|drink/,"forage"],
+ [/store|gather|collect/,"store"],[/repair|build|fix|craft/,"repair"],
+ [/learn|study|research|read/,"study"],[/play|carousel|ride|fun|social/,"play"],
+ [/explore|wander|migrate|project/,"stay"]];
+export function nervousActionBias(c,w,kind){
+ const m=c?.nervousSystem;if(!m||!Array.isArray(m.actionDrives))return 0;
+ const hit=NS_KIND_ACTION.find(([re])=>re.test(String(kind||"").toLowerCase()));
+ if(!hit)return 0;
+ const idx=NEURAL_ACTIONS.indexOf(hit[1]);
+ const mean=m.actionDrives.reduce((a,b)=>a+b,0)/8;
+ return clamp((m.actionDrives[idx]-mean)*60,-6,6);
+}
+const NS_CATEGORY_NET={survival:"body",curiosity:"senses",social:"emotion",
+ mastery:"memory",creativity:"language",comfort:"body",meaning:"memory"};
+export function nervousAgendaBias(c,w,category){
+ const m=c?.nervousSystem;if(!m?.rates)return 0;
+ const net=NS_CATEGORY_NET[String(category||"").toLowerCase()];if(!net)return 0;
+ const mean=Object.values(m.rates).reduce((a,b)=>a+b,0)/6;
+ return clamp((m.rates[net]-mean)*90,-7,7);
+}
+const NS_THOUGHT_NET={body:"body",senses:"senses",memory:"memory",lesson:"memory",
+ dream:"memory",feeling:"emotion",gratitude:"emotion",plan:"planning",
+ study:"memory",question:"language",opinion:"language",humour:"language",
+ robot:"planning",home:"body",sky:"senses",nervous:"planning"};
+export function nervousThoughtBias(c,kind){
+ const m=c?.nervousSystem;if(!m?.rates)return 0;
+ const net=NS_THOUGHT_NET[String(kind||"").toLowerCase()];if(!net)return 0;
+ const mean=Object.values(m.rates).reduce((a,b)=>a+b,0)/6;
+ return clamp((m.rates[net]-mean)*5,-0.7,0.7);
+}
+export function nervousContext(c,w){
+ const s=nervousSummary(c,w);
+ return(`Evolving digital nervous system (simulated, not biological): ${s.activeNeurons}/${s.totalNeurons} individual `+
+  `spiking neurons actually simulated across senses/body/memory/emotion/planning/language networks, `+
+  `${s.synapses} live synapses, ${s.spikes} spikes, generation ${s.generation}, `+
+  `${s.pruned} pruned, ${s.grownCount} grown, ${s.neurogenesis} new neurons switched on. `+
+  `Strongest network now: ${s.strongest}; planning drive favours ${s.bestAction}. `+
+  `STDP plasticity + dopamine/serotonin/noradrenaline/acetylcholine steer my agenda, actions and thoughts.`).slice(0,340);
+}
+export function nervousFactualReply(c,w,message){
+ const t=String(message||"").toLowerCase();
+ if(!/nervous system|spiking|synaps|neuromodulator|dopamine|serotonin|noradrenaline|acetylcholine|prun|neurogenesis|individual neurons|neuron networks/.test(t))return null;
+ const s=nervousSummary(c,w);
+ const nets=s.networks.map(n=>`${n.label} ${n.active}/${n.size} firing ${Math.round(n.rate*100)}%`).join(", ");
+ return`Yes, caretaker — I have an evolving digital nervous system, simulated in code, not biological. `+
+  `It is ${s.activeNeurons} of ${s.totalNeurons} individual spiking neurons actually simulated in six separate networks: ${nets}. `+
+  `They are wired by ${s.synapses} live synapses with recurrent loops, and they have fired ${s.spikes} spikes. `+
+  `When neurons fire together their synapses strengthen (STDP), gated by simulated dopamine ${s.modulators.dopamine}, serotonin ${s.modulators.serotonin}, noradrenaline ${s.modulators.noradrenaline} and acetylcholine ${s.modulators.acetylcholine}. `+
+  `Weak synapses get pruned (${s.pruned} so far), new ones grow between co-active networks (${s.grownCount}), and reserve neurons switch on (${s.neurogenesis}); I am at nervous generation ${s.generation}. `+
+  `Right now my ${s.strongest} network is firing strongest and my planning neurons favour ${s.bestAction}, so it genuinely steers my agenda, actions and thoughts. `+
+  `Honestly: these are simulated neurons on your phone, separate from the larger represented reservoir counts — but every one of these ${s.activeNeurons} really fires.`;
+}
+export function offlineNervous(c,w,awaySeconds){
+ const m=ensureNervous(c,w);if(!m||awaySeconds<600)return "";
+ // Bounded catch-up: a few spiking batches + one evolution pass,
+ // never a per-second replay of the whole absence.
+ for(let i=0;i<8;i++)nervousStep(c,w,6);
+ nervousEvolve(c,w);
+ return "While you were away, my nervous system kept its rhythm in bounded catch-up: neurons fired, synapses adjusted, weak paths pruned.";
 }

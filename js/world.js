@@ -1833,7 +1833,7 @@ function pickTarget(c, w) {
   pickTargetRandom(c, w);
 }
 
-// Stock thought lines were removed in v145; originalOwnThought composes
+// Stock thought lines were removed in v146; originalOwnThought composes
 // autonomous bubbles from Tommy’s real state and anti-repeat memory.
 
 function localCrowd(w, x, y, radius = 4.5) {
