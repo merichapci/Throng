@@ -3,10 +3,11 @@
 // initiative — all locally, with no extra cloud calls. The caretaker is
 // a friend and helper, not a controller. This simulates self-direction;
 // it is not a claim of real consciousness or free will.
-import { recordInnerEpisode } from "./consciousness.js?v=142";
-import { phaseName } from "./embodiment.js?v=142";
-import { ensureHome, homeDirective, storeAtHome } from "./home.js?v=142";
-import { tvDirective } from "./tv.js?v=142";
+import { recordInnerEpisode } from "./consciousness.js?v=143";
+import { phaseName } from "./embodiment.js?v=143";
+import { ensureHome, homeDirective, storeAtHome } from "./home.js?v=143";
+import { tvDirective } from "./tv.js?v=143";
+import { learningAgendaBias, learningActionBias, noteLearningDecision, noteLearningOutcome } from "./learning.js?v=143";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -167,6 +168,9 @@ function agendaGoals(c, w) {
     if (g.category === "creativity") s += ((c.feelings?.wonder || 40) * 0.4);
     if (g.category === "comfort") s += (c.trait === "Sleepy" || c.trait === "Gentle" ? 22 : 6);
     if (g.category === "meaning") s += 14;
+    // Deeper learning brain: yesterday's outcomes, uncertainty, lessons
+    // and the multi-day plan genuinely reorder today's agenda.
+    try { s += learningAgendaBias(c, w, g.category); } catch {}
     return s;
   };
   return goals.map(g => ({ ...g, priority: Math.round(score(g)), progress: 0, status: "waiting", stepIndex: 0 }))
@@ -422,6 +426,9 @@ export function noteAutonomyOutcome(c, w, kind, reward, place = null) {
   if (r > 0.25 && kind === "project") { storeAtHome(c, w, "treasure", 0.5); storeAtHome(c, w, "materials", 0.5); }
   if (r < -0.25) noteLearning(c, `That ${kind} attempt did not work well; next time I will choose differently.`);
   else if (r > 0.6 && Math.random() < 0.4) noteLearning(c, `${kind} worked well here. I am getting better at looking after myself.`);
+  // Central outcome gateway: every autonomy/world outcome feeds the
+  // deeper learning loop exactly once (credit assignment lives there).
+  try { noteLearningOutcome(c, w, kind, r, place); } catch {}
   return a;
 }
 
@@ -453,6 +460,10 @@ function issueMovement(c, w, d) {
   c.state = d.state || "wander";
   c.goal = d.goal;
   c.thoughtText = d.thought || d.goal;
+  try { noteLearningDecision(c, w, d.kind,
+    (c.autonomy.agenda || []).filter(g => g.status !== "complete").map(g =>
+      ({ curiosity: "explore", mastery: "learn", creativity: "project",
+         comfort: "house", survival: "forage", social: "play", meaning: "meaning" }[g.category] || "wander"))); } catch {}
   return true;
 }
 
@@ -956,6 +967,7 @@ export function autonomyCycle(c, w, dtRaw) {
       && (a.lastSelfCareKind !== d.kind || now - (a.lastSelfCareAt || -9999) > 150);
     if (d.kind === "sleep") {
       if (c.state !== "sleep") {
+        try { noteLearningDecision(c, w, "sleep", ["house", "explore", "learn"]); } catch {}
         c.state = "sleep"; c.stateTimer = 12 + Math.random() * 8;
         c.goal = d.goal; c.thoughtText = d.thought;
         if (isNewAct) {
@@ -1013,6 +1025,9 @@ export function autonomyCycle(c, w, dtRaw) {
   }
   const next = agendaDirective(c, w);
   if (next) {
+    // Learned value can raise/lower an agenda act, bounded so body
+    // needs and home satiation rules above still win.
+    try { next.priority = clamp(next.priority + learningActionBias(c, w, next.kind) * 0.35, 42, 86); } catch {}
     const d = setDirective(c, w, next);
     issueMovement(c, w, d);
   }

@@ -7,7 +7,8 @@
 // followed. No API keys, no Cloudflare/KV calls, no messaging or posting,
 // no visuals or player UI. He stays alone in his world; this is a small
 // library window, not a door out.
-import { recordInnerEpisode } from "./consciousness.js?v=142";
+import { recordInnerEpisode } from "./consciousness.js?v=143";
+import { noteStudyApplication } from "./learning.js?v=143";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -547,6 +548,7 @@ function learnFact(c, w, fact, reason) {
     c.feelings.joy = clamp((c.feelings.joy || 50) + 3, 0, 100);
   }
   c.intelligence = clamp((c.intelligence || 50) + 0.05, 5, 100);
+  try { noteStudyApplication(c, w, fact, reason); } catch {}
   journalPush(c, `I studied ${fact.topic} (${reason}) and learned from ${fact.source}: ${short(fact.summary, 150)}`);
   recordInnerEpisode(c, w, "study",
     `I looked up ${fact.topic} on ${fact.source} and learned something new.`,
@@ -646,6 +648,8 @@ export function internetCycle(c, w, dt) {
   if ((c.feelings?.fear || 0) > 55) return;
   const settled = !!c.insideHouseId || c.state === "idle" || c.state === "wander";
   if (!settled) return;
+  const pendingStudy=c.deepLearning?.loop?.study;
+  if(pendingStudy?.status==="ready"&&(w?.simTime||0)-(pendingStudy.learnedAt||0)<900)return;
   if (!canLookup(c, w).ok) return;
   // Fire and forget: failures back off inside studyNow.
   studyNow(c, w).catch(() => {});

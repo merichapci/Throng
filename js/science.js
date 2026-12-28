@@ -1,5 +1,6 @@
 // A small, curated learning library. Facts are explicit source material;
 // creatures practise curiosity, evidence tracking and peer teaching around it.
+import { noteStudyApplication } from "./learning.js?v=143";
 export const LESSONS=[
  {id:"cell",topic:"biology",title:"Living things are made of cells",fact:"Cells are tiny living units. Many organisms are made of one cell; humans are made of many specialised cells.",question:"What might cells need to keep working?",test:"Compare what a living cell needs with what a whole organism needs."},
  {id:"dna",topic:"biology",title:"DNA carries inherited instructions",fact:"DNA stores biological instructions. Children inherit combinations of genetic material from their biological parents.",question:"Why are offspring similar to, but not identical to, their parents?",test:"Compare inherited traits across several generations in the colony."},
@@ -323,18 +324,36 @@ export function studyCycle(w,c,dt){
  theoremCycle(w,c,dt);
  const s=ensureDiscoverySystems(c),science=ensureDiscoveryWorld(w),now=w.simTime||0;
  if(now<(s.nextStudyAt||0))return;
+ // Purposeful study: finish applying the last idea before collecting
+ // another fact. Knowledge must change behaviour to count as learned.
+ const pendingStudy=c.deepLearning?.loop?.study;
+ if(pendingStudy?.status==="ready"&&now-(pendingStudy.learnedAt||0)<900){
+  s.nextStudyAt=now+60;return;
+ }
  s.nextStudyAt=now+Math.max(28,82-(c.curiosity||50)*0.42);
  const available=LESSONS.filter(l=>!s.knowledge[l.id]||s.knowledge[l.id].mastery<3);
  if(!available.length)return;
+ const curriculumTopic=String(c.deepLearning?.curriculum?.topic||"").toLowerCase();
+ const purposeWords=String(c.deepLearning?.loop?.study?.purpose||"").toLowerCase();
+ const purposeful=l=>{
+  const hay=`${l.topic} ${l.title}`.toLowerCase();
+  return (curriculumTopic&&curriculumTopic.split(" ").some(word=>word.length>3&&hay.includes(word))?7:0)+
+   (purposeWords&&purposeWords.split(" ").some(word=>word.length>4&&hay.includes(word))?3:0);
+ };
  available.sort((a,b)=>{
-  const ai=(s.interests.includes(a.topic)?5:0)+(a.topic===s.lastTopic?-2:0)+Math.random()*2;
-  const bi=(s.interests.includes(b.topic)?5:0)+(b.topic===s.lastTopic?-2:0)+Math.random()*2;
+  const ai=(s.interests.includes(a.topic)?5:0)+(a.topic===s.lastTopic?-2:0)+purposeful(a)+Math.random()*2;
+  const bi=(s.interests.includes(b.topic)?5:0)+(b.topic===s.lastTopic?-2:0)+purposeful(b)+Math.random()*2;
   return bi-ai;
  });
  const lesson=available[0],old=s.knowledge[lesson.id]||{mastery:0,evidence:0};
  old.mastery=Math.min(3,old.mastery+1);old.evidence=(old.evidence||0)+1;old.lastStudied=now;
  old.fact=lesson.fact;old.topic=lesson.topic;old.title=lesson.title;old.sources=lesson.sources||[];old.sourceType="curated in-game lesson";s.knowledge[lesson.id]=old;
  s.lastLesson=lesson.id;s.lastTopic=lesson.topic;s.lessonsCompleted++;
+ try { noteStudyApplication(c,w,{topic:lesson.topic,title:lesson.title,
+   domain:/weather|season|climate/.test(lesson.topic)?"weather":/plant|garden|ecology/.test(lesson.topic)?"berries":
+   /body|health|sleep|brain/.test(lesson.topic)?"body":/robot|engineering|computing/.test(lesson.topic)?"robots":
+   /home|building/.test(lesson.topic)?"home":"study"},
+   `apply ${lesson.title} in my clearing`); } catch {}
  if(!s.interests.includes(lesson.topic))s.interests.push(lesson.topic);
  if(s.interests.length>5)s.interests.shift();
  const question={text:lesson.question,lesson:lesson.id,time:now,status:"open"};
