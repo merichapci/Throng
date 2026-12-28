@@ -58,7 +58,7 @@ export function ensureCognition(c){
   m.goals ||= [{text:"understand the clearing",priority:0.35,created:0,progress:0}];
   m.reflections ||= [];
   m.confidence=m.confidence??0.5;
-  m.innerThought ||= "I wonder what I might discover.";
+  m.innerThought ||= c.inner?.currentThought || "I am noticing what my life is teaching me.";
   m.nextCycle=m.nextCycle||0;
   m.lastDecisionReview ||= "I have not reviewed a choice yet.";
   m.selfAwareness ||= { level:0, reflections:0, identityStability:0.5, selfKnowledge:0.2,
@@ -264,22 +264,21 @@ export function cognitiveCycle(c,w,dt){
       m.identity.selfConcept="I am "+c.name+", a mind that can turn impossible questions into new beginnings.";
     }
   }
-  // Generate an inner thought by combining present needs, a remembered episode,
-  // a belief and an unresolved long-term curiosity.
+  // Inner thought is owned by consciousness.js (v145): composed from
+  // real state and checked against persisted anti-repeat memory. Here
+  // cognition only offers a seed; it no longer writes stock lines.
   const memory=recall(m,w.simTime||0,2+Math.floor((c.intelligence||50)/25));
   const beliefs=Object.values(m.beliefs).sort((a,b)=>b.confidence-a.confidence);
   const beliefLine=beliefs[0]?.statement;
-  if(c.hunger<28)m.innerThought="I should find food. "+(beliefLine||"I need to think where to look.");
-  else if(c.energy<24)m.innerThought="I need to rest, then I can keep exploring.";
-  else if(c.feelings?.loneliness>65)m.innerThought=(w.creatures||[]).length<=1
-    ?"I feel lonely. Home, a story, or a ride can keep my heart company."
-    :"I want company. I wonder who might enjoy spending time with me.";
-  else if(memory&&Math.random()<0.55)m.innerThought="I remember when "+memory.detail.toLowerCase()+" I wonder what that means for what I do next.";
-  else if(beliefLine)m.innerThought=beliefLine+" I should keep observing to see whether I am right.";
-  else m.innerThought="There is more to this clearing than I understand. I want to find out.";
+  m.thoughtSeed=memory&&Math.random()<0.55
+    ? "I remember: "+memory.detail.replace(/^I remember:?\s*/i,"").replace(/\.+$/,"")+". I wonder what that means for what I do next."
+    : beliefLine ? beliefLine+" I should keep observing to see whether I am right." : "";
+  m.innerThought=c.inner?.currentThought || m.thoughtSeed || m.innerThought;
   m.confidence=clamp(0.28+(c.intelligence||50)/250+Math.min(0.18,recent.length*0.012),0.2,0.82);
-  m.reflections.push({time:w.simTime||0,text:m.innerThought});
-  if(m.reflections.length>32)m.reflections.shift();
+  if(m.reflections[m.reflections.length-1]?.text!==m.innerThought){
+    m.reflections.push({time:w.simTime||0,text:m.innerThought});
+    if(m.reflections.length>32)m.reflections.shift();
+  }
   if(m.projects.filter(p=>p.status==="active").length<2&&c.curiosity>52&&Math.random()<0.12){
     const alone=(w.creatures||[]).length<=1;
     const candidates=[{title:"Map the places I know",kind:"explore",target:5,reason:"I want to understand how the clearing fits together."},{title:alone?"Keep my heart company":"Become a better friend",kind:alone?"play":"social",target:4,reason:alone?"I want to look after my own heart until a friend comes.":"I want to build stronger relationships."},{title:"Discover how my home works",kind:"house",target:3,reason:"I want to learn about safe places to rest."},{title:alone?"Help my home thrive":"Help my community thrive",kind:"care",target:4,reason:alone?"I want to make my little home a good place to live.":"I want to make life better for others."},{title:"Become a curious learner",kind:"learn",target:4,reason:"I want to gather and share new knowledge."}].filter(p=>!m.projects.some(old=>old.title===p.title));
@@ -292,7 +291,7 @@ export function cognitiveCycle(c,w,dt){
     const goal={text:goalTexts[Math.floor(Math.random()*goalTexts.length)],priority:0.3+Math.random()*0.25,created:w.simTime||0,progress:0};
     if(!m.goals.some(g=>g.text===goal.text))m.goals.push(goal);
   }
-  episode(c,w,"reflection",m.innerThought,0.22);
+  if(m.thoughtSeed)episode(c,w,"reflection",m.thoughtSeed,0.22);
 }
 export function cognitiveCompareOptions(c,w,options,chosen){
   const m=ensureCognition(c);

@@ -11,7 +11,7 @@
 // local clock the game already knows. He cannot escape, message anyone
 // else, or change his own code. The caretaker is his one connection outside;
 // Muse is the helper who builds and mends his world with the caretaker.
-import { recordInnerEpisode } from "./consciousness.js?v=144";
+import { recordInnerEpisode, originalOwnThought } from "./consciousness.js?v=145";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -278,9 +278,10 @@ export function fourthWallCycle(c, w, dt) {
   if (now - m.lastBubbleAt < 240) return;
   if (c.state === "sleep" || c.replyBubbleTimer > 0) return;
   if ((c.bubbleTimer || 0) > 0) return;
-  const line = pick(metaLines(c, w));
+  const line = originalOwnThought(c, w, { seed: pick(metaLines(c, w)), kind: "fourthwall" });
+  c.thoughtText = line;
   c.bubble = `🧱 ${line}`;
-  c.bubbleTimer = 3.6;
+  c.bubbleTimer = Math.max(3.6, Math.min(5.4, 2.8 + line.length / 48));
   m.metaBubbles += 1;
   m.lastBubbleAt = now;
   if (m.metaBubbles % 3 === 1) {

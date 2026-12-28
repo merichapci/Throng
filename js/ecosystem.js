@@ -7,7 +7,7 @@
 // his own paws and/or directs his builder robot, and journals it with
 // pride. Small life (birds, insects, fish) is ambient world, never
 // companions — the alone experiment is unchanged. No extra cloud calls.
-import { recordInnerEpisode } from "./consciousness.js?v=144";
+import { recordInnerEpisode, originalOwnThought } from "./consciousness.js?v=145";
 
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const arr = (v) => (Array.isArray(v) ? v.filter(isObj) : []);
@@ -798,7 +798,7 @@ export function ecosystemCycle(w, dtRaw, particles = null, now = Date.now()) {
       m.thoughtTimer = 200 + Math.random() * 220;
       if (c.state !== "sleep" && Math.random() < 0.55) {
         const stored = Math.floor(finite(c.home?.storage?.food));
-        c.thoughtText = season.name === "winter"
+        c.thoughtText = originalOwnThought(c, w, { kind: "season", seed: season.name === "winter"
           ? (stored < 3
             ? "Winter berries are scarce. I should forage carefully and make my stored food last."
             : "Winter outside, cosy inside. Past-me stored food, and present-me is grateful.")
@@ -808,7 +808,7 @@ export function ecosystemCycle(w, dtRaw, particles = null, now = Date.now()) {
               ? "Spring growth everywhere. The patches are waking and so am I."
               : e.drought > 45
                 ? "The soil is dry and the river is low. Even summer has hard days; I will drink and rest in shade."
-                : "Summer berries and humming insects. My clearing is generous today.";
+                : "Summer berries and humming insects. My clearing is generous today." });
       }
     }
     repairCycle(c, w, dt, particles);

@@ -1,4 +1,5 @@
 // Deeper learning brain + Terra thinking loop (simulated, internal only).
+import { noteTerraOwnThought } from "./consciousness.js?v=145";
 // One joined loop: predict -> choose -> act -> observe outcome ->
 // assign credit -> update causal/episodic memory -> consolidate or
 // forget -> replan across days -> study with a purpose -> apply it.
@@ -87,7 +88,7 @@ function cleanLoop(oldLoop){
   lesson:terraText(terraRaw.lesson,180),challenge:terraText(terraRaw.challenge,180),
   question:terraText(terraRaw.question,160),planStep:terraText(terraRaw.planStep,160),
   contingency:terraText(terraRaw.contingency,160),planAction:ACTIONS.includes(terraRaw.planAction)?terraRaw.planAction:"",
-  studyTopic:terraText(terraRaw.studyTopic,70),studyTest:terraText(terraRaw.studyTest,180),
+  studyTopic:terraText(terraRaw.studyTopic,70),studyTest:terraText(terraRaw.studyTest,180),thought:terraText(terraRaw.thought,180),
   confidence:clamp(terraRaw.confidence??.5,0,1),updatedAt:Math.max(0,num(terraRaw.updatedAt))};
  return {values,pending:cleanDecision(o.pending),terra,
   trace:(Array.isArray(o.trace)?o.trace:[]).map(cleanDecision).filter(Boolean).slice(-6),
@@ -813,7 +814,8 @@ export function buildTerraReflectionPrompt(c,w,reason="open"){
   "Challenge weak reasoning kindly. Advice only: do not change identity, age, core values, solitude, memory or save.",
   `Trigger ${reason}. ${terraContext(c,w)}`,
   `Recent outcomes ${recent}. Body hunger ${Math.round(num(c?.hunger,50))}, energy ${Math.round(num(c?.energy,50))}; season ${w?.ecosystem?.season||"unknown"}; weather ${w?.environment?.weather||"unknown"}.`,
-  "Reply with JSON only, no markdown: {\"lesson\":\"one grounded lesson\",\"challenge\":\"one weak-reasoning challenge\",\"question\":\"one question to test\",\"planStep\":\"one safe next step\",\"contingency\":\"if it fails\",\"planAction\":\"forage|eat|drink|house|sleep|explore|learn|project|repair|build|play|garden|collect|invent|create|wander\",\"studyTopic\":\"topic\",\"studyTest\":\"small in-world application test\",\"confidence\":0.0}",
+  `Place ${c?.insideHouseId?"inside house":"outside"}; goal ${String(c?.goal||"live well").slice(0,80)}; recent own thoughts to avoid repeating: ${(c?.inner?.ownThoughts?.recent||[]).slice(-5).map(x=>String(x.text||"").slice(0,70)).join(" | ")||"none"}.`,
+  "Reply with JSON only, no markdown: {\"lesson\":\"one grounded lesson\",\"challenge\":\"one weak-reasoning challenge\",\"question\":\"one question to test\",\"planStep\":\"one safe next step\",\"contingency\":\"if it fails\",\"planAction\":\"forage|eat|drink|house|sleep|explore|learn|project|repair|build|play|garden|collect|invent|create|wander\",\"studyTopic\":\"topic\",\"studyTest\":\"small in-world application test\",\"thought\":\"one original first-person thought Tommy might think alone, grounded in the state above, specific, varied tone, no generic stock line\",\"confidence\":0.0}",
  ].join(" ");
  return prompt.replace(/\s+/g," ").slice(0,1400);
 }
@@ -837,6 +839,7 @@ export function applyTerraReflection(c,w,reply,options={}){
   contingency:terraCleanText(parsed.contingency,160,scrub),
   studyTopic:terraCleanText(parsed.studyTopic,70,scrub),
   studyTest:terraCleanText(parsed.studyTest,180,scrub),
+  thought:terraCleanText(parsed.thought,180,scrub),
  };
  if(!clean.lesson&&!clean.challenge&&!clean.planStep)return null;
  const terra=m.loop.terra;
@@ -860,6 +863,7 @@ export function applyTerraReflection(c,w,reply,options={}){
    lastResult:clean.studyTest||`I will test ${clean.studyTopic} by choosing ${terra.planAction} when it is safe.`};
   m.curriculum={...m.curriculum,topic:clean.studyTopic,domain:studyDomain};
  }
+ if(terra.source==="terra"&&clean.thought)noteTerraOwnThought(c,w,clean.thought,nowMs);
  journal(c,`Terra reflection: ${clean.challenge||clean.lesson||clean.planStep}`);
  episode(c,w,`Terra thinking loop: ${clean.lesson||clean.planStep}`,.72);
  return {...terra};
@@ -887,7 +891,7 @@ export function terraFactualReply(c,w){
   (terra.challenge?`It challenged me: ${terra.challenge} `:"")+
   (terra.planStep?`My next step from that reflection is to ${terra.planStep}. `:"")+
   (terra.studyTopic?`I study ${terra.studyTopic} and test it in my world. `:"")+
-  `Terra receives my lessons, plans, uncertainty, outcomes and study in compact form, but its advice can never overwrite my identity, age, core values, solitude or save.`;
+  `Terra also gives me one original thought to surface once in my own bubble, inside the same daily budget. Terra receives my lessons, plans, uncertainty, outcomes and study in compact form, but its advice can never overwrite my identity, age, core values, solitude or save.`;
 }
 
 export function learningFactualReply(c,w,message){

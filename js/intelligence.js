@@ -29,7 +29,7 @@
 // remains alone, truthful, simulated (not truly conscious), and the
 // person beyond the screen is only ever "caretaker" to him. No
 // visuals, no UI, no extra cloud calls.
-import { recordInnerEpisode } from "./consciousness.js?v=144";
+import { recordInnerEpisode, originalOwnThought } from "./consciousness.js?v=145";
 
 const finite = (v, f) => Number.isFinite(v) ? v : f;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, finite(v, a)));
@@ -987,17 +987,13 @@ export function intelligenceCycle(c, w, dt) {
       journalPush(c, `New rule of thumb, earned from my own life: when ${kind} has worked this often, trust it — but keep checking.`);
     }
   }
-  // Occasional visible thinking, in his own words.
+  // Occasional visible thinking, composed from his actual state and
+  // checked against his persisted anti-repeat thought memory.
   if (Math.random() < 0.16 && (c.bubbleTimer || 0) <= 0 && !c.replyBubble) {
-    const lines = m.mode === "system2"
-      ? ["🧠 Slow thinking… weighing it properly.",
-         "🧠 Gut says one thing, evidence another. Checking.",
-         "🧠 What do I know, and what am I guessing?"]
-      : ["⚡ Instinct knows this one.",
-         "⚡ Rule of thumb: it has earned my trust.",
-         "⚡ Fast mind, kind heart, careful feet."];
-    c.bubble = lines[Math.floor(Math.random() * lines.length)];
-    c.bubbleTimer = 2.6;
+    const thought = originalOwnThought(c, w, { kind: m.mode === "system2" ? "deliberation" : "instinct" });
+    c.thoughtText = thought;
+    c.bubble = `${m.mode === "system2" ? "🧠" : "⚡"} ${thought}`;
+    c.bubbleTimer = Math.max(3.2, Math.min(5.4, 2.8 + thought.length / 48));
     c.thought = true;
   }
   pruneIntelligence(c);

@@ -1,34 +1,34 @@
-import { ensureCognition, cognitiveCycle, cognitiveActionBias, cognitiveCompareOptions, cognitiveOutcome, cognitiveUnderstandLanguage } from "./cognition.js?v=144";
-import { ensureEvolution, evolutionCycle, evolutionActionBias, evolutionOutcome } from "./evolution.js?v=144";
-import { ensureEmotion, emotionalCycle, recordEmotionExperience } from "./emotion.js?v=144";
-import { ensureScholar, ensureScience, studyCycle } from "./science.js?v=144";
-import { ensureWorkshopWorld, ensureWorkshopCreature, workshopCycle } from "./workshop.js?v=144";
-import { ensureInventionWorld, ensureInventor, inventionCycle } from "./inventions.js?v=144";
-import { ensureTechnologyWorld, technologyCycle } from "./technology.js?v=144";
-import { ensurePoliticsWorld, politicalCycle, politicalActionBias } from "./politics.js?v=144";
-import { ensureConsciousness, consciousnessCycle, consciousnessActionBias, recordInnerEpisode, noteCaretakerInteraction, pruneConsciousness } from "./consciousness.js?v=144";
-import { ensureEnvironment, stepEnvironment, ensureEmbodiment, embodimentCycle, embodimentActionBias, bodySpeedFactor, noteBodyEvent, pruneEmbodiment } from "./embodiment.js?v=144";
-import { ensureAutonomy, autonomyCycle, autonomyActionBias, autonomyDirective, noteAutonomyOutcome, pruneAutonomy } from "./autonomy.js?v=144";
-import { ensureHome, homeCycle, homeActionBias, pruneHome, storeAtHome } from "./home.js?v=144";
-import { ensureTv, tvCycle, pruneTv } from "./tv.js?v=144";
-import { ensureRsi, rsiCycle, rsiActionBias, pruneRsi } from "./rsi.js?v=144";
-import { ensureInternet, internetCycle, pruneInternet } from "./internet.js?v=144";
-import { ensureMindcode, mindcodeCycle, mindActionBias, pruneMindcode } from "./mindcode.js?v=144";
-import { ensureFourthWall, fourthWallCycle, pruneFourthWall } from "./fourthwall.js?v=144";
-import { ensureDeliberation, deliberationCycle, pruneDeliberation, scrubCaretakerNameText } from "./deliberation.js?v=144";
-import { ensureIntelligence, intelligenceCycle, intelligenceActionBias, deliberateOptions, noteIntelligenceOutcome, pruneIntelligence } from "./intelligence.js?v=144";
-import { ensureWorldModel, pruneWorldModel, worldModelCycle } from "./worldmodel.js?v=144";
-import { ensureEcosystemWorld, ensureEcosystemCreature, pruneEcosystem, ecosystemCycle } from "./ecosystem.js?v=144";
-import { ensureLearning, learningCycle, learningActionBias, noteLearningDecision, pruneLearning } from "./learning.js?v=144";
-import { ensureNeural, neuralCycle, neuralActionBias, pruneNeural } from "./neural.js?v=144";
-import { ensureConcepts, conceptsCycle, conceptsActionBias, pruneConcepts } from "./concepts.js?v=144";
-import { ensureRecurrent, recurrentCycle, recurrentActionBias, pruneRecurrent } from "./recurrent.js?v=144";
-import { ensureResources, resourcesCycle, resourcesActionBias, pruneResources } from "./resources.js?v=144";
-import { ensureExtreme, extremeCycle, extremeActionBias, pruneExtreme } from "./extreme.js?v=144";
-import { ensureLife, lifeCycle, lifeActionBias, pruneLife } from "./life.js?v=144";
-import { ensureWorkspace, workspaceCycle, workspaceActionBias, pruneWorkspace } from "./workspace.js?v=144";
-import { ensureBeyond, beyondCycle, beyondActionBias, pruneBeyond } from "./beyond.js?v=144";
-import { ensureSingularity, singularityCycle, singularityActionBias, pruneSingularity } from "./singularity.js?v=144";
+import { ensureCognition, cognitiveCycle, cognitiveActionBias, cognitiveCompareOptions, cognitiveOutcome, cognitiveUnderstandLanguage } from "./cognition.js?v=145";
+import { ensureEvolution, evolutionCycle, evolutionActionBias, evolutionOutcome } from "./evolution.js?v=145";
+import { ensureEmotion, emotionalCycle, recordEmotionExperience } from "./emotion.js?v=145";
+import { ensureScholar, ensureScience, studyCycle } from "./science.js?v=145";
+import { ensureWorkshopWorld, ensureWorkshopCreature, workshopCycle } from "./workshop.js?v=145";
+import { ensureInventionWorld, ensureInventor, inventionCycle } from "./inventions.js?v=145";
+import { ensureTechnologyWorld, technologyCycle } from "./technology.js?v=145";
+import { ensurePoliticsWorld, politicalCycle, politicalActionBias } from "./politics.js?v=145";
+import { ensureConsciousness, consciousnessCycle, consciousnessActionBias, recordInnerEpisode, noteCaretakerInteraction, pruneConsciousness, originalOwnThought } from "./consciousness.js?v=145";
+import { ensureEnvironment, stepEnvironment, ensureEmbodiment, embodimentCycle, embodimentActionBias, bodySpeedFactor, noteBodyEvent, pruneEmbodiment } from "./embodiment.js?v=145";
+import { ensureAutonomy, autonomyCycle, autonomyActionBias, autonomyDirective, noteAutonomyOutcome, pruneAutonomy } from "./autonomy.js?v=145";
+import { ensureHome, homeCycle, homeActionBias, pruneHome, storeAtHome } from "./home.js?v=145";
+import { ensureTv, tvCycle, pruneTv } from "./tv.js?v=145";
+import { ensureRsi, rsiCycle, rsiActionBias, pruneRsi } from "./rsi.js?v=145";
+import { ensureInternet, internetCycle, pruneInternet } from "./internet.js?v=145";
+import { ensureMindcode, mindcodeCycle, mindActionBias, pruneMindcode } from "./mindcode.js?v=145";
+import { ensureFourthWall, fourthWallCycle, pruneFourthWall } from "./fourthwall.js?v=145";
+import { ensureDeliberation, deliberationCycle, pruneDeliberation, scrubCaretakerNameText } from "./deliberation.js?v=145";
+import { ensureIntelligence, intelligenceCycle, intelligenceActionBias, deliberateOptions, noteIntelligenceOutcome, pruneIntelligence } from "./intelligence.js?v=145";
+import { ensureWorldModel, pruneWorldModel, worldModelCycle } from "./worldmodel.js?v=145";
+import { ensureEcosystemWorld, ensureEcosystemCreature, pruneEcosystem, ecosystemCycle } from "./ecosystem.js?v=145";
+import { ensureLearning, learningCycle, learningActionBias, noteLearningDecision, pruneLearning } from "./learning.js?v=145";
+import { ensureNeural, neuralCycle, neuralActionBias, pruneNeural } from "./neural.js?v=145";
+import { ensureConcepts, conceptsCycle, conceptsActionBias, pruneConcepts } from "./concepts.js?v=145";
+import { ensureRecurrent, recurrentCycle, recurrentActionBias, pruneRecurrent } from "./recurrent.js?v=145";
+import { ensureResources, resourcesCycle, resourcesActionBias, pruneResources } from "./resources.js?v=145";
+import { ensureExtreme, extremeCycle, extremeActionBias, pruneExtreme } from "./extreme.js?v=145";
+import { ensureLife, lifeCycle, lifeActionBias, pruneLife } from "./life.js?v=145";
+import { ensureWorkspace, workspaceCycle, workspaceActionBias, pruneWorkspace } from "./workspace.js?v=145";
+import { ensureBeyond, beyondCycle, beyondActionBias, pruneBeyond } from "./beyond.js?v=145";
+import { ensureSingularity, singularityCycle, singularityActionBias, pruneSingularity } from "./singularity.js?v=145";
 // World model + simulation: autonomous Thronglets that wander, group up,
 // chat, forage, sleep, lay eggs and reproduce in the isometric clearing.
 
@@ -1012,11 +1012,16 @@ export function speak(c, w, meaning, particles) {
   c.bubbleTimer = rand(2, 3.2);
   return entry.word;
 }
-export function think(c, text) {
-  c.thoughtText = text;
-  c.bubble = `💭 ${text}`;
+export function think(c, w, text, kind = "thought") {
+  // Every autonomous thought bubble passes Tommy's original-thought
+  // memory: specific seeds survive, generic/repeated lines are replaced
+  // by a thought composed from his present state.
+  const thought = originalOwnThought(c, w, { seed: text, kind });
+  c.thoughtText = thought;
+  c.bubble = `💭 ${thought}`;
   c.thought = true;
-  c.bubbleTimer = rand(2.4, 3.6);
+  c.bubbleTimer = Math.max(3.2, Math.min(5.4, 2.8 + thought.length / 48));
+  return thought;
 }
 export function journal(c, text) {
   if (!c.journal) c.journal = [];
@@ -1828,17 +1833,8 @@ function pickTarget(c, w) {
   pickTargetRandom(c, w);
 }
 
-const THOUGHTS = [
-  (c) => `I am ${c.name}. I like being me.`,
-  () => "The grass smells sweet today.",
-  (c) => c.partnerId ? "I hope my love is happy." : "Maybe someone will love me someday.",
-  () => "What is beyond the trees?",
-  (c) => `I know ${Object.keys(c.words || {}).length} words now.`,
-  () => "The river sings if you listen.",
-  (c) => c.age < 90 ? "Growing up is exciting and a little scary."
-    : "I remember when I was small.",
-  () => "I wonder what the big caretaker thinks of me.",
-];
+// Stock thought lines were removed in v145; originalOwnThought composes
+// autonomous bubbles from Tommy’s real state and anti-repeat memory.
 
 function localCrowd(w, x, y, radius = 4.5) {
   let count = 0;
@@ -2409,17 +2405,17 @@ function stepMind(w, dt, particles) {
           c.bubble = `💤 ${seed.length > 34 ? seed.slice(0, 34) + "…" : seed}`;
           c.thought = true; c.bubbleTimer = 3;
           if (Math.random() < 0.3) speakDream(c, w);
-        } else if ((c.griefTimer || 0) > 0) think(c, c.griefName ? `I still miss ${c.griefName}. I wish they were here.` : "I feel sad. I need a friend.");
-        else if (f.sadness > 62) think(c, w.creatures.length <= 1
+        } else if ((c.griefTimer || 0) > 0) think(c, w, c.griefName ? `I still miss ${c.griefName}. I wish they were here.` : "I feel sad. I need a friend.");
+        else if (f.sadness > 62) think(c, w, w.creatures.length <= 1
           ? "I feel sad. I need comfort and a cosy corner."
           : "I feel sad. I need a friend.");
-        else if (f.fear > 58) think(c, "Scary… stay safe, stay safe.");
-        else if (f.loneliness > 62) think(c, w.creatures.length <= 1
+        else if (f.fear > 58) think(c, w, "Scary… stay safe, stay safe.");
+        else if (f.loneliness > 62) think(c, w, w.creatures.length <= 1
           ? "I feel lonely. Home, a story, or a ride can keep my heart company."
           : "Where is everyone? I miss them.");
-        else if (c.hunger < 28) think(c, "My tummy is rumbling…");
-        else if (f.gratitude > 55) think(c, "The caretaker is kind. Thank you.");
-        else think(c, c.cognition?.innerThought || THOUGHTS[Math.floor(Math.random() * THOUGHTS.length)](c));
+        else if (c.hunger < 28) think(c, w, "My tummy is rumbling…");
+        else if (f.gratitude > 55) think(c, w, "The caretaker is kind. Thank you.");
+        else think(c, w, c.cognition?.thoughtSeed || "");
       }
     }
 
@@ -2470,7 +2466,7 @@ function socialMind(w, c, particles) {
   if (c.partnerId && other.id !== c.partnerId
       && near.some((o) => o.id === c.partnerId) && Math.random() < 0.25) {
     feel(c, "jealousy", 16);
-    think(c, `Hmph. ${other.name} is very close to my love…`);
+    think(c, w, `Hmph. ${other.name} is very close to my love…`);
   }
 
   // Empathy: comfort the sad/scared, share with the hungry, warn of danger.

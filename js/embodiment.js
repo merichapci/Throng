@@ -3,8 +3,8 @@
 // perceives only what is within range; his body state feeds back into
 // mood, drives and choices. This simulates a felt body — it is not a
 // claim of real sensation or consciousness. No extra cloud calls.
-import { recordInnerEpisode } from "./consciousness.js?v=144";
-import { seasonForDate, pickSeasonalWeather } from "./ecosystem.js?v=144";
+import { recordInnerEpisode, originalOwnThought } from "./consciousness.js?v=145";
+import { seasonForDate, pickSeasonalWeather } from "./ecosystem.js?v=145";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, fallback) => Number.isFinite(v) ? v : fallback;
@@ -833,9 +833,11 @@ function noteSensoryEvent(c, w, m, text, valence, salience, startle = false) {
   }
   m.attention.startleTimer = startle ? 2.5 : m.attention.startleTimer;
   m.attention.earPerkTimer = Math.max(m.attention.earPerkTimer || 0, 3);
-  if (c.state !== "sleep" && !(c.replyBubbleTimer > 0)) {
-    c.thoughtText = clean;
-    if ((c.bubbleTimer || 0) <= 0) { c.bubble = `💭 ${clean}`; c.thought = true; c.bubbleTimer = 3.4; }
+  if (c.state !== "sleep" && !(c.replyBubbleTimer > 0) && (c.bubbleTimer || 0) <= 0) {
+    const thought = originalOwnThought(c, w, { seed: clean, kind: "senses" });
+    c.thoughtText = thought;
+    c.bubble = `💭 ${thought}`; c.thought = true;
+    c.bubbleTimer = Math.max(3.2, Math.min(5.4, 2.8 + thought.length / 48));
   }
   recordInnerEpisode(c, w, "senses", clean, valence, salience);
 }
