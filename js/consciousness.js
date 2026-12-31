@@ -2,12 +2,13 @@
 // thoughts, episodic memory, self-model, dreams, reflection, theory of
 // mind and narrative identity. This is a simulation of an inner life,
 // not real consciousness. Everything runs locally; no extra cloud calls.
-import { nervousThoughtBias, nervousSummary } from "./neural.js?v=156";
-import { identityThoughtFacts } from "./identity.js?v=156";
-import { selfhoodThoughtFacts } from "./selfhood.js?v=156";
-import { soulThoughtFacts } from "./soul.js?v=156";
-import { deepMindThoughtFacts } from "./deepmind.js?v=156";
-import { curiosityThoughtFacts } from "./curiosity.js?v=156";
+import { nervousThoughtBias, nervousSummary } from "./neural.js?v=157";
+import { identityThoughtFacts } from "./identity.js?v=157";
+import { selfhoodThoughtFacts } from "./selfhood.js?v=157";
+import { soulThoughtFacts } from "./soul.js?v=157";
+import { deepMindThoughtFacts } from "./deepmind.js?v=157";
+import { curiosityThoughtFacts } from "./curiosity.js?v=157";
+import { alifeThoughtFacts } from "./alife.js?v=157";
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
@@ -740,6 +741,7 @@ function ownThoughtCandidates(c, w, m, d, f) {
   try { for (const fact of soulThoughtFacts(c, w)) add(fact.kind, fact.weight, fact.text); } catch {}
   try { for (const fact of deepMindThoughtFacts(c, w)) add(fact.kind, fact.weight, fact.text); } catch {}
   try { for (const fact of curiosityThoughtFacts(c, w)) add(fact.kind, fact.weight, fact.text); } catch {}
+  try { for (const fact of alifeThoughtFacts(c, w)) add(fact.kind, fact.weight, fact.text); } catch {}
   add("opinion", 1.8,
     `I think a good day is not one where nothing went wrong; it is one where I noticed, adapted and stayed kind`,
     `Curiosity without care is just wandering. Care without curiosity is a cage. I want both, in that order on brave days`);

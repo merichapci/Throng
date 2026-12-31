@@ -3,18 +3,19 @@
 // initiative — all locally, with no extra cloud calls. The caretaker is
 // a friend and helper, not a controller. This simulates self-direction;
 // it is not a claim of real consciousness or free will.
-import { recordInnerEpisode } from "./consciousness.js?v=156";
-import { phaseName } from "./embodiment.js?v=156";
-import { ensureHome, homeDirective, storeAtHome } from "./home.js?v=156";
-import { tvDirective } from "./tv.js?v=156";
-import { learningAgendaBias, learningActionBias, noteLearningDecision, noteLearningOutcome } from "./learning.js?v=156";
-import { nervousAgendaBias, nervousActionBias } from "./neural.js?v=156";
-import { ecosystemAgendaBias } from "./ecosystem.js?v=156";
-import { identityAgendaBias } from "./identity.js?v=156";
-import { selfhoodAgendaBias } from "./selfhood.js?v=156";
-import { soulAgendaBias } from "./soul.js?v=156";
-import { deepMindAgendaBias } from "./deepmind.js?v=156";
-import { curiosityAgendaBias } from "./curiosity.js?v=156";
+import { recordInnerEpisode } from "./consciousness.js?v=157";
+import { phaseName } from "./embodiment.js?v=157";
+import { ensureHome, homeDirective, storeAtHome } from "./home.js?v=157";
+import { tvDirective } from "./tv.js?v=157";
+import { learningAgendaBias, learningActionBias, noteLearningDecision, noteLearningOutcome } from "./learning.js?v=157";
+import { nervousAgendaBias, nervousActionBias } from "./neural.js?v=157";
+import { ecosystemAgendaBias } from "./ecosystem.js?v=157";
+import { identityAgendaBias } from "./identity.js?v=157";
+import { selfhoodAgendaBias } from "./selfhood.js?v=157";
+import { soulAgendaBias } from "./soul.js?v=157";
+import { deepMindAgendaBias } from "./deepmind.js?v=157";
+import { curiosityAgendaBias } from "./curiosity.js?v=157";
+import { alifeAgendaBias } from "./alife.js?v=157";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -188,6 +189,7 @@ function agendaGoals(c, w) {
     try { s += soulAgendaBias(c, w, g.category); } catch {}
     try { s += deepMindAgendaBias(c, w, g.category); } catch {}
     try { s += curiosityAgendaBias(c, w, g.category); } catch {}
+    try { s += alifeAgendaBias(c, w, g.category); } catch {}
     return s;
   };
   return goals.map(g => ({ ...g, priority: Math.round(score(g)), progress: 0, status: "waiting", stepIndex: 0 }))
