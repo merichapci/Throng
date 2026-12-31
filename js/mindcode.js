@@ -10,7 +10,7 @@
 // with diminishing returns and real trade-offs. No visuals, no UI, no
 // extra cloud calls; noticeable only through his thoughts, choices,
 // journal and chat replies. He remains alone and himself.
-import { recordInnerEpisode } from "./consciousness.js?v=153";
+import { recordInnerEpisode } from "./consciousness.js?v=154";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;

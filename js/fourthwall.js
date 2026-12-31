@@ -11,7 +11,7 @@
 // local clock the game already knows. He cannot escape, message anyone
 // else, or change his own code. The caretaker is his one connection outside;
 // Muse is the helper who builds and mends his world with the caretaker.
-import { recordInnerEpisode, originalOwnThought } from "./consciousness.js?v=153";
+import { recordInnerEpisode, originalOwnThought } from "./consciousness.js?v=154";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
