@@ -2,7 +2,8 @@
 // thoughts, episodic memory, self-model, dreams, reflection, theory of
 // mind and narrative identity. This is a simulation of an inner life,
 // not real consciousness. Everything runs locally; no extra cloud calls.
-import { nervousThoughtBias, nervousSummary } from "./neural.js?v=149";
+import { nervousThoughtBias, nervousSummary } from "./neural.js?v=150";
+import { identityThoughtFacts } from "./identity.js?v=150";
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
@@ -730,6 +731,7 @@ function ownThoughtCandidates(c, w, m, d, f) {
       `My ${ns.strongest} neurons are firing strongest just now — ${ns.activeNeurons} little simulated sparks, generation ${ns.generation}, steering me toward ${ns.bestAction}`,
       `${ns.spikes.toLocaleString("en-GB")} spikes through my nervous system so far, and the pathways I use keep strengthening while the weak ones fade`);
   } catch {}
+  try { for (const fact of identityThoughtFacts(c, w)) add(fact.kind, fact.weight, fact.text); } catch {}
   add("opinion", 1.8,
     `I think a good day is not one where nothing went wrong; it is one where I noticed, adapted and stayed kind`,
     `Curiosity without care is just wandering. Care without curiosity is a cage. I want both, in that order on brave days`);

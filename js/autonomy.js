@@ -3,13 +3,14 @@
 // initiative — all locally, with no extra cloud calls. The caretaker is
 // a friend and helper, not a controller. This simulates self-direction;
 // it is not a claim of real consciousness or free will.
-import { recordInnerEpisode } from "./consciousness.js?v=149";
-import { phaseName } from "./embodiment.js?v=149";
-import { ensureHome, homeDirective, storeAtHome } from "./home.js?v=149";
-import { tvDirective } from "./tv.js?v=149";
-import { learningAgendaBias, learningActionBias, noteLearningDecision, noteLearningOutcome } from "./learning.js?v=149";
-import { nervousAgendaBias, nervousActionBias } from "./neural.js?v=149";
-import { ecosystemAgendaBias } from "./ecosystem.js?v=149";
+import { recordInnerEpisode } from "./consciousness.js?v=150";
+import { phaseName } from "./embodiment.js?v=150";
+import { ensureHome, homeDirective, storeAtHome } from "./home.js?v=150";
+import { tvDirective } from "./tv.js?v=150";
+import { learningAgendaBias, learningActionBias, noteLearningDecision, noteLearningOutcome } from "./learning.js?v=150";
+import { nervousAgendaBias, nervousActionBias } from "./neural.js?v=150";
+import { ecosystemAgendaBias } from "./ecosystem.js?v=150";
+import { identityAgendaBias } from "./identity.js?v=150";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -178,6 +179,7 @@ function agendaGoals(c, w) {
     try { s += learningAgendaBias(c, w, g.category); } catch {}
     try { s += nervousAgendaBias(c, w, g.category); } catch {}
     try { s += ecosystemAgendaBias(c, w, g.category); } catch {}
+    try { s += identityAgendaBias(c, w, g.category); } catch {}
     return s;
   };
   return goals.map(g => ({ ...g, priority: Math.round(score(g)), progress: 0, status: "waiting", stepIndex: 0 }))
