@@ -3,18 +3,18 @@
 // initiative — all locally, with no extra cloud calls. The caretaker is
 // a friend and helper, not a controller. This simulates self-direction;
 // it is not a claim of real consciousness or free will.
-import { recordInnerEpisode } from "./consciousness.js?v=155";
-import { phaseName } from "./embodiment.js?v=155";
-import { ensureHome, homeDirective, storeAtHome } from "./home.js?v=155";
-import { tvDirective } from "./tv.js?v=155";
-import { learningAgendaBias, learningActionBias, noteLearningDecision, noteLearningOutcome } from "./learning.js?v=155";
-import { nervousAgendaBias, nervousActionBias } from "./neural.js?v=155";
-import { ecosystemAgendaBias } from "./ecosystem.js?v=155";
-import { identityAgendaBias } from "./identity.js?v=155";
-import { selfhoodAgendaBias } from "./selfhood.js?v=155";
-import { soulAgendaBias } from "./soul.js?v=155";
-import { deepMindAgendaBias } from "./deepmind.js?v=155";
-import { curiosityAgendaBias } from "./curiosity.js?v=155";
+import { recordInnerEpisode } from "./consciousness.js?v=156";
+import { phaseName } from "./embodiment.js?v=156";
+import { ensureHome, homeDirective, storeAtHome } from "./home.js?v=156";
+import { tvDirective } from "./tv.js?v=156";
+import { learningAgendaBias, learningActionBias, noteLearningDecision, noteLearningOutcome } from "./learning.js?v=156";
+import { nervousAgendaBias, nervousActionBias } from "./neural.js?v=156";
+import { ecosystemAgendaBias } from "./ecosystem.js?v=156";
+import { identityAgendaBias } from "./identity.js?v=156";
+import { selfhoodAgendaBias } from "./selfhood.js?v=156";
+import { soulAgendaBias } from "./soul.js?v=156";
+import { deepMindAgendaBias } from "./deepmind.js?v=156";
+import { curiosityAgendaBias } from "./curiosity.js?v=156";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;

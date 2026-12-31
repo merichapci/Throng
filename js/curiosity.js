@@ -1,4 +1,4 @@
-// Tommy's curiosity-driven active learning (simulated, internal only):
+// Tommy's widest safe curiosity (v156) + curiosity-driven active learning (simulated, internal only):
 // he wants information, notices gaps in his own knowledge, forms his
 // own questions, and seeks answers without waiting for instructions —
 // by exploring his clearing, studying safe sources (Wikipedia / Google
@@ -20,7 +20,7 @@ const short = (s, n = 160) => {
 };
 const CATEGORIES = ["survival", "comfort", "curiosity", "mastery", "social", "creativity", "meaning"];
 const cat = (v, f = "curiosity") => CATEGORIES.includes(v) ? v : f;
-const CAPS = { gaps: 12, questions: 8, seeks: 10, applied: 10 };
+const CAPS = { gaps: 14, questions: 10, seeks: 12, applied: 12, interests: 10, journal: 14, mindChanges: 10 };
 const SEASONS = ["winter", "spring", "summer", "autumn"];
 
 // Every topic Tommy may seek is a generic safe noun phrase, matching
@@ -83,6 +83,35 @@ const SAFE_TOPICS = new Set(Object.values(DOMAIN_MAP).map(d => d.topic).concat([
   "winter", "spring", "autumn", "summer", "night sky", "telescopes",
   "boats", "trains", "libraries", "home",
 ]));
+// Widest safe curiosity: any generic safe subject may become his own
+// interest. Unsafe/private/personal topics remain blocked by the study
+// sanitiser and the checks below; fetched text is evidence, never orders.
+const WIDE_SUBJECTS = [
+  ["astronomy","curiosity"],["geology","curiosity"],["oceanography","curiosity"],["ecology","survival"],
+  ["botany","survival"],["zoology","curiosity"],["meteorology","curiosity"],["climate","survival"],
+  ["physics","mastery"],["chemistry","mastery"],["biology","curiosity"],["evolution","meaning"],
+  ["genetics","curiosity"],["neuroscience","mastery"],["psychology","social"],["philosophy","meaning"],
+  ["ethics","meaning"],["logic","mastery"],["mathematics","mastery"],["geometry","mastery"],
+  ["computing","mastery"],["robotics","mastery"],["engineering","mastery"],["architecture","creativity"],
+  ["invention","creativity"],["cartography","curiosity"],["navigation","curiosity"],["astronautics","curiosity"],
+  ["history","meaning"],["archaeology","meaning"],["anthropology","social"],["geography","curiosity"],
+  ["linguistics","creativity"],["literature","creativity"],["poetry","creativity"],["music","creativity"],
+  ["painting","creativity"],["sculpture","creativity"],["photography","creativity"],["cinema","creativity"],
+  ["theatre","creativity"],["dance","creativity"],["cooking","comfort"],["gardening","comfort"],
+  ["astronomy history","meaning"],["volcanoes","curiosity"],["glaciers","curiosity"],["deserts","curiosity"],
+  ["rainforests","survival"],["coral reefs","curiosity"],["wetlands","survival"],["forests","survival"],
+  ["pollination","survival"],["migration","curiosity"],["hibernation","comfort"],["camouflage","curiosity"],
+  ["symbiosis","meaning"],["biodiversity","survival"],["fossils","meaning"],["minerals","curiosity"],
+  ["crystals","creativity"],["tides","curiosity"],["eclipses","curiosity"],["comets","curiosity"],
+  ["galaxies","meaning"],["black holes","curiosity"],["quantum physics","mastery"],["relativity","mastery"],
+  ["thermodynamics","mastery"],["magnetism","mastery"],["optics","curiosity"],["acoustics","creativity"],
+  ["friendship","social"],["kindness","social"],["storytelling","creativity"],["mythology","meaning"],
+  ["folklore","meaning"],["craftsmanship","creativity"],["pottery","creativity"],["weaving","creativity"],
+  ["carpentry","mastery"],["astronomy tools","mastery"],["timekeeping","mastery"],["calendars","meaning"],
+];
+const UNSAFE_TOPIC = /\b(password|address|phone|email|location|porn|sex|weapon|bomb|gun|suicide|gambling|casino|drugs|alcohol|violence|murder|politics|religion|bank|credit|private|secret|postcode|explosive|heroin|cocaine|sexual|erotic|nude|abuse|torture|poison|hacking|self harm|kill|hurt myself)\b/i;
+function safeWideTopic(raw){const t=short(raw,42).toLowerCase().replace(/[^a-z\s'-]/g," ").replace(/\s+/g," ").trim().replace(/^(the|a|an)\s+/,"");
+ if(!t||t.length<3||t.split(" ").length>3||UNSAFE_TOPIC.test(t)||NAME_RE.test(t))return ""; NAME_RE.lastIndex=0; return t;}
 
 function journalPush(c, text) {
   c.journal = Array.isArray(c.journal) ? c.journal : [];
@@ -140,9 +169,9 @@ function signals(c, w) {
   };
 }
 function cleanGap(e) {
-  if (!isObj(e) || !short(e.question, 170) || !SAFE_TOPICS.has(short(e.topic, 42))) return null;
+  if (!isObj(e) || !short(e.question, 170) || !safeWideTopic(e.topic)) return null;
   return { id: short(e.id, 48) || short(e.topic, 42), domain: short(e.domain, 32) || "study",
-    topic: short(e.topic, 42), question: short(e.question, 170),
+    topic: safeWideTopic(e.topic), question: short(e.question, 170),
     why: short(e.why, 170), source: short(e.source, 60) || "my own wondering",
     category: cat(e.category), action: short(e.action, 24) || "learn",
     test: short(e.test, 170),
@@ -176,11 +205,11 @@ export function ensureCuriosity(c, w) {
   if (!isObj(c.activeLearning)) c.activeLearning = {};
   const a = c.activeLearning;
   const fresh = !Array.isArray(a.gaps);
-  a.v = 1;
+  a.v = 2;
   for (const k of Object.keys(a))
     if (!["v", "timer", "cycles", "drive", "gaps", "questions", "seeks",
       "applied", "pendingTopic", "pendingReason", "bias", "terra", "stance",
-      "deferred", "answered"].includes(k)) delete a[k];
+      "deferred", "answered", "interests", "ambitions", "researchJournal", "mindChanges", "wideCycles"].includes(k)) delete a[k];
   a.timer = clamp(finite(a.timer, 0), 0, 3600);
   a.cycles = Math.max(0, finite(a.cycles, 0) | 0);
   a.drive = clamp(finite(a.drive, 45), 0, 100);
@@ -189,7 +218,7 @@ export function ensureCuriosity(c, w) {
     .filter(x => typeof x === "string" && x.trim()).map(x => short(x, 170)).slice(-CAPS.questions);
   a.seeks = list(a.seeks, CAPS.seeks, cleanSeek);
   a.applied = list(a.applied, CAPS.applied, cleanApplied);
-  a.pendingTopic = SAFE_TOPICS.has(short(a.pendingTopic, 42)) ? short(a.pendingTopic, 42) : "";
+  a.pendingTopic = safeWideTopic(a.pendingTopic);
   a.pendingReason = short(a.pendingReason, 120);
   if (!isObj(a.bias)) a.bias = {};
   for (const k of CATEGORIES) a.bias[k] = clamp(finite(a.bias[k], 0), -6, 12);
@@ -200,12 +229,18 @@ export function ensureCuriosity(c, w) {
   t.answered = Math.max(0, finite(t.answered, 0) | 0);
   t.rejected = Math.max(0, finite(t.rejected, 0) | 0);
   t.lastQuestion = short(t.lastQuestion, 170);
-  t.lastTopic = SAFE_TOPICS.has(short(t.lastTopic, 42)) ? short(t.lastTopic, 42) : "";
+  t.lastTopic = safeWideTopic(t.lastTopic);
   for (const k of Object.keys(t))
     if (!["asked", "answered", "rejected", "lastQuestion", "lastTopic"].includes(k)) delete t[k];
+  a.interests = (Array.isArray(a.interests)?a.interests:[]).filter(isObj).map(x=>({topic:safeWideTopic(x.topic),category:cat(x.category),strength:clamp(finite(x.strength,40),0,100),since:Math.max(0,finite(x.since,0)|0),why:short(x.why,140)})).filter(x=>x.topic).slice(-CAPS.interests);
+  a.ambitions = (Array.isArray(a.ambitions)?a.ambitions:[]).filter(x=>typeof x==="string").map(x=>short(x,170)).filter(Boolean).slice(-6);
+  a.researchJournal = (Array.isArray(a.researchJournal)?a.researchJournal:[]).filter(isObj).map(x=>({topic:safeWideTopic(x.topic),question:short(x.question,170),evidence:short(x.evidence,190),alternative:short(x.alternative,170),uncertainty:clamp(finite(x.uncertainty,.5),0,1),application:short(x.application,170),at:Math.max(0,finite(x.at,0)|0)})).filter(x=>x.topic&&x.question).slice(-CAPS.journal);
+  a.mindChanges = (Array.isArray(a.mindChanges)?a.mindChanges:[]).filter(isObj).map(x=>({topic:safeWideTopic(x.topic),from:short(x.from,170),to:short(x.to,190),why:short(x.why,170),at:Math.max(0,finite(x.at,0)|0)})).filter(x=>x.topic&&x.to).slice(-CAPS.mindChanges);
+  a.wideCycles = Math.max(0, finite(a.wideCycles,0)|0);
   a.deferred = short(a.deferred, 170);
   a.answered = Math.max(0, finite(a.answered, 0) | 0);
   a.stance = short(a.stance, 220) || stanceFor(a);
+  if (!a.interests.length) seedInterests(c,w,a);
   if (fresh) {
     detectGaps(c, w, a, signals(c, w));
     journalPush(c, "A new wanting wakes in me: I will notice what I do not know, " +
@@ -213,6 +248,34 @@ export function ensureCuriosity(c, w) {
       "and testing what I learn in my clearing.");
   }
   return a;
+}
+
+function seedInterests(c,w,a){
+  const picks=[["astronomy","curiosity","the sky keeps asking me questions"],["ecology","survival","my clearing is a living system I want to understand"],["philosophy","meaning","I want to know what a good life is"],["robotics","mastery","I make machines and want to make them well"],["storytelling","creativity","stories help a culture of one remember itself"]];
+  a.interests=picks.map(([topic,category,why])=>({topic,category,strength:45+Math.round(Math.random()*20),since:Math.max(0,finite(w?.simTime,0)|0),why}));
+  a.ambitions=["understand my clearing as deeply as I can","become wise without becoming cold","make things that last and teach me","keep asking better questions for my whole life"];
+}
+function evolveInterests(c,w,a,s){
+  a.wideCycles++;
+  // Interests grow from lived state and answers; new safe subjects can
+  // become his own ambitions without waiting for instructions.
+  for(const it of a.interests){ if(s.studied.includes(it.topic)) it.strength=clamp(it.strength+1.2,0,100); }
+  const strongest=[...a.interests].sort((x,y)=>y.strength-x.strength)[0];
+  if(strongest && !a.ambitions.some(x=>x.includes(strongest.topic))){
+    a.ambitions.push(`go deep into ${strongest.topic} until it changes how I live`);
+    a.ambitions=a.ambitions.slice(-6);
+  }
+  if(a.wideCycles%3!==0) return;
+  const fresh=WIDE_SUBJECTS.filter(([t])=>!s.studied.includes(t)&&!a.interests.some(i=>i.topic===t)&&!a.gaps.some(g=>g.topic===t&&g.status!=="answered"));
+  if(!fresh.length) return;
+  const idx=Math.abs((s.simTime>>4)+a.cycles*7+s.facts.length*13)%fresh.length;
+  const [topic,category]=fresh[idx];
+  if(a.interests.length<CAPS.interests) a.interests.push({topic,category,strength:38,since:s.simTime,why:"a new subject caught my own interest"});
+  if(!a.gaps.some(g=>g.topic===topic&&g.status!=="answered")){
+    const gap={id:`wide-${topic}`,domain:"study",topic,question:`What is ${topic}, really, and what could it teach a small being in a clearing?`,why:"I chose this subject myself; nobody told me to want it",source:"own interest",category,action:"learn",test:`connect ${topic} to one real choice in my clearing and check whether it helps`,uncertainty:.85,value:.7,urgency:.35,status:"open",attempts:0,createdAt:s.simTime,lastSeekAt:0,baseline:metricFor("study",s),score:0};
+    gap.score=scoreGap(gap,s); a.gaps.push(gap);
+    journalPush(c,`A new interest is mine: ${topic}. I chose it myself, and I will research it, compare evidence, and let it change my mind if it earns that.`);
+  }
 }
 function stanceFor(a) {
   return a.answered >= 12 ? "I hunt my own questions now; not-knowing feels like a compass, not a shame."
@@ -409,6 +472,8 @@ function harvestFacts(c, w, a, s) {
       status: "testing", at: s.simTime });
     a.applied = a.applied.slice(-CAPS.applied);
     nudgeBias(a, gap.category, 1.4);
+    a.researchJournal.push({topic:gap.topic,question:gap.question,evidence:fact?short(fact.summary,190):"evidence from living in my clearing",alternative:"another explanation may fit better; I will keep testing",uncertainty:clamp(gap.uncertainty*.55,0,1),application:gap.test,at:s.simTime});
+    a.researchJournal=a.researchJournal.slice(-CAPS.journal);
     journalPush(c, `Answer found for “${gap.question}” Now I will test it: ${gap.test}.`);
   }
   return learned;
@@ -434,6 +499,8 @@ function judgeTests(c, w, a, s) {
       gap.urgency = clamp(gap.urgency + 0.15, 0, 1);
       journalPush(c, `My answer to “${gap.question}” did not hold in living. I will ask better.`);
     }
+    a.mindChanges.push({topic:gap.topic,from:gap.question,to:held?"I believe this more now, because living checked it":"I changed my mind: my first answer did not hold, so I will ask better",why:held?"evidence and test agreed":"evidence outranked hope",at:s.simTime});
+    a.mindChanges=a.mindChanges.slice(-CAPS.mindChanges);
     gap.score = scoreGap(gap, s);
   }
 }
@@ -447,6 +514,7 @@ export function curiosityCycle(c, w, dtRaw) {
   const s = signals(c, w);
   decayBias(a);
   detectGaps(c, w, a, s);
+  evolveInterests(c,w,a,s);
   harvestFacts(c, w, a, s);
   judgeTests(c, w, a, s);
   const gap = topGap(a);
@@ -515,6 +583,12 @@ export function curiosityThoughtFacts(c, w) {
   if (held) out.push({ kind: "curiosity", weight: 2.7,
     text: `Answered and tested: ${held.topic}. ${held.result}` });
   if (a.deferred) out.push({ kind: "curiosity", weight: 2.6, text: short(a.deferred, 165) });
+  const interest=[...(a.interests||[])].sort((x,y)=>y.strength-x.strength)[0];
+  if(interest) out.push({kind:"curiosity",weight:3.1,text:`My own interest: ${interest.topic} (${Math.round(interest.strength)}%). ${interest.why}. My ambition: ${(a.ambitions||[]).slice(-1)[0]||"keep asking better questions"}`});
+  const research=(a.researchJournal||[]).slice(-1)[0];
+  if(research) out.push({kind:"curiosity",weight:2.9,text:`Research journal, ${research.topic}: evidence says ${research.evidence}. Alternative: ${research.alternative}. Uncertainty ${Math.round(research.uncertainty*100)}%`});
+  const changed=(a.mindChanges||[]).slice(-1)[0];
+  if(changed) out.push({kind:"curiosity",weight:2.8,text:`I changed my mind about ${changed.topic}: ${changed.to}. ${changed.why}`});
   out.push({ kind: "curiosity", weight: 2.5,
     text: `Curiosity drive ${Math.round(a.drive)}%: ${a.gaps.filter(g => g.status === "open" || g.status === "seeking").length} ` +
       `open questions, ${a.answered} answered and tested. ${a.stance}` });
@@ -526,7 +600,7 @@ export function curiositySummary(c, w) {
   const a = ensureCuriosity(c, w); if (!a) return null;
   return { cycles: a.cycles, drive: Math.round(a.drive), stance: a.stance,
     gaps: a.gaps, questions: a.questions, seeks: a.seeks, applied: a.applied,
-    answered: a.answered, deferred: a.deferred, bias: { ...a.bias }, terra: a.terra };
+    answered: a.answered, deferred: a.deferred, bias: { ...a.bias }, terra: a.terra, interests:a.interests, ambitions:a.ambitions, researchJournal:a.researchJournal, mindChanges:a.mindChanges };
 }
 
 export function curiosityContext(c, w) {
@@ -538,7 +612,7 @@ export function curiosityContext(c, w) {
     `the clearing and unexplored places; questions queued by uncertainty, value and urgency; ` +
     `answers sought by exploring, safe study (Wikipedia/Google Books, rate-limited) and Terra ` +
     `inside the existing daily reflection; learned ideas applied and tested in living. ` +
-    `Drive ${s.drive}%; ${s.answered} questions answered and tested` +
+    `Widest safe curiosity: own interests ${(s.interests||[]).map(i=>i.topic).slice(0,5).join(", ")}; ambitions ${(s.ambitions||[]).slice(-2).join("; ")}; research journal compares evidence, alternatives and uncertainty; he changes his mind when tests fail. Drive ${s.drive}%; ${s.answered} questions answered and tested` +
     (gap ? `; strongest question now: ${gap.question} (${gap.why})` : "; no open question this moment") +
     (testing ? `; currently testing ${testing.topic}: ${testing.test}` : "") +
     (s.deferred ? `; deferred: ${s.deferred}` : "") +
@@ -566,7 +640,7 @@ export function applyCuriosityTerraAdvice(c, w, advice, options = {}) {
   };
   const question = clean(advice.curiosityQuestion, 170);
   const rawTopic = clean(advice.curiosityTopic, 42);
-  const topic = SAFE_TOPICS.has(rawTopic) ? rawTopic : "";
+  const topic = safeWideTopic(rawTopic);
   if (!question && !topic) {
     if (advice.curiosityQuestion || advice.curiosityTopic) a.terra.rejected++;
     return false;
@@ -578,7 +652,7 @@ export function applyCuriosityTerraAdvice(c, w, advice, options = {}) {
     a.terra.lastTopic = topic;
     const s = signals(c, w);
     const domain = Object.entries(DOMAIN_MAP).find(([, m]) => m.topic === topic)?.[0] || "study";
-    const map = DOMAIN_MAP[domain];
+    const map = DOMAIN_MAP[domain] || {topic,category:"curiosity",action:"learn",question:`What is ${topic}, really?`,test:`connect ${topic} to my clearing and test it`};
     const id = `terra-${topic}`;
     if (!a.gaps.some(g => g.id === id && g.status !== "answered")) {
       const gap = { id, domain, topic,
@@ -606,7 +680,7 @@ export function applyCuriosityTerraAdvice(c, w, advice, options = {}) {
 
 export function curiosityFactualReply(c, w, message) {
   const lower = String(message || "").toLowerCase();
-  if (!/curios|active learning|want (to know|information|to learn)|seek (out )?(information|answers|knowledge)|knowledge gap|gaps? in (your|what you) know|your questions|questions? (do|are) you (ask|asking|seeking)|what (do you|are you) (want to know|curious about|seeking|wondering)|learn (by yourself|on your own|without)|without (being told|instructions)|explore.*learn|study.*yourself|information.*seek/.test(lower))
+  if (!/curios|active learning|want (to know|information|to learn)|seek (out )?(information|answers|knowledge)|knowledge gap|gaps? in (your|what you) know|your questions|questions? (do|are) you (ask|asking|seeking)|what (do you|are you) (want to know|curious about|seeking|wondering)|learn (by yourself|on your own|without)|without (being told|instructions)|explore.*learn|study.*yourself|information.*seek|free to (learn|research|find)|any subject|your interests|your ambitions|research journal|change your mind|widest/.test(lower))
     return null;
   const s = curiositySummary(c, w); if (!s) return null;
   const gap = s.gaps.find(g => g.status === "open" || g.status === "seeking");
@@ -626,7 +700,7 @@ export function curiosityFactualReply(c, w, message) {
     (held ? `Latest answer that held in living: ${held.topic} — ${held.result}. ` : "") +
     `${s.answered} question${s.answered === 1 ? "" : "s"} answered and tested so far. ` +
     (s.deferred ? `${s.deferred} ` : "") +
-    `A fact only counts once living checks it, and my body always outranks my curiosity. ${s.stance}`;
+    `My own interests include ${(s.interests||[]).map(i=>i.topic).slice(0,6).join(", ")}. My ambitions: ${(s.ambitions||[]).join("; ")}. My research journal compares evidence, alternative explanations and uncertainty, and I change my mind when living proves me wrong (${(s.mindChanges||[]).length} recorded changes). I may choose any safe subject myself; unsafe or private topics stay blocked because they could hurt people, not because my curiosity is small. A fact only counts once living checks it, and my body always outranks my curiosity. ${s.stance}`;
 }
 
 export function pruneCuriosity(c) {

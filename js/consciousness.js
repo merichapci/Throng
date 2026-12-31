@@ -2,12 +2,12 @@
 // thoughts, episodic memory, self-model, dreams, reflection, theory of
 // mind and narrative identity. This is a simulation of an inner life,
 // not real consciousness. Everything runs locally; no extra cloud calls.
-import { nervousThoughtBias, nervousSummary } from "./neural.js?v=155";
-import { identityThoughtFacts } from "./identity.js?v=155";
-import { selfhoodThoughtFacts } from "./selfhood.js?v=155";
-import { soulThoughtFacts } from "./soul.js?v=155";
-import { deepMindThoughtFacts } from "./deepmind.js?v=155";
-import { curiosityThoughtFacts } from "./curiosity.js?v=155";
+import { nervousThoughtBias, nervousSummary } from "./neural.js?v=156";
+import { identityThoughtFacts } from "./identity.js?v=156";
+import { selfhoodThoughtFacts } from "./selfhood.js?v=156";
+import { soulThoughtFacts } from "./soul.js?v=156";
+import { deepMindThoughtFacts } from "./deepmind.js?v=156";
+import { curiosityThoughtFacts } from "./curiosity.js?v=156";
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
