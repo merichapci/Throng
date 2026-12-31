@@ -1,6 +1,7 @@
 // Deeper learning brain + Terra thinking loop (simulated, internal only).
-import { noteTerraOwnThought } from "./consciousness.js?v=154";
-import { deepMindTerraPromptPart, applyDeepMindTerraAdvice } from "./deepmind.js?v=154";
+import { noteTerraOwnThought } from "./consciousness.js?v=155";
+import { deepMindTerraPromptPart, applyDeepMindTerraAdvice } from "./deepmind.js?v=155";
+import { curiosityTerraPromptPart, applyCuriosityTerraAdvice } from "./curiosity.js?v=155";
 // One joined loop: predict -> choose -> act -> observe outcome ->
 // assign credit -> update causal/episodic memory -> consolidate or
 // forget -> replan across days -> study with a purpose -> apply it.
@@ -813,11 +814,12 @@ export function buildTerraReflectionPrompt(c,w,reason="open"){
  const prompt=[
   "Private reflection for Tommy, solitary simulated Thronglet. Caretaker only; no personal name.",
   "Challenge weak reasoning kindly. Advice only: never change identity, age, core, solitude, memory or save.",
-  `Trigger ${reason}. ${terraContext(c,w).slice(0,190)}`,
+  `Trigger ${reason}. ${terraContext(c,w).slice(0,120)}`,
   `Recent outcomes ${recent}. Body hunger ${Math.round(num(c?.hunger,50))}, energy ${Math.round(num(c?.energy,50))}; season ${w?.ecosystem?.season||"unknown"}; weather ${w?.environment?.weather||"unknown"}.`,
   `Place ${c?.insideHouseId?"inside house":"outside"}; goal ${String(c?.goal||"live well").slice(0,55)}; recent own thoughts to avoid repeating: ${(c?.inner?.ownThoughts?.recent||[]).slice(-2).map(x=>String(x.text||"").slice(0,30)).join(" | ")||"none"}.`,
   deepMindTerraPromptPart(c,w),
-  "Reply with JSON only, no markdown: {\"lesson\":\"grounded lesson\",\"challenge\":\"weak-reasoning challenge\",\"question\":\"question to test\",\"planStep\":\"safe next step\",\"contingency\":\"if it fails\",\"planAction\":\"forage|eat|drink|house|sleep|explore|learn|project|repair|play|garden|invent|wander\",\"studyTopic\":\"topic\",\"studyTest\":\"small in-world test\",\"thought\":\"one original grounded first-person thought, varied, no stock line\",\"deepChallenge\":\"challenge a belief/reasoning flaw\",\"beliefTest\":\"falsifiable belief to test\",\"horizonStep\":\"horizon contingency\",\"confidence\":0.0}",
+  curiosityTerraPromptPart(c,w),
+  "Reply with JSON only, no markdown: {\"lesson\":\"grounded lesson\",\"challenge\":\"weak-reasoning challenge\",\"question\":\"question to test\",\"planStep\":\"safe next step\",\"contingency\":\"if it fails\",\"planAction\":\"forage|eat|drink|house|sleep|explore|learn|project|repair|play|garden|invent\",\"studyTopic\":\"topic\",\"studyTest\":\"small in-world test\",\"thought\":\"one original grounded thought\",\"deepChallenge\":\"belief challenge\",\"beliefTest\":\"belief to test\",\"horizonStep\":\"contingency\",\"curiosityQuestion\":\"question to want answered\",\"curiosityTopic\":\"generic safe topic\",\"confidence\":0.0}",
  ].join(" ");
  return prompt.replace(/\s+/g," ").slice(0,1400);
 }
@@ -868,6 +870,7 @@ export function applyTerraReflection(c,w,reply,options={}){
  if(terra.source==="terra"&&clean.thought)noteTerraOwnThought(c,w,clean.thought,nowMs);
  journal(c,`Terra reflection: ${clean.challenge||clean.lesson||clean.planStep}`);
  try{applyDeepMindTerraAdvice(c,w,parsed,{scrub});}catch{}
+ try{applyCuriosityTerraAdvice(c,w,parsed,{scrub});}catch{}
  episode(c,w,`Terra thinking loop: ${clean.lesson||clean.planStep}`,.72);
  return {...terra};
 }
@@ -887,6 +890,8 @@ export function localTerraReflection(c,w,options={}){
   deepChallenge:`Your calibration may lag your confidence about ${s.weakest}; what evidence would prove you wrong?`,
   beliefTest:`small tested lessons about ${s.weakest} beat confident guesses`,
   horizonStep:next?.contingency||"if evidence changes, change the plan",
+  curiosityQuestion:`What do I still not understand about ${s.weakest}, and how could I find out myself?`,
+  curiosityTopic:{weather:"clouds",berries:"berries",body:"sleep",robots:"electricity",season:"seasons",repair:"bridges",home:"gardens",study:"memory"}[s.weakest]||"memory",
   confidence:.45,
  },{...options,source:"local"});
 }
