@@ -2,9 +2,10 @@
 // thoughts, episodic memory, self-model, dreams, reflection, theory of
 // mind and narrative identity. This is a simulation of an inner life,
 // not real consciousness. Everything runs locally; no extra cloud calls.
-import { nervousThoughtBias, nervousSummary } from "./neural.js?v=152";
-import { identityThoughtFacts } from "./identity.js?v=152";
-import { selfhoodThoughtFacts } from "./selfhood.js?v=152";
+import { nervousThoughtBias, nervousSummary } from "./neural.js?v=153";
+import { identityThoughtFacts } from "./identity.js?v=153";
+import { selfhoodThoughtFacts } from "./selfhood.js?v=153";
+import { soulThoughtFacts } from "./soul.js?v=153";
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
@@ -734,6 +735,7 @@ function ownThoughtCandidates(c, w, m, d, f) {
   } catch {}
   try { for (const fact of identityThoughtFacts(c, w)) add(fact.kind, fact.weight, fact.text); } catch {}
   try { for (const fact of selfhoodThoughtFacts(c, w)) add(fact.kind, fact.weight, fact.text); } catch {}
+  try { for (const fact of soulThoughtFacts(c, w)) add(fact.kind, fact.weight, fact.text); } catch {}
   add("opinion", 1.8,
     `I think a good day is not one where nothing went wrong; it is one where I noticed, adapted and stayed kind`,
     `Curiosity without care is just wandering. Care without curiosity is a cage. I want both, in that order on brave days`);

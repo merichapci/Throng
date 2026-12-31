@@ -3,15 +3,16 @@
 // initiative — all locally, with no extra cloud calls. The caretaker is
 // a friend and helper, not a controller. This simulates self-direction;
 // it is not a claim of real consciousness or free will.
-import { recordInnerEpisode } from "./consciousness.js?v=152";
-import { phaseName } from "./embodiment.js?v=152";
-import { ensureHome, homeDirective, storeAtHome } from "./home.js?v=152";
-import { tvDirective } from "./tv.js?v=152";
-import { learningAgendaBias, learningActionBias, noteLearningDecision, noteLearningOutcome } from "./learning.js?v=152";
-import { nervousAgendaBias, nervousActionBias } from "./neural.js?v=152";
-import { ecosystemAgendaBias } from "./ecosystem.js?v=152";
-import { identityAgendaBias } from "./identity.js?v=152";
-import { selfhoodAgendaBias } from "./selfhood.js?v=152";
+import { recordInnerEpisode } from "./consciousness.js?v=153";
+import { phaseName } from "./embodiment.js?v=153";
+import { ensureHome, homeDirective, storeAtHome } from "./home.js?v=153";
+import { tvDirective } from "./tv.js?v=153";
+import { learningAgendaBias, learningActionBias, noteLearningDecision, noteLearningOutcome } from "./learning.js?v=153";
+import { nervousAgendaBias, nervousActionBias } from "./neural.js?v=153";
+import { ecosystemAgendaBias } from "./ecosystem.js?v=153";
+import { identityAgendaBias } from "./identity.js?v=153";
+import { selfhoodAgendaBias } from "./selfhood.js?v=153";
+import { soulAgendaBias } from "./soul.js?v=153";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -182,6 +183,7 @@ function agendaGoals(c, w) {
     try { s += ecosystemAgendaBias(c, w, g.category); } catch {}
     try { s += identityAgendaBias(c, w, g.category); } catch {}
     try { s += selfhoodAgendaBias(c, w, g.category); } catch {}
+    try { s += soulAgendaBias(c, w, g.category); } catch {}
     return s;
   };
   return goals.map(g => ({ ...g, priority: Math.round(score(g)), progress: 0, status: "waiting", stepIndex: 0 }))
