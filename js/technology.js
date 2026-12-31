@@ -49,7 +49,12 @@ export function ensureTechnologyWorld(w){
  t.farmTimer=Math.min(17.999,Math.max(0,Number.isFinite(t.farmTimer)?t.farmTimer%18:0));
  t.researchTimer=Math.min(29.999,Math.max(0,Number.isFinite(t.researchTimer)?t.researchTimer%30:0));
  t.robotTimer=Math.min(3600,Math.max(0,Number.isFinite(t.robotTimer)?t.robotTimer:0));
- for(const robot of t.robots){robot.taskTimer=Math.min(3600,Math.max(0,robot.taskTimer||0));robot.work=Math.min(1e9,Math.max(0,robot.work||0));robot.cycles=Math.min(1e9,Math.max(0,Math.floor(robot.cycles||0)));}
+ for(const robot of t.robots){robot.taskTimer=Math.min(3600,Math.max(0,robot.taskTimer||0));robot.work=Math.min(1e9,Math.max(0,robot.work||0));robot.cycles=Math.min(1e9,Math.max(0,Math.floor(robot.cycles||0)));
+  if(!isObj(robot.livingSkill))robot.livingSkill={};
+  for(const k of ["gathering","tending","monitoring","maintenance"])
+   robot.livingSkill[k]=Math.max(0,Math.min(100,Number.isFinite(robot.livingSkill[k])?robot.livingSkill[k]:8));
+  if(typeof robot.livingJob!=="string")robot.livingJob="learning the clearing";
+  robot.jobCycles=Math.max(0,Math.floor(Number.isFinite(robot.jobCycles)?robot.jobCycles:0));}
 
  return t;
 }
@@ -110,6 +115,11 @@ export function technologyCycle(w,dt){
    &&r.task==="collecting"&&r.targetFoodId===food.id))delete food.robotClaimed;
  }
  t.robotTimer+=dt;
+ const living=w.ecosystem?.living||null;
+ const learnJob=(robot,skill,job,amount=dt*0.006)=>{
+   robot.livingSkill[skill]=Math.min(100,(robot.livingSkill[skill]||8)+amount*(1-(robot.livingSkill[skill]||8)/145));
+   robot.livingJob=job;
+ };
  for(const robot of t.robots){
   robot.taskTimer=Math.max(0,(robot.taskTimer||0)-dt);
   if(robot.task==="charging"){
@@ -118,20 +128,47 @@ export function technologyCycle(w,dt){
     robot.targetFoodId=null;}
    robot.tx=12;robot.ty=10;
   } else if(robot.role==="gatherer"){
-   if(robot.task!=="collecting"||robot.taskTimer<=0){
-    // Never strip-mine: leave a reserve for Tommy, stop at materials cap.
-    const reserve=w.ecosystem?.season==="winter"?5:8;
+   const patches=w.ecosystem?.patches||[];
+   const needyPatch=patches.slice().sort((a,b)=>((b.depletion||0)+(100-(b.health||80)))-((a.depletion||0)+(100-(a.health||80))))[0];
+   const patchById=new Map(patches.map(p=>[p.id,p]));
+   if(needyPatch&&((needyPatch.depletion||0)>58||(needyPatch.health||80)<48)&&robot.task!=="collecting"){
+    robot.task="tending";robot.tx=needyPatch.x;robot.ty=needyPatch.y;learnJob(robot,"tending","tending a depleted berry patch");
+    if(Math.hypot(robot.x-robot.tx,robot.y-robot.ty)<0.8){
+     const skill=0.55+(robot.livingSkill.tending||8)/90;
+     needyPatch.tended=Math.min(100,(needyPatch.tended||0)+dt*2.4*skill);
+     needyPatch.health=Math.min(100,(needyPatch.health||80)+dt*0.16*skill);
+     needyPatch.depletion=Math.max(0,(needyPatch.depletion||0)-dt*0.35*skill);
+     needyPatch.pests=Math.max(0,(needyPatch.pests||16)-dt*0.22*skill);
+     robot.work+=dt; if(robot.work>=16){robot.work=0;robot.cycles++;robot.jobCycles++;}
+    }
+   } else if(robot.task!=="collecting"||robot.taskTimer<=0){
+    // Learned restraint: reserve grows in winter / low resilience, and
+    // depleted patches are left alone to recover.
+    const reserve=(w.ecosystem?.season==="winter"?7:8)+((living?.resilience??50)<40?4:0);
     const target=(t.resources.materials>=30||(w.foods||[]).length<=reserve)?null
-     :(w.foods||[]).filter(f=>!f.robotClaimed&&f.x>(f.y-8.6+(Math.floor(f.y/2.2)%2===0?0.85:-0.85))+1.2).sort((a,b)=>Math.hypot(a.x-robot.x,a.y-robot.y)-Math.hypot(b.x-robot.x,b.y-robot.y))[0];
-    if(target){robot.targetFoodId=target.id;target.robotClaimed=robot.id;robot.tx=target.x;robot.ty=target.y;robot.task="collecting";robot.taskTimer=14;}
-    else {robot.tx=8+Math.random()*8;robot.ty=8+Math.random()*8;robot.task="patrolling";robot.taskTimer=4;}
+     :(w.foods||[]).filter(f=>!f.robotClaimed&&f.x>(f.y-8.6+(Math.floor(f.y/2.2)%2===0?0.85:-0.85))+1.2
+       &&((patchById.get(f.patchId)?.depletion||0)<62)).sort((a,b)=>Math.hypot(a.x-robot.x,a.y-robot.y)-Math.hypot(b.x-robot.x,b.y-robot.y))[0];
+    if(target){robot.targetFoodId=target.id;target.robotClaimed=robot.id;robot.tx=target.x;robot.ty=target.y;robot.task="collecting";robot.taskTimer=14;learnJob(robot,"gathering","gathering while leaving a reserve");}
+    else {robot.tx=8+Math.random()*8;robot.ty=8+Math.random()*8;robot.task="patrolling";robot.taskTimer=4;learnJob(robot,"monitoring","checking which patches need rest");}
    }
    if(robot.task==="collecting"&&Math.hypot(robot.x-robot.tx,robot.y-robot.ty)<0.35){
     const index=(w.foods||[]).findIndex(f=>f.id===robot.targetFoodId);
-    if(index>=0){w.foods.splice(index,1);t.resources.foodCollected++;t.resources.materials=Math.min(30,t.resources.materials+0.5);robot.cycles++;}
+    if(index>=0){w.foods.splice(index,1);t.resources.foodCollected++;t.resources.materials=Math.min(30,t.resources.materials+0.5);robot.cycles++;robot.jobCycles++;
+     if(living)living.seedBank=Math.min(100,(living.seedBank||42)+0.4);}
     robot.task="returning";robot.tx=12;robot.ty=10;robot.taskTimer=4;
    }
+  } else if(robot.role==="cleaner"&&living&&(living.leafLitter||0)>52&&!(w.splats||[]).length){
+   const heap=living.interventions?.compostHeap||{x:9.8,y:16.8};
+   robot.task="composting";robot.tx=heap.x;robot.ty=heap.y;learnJob(robot,"tending","turning leaf litter into compost");
+   if(Math.hypot(robot.x-robot.tx,robot.y-robot.ty)<0.9){
+    const skill=0.55+(robot.livingSkill.tending||8)/90;
+    living.leafLitter=Math.max(0,living.leafLitter-dt*0.55*skill);
+    living.nutrients=Math.min(100,(living.nutrients||52)+dt*0.11*skill);
+    living.soilLife=Math.min(100,(living.soilLife||48)+dt*0.09*skill);
+    robot.work+=dt;if(robot.work>=18){robot.work=0;robot.cycles++;robot.jobCycles++;t.resources.cleanups++;}
+   }
   } else if(robot.role==="cleaner"){
+   learnJob(robot,"maintenance",(w.splats||[]).length?"cleaning the clearing":"tidying paths and litter");
    const mark=(w.splats||[]).slice().sort((a,b)=>Math.hypot(a.x-robot.x,a.y-robot.y)-Math.hypot(b.x-robot.x,b.y-robot.y))[0];
    if(mark){robot.tx=mark.x;robot.ty=mark.y;robot.task="cleaning";if(Math.hypot(robot.x-mark.x,robot.y-mark.y)<0.6){mark.age=(mark.age||0)+dt*3;robot.work+=dt;if(mark.age>=12){t.resources.cleanups++;robot.cycles++;}}}
    else {
@@ -144,16 +181,33 @@ export function technologyCycle(w,dt){
     else {robot.tx=10+Math.random()*5;robot.ty=9+Math.random()*5;}
    }
   } else if(robot.role==="researcher"){
-   robot.task="researching";robot.work+=dt;
+   robot.task="researching";robot.work+=dt;learnJob(robot,"monitoring","monitoring soil, river and small life");
+   if(living&&Math.random()<dt*0.02){
+     const keys=Object.keys(living.causal||{});
+     if(keys.length){const k=keys[Math.floor(Math.random()*keys.length)];
+       living.causal[k].confidence=Math.min(1,(living.causal[k].confidence||0.18)+0.0012*(0.5+(robot.livingSkill.monitoring||8)/80));
+       living.causal[k].observations=(living.causal[k].observations||0)+1;}
+     living.forecastSkill=Math.min(100,(living.forecastSkill||35)+0.05);
+   }
    robot.tx=15+Math.sin((w.simTime||0)*0.12)*2;robot.ty=8+Math.cos((w.simTime||0)*0.12)*2;
-   if(robot.work>=45){robot.work-=45;t.resources.research=Math.min(60,t.resources.research+1);robot.cycles++;for(const c of (w.creatures||[])){if(c.scholar&&Number.isFinite(c.scholar.nextStudyAt))c.scholar.nextStudyAt=Math.max(w.simTime||0,c.scholar.nextStudyAt-2);}}
+   if(robot.work>=180){robot.work-=180;t.resources.research=Math.min(60,t.resources.research+1);robot.cycles++;robot.jobCycles++;for(const c of (w.creatures||[])){if(c.scholar&&Number.isFinite(c.scholar.nextStudyAt))c.scholar.nextStudyAt=Math.max(w.simTime||0,c.scholar.nextStudyAt-2);}}
   } else if(robot.task==="repairing"&&robot.repairTargetId){
    // Tommy directed his builder robot to help mend something (v98):
    // go there and work; ecosystemCycle applies the repair itself.
    robot.work+=dt;
    if((robot.condition??86)<45||(robot.energy??80)<=8){robot.repairTargetId="";robot.task="charging";}
+  } else if(robot.role==="builder"&&living&&Object.values(living.interventions||{}).some(v=>v.level>0&&v.condition<68)){
+   const [kind,cur]=Object.entries(living.interventions).filter(([,v])=>v.level>0)
+     .sort((a,b)=>a[1].condition-b[1].condition)[0];
+   robot.task="maintaining";robot.tx=cur.x;robot.ty=cur.y;
+   learnJob(robot,"maintenance",`maintaining the ${kind.replace(/([A-Z])/g," $1").toLowerCase()}`);
+   if(Math.hypot(robot.x-robot.tx,robot.y-robot.ty)<0.9){
+     const skill=0.55+(robot.livingSkill.maintenance||8)/85;
+     cur.condition=Math.min(96,cur.condition+dt*1.15*skill);robot.work+=dt;
+     if(robot.work>=16){robot.work=0;robot.cycles++;robot.jobCycles++;t.resources.builds++;}
+   }
   } else if(robot.role==="builder"){
-   robot.task="constructing";robot.work+=dt;robot.tx=13+Math.sin((w.simTime||0)*0.08)*1.5;robot.ty=7+Math.cos((w.simTime||0)*0.08)*1.5;
+   robot.task="constructing";robot.work+=dt;learnJob(robot,"maintenance","building and maintaining structures");robot.tx=13+Math.sin((w.simTime||0)*0.08)*1.5;robot.ty=7+Math.cos((w.simTime||0)*0.08)*1.5;
    if(robot.work>=45){robot.work-=45;
     // v92: builder landmarks are capped. Existing creations are kept,
     // but new robot-built crates stop spawning once the clearing has

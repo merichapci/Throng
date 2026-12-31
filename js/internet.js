@@ -7,8 +7,8 @@
 // followed. No API keys, no Cloudflare/KV calls, no messaging or posting,
 // no visuals or player UI. He stays alone in his world; this is a small
 // library window, not a door out.
-import { recordInnerEpisode } from "./consciousness.js?v=148";
-import { noteStudyApplication } from "./learning.js?v=148";
+import { recordInnerEpisode } from "./consciousness.js?v=149";
+import { noteStudyApplication } from "./learning.js?v=149";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;

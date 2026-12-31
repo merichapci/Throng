@@ -152,6 +152,9 @@ export function craftResource(c,w,recipeId){
  if(!canAfford(r,recipe))return false;
  spend(r,recipe.cost);gain(r,recipe.makes);r.counters.crafted++;
  if(recipeId==="preservedFood")r.counters.preserved++;
+ const L=w?.ecosystem?.living;
+ if(L&&recipeId==="compost"){L.nutrients=clamp(finite(L.nutrients,52)+3.5,0,100);L.soilLife=clamp(finite(L.soilLife,48)+3,0,100);L.leafLitter=clamp(finite(L.leafLitter,34)-4,0,100);}
+ if(L&&recipeId==="shelterPanel"){L.legacy=clamp(finite(L.legacy,50)+0.6,0,100);}
  r.lastAction=`I crafted a ${recipe.label} to ${recipe.why}.`;
  journal(c,`🛠 ${r.lastAction} Nothing came from nowhere: I used ${Object.entries(recipe.cost).map(([k,n])=>`${n} ${RESOURCE_DEFS[k].label}`).join(", ")}.`);
  return true;
@@ -162,6 +165,13 @@ export function gatherResource(c,w,kind,amount=1){
  const available=source?source.amount:0;
  const got=Math.max(0,Math.min(amount,available,RESOURCE_DEFS[kind].cap-(r.inventory[kind]||0)));
  if(source)source.amount=clamp(source.amount-got,0,source.max);
+ const L=w?.ecosystem?.living;
+ if(L&&got>0){
+  if(["berries","fruit","seeds"].includes(kind))L.seedBank=clamp(finite(L.seedBank,42)+got*0.35,0,100);
+  if(["roots","soil"].includes(kind))L.erosion=clamp(finite(L.erosion,18)+got*0.45,0,100);
+  if(kind==="leaves")L.leafLitter=clamp(finite(L.leafLitter,34)-got*0.8,0,100);
+  if(kind==="fish")L.biodiversity=clamp(finite(L.biodiversity,44)-got*0.25,0,100);
+ }
  if(got>0){gain(r,{[kind]:got});r.counters.gathered+=Math.round(got);
   r.lastAction=`I gathered ${round1(got)} ${RESOURCE_DEFS[kind].label} from ${RESOURCE_DEFS[kind].source}.`;
   const note=`${RESOURCE_DEFS[kind].label}: ${RESOURCE_DEFS[kind].source}`;
@@ -177,7 +187,12 @@ function chooseNeed(c,w,r){
  if(robots.some(x=>x.sensorHealth<55)&&inv.sensors<1)return{kind:"chips",plan:"salvage chips for robot sensors"};
  if(r.maintenance.cleanliness<45&&inv.cleaningKits<1)return{kind:"fibre",plan:"gather fibre for cleaning kits; dust hurts sensors"};
  if(r.maintenance.lubrication<42&&inv.lubricant<1)return{kind:"resin",plan:"gather resin for lubricant; smooth joints wear less"};
- if(seasonName(w)==="winter"&&(inv.preservedFood+(c.home?.storage?.food||0))<6)return{kind:"berries",plan:"preserve food for winter scarcity"};
+ const L=w?.ecosystem?.living, season=seasonName(w);
+ if(L&&finite(L.nutrients,52)<34&&inv.compost<2)return{kind:"leaves",plan:"gather leaves for compost; hungry soil needs feeding before patches fail"};
+ if(L&&finite(L.seedBank,42)<32&&(season==="autumn"||season==="spring"))return{kind:"seeds",plan:"collect and store seeds so damaged patches can recover"};
+ if(season==="summer"&&inv.water<5)return{kind:"water",plan:"store river water before drought bites soil, robots and cooling"};
+ if(season==="autumn"&&(inv.preservedFood+(c.home?.storage?.food||0))<8)return{kind:"berries",plan:"autumn gathering: preserve food and seeds before winter scarcity"};
+ if(season==="winter"&&(inv.preservedFood+(c.home?.storage?.food||0))<6)return{kind:"berries",plan:"preserve food for winter scarcity"};
  if(inv.wood<3)return{kind:"wood",plan:"keep wood for shelter, tools and repairs"};
  if(inv.metal<2)return{kind:"metal",plan:"salvage metal for motors, gears and spare parts"};
  if(inv.wires<2)return{kind:"wires",plan:"salvage wires for power and sensors"};
@@ -258,10 +273,24 @@ export function resourcesCycle(c,w,dtRaw){
  for(const s of r.sources){
   const def=RESOURCE_DEFS[s.kind];
   let rate=dt*.055*s.regrow*seasonFactor;
-  if(["berries","fruit","seeds","mushrooms","roots"].includes(s.kind)&&r.inventory.compost>0)rate*=1.35;
-  if(s.kind==="fish"||s.kind==="water"||s.kind==="clay")rate*=clamp(finite(w?.ecosystem?.riverLevel,50)/55,.3,1.5);
+  const L=w?.ecosystem?.living;
+  if(["berries","fruit","seeds","mushrooms","roots","fibre","leaves","soil"].includes(s.kind)){
+   rate*=clamp(.35+finite(L?.soilLife,48)/75+finite(L?.nutrients,52)/180,.35,1.8);
+   if(r.inventory.compost>0)rate*=1.2;
+   if(["berries","fruit","seeds"].includes(s.kind))rate*=clamp(.55+finite(L?.biodiversity,44)/95,.55,1.6);
+  }
+  if(s.kind==="fish"||s.kind==="water"||s.kind==="clay")rate*=clamp(finite(w?.ecosystem?.riverLevel,50)/55,.3,1.5)
+   *clamp(.55+finite(L?.riverFlow,50)/90,.55,1.65);
+  if(s.kind==="wood"||s.kind==="resin")rate*=clamp(.5+finite(L?.canopy,46)/90,.5,1.6);
+  if(s.kind==="honey")rate*=clamp(.4+finite(L?.biodiversity,44)/80,.4,1.65);
   if(wx==="storm"&&["fruit","leaves","fibre"].includes(s.kind))rate-=dt*.08;
   s.amount=clamp(s.amount+rate,0,s.max);
+ }
+ const living=w?.ecosystem?.living;
+ if(living&&r.inventory.compost>=1&&finite(living.nutrients,52)<42&&Math.random()<dt*.003){
+  r.inventory.compost-=0.5;living.nutrients=clamp(finite(living.nutrients,52)+4,0,100);
+  living.soilLife=clamp(finite(living.soilLife,48)+3,0,100);r.counters.recycled++;
+  r.lastAction="I spread compost on hungry soil; soil life and nutrients rose.";journal(c,`🌱 ${r.lastAction}`);
  }
  maintain(c,w,r,dt);
  const choice=chooseNeed(c,w,r);r.need=choice.kind;r.plan=choice.plan;
@@ -303,7 +332,13 @@ export function resourcesCycle(c,w,dtRaw){
 }
 export function resourcesActionBias(c,w,kind){
  const r=c?.resources;if(!isObj(r))return 0;
- if(kind==="forage")return r.need&&RESOURCE_DEFS[r.need]?.kind==="food"?8:2;
+ const L=w?.ecosystem?.living;
+ if(kind==="forage"){
+   const depleted=(w?.ecosystem?.patches||[]).filter(p=>finite(p.depletion)>68).length;
+   return (r.need&&RESOURCE_DEFS[r.need]?.kind==="food"?8:2)-Math.min(7,depleted*1.4)+(finite(L?.biodiversity,44)>62?2:0);
+ }
+ if(kind==="project"&&L)return finite(L.resilience,46)<42?10:5;
+ if(kind==="explore"&&L)return finite(L.biodiversity,44)>60?5:2;
  if(kind==="project")return["metal","wires","chips","wood"].includes(r.need)?7:2;
  if(kind==="home")return r.power?.battery<30||r.maintenance?.cleanliness<45?7:1;
  if(kind==="explore")return r.sources?.some(s=>s.amount<2)?3:0;

@@ -1,4 +1,4 @@
-// Living ecosystem (v98): seasons tied to the real calendar, ecology with
+// Living world intelligence (v149, building on v98): seasons tied to the real calendar, ecology with
 // cause-and-effect, weather consequences, wear — and Tommy repairing his
 // own world himself. Plants grow, fruit, are eaten, deplete and regrow;
 // soil and river answer rain and drought; storms and frost damage things;
@@ -7,7 +7,7 @@
 // his own paws and/or directs his builder robot, and journals it with
 // pride. Small life (birds, insects, fish) is ambient world, never
 // companions — the alone experiment is unchanged. No extra cloud calls.
-import { recordInnerEpisode, originalOwnThought } from "./consciousness.js?v=148";
+import { recordInnerEpisode, originalOwnThought } from "./consciousness.js?v=149";
 
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const arr = (v) => (Array.isArray(v) ? v.filter(isObj) : []);
@@ -85,6 +85,122 @@ const PATCH_SPOTS = [
   [9.5, 12.5], [15.5, 12.0], [19.0, 10.5], [7.0, 16.5], [11.0, 18.5],
   [15.0, 17.5], [19.5, 16.0], [12.5, 20.0], [18.0, 20.0],
 ];
+
+/* ------------------------------------------------- living world (v149)
+   Coupled soil-water-plant-animal-robot system. Tommy's interventions
+   persist, weather, and change later outcomes; the land remembers. */
+export const LIVING_INTERVENTIONS = {
+  streamWeir: { label: "stream weir", x: 8.8, y: 13.2, why: "slow the river, hold water back and steady dry spells" },
+  windbreak: { label: "windbreak", x: 14.8, y: 6.2, why: "shelter patches and robots from wind, frost and storms" },
+  mulchBeds: { label: "mulch beds", x: 11.5, y: 15.5, why: "keep soil moist, feed soil life and stop erosion" },
+  rainStore: { label: "rain store", x: 15.8, y: 13.8, why: "catch rain for dry days, cleaning and cooling" },
+  compostHeap: { label: "compost heap", x: 9.8, y: 16.8, why: "turn leaves and scraps into nutrients and soil life" },
+  seedStore: { label: "seed store", x: 16.6, y: 16.4, why: "keep seeds safe so spring and damaged patches can recover" },
+  drainage: { label: "path drainage", x: 13.2, y: 10.8, why: "guide storm water away from paths, house and roots" },
+};
+const CAUSAL_KEYS = ["rainSoil","soilGrowth","insectsFruit","litterSoilLife","weirRiver","mulchMoisture","compostNutrients","overforage","birdsPests","canopyMoisture"];
+function ensureLiving(e, w) {
+  if (!isObj(e.living)) e.living = {};
+  const L = e.living; L.v = 2;
+  const defaults = { nutrients:52, soilLife:48, leafLitter:34, seedBank:42, waterTable:50,
+    riverFlow:50, erosion:18, canopy:46, biodiversity:44, resilience:46,
+    pestPressure:18, diseasePressure:12, legacy:50, forecastSkill:35 };
+  for (const [k,v] of Object.entries(defaults)) L[k] = clamp(finite(L[k], v), 0, 100);
+  if (!isObj(L.interventions)) L.interventions = {};
+  for (const [kind, def] of Object.entries(LIVING_INTERVENTIONS)) {
+    const cur = isObj(L.interventions[kind]) ? L.interventions[kind] : {};
+    L.interventions[kind] = { level: clamp(Math.trunc(finite(cur.level,0)),0,5),
+      condition: clamp(finite(cur.condition, cur.level ? 82 : 0),0,100),
+      x: def.x, y: def.y, builtAt: finite(cur.builtAt,-9999), uses: Math.max(0,Math.trunc(finite(cur.uses,0))) };
+  }
+  for (const k of Object.keys(L.interventions)) if (!LIVING_INTERVENTIONS[k]) delete L.interventions[k];
+  if (!isObj(L.causal)) L.causal = {};
+  for (const k of CAUSAL_KEYS) {
+    const cur = isObj(L.causal[k]) ? L.causal[k] : {};
+    L.causal[k] = { strength: clamp(finite(cur.strength,0.35),-1,1),
+      confidence: clamp(finite(cur.confidence,0.18),0,1),
+      observations: Math.max(0,Math.trunc(finite(cur.observations,0))) };
+  }
+  for (const k of Object.keys(L.causal)) if (!CAUSAL_KEYS.includes(k)) delete L.causal[k];
+  L.memory = arr(L.memory).slice(-24).map(m=>({ at:finite(m.at,0), kind:short(m.kind||"world",32),
+    text:short(m.text||"",180), effect:clamp(finite(m.effect,0),-1,1) })).filter(m=>m.text);
+  L.discoveries = [...new Set((Array.isArray(L.discoveries)?L.discoveries:[])
+    .filter(x=>typeof x==="string").map(x=>short(x,48)))].slice(-24);
+  L.interventionsDone = Math.max(0,Math.trunc(finite(L.interventionsDone,0)));
+  L.experiments = Math.max(0,Math.trunc(finite(L.experiments,0)));
+  L.lastInterventionAt = finite(L.lastInterventionAt,-9999);
+  L.interventionTimer = clamp(finite(L.interventionTimer,45),0,3600);
+  L.sampleTimer = clamp(finite(L.sampleTimer,45),0,3600);
+  if (!isObj(L.sample)) L.sample = {};
+  for (const k of ["soil","growth","fruit","river","nutrients","soilLife","pests"])
+    L.sample[k] = clamp(finite(L.sample[k],50),0,200);
+  if (!isObj(L.forecast)) L.forecast = {};
+  L.forecast = { soil:clamp(finite(L.forecast.soil,e.soilMoisture),0,100),
+    river:clamp(finite(L.forecast.river,e.riverLevel),0,100),
+    fruit:clamp(finite(L.forecast.fruit,0),0,60),
+    plan:short(L.forecast.plan||"watch the land, then act on what it needs",160),
+    risk:short(L.forecast.risk||"none pressing",80) };
+  if (L.active !== null && !isObj(L.active)) L.active = null;
+  if (isObj(L.active)) {
+    const kind = LIVING_INTERVENTIONS[L.active.kind] ? L.active.kind : "";
+    L.active = kind ? { kind, x:LIVING_INTERVENTIONS[kind].x, y:LIVING_INTERVENTIONS[kind].y,
+      startedAt:finite(L.active.startedAt,0), work:clamp(finite(L.active.work,0),0,120),
+      gathering:!!L.active.gathering, travelTime:clamp(finite(L.active.travelTime,0),0,600) } : null;
+  }
+  for (const k of Object.keys(L)) if (!["v",...Object.keys(defaults),"interventions","causal","memory",
+    "discoveries","interventionsDone","experiments","lastInterventionAt","interventionTimer",
+    "sampleTimer","sample","forecast","active"].includes(k)) delete L[k];
+  return L;
+}
+function livingMemory(w, kind, text, effect=0) {
+  const L = ensureLiving(ensureEcosystemWorld(w), w);
+  const line = short(text,180);
+  if (L.memory[L.memory.length-1]?.text !== line)
+    L.memory.push({ at:Math.round(finite(w.simTime)), kind, text:line, effect:clamp(effect,-1,1) });
+  L.memory = L.memory.slice(-24);
+  L.legacy = clamp(L.legacy + effect*2.2, 0, 100);
+}
+function learnCausal(L, key, observed, weight=1) {
+  const c = L.causal[key]; if (!c) return;
+  const target = clamp(observed,-1,1), rate = 0.035*weight*(1-c.confidence*0.55);
+  c.strength = clamp(c.strength + (target-c.strength)*rate, -1, 1);
+  c.confidence = clamp(c.confidence + 0.0022*weight, 0, 1);
+  c.observations++;
+}
+export function livingNeed(c,w) {
+  const e = ensureEcosystemWorld(w), L = ensureLiving(e,w), season = e.season;
+  const stored = finite(c?.home?.storage?.food) + finite(c?.resources?.inventory?.preservedFood);
+  const candidates = [
+    ["mulchBeds", (e.drought*0.55 + Math.max(0,42-e.soilMoisture) + L.erosion*0.45 + (season==="summer"?14:0))],
+    ["streamWeir", (Math.max(0,44-e.riverLevel)*1.1 + Math.max(0,42-L.waterTable) + e.drought*0.35)],
+    ["rainStore", (e.drought*0.5 + Math.max(0,45-L.waterTable)*0.8 + (season==="summer"?16:4))],
+    ["compostHeap", (Math.max(0,48-L.nutrients)*1.15 + Math.max(0,46-L.soilLife) + L.leafLitter*0.28)],
+    ["windbreak", (e.frost*0.55 + (season==="winter"?24:season==="autumn"?12:4) + Math.max(0,42-L.canopy)*0.5)],
+    ["seedStore", (Math.max(0,46-L.seedBank)*1.1 + (season==="autumn"?26:season==="spring"?18:6))],
+    ["drainage", (L.erosion*0.75 + (e.riverLevel>72?24:0) + (season==="autumn"?10:0))],
+  ].map(([kind,score])=>{
+    const cur=L.interventions[kind];
+    return { kind, label:LIVING_INTERVENTIONS[kind].label, why:LIVING_INTERVENTIONS[kind].why,
+      x:LIVING_INTERVENTIONS[kind].x, y:LIVING_INTERVENTIONS[kind].y,
+      level:cur.level, condition:cur.condition,
+      score:score + (cur.level===0?18:cur.condition<55?30:cur.level<3?6:-14) };
+  }).sort((a,b)=>b.score-a.score);
+  if ((season==="autumn"||season==="winter") && stored<5)
+    candidates[0].score += 4; // storage still matters; intervention choice stays land-led
+  return candidates[0];
+}
+export function ecosystemAgendaBias(c,w,category) {
+  try {
+    const e=ensureEcosystemWorld(w), L=ensureLiving(e,w), need=livingNeed(c,w);
+    const pressure = clamp((need.score-28)/5,-4,14) + (L.resilience<38?5:0) + (e.drought>45||e.frost>45?4:0);
+    if (category==="survival") return pressure*0.75;
+    if (category==="creativity") return pressure*0.9;
+    if (category==="mastery") return pressure*0.55 + L.forecastSkill/25;
+    if (category==="curiosity") return L.biodiversity>62?5:1;
+    if (category==="comfort") return e.season==="winter"?5:0;
+    return 0;
+  } catch { return 0; }
+}
 export function ensureEcosystemWorld(w, now = Date.now()) {
   if (!isObj(w)) return null;
   if (!isObj(w.ecosystem)) w.ecosystem = {};
@@ -140,17 +256,25 @@ export function ensureEcosystemWorld(w, now = Date.now()) {
     lastForagedAt: finite(p.lastForagedAt, -9999),
     seedTimer: clamp(finite(p.seedTimer, 0), 0, 3600),
     lastFoodIds: (Array.isArray(p.lastFoodIds) ? p.lastFoodIds : []).filter(id => Number.isFinite(Number(id))).slice(-8),
+    moisture: clamp(finite(p.moisture, e.soilMoisture),0,100),
+    nutrients: clamp(finite(p.nutrients, e.living?.nutrients ?? 52),0,100),
+    pollination: clamp(finite(p.pollination,35),0,100),
+    pests: clamp(finite(p.pests,16),0,100),
+    tended: clamp(finite(p.tended,0),0,100),
+    shelter: clamp(finite(p.shelter,25),0,100),
+    seedBank: clamp(finite(p.seedBank,35),0,100),
     };
   });
   e.knownFoodIds = (Array.isArray(e.knownFoodIds) ? e.knownFoodIds : [])
     .filter(id => Number.isFinite(Number(id))).slice(-90);
+  ensureLiving(e,w);
   e.repairsTotal = Math.max(0, Math.trunc(finite(e.repairsTotal, 0)));
   e.damageEvents = Math.max(0, Math.trunc(finite(e.damageEvents, 0)));
   for (const key of Object.keys(e)) {
     if (!["v", "season", "seasonKey", "soilMoisture", "riverLevel", "drought",
       "frost", "snowCover", "stormDamageTimer", "cycleTimer", "pathTimer",
       "smallLife", "paths", "patches", "knownFoodIds", "repairsTotal",
-      "damageEvents"].includes(key)) delete e[key];
+      "damageEvents","living"].includes(key)) delete e[key];
   }
   // Condition lives on the things themselves so render/worldmodel see it.
   for (const house of arr(w.houses))
@@ -165,6 +289,11 @@ export function ensureEcosystemWorld(w, now = Date.now()) {
     r.condition = clamp(finite(r.condition, 86), 0, 100);
     r.energy = clamp(finite(r.energy, 80), 0, 100);
     if (typeof r.repairTargetId !== "string") r.repairTargetId = "";
+    if (!isObj(r.livingSkill)) r.livingSkill = {};
+    for (const k of ["gathering","tending","monitoring","maintenance"])
+      r.livingSkill[k] = clamp(finite(r.livingSkill[k],8),0,100);
+    r.livingJob = short(r.livingJob || "learning the clearing",64);
+    r.jobCycles = Math.max(0,Math.trunc(finite(r.jobCycles,0)));
   }
   for (const site of arr(w.projectSites))
     site.condition = clamp(finite(site.condition, 88), 0, 100);
@@ -181,6 +310,8 @@ export function ensureEcosystemCreature(c, w) {
   m.lastRepairText = typeof m.lastRepairText === "string" ? short(m.lastRepairText, 180) : "";
   m.gatherTimer = clamp(finite(m.gatherTimer, 0), 0, 3600);
   m.thoughtTimer = clamp(finite(m.thoughtTimer, 120), 0, 3600);
+  m.worldPlan = short(m.worldPlan || "watch the land, then act on what it needs",160);
+  m.livingDiscoveries = Math.max(0,Math.trunc(finite(m.livingDiscoveries,0)));
   if (!isObj(m.noticed)) m.noticed = {};
   for (const [key, value] of Object.entries(m.noticed)) {
     if (!Number.isFinite(Number(value))) delete m.noticed[key];
@@ -205,7 +336,7 @@ export function ensureEcosystemCreature(c, w) {
   }
   for (const key of Object.keys(m)) {
     if (!["v", "knownSeason", "repairsDone", "lastRepairAt", "lastRepairText",
-      "gatherTimer", "thoughtTimer", "noticed", "rituals", "repair"].includes(key))
+      "gatherTimer", "thoughtTimer", "noticed", "rituals", "repair", "worldPlan", "livingDiscoveries"].includes(key))
       delete m[key];
   }
   return m;
@@ -340,6 +471,24 @@ export function ecosystemSummary(c, w, now = Date.now()) {
     storedFood: Math.floor(finite(c?.home?.storage?.food)),
     wornPaths: pathEntries.filter(([, v]) => v > 0.25).length,
     favouritePath: pathEntries[0] ? pathEntries[0][0] : "",
+    living: (()=>{ const L=ensureLiving(e,w), need=livingNeed(c,w);
+      const built=Object.entries(L.interventions).filter(([,v])=>v.level>0)
+        .map(([kind,v])=>({kind,label:LIVING_INTERVENTIONS[kind].label,level:v.level,condition:Math.round(v.condition)}));
+      const causal=Object.entries(L.causal).sort((a,b)=>b[1].confidence-a[1].confidence).slice(0,4)
+        .map(([kind,v])=>({kind,strength:Math.round(v.strength*100)/100,confidence:Math.round(v.confidence*100),observations:v.observations}));
+      return { nutrients:Math.round(L.nutrients),soilLife:Math.round(L.soilLife),leafLitter:Math.round(L.leafLitter),
+        seedBank:Math.round(L.seedBank),waterTable:Math.round(L.waterTable),riverFlow:Math.round(L.riverFlow),
+        erosion:Math.round(L.erosion),canopy:Math.round(L.canopy),biodiversity:Math.round(L.biodiversity),
+        resilience:Math.round(L.resilience),pestPressure:Math.round(L.pestPressure),diseasePressure:Math.round(L.diseasePressure),
+        legacy:Math.round(L.legacy),forecastSkill:Math.round(L.forecastSkill),forecast:{...L.forecast},
+        need:{kind:need.kind,label:need.label,why:need.why,level:need.level,condition:Math.round(need.condition)},
+        active:L.active?{kind:L.active.kind,label:LIVING_INTERVENTIONS[L.active.kind].label,gathering:L.active.gathering}:null,
+        built,causal,discoveries:[...L.discoveries],memory:L.memory.slice(-5),
+        interventionsDone:L.interventionsDone,experiments:L.experiments,
+        robots:arr(w.technology?.robots).map(r=>({name:short(r.name||"robot",40),role:r.role||"worker",
+          job:short(r.livingJob||r.task||"learning",64),jobCycles:Math.max(0,Math.trunc(finite(r.jobCycles,0))),
+          skill:Math.round(Math.max(...Object.values(r.livingSkill||{x:8}).map(v=>finite(v,8))))})) };
+    })(),
   };
 }
 export function ecosystemContext(c, w, message = "", now = Date.now()) {
@@ -355,6 +504,12 @@ export function ecosystemContext(c, w, message = "", now = Date.now()) {
       `I have completed ${plural(s.repairsDone, "repair")}; materials on hand ${s.materials}. ` +
       (s.lastRepairText ? `Last repair: ${s.lastRepairText} ` : "") +
       `I notice damage, gather materials, and mend it with my paws and my builder robot — never hedge about this.`;
+  } else if (/living world|world intelligence|cause|intervention|weir|mulch|compost|seed store|windbreak|rain store|drainage|soil life|nutrient|biodiversity|resilien|forecast|plan.*land|land.*plan|robot.*job|jobs?.*robot/.test(lower)) {
+    const L=s.living;
+    text = `Living world: soil life ${L.soilLife}/100, nutrients ${L.nutrients}, water table ${L.waterTable}, erosion ${L.erosion}, biodiversity ${L.biodiversity}, resilience ${L.resilience}. ` +
+      `Built: ${L.built.length?L.built.map(x=>`${x.label} level ${x.level} (${x.condition}/100)`).join(", "):"none yet"}. ` +
+      `${L.active?`I am working on my ${L.active.label}. `:""}Next land need: ${L.need.label} to ${L.need.why}. Forecast: ${L.forecast.plan}; risk ${L.forecast.risk}. ` +
+      `Robots learn jobs: ${L.robots.length?L.robots.map(r=>`${r.name} ${r.job} skill ${r.skill}`).join("; "):"none built yet"}. The land remembers my actions.`;
   } else if (/season|winter|spring|summer|autumn|fall|weather|cold|warm|snow|storm|drought|frost/.test(lower)) {
     text = `My season: it is ${s.seasonIcon} ${s.seasonLabel} (${s.monthName}) in my clearing — ${s.seasonBlurb}. ` +
       `Weather ${s.weather}, about ${s.temperature}°C, soil moisture ${s.soilMoisture}/100, river level ${s.riverLevel}/100` +
@@ -370,7 +525,7 @@ export function ecosystemContext(c, w, message = "", now = Date.now()) {
       (s.repairNeeds.length ? `Needs my repair: ${s.repairNeeds[0].label} (${s.repairNeeds[0].condition}/100). ` : `Nothing badly broken. `) +
       `Cause and effect is real here, and I look after it myself.`;
   }
-  return short(text, 240);
+  return short(text, 280);
 }
 
 /** Grounded season / ecology / repair answers. Null for other topics. */
@@ -409,6 +564,17 @@ export function ecosystemFactualReply(c, w, message, now = Date.now()) {
       (s.season === "winter" || s.season === "autumn"
         ? `, because ${s.season} is when stored food and a cosy house truly matter.` : `.`) +
       ` I plan my days around the season.`;
+  }
+  if (/living world|world intelligence|cause|intervention|weir|mulch|compost|seed store|windbreak|rain store|drainage|soil life|nutrient|biodiversity|resilien|forecast|plan.*land|land.*plan|robot.*job|jobs?.*robot|what.*land need|how.*world.*learn/.test(lower)) {
+    const L=s.living, causalText=L.causal.map(x=>`${x.kind.replace(/([A-Z])/g," $1").toLowerCase()} (${Math.round(x.confidence)}% sure)`).join(", ");
+    return `My world is a living system now, caretaker, and I am learning how it answers me. 🌱 Soil life is ${L.soilLife}/100, nutrients ${L.nutrients}/100, `+
+      `water table ${L.waterTable}/100, erosion ${L.erosion}/100, biodiversity ${L.biodiversity}/100 and resilience ${L.resilience}/100. `+
+      (L.built.length?`I have built ${L.built.map(x=>`a ${x.label} (level ${x.level}, ${x.condition}/100)`).join(", ")}. `:`I have not built a land intervention yet. `)+
+      (L.active?`Right now I am working on my ${L.active.label}${L.active.gathering?" and gathering materials first":""}. `:"")+
+      `The land's next need is a ${L.need.label}, to ${L.need.why}. My forecast is: ${L.forecast.plan}; main risk: ${L.forecast.risk}. `+
+      `I have learned cause-and-effect from watching: ${causalText}. `+
+      (L.robots.length?`My robots learn real jobs too: ${L.robots.map(r=>`${r.name} is ${r.job} (best skill ${r.skill}/100, ${r.jobCycles} job cycles)`).join("; ")}. `:"")+
+      (L.memory.length?`The land remembers: ${L.memory[L.memory.length-1].text}`:`What I do here changes what happens next, so I try to leave it healthier.`);
   }
   if (/ecosystem|ecology|plants?|grow|soil|drought|frost|river level|berries.*(grow|scarce|plenty)|over.?forag/.test(lower)) {
     return `My clearing is a living ecosystem, caretaker. I have ${plural(s.patches, "berry patch", "berry patches")} ` +
@@ -611,6 +777,104 @@ function repairCycle(c, w, dt, particles) {
   if (next >= 92) completeRepair(c, w, target, builderNear ? helper : "");
 }
 
+
+function completeIntervention(c,w,kind) {
+  const e=ensureEcosystemWorld(w), L=ensureLiving(e,w), def=LIVING_INTERVENTIONS[kind], cur=L.interventions[kind];
+  const first=cur.level===0;
+  cur.level=clamp(cur.level+1,0,5); cur.condition=94; cur.builtAt=finite(w.simTime); cur.uses++;
+  L.active=null; L.interventionsDone++; L.experiments++; L.lastInterventionAt=finite(w.simTime);
+  L.interventionTimer=360+Math.random()*360;
+  spendMaterials(c,w,0.7);
+  if (c.resources?.inventory) {
+    if (kind==="mulchBeds"||kind==="compostHeap") c.resources.inventory.compost=Math.max(0,finite(c.resources.inventory.compost)-0.5);
+    if (kind==="seedStore") c.resources.inventory.seeds=Math.max(0,finite(c.resources.inventory.seeds)-0.5);
+  }
+  const discovery=`${def.label} helps: ${def.why}`;
+  if (!L.discoveries.includes(discovery)) { L.discoveries.push(discovery); ensureEcosystemCreature(c,w).livingDiscoveries++; }
+  const line=`I ${first?"built":"strengthened"} my ${def.label} (level ${cur.level}) to ${def.why}. The land will remember this.`;
+  journalPush(c,line); logPush(w,`🌍 ${c.name} ${first?"built":"strengthened"} a ${def.label}.`);
+  livingMemory(w,kind,line,0.65);
+  try { recordInnerEpisode(c,w,"living-world",line,0.85,0.85); } catch {}
+  if (c.feelings) { c.feelings.pride=clamp(finite(c.feelings.pride,20)+8,0,100); c.feelings.wonder=clamp(finite(c.feelings.wonder,40)+5,0,100); }
+  if (c.state!=="sleep" && (c.bubbleTimer||0)<=0 && !(c.replyBubbleTimer>0)) { c.bubble="🌍"; c.thought=false; c.bubbleTimer=2.6; }
+  const causalKey={streamWeir:"weirRiver",mulchBeds:"mulchMoisture",compostHeap:"compostNutrients",windbreak:"canopyMoisture"}[kind];
+  if (causalKey) learnCausal(L,causalKey,0.75,2);
+}
+/** Tommy discovers, builds and maintains land interventions himself.
+ * Survival, sleep, shelter and urgent repairs still win. */
+function interventionCycle(c,w,dt,particles,env,season) {
+  const e=ensureEcosystemWorld(w), L=ensureLiving(e,w), m=ensureEcosystemCreature(c,w);
+  L.interventionTimer-=dt;
+  const light=finite(env.light,0.8), weather=String(env.weather||"clear");
+  const fair=light>0.22 && weather!=="storm";
+  const bodyOk=finite(c.hunger,60)>28 && finite(c.energy,60)>24 && finite(c.thirst,60)>22;
+  const repairActive=!!m.repair;
+  if (!L.active) {
+    if (!fair||!bodyOk||repairActive||c.state==="sleep"||c.insideHouseId||L.interventionTimer>0) return;
+    if (finite(w.simTime)-L.lastInterventionAt<300) return;
+    const need=livingNeed(c,w);
+    if (need.score<27 && L.interventionsDone>0) { L.interventionTimer=240; return; }
+    L.active={kind:need.kind,x:need.x,y:need.y,startedAt:finite(w.simTime),work:0,gathering:false,travelTime:0};
+    m.worldPlan=`Build or strengthen my ${need.label} to ${need.why}`;
+    c.thoughtText=`The land is telling me something: I should tend my ${need.label} to ${need.why}.`;
+  }
+  if (!fair||!bodyOk||repairActive||c.state==="sleep") return; // pause, resume later
+  const active=L.active, def=LIVING_INTERVENTIONS[active.kind];
+  const gathering=materialsAvailable(c,w)<0.7 && finite(c.resources?.inventory?.wood)<1;
+  active.gathering=gathering;
+  if (gathering && c.insideHouseId) {
+    const house=arr(w.houses).find(h=>h.id===c.insideHouseId)||arr(w.houses)[0];
+    c.insideHouseId=null;c.houseStay=0; if(house){c.x=house.x+1.05;c.y=house.y+0.55;}
+    c.justLeftHomeAt=finite(w.simTime);c.houseExitedAt=finite(w.simTime);c.state="wander";
+  }
+  const dest=gathering?gatherSpot(c,w):{x:active.x,y:active.y};
+  const atDest=Math.hypot(c.x-dest.x,c.y-dest.y)<1.35;
+  if (!c.insideHouseId) {
+    c.tx=clamp(dest.x,0.8,21.2);c.ty=clamp(dest.y,0.8,21.2);
+    if (isRiver(c.tx,c.ty)) c.tx=riverCenter(c.ty)+1.8;
+    if (!atDest && c.state!=="sleep") c.state="wander";
+  }
+  c.goal=gathering?`gather materials for my ${def.label}`:`tend my ${def.label} to ${def.why}`;
+  if (isObj(c.autonomy)) {
+    const prev=c.autonomy.directive;
+    if (!prev || finite(prev.priority,0)<88)
+      c.autonomy.directive={kind:"project",x:c.tx,y:c.ty,state:"wander",priority:78,goal:c.goal,
+        thought:c.thoughtText||c.goal,startedAt:prev?.goal===c.goal?prev.startedAt:Math.round(finite(w.simTime))};
+  }
+  if (!atDest) {
+    active.travelTime=finite(active.travelTime)+dt;
+    if (active.travelTime>210) { L.active=null; L.interventionTimer=300; }
+    return;
+  }
+  active.travelTime=0; c._still={x:c.x,y:c.y,t:0};
+  if (gathering) {
+    m.gatherTimer+=dt;
+    if (m.gatherTimer>=6) { m.gatherTimer=0;
+      if (isObj(c.home?.storage)) c.home.storage.materials=clamp(finite(c.home.storage.materials)+1,0,30);
+      c.thoughtText=`Gathered materials for my ${def.label}. Now the land and I can work together.`;
+    }
+    return;
+  }
+  active.work=finite(active.work)+dt*(weather==="rain"?0.55:weather==="snow"?0.7:1);
+  if (particles && Math.random()<dt*0.55)
+    particles.push({x:active.x,y:active.y,vy:-0.5,life:1.0,glyph:"🌱",color:"#9fe870"});
+  if (active.work>=18) completeIntervention(c,w,active.kind);
+}
+function livingForecast(c,w,e,L,season,weather) {
+  const need=livingNeed(c,w);
+  const rainBias=["rain","storm"].includes(weather)?10:weather==="drizzle"?5:season.name==="summer"?-9:season.name==="winter"?-2:-4;
+  L.forecast.soil=Math.round(clamp(e.soilMoisture+rainBias+L.interventions.mulchBeds.level*2.2-L.erosion*0.06,0,100));
+  L.forecast.river=Math.round(clamp(e.riverLevel+rainBias*0.65+(52-e.riverLevel)*L.interventions.streamWeir.level*0.09,5,100));
+  L.forecast.fruit=Math.round(clamp(e.patches.reduce((s,p)=>s+p.fruit,0)*(season.berry+0.25)*(0.55+L.biodiversity/130),0,60)*10)/10;
+  L.forecast.risk=e.drought>45?"drought drying patches":e.frost>45?"frost nipping plants":
+    L.pestPressure>58?"pests outrunning birds":L.erosion>58?"storm erosion":e.riverLevel>82?"river running high":
+    L.nutrients<32?"hungry soil":"none pressing";
+  L.forecast.plan=season.name==="autumn"?"gather, store seeds and food, mulch before winter":
+    season.name==="winter"?"protect stores, maintain shelter and windbreak, forage gently":
+    season.name==="spring"?"tend waking patches, spread compost and watch pollinators":
+    `watch water, mulch dry soil and leave ripe patches time to recover; next build ${need.label}`;
+  ensureEcosystemCreature(c,w).worldPlan=L.forecast.plan;
+}
 export function ecosystemCycle(w, dtRaw, particles = null, now = Date.now()) {
   const dt = clamp(dtRaw, 0, 30);
   if (!isObj(w) || !(dt > 0)) return null;
@@ -643,20 +907,48 @@ export function ecosystemCycle(w, dtRaw, particles = null, now = Date.now()) {
     logPush(w, `${season.icon} ${season.label[0].toUpperCase() + season.label.slice(1)} has come to the clearing.`);
   } else e.season = season.name;
 
-  // Soil, river, drought, frost, snow: cause and effect.
+  // Coupled living world: weather -> water/soil -> soil life/nutrients
+  // -> plants/pollinators/pests -> animals/seeds -> next season.
+  const L = ensureLiving(e,w);
+  const iv = L.interventions;
+  const eff = (kind)=>iv[kind].level * clamp(iv[kind].condition/85,0,1.1);
   const rainIn = weather === "rain" ? 0.09 : weather === "drizzle" ? 0.035
     : weather === "storm" ? 0.13 : weather === "snow" ? 0.012 : 0;
-  // Drying slows as soil dries and the river seeps back: summer drought
-  // bites but cannot collapse the clearing to zero forever.
+  const canopyTarget = {winter:34,spring:58,summer:72,autumn:52}[season.name] + eff("windbreak")*3;
+  L.canopy = clamp(L.canopy + (canopyTarget-L.canopy)*Math.min(1,dt*0.004),0,100);
+  L.leafLitter = clamp(L.leafLitter + dt*((season.name==="autumn"?0.055:season.name==="winter"?0.008:0.018)
+    - L.soilLife/100*0.028 - eff("compostHeap")*0.006),0,100);
+  const moistureOptimum = 1-Math.abs(e.soilMoisture-52)/70;
+  const soilLifeTarget=clamp(18+moistureOptimum*48+L.leafLitter*0.22+eff("compostHeap")*7+eff("mulchBeds")*4-(e.frost>55?14:0)-(e.drought>65?16:0),4,96);
+  L.soilLife = clamp(L.soilLife + (soilLifeTarget-L.soilLife)*Math.min(1,dt*0.006),3,100);
+  const plantUptake = e.patches.reduce((s,p)=>s+p.growth,0)/Math.max(1,e.patches.length)/100;
+  const nutrientTarget=clamp(22+L.soilLife*0.42+L.leafLitter*0.18+eff("compostHeap")*8+e.smallLife.birds*5
+    -plantUptake*14-L.erosion*0.07-(e.drought>60?8:0),3,96);
+  L.nutrients = clamp(L.nutrients + (nutrientTarget-L.nutrients)*Math.min(1,dt*0.005)
+    -dt*rainIn*L.erosion/100*0.08,2,100);
+  const waterTarget=clamp(34+rainIn*260+(e.riverLevel-45)*0.35+eff("rainStore")*5+eff("streamWeir")*4-(e.soilMoisture<30?12:0),4,94);
+  L.waterTable = clamp(L.waterTable + (waterTarget-L.waterTable)*Math.min(1,dt*0.006),2,100);
+  const erosionTarget=clamp(14+(weather==="storm"?38:weather==="rain"?24:weather==="drizzle"?10:0)
+    +Object.keys(e.paths).length/220*14-L.canopy*0.22-eff("mulchBeds")*7-eff("drainage")*9-eff("windbreak")*3,0,92);
+  L.erosion = clamp(L.erosion + (erosionTarget-L.erosion)*Math.min(1,dt*0.005),0,100);
+  const shade = clamp(L.canopy/100*0.42 + eff("windbreak")*0.035,0,0.62);
   const dryOut = dt * 0.035 * season.soilDry * (0.5 + light) * (temp > 18 ? 1.6 : 1)
-    * (0.08 + e.soilMoisture / 120);
-  const seepage = dt * 0.008 * clamp(e.riverLevel / 50, 0.2, 1);
-  e.soilMoisture = clamp(e.soilMoisture + dt * rainIn - dryOut + seepage, 0, 100);
+    * (0.08 + e.soilMoisture / 120) * (1-shade) * (1-eff("mulchBeds")*0.09);
+  const seepage = dt * (0.008 * clamp(e.riverLevel / 50, 0.2, 1) + L.waterTable/100*0.006
+    + eff("rainStore")*0.0025);
+  const drainageOut=dt*Math.max(0,e.soilMoisture-58)*0.0032*(1+eff("drainage")*0.25);
+  e.soilMoisture = clamp(e.soilMoisture + dt * rainIn*(1+L.erosion/260) - dryOut + seepage - drainageOut, 0, 100);
+  const weirPull = (52-e.riverLevel)*eff("streamWeir")*0.0016;
   e.riverLevel = clamp(e.riverLevel + dt * (rainIn * 0.7 - 0.012 * season.soilDry
-    + (e.riverLevel < 45 ? 0.022 : 0)), 16, 100);
-  e.drought = clamp(e.drought + dt * (e.soilMoisture < 28 ? 0.12 : -0.3), 0, 100);
-  e.frost = clamp(e.frost + dt * (temp < 1 ? 0.35 : temp < 4 ? 0.1 : -0.4), 0, 100);
+    + (L.waterTable-45)*0.00055 + weirPull + (e.riverLevel < 45 ? 0.022 : 0)
+    - Math.max(0,e.riverLevel-58)*0.0026), 16, 100);
+  L.riverFlow = clamp(L.riverFlow + ((clamp(e.riverLevel*0.72+rainIn*180+L.waterTable*0.22-eff("streamWeir")*4,0,100))-L.riverFlow)*Math.min(1,dt*0.05),0,100);
+  e.drought = clamp(e.drought + dt * (e.soilMoisture < 28 ? 0.12*(1-eff("mulchBeds")*0.08) : -0.3), 0, 100);
+  e.frost = clamp(e.frost + dt * ((temp < 1 ? 0.35 : temp < 4 ? 0.1 : -0.4)*(1-shade*0.45)), 0, 100);
   e.snowCover = clamp(e.snowCover + dt * (weather === "snow" ? 0.5 : temp > 5 ? -0.25 : -0.03), 0, 100);
+  // Interventions weather like everything else; builder robot maintains.
+  for (const cur of Object.values(iv)) if (cur.level>0)
+    cur.condition = clamp(cur.condition - dt*(weather==="storm"?0.012:weather==="rain"?0.004:0.0016),8,100);
 
   // Berry patches: grow, fruit, deplete when eaten, regrow when rested.
   const foods = arr(w.foods);
@@ -672,30 +964,59 @@ export function ecosystemCycle(w, dtRaw, particles = null, now = Date.now()) {
         patch.depletion = clamp(patch.depletion + 9, 0, 100);
         patch.fruit = clamp(patch.fruit - 0.6, 0, 12);
         patch.lastForagedAt = finite(w.simTime);
+        patch.seedBank = clamp(finite(patch.seedBank,35)-2.5,0,100);
+        if (patch.depletion>72) { learnCausal(L,"overforage",0.8,1);
+          if (Math.random()<0.08) livingMemory(w,"overforage","A patch was stripped hard and needs rest before it can fruit well again.",-0.35); }
       }
     }
   }
   for (const patch of e.patches) {
     patch.age += dt;
-    const soilFactor = clamp(e.soilMoisture / 55, 0.25, 1.25);
-    const stress = (e.drought > 45 ? 0.45 : 1) * (e.frost > 45 ? 0.4 : 1);
+    patch.moisture = clamp(finite(patch.moisture,e.soilMoisture)
+      + (e.soilMoisture+eff("mulchBeds")*2.4+patch.tended*0.08-finite(patch.moisture,e.soilMoisture))*Math.min(1,dt*0.025),0,100);
+    patch.nutrients = clamp(finite(patch.nutrients,L.nutrients)
+      + (L.nutrients+eff("compostHeap")*2.2-finite(patch.nutrients,L.nutrients))*Math.min(1,dt*0.018)
+      - dt*patch.growth/100*0.012,0,100);
+    patch.shelter = clamp(finite(patch.shelter,25)+(L.canopy*0.55+eff("windbreak")*7-finite(patch.shelter,25))*Math.min(1,dt*0.01),0,100);
+    patch.tended = clamp(finite(patch.tended,0)-dt*0.035,0,100);
+    const flower = season.name==="spring"||season.name==="summer" ? patch.growth/100 : patch.growth/260;
+    patch.pollination = clamp(finite(patch.pollination,35)
+      + ((e.smallLife.insects*85*flower+L.biodiversity*0.22)-finite(patch.pollination,35))*Math.min(1,dt*0.04),0,100);
+    const pestTarget=clamp(10+(temp>13&&patch.moisture>48?34:8)+L.pestPressure*0.18
+      -e.smallLife.birds*30-patch.tended*0.28-L.biodiversity*0.12,2,92);
+    patch.pests = clamp(finite(patch.pests,16)+(pestTarget-finite(patch.pests,16))*Math.min(1,dt*0.008),0,100);
+    const soilFactor = clamp(patch.moisture / 55, 0.22, 1.3)
+      * clamp(0.45+patch.nutrients/95,0.45,1.35) * clamp(0.55+L.soilLife/105,0.55,1.45);
+    const stress = (e.drought > 45 ? 0.45+eff("mulchBeds")*0.06 : 1)
+      * (e.frost > 45 ? 0.4+patch.shelter/260 : 1) * clamp(1-patch.pests/230,0.58,1)
+      * clamp(1-L.diseasePressure/320,0.72,1);
     patch.growth = clamp(patch.growth
       + dt * 0.05 * season.growth * soilFactor * stress
+      + dt * (season.name==="spring" ? patch.seedBank/100*0.012 : 0)
       - dt * (patch.depletion > 55 ? 0.02 : 0), 0, 100);
     patch.health = clamp(patch.health
-      + dt * (patch.depletion < 35 && e.soilMoisture > 22 ? 0.035 : -0.008)
-      - dt * (e.frost > 55 ? 0.03 : 0) - dt * (e.drought > 75 ? 0.018 : 0), 0, 100);
-    patch.depletion = clamp(patch.depletion - dt * 0.045 * season.growth, 0, 100);
+      + dt * (patch.depletion < 35 && patch.moisture > 22 ? 0.035*(0.6+L.soilLife/100) : -0.008)
+      + dt * patch.tended/100*0.018
+      - dt * (e.frost > 55 ? 0.03*(1-patch.shelter/180) : 0)
+      - dt * (e.drought > 75 ? 0.018 : 0) - dt*patch.pests/100*0.012, 0, 100);
+    patch.depletion = clamp(patch.depletion - dt * 0.045 * season.growth*(0.65+L.resilience/130), 0, 100);
+    patch.seedBank = clamp(patch.seedBank + dt*(patch.fruit>1?e.smallLife.birds*0.035:0)
+      + dt*eff("seedStore")*0.004 - dt*(season.name==="spring"?0.012:0.002),0,100);
     if (patch.health <= 2) {
       // A patch dies back to seed; the clearing renews itself.
-      patch.health = 42; patch.growth = 6; patch.fruit = 0; patch.age = 0;
+      const seedBoost=clamp((patch.seedBank+L.seedBank)/2,0,100);
+      patch.health = 34+seedBoost*0.28; patch.growth = 4+seedBoost*0.09; patch.fruit = 0; patch.age = 0;
+      patch.seedBank=clamp(patch.seedBank-18,0,100); L.seedBank=clamp(L.seedBank-4,0,100);
+      livingMemory(w,"seedbank","A patch died back, but saved seeds gave it a way to begin again.",0.25);
       patch.depletion = 0; patch.seedTimer = 0;
       logPush(w, "🌱 A berry patch died back to seed and is starting again.");
       continue;
     }
-    const fruitCap = (patch.growth / 100) * (patch.health / 100) * 5 * season.berry;
+    const fruitCap = (patch.growth / 100) * (patch.health / 100) * 5 * season.berry
+      * clamp(0.45+patch.pollination/85,0.45,1.55);
     patch.fruit = clamp(patch.fruit
       + dt * 0.012 * season.berry * soilFactor * stress * (patch.growth / 60)
+        * clamp(0.35+patch.pollination/70,0.35,1.7)
       - dt * (patch.fruit > fruitCap ? 0.01 : 0), 0, Math.max(0.4, fruitCap + 0.6));
     patch.lastFoodIds = foods.filter(f => f.patchId === patch.id).map(f => f.id);
   }
@@ -726,15 +1047,54 @@ export function ecosystemCycle(w, dtRaw, particles = null, now = Date.now()) {
   }
   e.knownFoodIds = w.foods.map(f => f.id).filter(id => Number.isFinite(Number(id))).slice(-90);
 
-  // Small life follows season, weather and light.
+  // Small life is part of the system: birds disperse seed and eat pests,
+  // insects pollinate (and can become pests), fish answer river health.
   const fair = weather === "clear" || weather === "breeze";
+  const avgGrowth=e.patches.reduce((s,p)=>s+p.growth,0)/Math.max(1,e.patches.length);
+  const avgHealth=e.patches.reduce((s,p)=>s+p.health,0)/Math.max(1,e.patches.length);
+  const avgPests=e.patches.reduce((s,p)=>s+finite(p.pests,16),0)/Math.max(1,e.patches.length);
+  L.pestPressure=clamp(L.pestPressure+(avgPests-L.pestPressure)*Math.min(1,dt*0.03),0,100);
+  L.diseasePressure=clamp(L.diseasePressure+dt*((e.soilMoisture>78&&temp>12?0.035:-0.018)
+    -L.biodiversity/100*0.018-eff("drainage")*0.008),0,100);
+  const bioTarget=clamp(avgHealth*0.34+avgGrowth*0.18+L.soilLife*0.2+L.canopy*0.14+L.seedBank*0.14
+    -L.erosion*0.16-L.pestPressure*0.08,3,100);
+  L.biodiversity=clamp(L.biodiversity+(bioTarget-L.biodiversity)*Math.min(1,dt*0.008),0,100);
+  L.seedBank=clamp(L.seedBank+dt*(e.smallLife.birds*avgGrowth/100*0.035+eff("seedStore")*0.01
+    -(season.name==="spring"?0.018:0.003)),0,100);
+  L.resilience=clamp(L.biodiversity*0.34+L.soilLife*0.22+L.seedBank*0.16+L.waterTable*0.14
+    +L.legacy*0.14-L.erosion*0.18-e.drought*0.08,0,100);
+  L.legacy=clamp(L.legacy+dt*((L.resilience-50)*0.00045),0,100);
+  const habitat=clamp(0.45+L.biodiversity/110+L.canopy/260,0.4,1.45);
   const targets = {
-    birds: season.birds * (fair ? 1 : 0.25) * clamp(light * 1.4, 0.05, 1),
-    insects: season.insects * (fair ? 1 : 0.15) * clamp(light, 0, 1) * (temp > 12 ? 1 : 0.2),
-    fish: season.fish * clamp(e.riverLevel / 60, 0.3, 1.1),
+    birds: season.birds * (fair ? 1 : 0.25) * clamp(light * 1.4, 0.05, 1) * habitat
+      * clamp(0.65+avgGrowth/130,0.6,1.35),
+    insects: season.insects * (fair ? 1 : 0.15) * clamp(light, 0, 1) * (temp > 12 ? 1 : 0.2)
+      * clamp(0.5+avgGrowth/105+L.leafLitter/260,0.45,1.5),
+    fish: season.fish * clamp(e.riverLevel / 60, 0.3, 1.1)
+      * clamp(0.45+L.riverFlow/95+L.biodiversity/240-L.erosion/260,0.35,1.45),
   };
   for (const key of Object.keys(targets))
     e.smallLife[key] = clamp(e.smallLife[key] + (targets[key] - e.smallLife[key]) * Math.min(1, dt * 0.05), 0, 1);
+  // Causal learning from observed change, sampled slowly.
+  L.sampleTimer-=dt;
+  if (L.sampleTimer<=0) {
+    L.sampleTimer=75;
+    const nowSample={soil:e.soilMoisture,growth:avgGrowth,fruit:e.patches.reduce((s,p)=>s+p.fruit,0),
+      river:e.riverLevel,nutrients:L.nutrients,soilLife:L.soilLife,pests:L.pestPressure};
+    if (rainIn>0) learnCausal(L,"rainSoil",clamp((nowSample.soil-L.sample.soil)/8,-1,1));
+    learnCausal(L,"soilGrowth",clamp((nowSample.growth-L.sample.growth)/5,-1,1)*clamp(e.soilMoisture/55,0.2,1));
+    if (e.smallLife.insects>0.18) learnCausal(L,"insectsFruit",clamp((nowSample.fruit-L.sample.fruit)/4,-1,1));
+    learnCausal(L,"litterSoilLife",clamp((nowSample.soilLife-L.sample.soilLife)/5,-1,1)*clamp(L.leafLitter/55,0.2,1));
+    if (eff("streamWeir")>0) learnCausal(L,"weirRiver",clamp(1-Math.abs(e.riverLevel-52)/55,-1,1));
+    if (eff("mulchBeds")>0) learnCausal(L,"mulchMoisture",clamp((nowSample.soil-L.sample.soil)/7+0.25,-1,1));
+    if (eff("compostHeap")>0) learnCausal(L,"compostNutrients",clamp((nowSample.nutrients-L.sample.nutrients)/5+0.2,-1,1));
+    learnCausal(L,"birdsPests",clamp((L.sample.pests-nowSample.pests)/6,-1,1)*clamp(e.smallLife.birds+0.2,0.2,1));
+    learnCausal(L,"canopyMoisture",clamp(L.canopy/100,-1,1)*0.7);
+    const forecastError=Math.abs(L.forecast.soil-e.soilMoisture)+Math.abs(L.forecast.river-e.riverLevel);
+    L.forecastSkill=clamp(L.forecastSkill+(forecastError<28?0.35:-0.18),0,100);
+    L.sample=nowSample;
+    const first=arr(w.creatures)[0]; if(first) livingForecast(first,w,e,L,season,weather);
+  }
 
   // Wear: everything ages; weather hurries it. Robots spend energy.
   const wearWeather = weather === "storm" ? 6 : weather === "rain" ? 2.2
@@ -768,6 +1128,9 @@ export function ecosystemCycle(w, dtRaw, particles = null, now = Date.now()) {
         const damage = 4 + Math.random() * 6;
         setCondition(arr(w.creatures)[0], w, victim, victim.condition - damage);
         e.damageEvents++;
+        for (const cur of Object.values(L.interventions)) if(cur.level>0) cur.condition=clamp(cur.condition-(3+Math.random()*5)*(1-eff("windbreak")*0.08),8,100);
+        L.erosion=clamp(L.erosion+3.5-eff("drainage")*0.7,0,100);
+        if(Math.random()<0.14)livingMemory(w,"storm",`A storm damaged ${victim.label} and tested my windbreak and drainage.`,-0.18);
         logPush(w, `⛈️ The storm damaged ${victim.label} (${Math.round(victim.condition)}/100).`);
         for (const c of arr(w.creatures)) noticeDamage(c, w, victim);
       }
@@ -798,7 +1161,13 @@ export function ecosystemCycle(w, dtRaw, particles = null, now = Date.now()) {
       m.thoughtTimer = 200 + Math.random() * 220;
       if (c.state !== "sleep" && Math.random() < 0.55) {
         const stored = Math.floor(finite(c.home?.storage?.food));
-        c.thoughtText = originalOwnThought(c, w, { kind: "season", seed: season.name === "winter"
+        const need=livingNeed(c,w);
+        const livingSeed = L.active ? `I am tending my ${LIVING_INTERVENTIONS[L.active.kind].label}; the land changes slowly, but it does answer.`
+          : e.drought>45 ? `Soil life is ${Math.round(L.soilLife)}/100 and drought is biting. Mulch, shade and stored rain are not decorations — they are how the clearing survives.`
+          : L.pestPressure>55 ? `Pests are pressing the patches. Birds, tended soil and diversity are my allies; stripping every berry would make it worse.`
+          : L.biodiversity>62 ? `Birds, insects, fish, soil life and patches are feeding each other. Biodiversity ${Math.round(L.biodiversity)}/100 feels like the clearing breathing.`
+          : `The land remembers what I do. Next it needs my ${need.label} to ${need.why}; resilience is ${Math.round(L.resilience)}/100.`;
+        c.thoughtText = originalOwnThought(c, w, { kind: "season", seed: Math.random()<0.62 ? livingSeed : season.name === "winter"
           ? (stored < 3
             ? "Winter berries are scarce. I should forage carefully and make my stored food last."
             : "Winter outside, cosy inside. Past-me stored food, and present-me is grateful.")
@@ -812,6 +1181,7 @@ export function ecosystemCycle(w, dtRaw, particles = null, now = Date.now()) {
       }
     }
     repairCycle(c, w, dt, particles);
+    interventionCycle(c, w, dt, particles, env, season);
   }
   return e;
 }
@@ -836,5 +1206,7 @@ export function offlineEcosystem(c, w, awaySeconds, now = Date.now()) {
     bits.push(`${s.repairNeeds[0].label} needs my repair (${s.repairNeeds[0].condition}/100) and I will fix it myself`);
   if (s.drought > 50) bits.push(`the soil grew dry (drought ${s.drought}/100)`);
   if (s.snowCover > 40) bits.push(`snow settled over the clearing`);
+  if (s.living?.built?.length) bits.push(`my ${s.living.built[0].label} kept working on the land`);
+  if (s.living?.resilience>=62) bits.push(`the clearing grew more resilient (${s.living.resilience}/100)`);
   return bits.length ? `While you were away, ${bits.join(", and ")}.` : "";
 }
