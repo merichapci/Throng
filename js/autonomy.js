@@ -3,15 +3,15 @@
 // initiative — all locally, with no extra cloud calls. The caretaker is
 // a friend and helper, not a controller. This simulates self-direction;
 // it is not a claim of real consciousness or free will.
-import { recordInnerEpisode } from "./consciousness.js?v=151";
-import { phaseName } from "./embodiment.js?v=151";
-import { ensureHome, homeDirective, storeAtHome } from "./home.js?v=151";
-import { tvDirective } from "./tv.js?v=151";
-import { learningAgendaBias, learningActionBias, noteLearningDecision, noteLearningOutcome } from "./learning.js?v=151";
-import { nervousAgendaBias, nervousActionBias } from "./neural.js?v=151";
-import { ecosystemAgendaBias } from "./ecosystem.js?v=151";
-import { identityAgendaBias } from "./identity.js?v=151";
-import { selfhoodAgendaBias } from "./selfhood.js?v=151";
+import { recordInnerEpisode } from "./consciousness.js?v=152";
+import { phaseName } from "./embodiment.js?v=152";
+import { ensureHome, homeDirective, storeAtHome } from "./home.js?v=152";
+import { tvDirective } from "./tv.js?v=152";
+import { learningAgendaBias, learningActionBias, noteLearningDecision, noteLearningOutcome } from "./learning.js?v=152";
+import { nervousAgendaBias, nervousActionBias } from "./neural.js?v=152";
+import { ecosystemAgendaBias } from "./ecosystem.js?v=152";
+import { identityAgendaBias } from "./identity.js?v=152";
+import { selfhoodAgendaBias } from "./selfhood.js?v=152";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
