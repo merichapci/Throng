@@ -3,12 +3,12 @@
 // initiative — all locally, with no extra cloud calls. The caretaker is
 // a friend and helper, not a controller. This simulates self-direction;
 // it is not a claim of real consciousness or free will.
-import { recordInnerEpisode } from "./consciousness.js?v=145";
-import { phaseName } from "./embodiment.js?v=145";
-import { ensureHome, homeDirective, storeAtHome } from "./home.js?v=145";
-import { tvDirective } from "./tv.js?v=145";
-import { learningAgendaBias, learningActionBias, noteLearningDecision, noteLearningOutcome } from "./learning.js?v=145";
-import { nervousAgendaBias, nervousActionBias } from "./neural.js?v=145";
+import { recordInnerEpisode } from "./consciousness.js?v=148";
+import { phaseName } from "./embodiment.js?v=148";
+import { ensureHome, homeDirective, storeAtHome } from "./home.js?v=148";
+import { tvDirective } from "./tv.js?v=148";
+import { learningAgendaBias, learningActionBias, noteLearningDecision, noteLearningOutcome } from "./learning.js?v=148";
+import { nervousAgendaBias, nervousActionBias } from "./neural.js?v=148";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -59,13 +59,16 @@ function riverbankPoint(y, offset = 1.55) {
   return best || { x: riverCenter(12) + offset, y: 12 };
 }
 function safePoint(x, y) {
-  x = clamp(x, 1.2, 20.8); y = clamp(y, 1.2, 20.8);
-  if (isRiver(x, y) || x <= riverCenter(y) + 1.4) x = clamp(riverCenter(y) + 2.1, 1.2, 20.8);
+  x = clamp(x, 0.9, 21.1); y = clamp(y, 0.9, 21.1);
+  if (isRiver(x, y) || x <= riverCenter(y) + 1.4) x = clamp(riverCenter(y) + 2.1, 0.9, 21.1);
   // Portrait corners crop off-screen: keep chosen targets in the
-  // visible diamond band.
-  if (Math.abs(x - y) > 11) { const mid = (x + y) / 2; x = mid + Math.sign(x - y) * 5.5; y = mid - Math.sign(x - y) * 5.5; x = clamp(x, 1.2, 20.8); y = clamp(y, 1.2, 20.8); }
+  // visible diamond band — widened for the roaming drive so edges
+  // and far corners are genuinely reachable targets.
+  if (Math.abs(x - y) > 13.5) { const mid = (x + y) / 2; x = mid + Math.sign(x - y) * 6.75; y = mid - Math.sign(x - y) * 6.75; x = clamp(x, 0.9, 21.1); y = clamp(y, 0.9, 21.1); }
   return { x, y };
 }
+const quadrantOf = (x, y) => (x >= 11 ? 1 : 0) + (y >= 11 ? 2 : 0);
+const QUADRANT_NAMES = ["northwest", "northeast", "southwest", "southeast"];
 function houseOf(c, w) {
   return (w?.houses || []).slice().sort((a, b) =>
     Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y))[0] || null;
@@ -357,6 +360,23 @@ export function ensureAutonomy(c, w) {
   a.lastSelfCareKind = typeof a.lastSelfCareKind === "string" ? short(a.lastSelfCareKind, 24) : "";
   a.lastSelfCareAt = finite(a.lastSelfCareAt, -9999);
   a.lastSelfCareKey = typeof a.lastSelfCareKey === "string" ? short(a.lastSelfCareKey, 80) : "";
+  // Roaming drive (v148): quadrant time, expedition schedule/active leg.
+  if (!isObj(a.roaming)) a.roaming = {};
+  const roam = a.roaming;
+  roam.quadrantTime = (Array.isArray(roam.quadrantTime) ? roam.quadrantTime : [])
+    .slice(0, 4).map(v => clamp(finite(v, 0), 0, 1e7));
+  while (roam.quadrantTime.length < 4) roam.quadrantTime.push(0);
+  roam.expeditions = Math.max(0, finite(roam.expeditions, 0) | 0);
+  roam.lastExpeditionAt = finite(roam.lastExpeditionAt, -9999);
+  roam.nextExpeditionAt = finite(roam.nextExpeditionAt, finite(w?.simTime, 0) + 180);
+  roam.active = (isObj(roam.active) && Number.isFinite(roam.active.x) && Number.isFinite(roam.active.y))
+    ? { x: clamp(roam.active.x, 0, 22), y: clamp(roam.active.y, 0, 22),
+        quadrant: clamp(finite(roam.active.quadrant, 0) | 0, 0, 3),
+        until: finite(roam.active.until, 0) }
+    : null;
+  for (const key of Object.keys(roam))
+    if (!["quadrantTime", "expeditions", "lastExpeditionAt", "nextExpeditionAt", "active"].includes(key))
+      delete roam[key];
   for (const key of Object.keys(a))
     if (!["v", "timer", "day", "intention", "agenda", "activeGoalId", "project",
       "projectsDone", "completedGoals", "abandonedGoals", "replans", "selfCareActs",
@@ -364,7 +384,7 @@ export function ensureAutonomy(c, w) {
       "routines", "initiative", "learningNotes", "creations", "awayEvents",
       "directive", "cachedTarget", "lastDecision", "lastPhase", "agendaReason",
       "mapTimer", "goalSince", "goalSinceId", "lastAgendaSwitchAt", "lastSelfCareKind", "lastSelfCareAt",
-      "lastSelfCareKey"].includes(key))
+      "lastSelfCareKey", "roaming"].includes(key))
       delete a[key];
   if (!a.agenda.length) generateAgenda(c, w, "first agenda");
   if (!a.project) chooseProject(c, w);
@@ -553,18 +573,34 @@ function workOnProject(c, w, dt) {
   return true;
 }
 
-function exploreTarget(c, w) {
+function exploreTarget(c, w, farQuadrant = -1) {
   const options = [];
-  for (let y = 3; y <= 19; y += 3) for (let x = 3; x <= 19; x += 3) {
-    const point = safePoint(x + (Math.random() * 1.6 - 0.8), y + (Math.random() * 1.6 - 0.8));
+  const now = finite(w?.simTime, 0);
+  const qTime = c.autonomy.roaming?.quadrantTime || [0, 0, 0, 0];
+  const qTotal = Math.max(1, qTime.reduce((a, b) => a + b, 0));
+  for (let y = 1.6; y <= 20.6; y += 2.7) for (let x = 1.6; x <= 20.6; x += 2.7) {
+    const point = safePoint(x + (Math.random() * 1.8 - 0.9), y + (Math.random() * 1.8 - 0.9));
     const key = cellKey(point.x, point.y);
     const known = c.autonomy.curiosityMap[key];
     const visits = known?.visits || 0;
     const outcome = c.autonomy.placeOutcomes[key]?.reward || 0;
     const distance = Math.hypot(finite(c.x, 0) - point.x, finite(c.y, 0) - point.y);
     if (distance < 2.2) continue;
-    const score = 3 / (1 + visits) + (known?.interest || 0.5) + outcome - distance * 0.05 + Math.random() * 0.5;
-    options.push({ ...point, key, visits, score });
+    const quad = quadrantOf(point.x, point.y);
+    if (farQuadrant >= 0 && quad !== farQuadrant) continue;
+    // Novelty regrows: a place not visited for a long while becomes
+    // interesting again instead of being permanently "done".
+    const age = known?.last ? Math.max(0, now - known.last) : 3600;
+    const stale = 1 - Math.exp(-age / 1500);
+    const effectiveVisits = visits * Math.exp(-age / 2400);
+    // Quadrant balancing: time already spent in a quadrant counts
+    // against choosing it again, so he spreads across the clearing.
+    const quadBonus = (0.25 - (qTime[quad] || 0) / qTotal) * 9;
+    const edgeBonus = (point.x < 3.4 || point.x > 18.6 || point.y < 3.4 || point.y > 18.6) ? 0.8 : 0;
+    const score = 3 / (1 + effectiveVisits) + stale * 2.2
+      + (known?.interest || 0.5) + outcome + quadBonus + edgeBonus
+      + Math.min(distance, 15) * 0.07 - distance * 0.02 + Math.random() * 0.5;
+    options.push({ ...point, key, visits, score, quadrant: quad });
   }
   options.sort((a, b) => b.score - a.score);
   return options[0] || { ...safePoint(finite(c.x, 10) + 4, finite(c.y, 10)),
@@ -902,6 +938,54 @@ function initiative(c, w) {
   journalPush(c, `I asked the caretaker a question myself: ${question}`);
 }
 
+/** Roaming expedition: periodically, in fair daytime with body needs
+ * met, Tommy sets off for the quadrant he has spent least time in.
+ * Survival/home/sleep still pre-empt (checked before this is issued),
+ * and the river/west bank stay unreachable via safePoint. */
+function roamingDirective(c, w) {
+  const a = c.autonomy;
+  const roam = a.roaming;
+  if (!roam) return null;
+  const now = finite(w?.simTime, 0);
+  const light = w.environment?.light ?? 0.8;
+  const weather = w.environment?.weather || "clear";
+  const fair = light > 0.35 && weather !== "rain" && weather !== "storm";
+  const bodyOk = finite(c.hunger, 60) > 52 && finite(c.energy, 70) > 42
+    && finite(c.embodiment?.body?.thirst, 0) < 55;
+  if (roam.active) {
+    const reached = Math.hypot(finite(c.x, 0) - roam.active.x, finite(c.y, 0) - roam.active.y) < 1.7;
+    if (reached) {
+      const name = QUADRANT_NAMES[roam.active.quadrant];
+      roam.active = null;
+      journalPush(c, `I roamed all the way to the ${name} of my clearing, just to see it properly.`);
+      recordInnerEpisode(c, w, "exploration", `I made a far expedition to the ${name} and arrived.`, 0.85, 0.75);
+      if ((c.bubbleTimer || 0) <= 0 && !(c.replyBubbleTimer > 0)) {
+        c.bubble = "🧭 Made it!"; c.thought = false; c.bubbleTimer = 2.8;
+      }
+      return null;
+    }
+    if (now > roam.active.until || !fair || !bodyOk) { roam.active = null; return null; }
+    return { kind: "explore", x: roam.active.x, y: roam.active.y, state: "wander", priority: 72,
+      goal: `roam to the far ${QUADRANT_NAMES[roam.active.quadrant]}`,
+      thought: "My clearing is bigger than my habits. I am going to see the far side of it." };
+  }
+  if (!fair || !bodyOk || now < roam.nextExpeditionAt) return null;
+  const qTime = roam.quadrantTime;
+  const least = qTime.indexOf(Math.min(...qTime));
+  const target = exploreTarget(c, w, least);
+  if (!target || Math.hypot(finite(c.x, 0) - target.x, finite(c.y, 0) - target.y) < 5) {
+    roam.nextExpeditionAt = now + 300;
+    return null;
+  }
+  roam.active = { x: target.x, y: target.y, quadrant: least, until: now + 360 };
+  roam.expeditions++;
+  roam.lastExpeditionAt = Math.round(now);
+  roam.nextExpeditionAt = now + 600 + Math.random() * 420;
+  return { kind: "explore", x: target.x, y: target.y, state: "wander", priority: 72,
+    goal: `roam to the far ${QUADRANT_NAMES[least]}`,
+    thought: "I have been living in one corner of my own world. Time to roam." };
+}
+
 export function autonomyCycle(c, w, dtRaw) {
   const a = ensureAutonomy(c, w);
   const dt = clamp(finite(dtRaw, 0), 0, 30);
@@ -929,6 +1013,8 @@ export function autonomyCycle(c, w, dtRaw) {
   a.mapTimer = (a.mapTimer || 0) - dt;
   if (a.mapTimer <= 0) {
     a.mapTimer = 12;
+    if (a.roaming && !c.insideHouseId)
+      a.roaming.quadrantTime[quadrantOf(finite(c.x, 11), finite(c.y, 11))] += 12;
     const key = cellKey(c.x, c.y);
     const entry = a.curiosityMap[key] ||= { visits: 0, interest: 0.5, last: 0 };
     entry.visits++; entry.last = Math.round(now);
@@ -1016,6 +1102,12 @@ export function autonomyCycle(c, w, dtRaw) {
   // outrank the agenda — that is his choice to make. Satiation and
   // time-away gates inside those directives keep it a choice, and
   // body needs above have already had first say.
+  const roam = roamingDirective(c, w);
+  if (roam) {
+    const d = setDirective(c, w, roam);
+    issueMovement(c, w, d);
+    return a;
+  }
   const whim = homeDirective(c, w);
   const film = tvDirective(c, w);
   const homeWhim = [whim, film].filter(d => d && d.priority >= 64 && d.priority < 87)
@@ -1135,7 +1227,9 @@ export function autonomyContext(c, w) {
     `My own agenda (simulated autonomy): intention — ${a.intention} ` +
     (goal ? `Current goal: ${goal.title} (${Math.round((goal.progress || 0) * 100)}%). ` : "") +
     (p ? `My self-chosen project: ${p.title}, ${p.progress}/${p.target}. ` : "") +
-    `I look after myself, explore and learn from mistakes. Skills: ${skills}. ` +
+    `I look after myself, explore and learn from mistakes. ` +
+    (a.roaming?.expeditions ? `I have made ${a.roaming.expeditions} far roaming expeditions across my clearing. ` : "") +
+    `Skills: ${skills}. ` +
     (a.learningNotes.length ? `Latest lesson: ${a.learningNotes[a.learningNotes.length - 1]} ` : "") +
     (a.initiative.pendingQuestion ? `Question I want to ask you: ${a.initiative.pendingQuestion}` : ""), 230);
 }

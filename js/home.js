@@ -5,8 +5,8 @@
 // the house and world look exactly as before. It is noticeable only
 // through Tommy's thoughts, choices, journal and chat replies.
 // Everything runs locally; no extra cloud calls.
-import { recordInnerEpisode } from "./consciousness.js?v=145";
-import { phaseName } from "./embodiment.js?v=145";
+import { recordInnerEpisode } from "./consciousness.js?v=148";
+import { phaseName } from "./embodiment.js?v=148";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -523,7 +523,10 @@ export function homeDirective(c, w) {
     return { kind: "house", ...door, state: "house", priority: 89,
       goal: "eat from my store corner at home",
       thought: "I kept food by at home for exactly this. Past-me was wise." };
-  if (harsh.score >= 0.55 && h.satiation < 0.55)
+  // Roaming drive: on a fair winter daytime the home pull is weaker —
+  // cold alone does not drag him back inside; real harshness still does.
+  const fairDaytime = (w?.environment?.light ?? 0.8) > 0.45 && !harsh.rain && !harsh.storm;
+  if (harsh.score >= (fairDaytime ? 0.78 : 0.55) && h.satiation < 0.55)
     return { kind: "house", ...door, state: "house", priority: 88,
       goal: "go home where it is warm and dry",
       thought: "The weather has turned. Home is warm, dry and mine." };
@@ -538,8 +541,8 @@ export function homeDirective(c, w) {
   // choice, never a trap.
   const cosyMood = h.feelings.longing > 0.58 || h.feelings.homesickness > 0.66
     || ((c.feelings?.loneliness || 0) > 62 && h.values.cosiness > 0.6);
-  if (cosyMood && awayFor > 170 && h.satiation < 0.38)
-    return { kind: "house", ...door, state: "house", priority: 68,
+  if (cosyMood && awayFor > (fairDaytime ? 340 : 170) && h.satiation < 0.38)
+    return { kind: "house", ...door, state: "house", priority: fairDaytime ? 60 : 68,
       goal: "go home for a while, just because I feel like it",
       thought: "No reason, really. I just feel like my warm corner for a while." };
   return null;
