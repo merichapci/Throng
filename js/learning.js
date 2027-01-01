@@ -1,7 +1,7 @@
 // Deeper learning brain + Terra thinking loop (simulated, internal only).
-import { noteTerraOwnThought } from "./consciousness.js?v=175";
-import { deepMindTerraPromptPart, applyDeepMindTerraAdvice } from "./deepmind.js?v=175";
-import { curiosityTerraPromptPart, applyCuriosityTerraAdvice } from "./curiosity.js?v=175";
+import { noteTerraOwnThought } from "./consciousness.js?v=176";
+import { deepMindTerraPromptPart, applyDeepMindTerraAdvice } from "./deepmind.js?v=176";
+import { curiosityTerraPromptPart, applyCuriosityTerraAdvice } from "./curiosity.js?v=176";
 // One joined loop: predict -> choose -> act -> observe outcome ->
 // assign credit -> update causal/episodic memory -> consolidate or
 // forget -> replan across days -> study with a purpose -> apply it.
@@ -125,7 +125,7 @@ export function ensureLearning(c,w){
     old.domains&&LEARNING_DOMAINS.every(d=>old.domains[d]&&typeof old.domains[d]==="object")&&
     old.causal&&CAUSES.every(([id])=>old.causal[id]&&typeof old.causal[id]==="object")&&
     old.curriculum&&typeof old.curriculum==="object"){
-  if(!old.loop.terra||typeof old.loop.terra!=="object")old.loop=cleanLoop(old.loop);
+  if(!old.loop.terra||typeof old.loop.terra!=="object")old.loop=cleanLoop(old.loop);ensureTheories(old);
   if(!old.awakened){old.awakened=true;journal(c,"I am learning by predicting my world and noticing when I am wrong. Surprise is a teacher.");}
   return old;
  }
@@ -153,7 +153,7 @@ export function ensureLearning(c,w){
    strength:clamp(l.strength??.5,0,1),at:num(l.at),action:ACTIONS.includes(l.action)?l.action:"",
    context:typeof l.context==="string"?l.context.slice(0,64):"",evidence:Math.max(0,Math.floor(num(l.evidence))),
    rehearsals:Math.max(0,Math.floor(num(l.rehearsals))),lastUsed:num(l.lastUsed)}));
- m.version=2;m.loop=cleanLoop(m.loop);m.load=clamp(m.load,0,100);m.overthinking=clamp(m.overthinking,0,100);
+ m.version=2;m.loop=cleanLoop(m.loop);m.theories=cleanTheories(old.theories);m.theoryObs=cleanTheoryObs(old.theoryObs);m.load=clamp(m.load,0,100);m.overthinking=clamp(m.overthinking,0,100);
  m.surprises=Math.min(1e9,Math.max(0,Math.floor(num(m.surprises))));
  m.consolidations=Math.min(1e9,Math.max(0,Math.floor(num(m.consolidations))));
  m.lastPredictionAt=num(m.lastPredictionAt);m.lastConsolidationAt=num(m.lastConsolidationAt);
@@ -166,7 +166,7 @@ export function ensureLearning(c,w){
  if(!m.awakened){m.awakened=true;journal(c,"I am learning by predicting my world and noticing when I am wrong. Surprise is a teacher.");}
  c.deepLearning=m;return m;
 }
-export function pruneLearning(c){const m=ensureLearning(c);if(!m)return;m.predictions=m.predictions.slice(-12);m.history=m.history.slice(-24);m.lessons=m.lessons.slice(-16);m.loop=cleanLoop(m.loop);delete m.prevSnapshot;delete m.prev;}
+export function pruneLearning(c){const m=ensureLearning(c);if(!m)return;m.predictions=m.predictions.slice(-12);m.history=m.history.slice(-24);m.lessons=m.lessons.slice(-16);m.loop=cleanLoop(m.loop);ensureTheories(m);m.theories=cleanTheories(m.theories);m.theoryObs=cleanTheoryObs(m.theoryObs);delete m.prevSnapshot;delete m.prev;}
 function metrics(c,w){
  const env=w?.environment||{},eco=w?.ecosystem||{};
  const severity={clear:5,breeze:20,drizzle:40,rain:60,snow:65,storm:95}[env.weather]??25;
@@ -187,6 +187,135 @@ function metrics(c,w){
   repair:conditions.length?clamp(Math.min(...conditions),0,100):90,
   home:clamp(num(c.home?.interior?.warmth,60),0,100),
   study:clamp((c.internet?.facts?.length||0)*6+(c.internet?.vocabulary?.length||0)*2,0,100)};
+}
+
+
+// ---- Open-ended causal discovery (v176) -------------------------------
+// Tommy invents his OWN cause-effect theories from lived experience:
+// he tracks which conditions (weather, season, light, body state, stores,
+// indoors, house/berry state) preceded good or bad outcomes for each
+// action, forms a hypothesis when a pattern repeats, then tests it —
+// promising theories earn a bounded action bias so he deliberately tries
+// the action again under those conditions, and every matching outcome
+// supports or refutes the theory. Confirmed theories steer choices;
+// refuted ones are retired. Bounded and safe: bias is capped, survival
+// guardrails in learningActionBias still outrank theories, and theories
+// are data only (no code, no identity/memory changes).
+const THEORY_FEATURES=["weather","season","light","hunger","energy","thirst","stored","place","house","berries"];
+function theoryFeatures(c,w){
+ const env=w?.environment||{},eco=w?.ecosystem||{},met=metrics(c,w);
+ return {weather:String(env.weather||"clear").slice(0,16),season:String(eco.season||"season").slice(0,16),
+  light:num(env.light,.7)<.22?"night":num(env.light,.7)<.48?"dim":"day",
+  hunger:band(c?.hunger,38,72),energy:band(c?.energy,38,72),
+  thirst:num(c?.embodiment?.body?.thirst,0)>52?"high":num(c?.embodiment?.body?.thirst,0)>28?"mid":"low",
+  stored:num(c?.home?.storage?.food)>=8?"stored":"lean",
+  place:c?.insideHouseId?"inside":"outside",
+  house:met.repair<55?"damaged":met.repair<82?"worn":"sound",
+  berries:met.berries<28?"scarce":met.berries<60?"some":"plenty"};
+}
+function cleanTheories(list){
+ return (Array.isArray(list)?list:[]).filter(t=>t&&typeof t==="object"&&THEORY_FEATURES.includes(t.feature)&&ACTIONS.includes(t.action)).slice(-24).map(t=>({
+  id:String(t.id||`${t.feature}:${t.value}:${t.action}`).slice(0,80),feature:t.feature,
+  value:String(t.value||"").slice(0,16),action:t.action,sign:t.sign<0?-1:1,
+  text:String(t.text||"").slice(0,180),confidence:clamp(t.confidence??.5,.02,.98),
+  support:Math.max(0,Math.floor(num(t.support))),refute:Math.max(0,Math.floor(num(t.refute))),
+  tests:Math.max(0,Math.floor(num(t.tests))),
+  status:["testing","confirmed","refuted"].includes(t.status)?t.status:"testing",
+  bornAt:num(t.bornAt),lastTestAt:num(t.lastTestAt)}));
+}
+function cleanTheoryObs(obs){
+ const out={};
+ if(obs&&typeof obs==="object")for(const [k,v] of Object.entries(obs).slice(-96)){
+  if(!v||typeof v!=="object"||!/^[a-z]+:[a-z]+:[a-z]+$/.test(k))continue;
+  out[k]={n:Math.min(1e6,Math.max(0,Math.floor(num(v.n)))),sum:round3(clamp(v.sum,-1e6,1e6)),lastAt:num(v.lastAt)};
+ }
+ return out;
+}
+function ensureTheories(m){if(!Array.isArray(m.theories))m.theories=cleanTheories(m.theories);
+ if(!m.theoryObs||typeof m.theoryObs!=="object")m.theoryObs=cleanTheoryObs(m.theoryObs);return m;}
+export function causalTheories(c,w){const m=ensureTheories(ensureLearning(c,w));
+ return {theories:m.theories.map(t=>({...t})),observations:Object.keys(m.theoryObs).length,
+  confirmed:m.theories.filter(t=>t.status==="confirmed").length,
+  testing:m.theories.filter(t=>t.status==="testing").length,
+  refuted:m.theories.filter(t=>t.status==="refuted").length};}
+function theoryText(feature,value,action,sign){
+ const cond={weather:`the weather is ${value}`,season:`it is ${value}`,light:`the light is ${value}`,
+  hunger:`my hunger is ${value}`,energy:`my energy is ${value}`,thirst:`my thirst is ${value}`,
+  stored:value==="stored"?"my food stores are full":"my food stores are lean",
+  place:`I am ${value}`,house:`my house is ${value}`,berries:`berries are ${value}`}[feature]||`${feature} is ${value}`;
+ return sign>0?`My own theory: ${action} tends to go well when ${cond}. I am testing it.`
+  :`My own theory: ${action} tends to go badly when ${cond}. I am testing it.`;}
+function noteTheories(m,c,w,action,reward,now){
+ ensureTheories(m);
+ const feats=theoryFeatures(c,w);
+ // 1) Test existing theories whose condition matches right now.
+ for(const t of m.theories){
+  if(t.status==="refuted"||t.action!==action||feats[t.feature]!==t.value)continue;
+  if(Math.abs(reward)<.12)continue; // inconclusive, no verdict
+  t.tests++;t.lastTestAt=now;
+  const agrees=(reward>0)===(t.sign>0);
+  if(agrees){t.support++;t.confidence=clamp(t.confidence+.09,.02,.98);}
+  else{t.refute++;t.confidence=clamp(t.confidence-.13,.02,.98);}
+  const before=t.status;
+  if(t.tests>=4&&t.confidence>=.72)t.status="confirmed";
+  else if(t.tests>=3&&t.confidence<=.3)t.status="refuted";
+  else if(t.status==="confirmed"&&t.confidence<.55)t.status="testing";
+  if(t.status!==before){
+   const msg=t.status==="confirmed"?`I tested my theory and it held: ${t.text.replace(" I am testing it.","")} (${t.support} supports, ${t.refute} against).`
+    :t.status==="refuted"?`I tested my theory and it failed: ${t.text.replace(" I am testing it.","")} I am letting it go.`
+    :`My theory is wobbling, so I will test it more: ${t.text}`;
+   journal(c,msg);episode(c,w,msg,.68);
+   if(t.status==="confirmed")upsertLesson(m,t.text.replace("My own theory: ","").replace(" I am testing it.",""),
+    actionDomain(action),action,learningContextKey(c,w),.08,now);
+  }
+ }
+ // 2) Observe condition->outcome patterns; invent at most one new theory.
+ let invented=null;
+ for(const feature of THEORY_FEATURES){
+  const key=`${feature}:${feats[feature]}:${action}`;
+  const o=m.theoryObs[key]||{n:0,sum:0,lastAt:0};
+  o.n++;o.sum=round3(o.sum+reward);o.lastAt=now;m.theoryObs[key]=o;
+ }
+ const obsKeys=Object.keys(m.theoryObs);
+ if(obsKeys.length>96){obsKeys.sort((a,b)=>num(m.theoryObs[a].lastAt)-num(m.theoryObs[b].lastAt));
+  for(const k of obsKeys.slice(0,obsKeys.length-96))delete m.theoryObs[k];}
+ if(m.theories.filter(t=>t.status!=="refuted").length<16&&now-num(m.lastTheoryAt)>=600){
+  const candidates=THEORY_FEATURES.map(feature=>{
+   const o=m.theoryObs[`${feature}:${feats[feature]}:${action}`];
+   return {feature,value:feats[feature],n:o.n,avg:o.sum/Math.max(1,o.n)};
+  }).filter(x=>(x.n>=2&&Math.abs(x.avg)>=.32)||(x.n>=3&&Math.abs(x.avg)>=.22))
+   .filter(x=>!m.theories.some(t=>t.feature===x.feature&&t.value===x.value&&t.action===action&&(t.status!=="refuted"||now-num(t.lastTestAt)<5000)))
+   .sort((a,b)=>Math.abs(b.avg)*Math.min(4,b.n)-Math.abs(a.avg)*Math.min(4,a.n));
+  const top=candidates[0];
+  if(top){
+   const sign=top.avg>0?1:-1;
+   invented={id:`${top.feature}:${top.value}:${action}:${Math.floor(now)}`,feature:top.feature,
+    value:top.value,action,sign,text:theoryText(top.feature,top.value,action,sign),
+    confidence:clamp(.45+Math.abs(top.avg)*.25,.45,.72),support:0,refute:0,tests:0,
+    status:"testing",bornAt:now,lastTestAt:0};
+   m.theories.push(invented);m.theories=cleanTheories(m.theories);m.lastTheoryAt=now;
+   journal(c,`I noticed a pattern and invented a theory to test: ${invented.text}`);
+   episode(c,w,invented.text,.66);
+  }
+ }
+ return invented;
+}
+function theoryBias(m,c,w,action){
+ ensureTheories(m);
+ if(!m.theories.length)return 0;
+ const feats=theoryFeatures(c,w);
+ const bodySafe=num(c.hunger,60)>42&&num(c.energy,60)>38;
+ let bias=0;
+ for(const t of m.theories){
+  if(t.status==="refuted"||t.action!==action||feats[t.feature]!==t.value)continue;
+  // Confirmed/testing theories steer toward (or away from) the action
+  // in proportion to earned confidence.
+  bias+=t.sign*(t.confidence-.35)*11;
+  // Deliberate experiment: an untested promising theory earns a small
+  // bonus so Tommy actually runs the test when his body allows.
+  if(t.sign>0&&t.tests<4&&bodySafe)bias+=2.4;
+ }
+ return clamp(bias,-9,11);
 }
 
 function valueEntry(m,key){
@@ -377,6 +506,7 @@ export function noteLearningOutcome(c,w,kind,reward,place=null){
   model.accuracy=clamp(model.accuracy*.88+(1-Math.min(1,Math.abs(error)))*.12,0,1);
   model.confidence=clamp(.25+model.accuracy*.65,0,1);}
  causalIntervention(m,action,r,context,now);
+ const inventedTheory=noteTheories(m,c,w,action,r,now);
  const lessonText=lessonForOutcome(action,r,context);
  let lesson=null;
  if(lessonText)lesson=upsertLesson(m,lessonText,domain,action,context,
@@ -409,7 +539,7 @@ export function noteLearningOutcome(c,w,kind,reward,place=null){
   const text=`I expected ${action} to feel ${estimate.expected>=0?"helpful":"difficult"}, but the outcome surprised me. I updated what I believe.`;
   journal(c,text);episode(c,w,text,.72);
  }
- return {outcome,counterfactual,lesson};
+ return {outcome,counterfactual,lesson,inventedTheory};
 }
 export function learningAgendaBias(c,w,category){
  const m=ensureLearning(c,w);
@@ -609,7 +739,7 @@ export function learningActionBias(c,w,kind){
  const bodySafe=num(c.hunger,60)>42&&num(c.energy,60)>38;
  const exploration=bodySafe?estimate.uncertainty*4.2:estimate.uncertainty*1.1;
  let bias=estimate.expected*15+exploration+lessonBias+
-  causalAdjustment(m,c,w,action)*8+planAdjustment(m,action)*10+studyAdjustment(m,action)*9+
+  causalAdjustment(m,c,w,action)*8+theoryBias(m,c,w,action)+planAdjustment(m,action)*10+studyAdjustment(m,action)*9+
   (m.loop.terra?.planAction===action?4.5*m.loop.terra.confidence:0);
  const met=metrics(c,w);
  if((action==="house"||action==="home")&&met.weather>55)bias+=7;
@@ -734,7 +864,7 @@ export function learningSummary(c,w){
    lastOutcome:m.loop.lastOutcome,counterfactual:m.loop.counterfactuals[m.loop.counterfactuals.length-1]||null,
    plan,nextMilestone,study:m.loop.study,replyChecks:m.loop.replyChecks,
    bestAction:values[0]||null,avoidAction:values[values.length-1]||null,
-   lessons:m.lessons.length,values:values.length,terra:m.loop.terra}};
+   lessons:m.lessons.length,values:values.length,terra:m.loop.terra,theories:causalTheories(c,w)}};
 }
 export function learningContext(c,w){
  const s=learningSummary(c,w),loop=s.loop;
@@ -748,6 +878,7 @@ export function learningContext(c,w){
   (topLessons.length?`Lessons I have learned: ${topLessons.join(" | ")}. `:"")+
   (loop.nextMilestone?`Next ${loop.plan.horizonDays}-day plan step: ${loop.nextMilestone.text}; contingency: ${loop.nextMilestone.contingency}. `:"")+
   (loop.study.topic?`Purposeful study: ${loop.study.topic} to ${loop.study.purpose}; apply via ${loop.study.applyAction} (${loop.study.status}). `:"")+
+  ((()=>{const th=causalTheories(c,w).theories.filter(t=>t.status!=="refuted").sort((a,b)=>b.confidence-a.confidence)[0];return th?`My own causal theory (${th.status}, ${Math.round(th.confidence*100)}% confidence, ${th.tests} tests): ${th.text} `:"";})())+
   `Weakest ${s.weakest}; curriculum ${s.curriculum.topic}. I self-check replies against grounded state. `+
   terraContext(c,w)).slice(0,760);
 }
