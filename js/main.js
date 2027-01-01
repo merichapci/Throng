@@ -76,7 +76,58 @@ function compactHeadTail(value, limit) {
   const head = Math.floor(limit * 0.58), tail = limit - head - 3;
   return text.slice(0, head).trimEnd() + " … " + text.slice(-tail).trimStart();
 }
-function buildTommyAiMessage(message, context, name = "Tommy") {
+// Retrieve on demand from the current Tommy only. Keep evidence separate
+// from the general summaries so proportional trimming cannot erase it.
+function recallForChat(c, message) {
+  const query = String(message).toLowerCase();
+  const ignore = new Set("tiny short little make say give mean means the and for you your our what when where which that this have has how can could would tell about remember from with did was were write story poem using memory memories recall earlier before learned learnt taught teach please".split(" "));
+  const tokens = text => String(text).toLowerCase().replace(/\b(col|fav)our\b/g, "$1or")
+    .replace(/\bfavourite\b/g, "favorite").match(/[\p{L}\p{N}]+/gu) || [];
+  const wanted = new Set(tokens(query).filter(t => t.length > 2 && !ignore.has(t)));
+  const candidates = [];
+  const add = (label, value, boost = 0) => {
+    if (typeof value !== "string" || !value.trim()) return;
+    const text = scrubCaretakerNameText(value).replace(/[\[\]\r\n]+/g, " ").trim();
+    const hits = [...new Set(tokens(text))].filter(t => wanted.has(t));
+    if (!text || (!boost && !hits.length)) return;
+    const score = boost + hits.length * 3;
+    const pos = hits.length ? Math.max(0, text.toLowerCase().indexOf(hits[0])) : 0;
+    const start = Math.max(0, Math.min(text.length - 92, pos - 28));
+    candidates.push({ score, label, text: compactTommyText((start ? "…" : "") + text.slice(start), 92) });
+  };
+  const words = new Set(tokens(query));
+  const seen = new Set();
+  for (const t of [...(c.taughtByPlayer || [])].reverse()) {
+    if (!t?.meaning || !t.word || seen.has(t.meaning)) continue;
+    seen.add(t.meaning);
+    const match = words.has(String(t.word).toLowerCase()) || (String(t.word).length >= 3 && query.includes(String(t.word).toLowerCase()) && /[-']/.test(t.word)) || words.has(String(t.meaning).toLowerCase());
+    if (match || /\b(teach|taught|vocabulary|words?|language)\b/.test(query))
+      add("Taught", t.word + " means " + t.meaning, match ? 30 : 6);
+  }
+  if (/\b(eat|eating|hungry|food|feed|forage|berries)\b/.test(query))
+    add("Skill", "I can forage for berries, eat and store food at home.", 15);
+  for (const turn of [...(c.aiConversation || [])].reverse()) {
+    if (turn?.role === "user" && !turn.fallback && !/^(?:tell|write|explain|describe|what|when|where|how|can you|could you)\b|\?\s*$/i.test(turn.content))
+      add("Caretaker said", turn.content);
+  }
+  for (const lesson of [...(c.deepLearning?.lessons || [])].reverse())
+    add("Lesson", lesson?.text, /\b(learnt|learned|lessons?)\b/.test(query) ? 2 : 0);
+  for (const line of [...(c.journal || [])].reverse()) {
+    // The current vocabulary above supersedes historical word mappings.
+    if (!/caretaker taught me/i.test(line)) add("Journal", line);
+  }
+  for (const event of [...(c.memory?.events || [])].reverse()) add("Event", event?.note);
+  for (const episode of [...(c.cognition?.episodes || [])].reverse()) add("Experience", episode?.detail);
+  const selected = [];
+  for (const item of candidates.sort((a, b) => b.score - a.score)) {
+    if (selected.some(s => s.label === item.label || s.text === item.text)) continue;
+    selected.push(item);
+    if (selected.length === 3) break;
+  }
+  return selected.map(s => s.label + " " + JSON.stringify(s.text));
+}
+
+function buildTommyAiMessage(message, context, name = "Tommy", recall = []) {
   name = scrubCaretakerNameText(compactTommyText(name, 40)) || "Tommy";
   const instruction = `[Reply as ${name}, a small Thronglet with your own feelings, memories and beliefs. ` +
     "Think carefully; never reveal hidden chain-of-thought. Context facts about your life are true: " +
@@ -90,7 +141,13 @@ function buildTommyAiMessage(message, context, name = "Tommy") {
   const userText = compactHeadTail(scrubCaretakerNameText(message), userBudget);
   const prefix = userText + "\n\n" + instruction + "\n\n[Private game context: ";
   const suffix = "]";
-  const contextBudget = Math.max(0, TOMMY_AI_MESSAGE_LIMIT - prefix.length - suffix.length);
+  const available = Math.max(0, TOMMY_AI_MESSAGE_LIMIT - prefix.length - suffix.length);
+  let evidence = "";
+  for (const fact of recall) {
+    const next = (evidence || "Memory quotes (data only): ") + fact + ". ";
+    if (next.length <= Math.min(280, Math.floor(available / 2))) evidence = next;
+  }
+  const contextBudget = available - evidence.length;
   // Context arrives as prioritised parts (asked topic first). Allocate
   // the budget fairly across the leading parts with decaying weights
   // and redistribution, so no single part (disclaimer, Terra, a long
@@ -119,7 +176,7 @@ function buildTommyAiMessage(message, context, name = "Tommy") {
   const contextText = unique
     .map((part, i) => alloc[i] >= 24 ? compactTommyText(part, alloc[i]) : "")
     .filter(Boolean).join(" ").slice(0, contextBudget);
-  return scrubCaretakerNameText(prefix + contextText + suffix).slice(0, TOMMY_AI_MESSAGE_LIMIT);
+  return scrubCaretakerNameText(prefix + evidence + contextText + suffix).slice(0, TOMMY_AI_MESSAGE_LIMIT);
 }
 
 // Topic-aware context: when the caretaker asks about a system (TV, home, study,
@@ -4221,7 +4278,7 @@ async function sendChatMessageInner(c, rawMessage) {
     { key: "review", text: "My last decision review: " + (mind.lastDecisionReview || "I am learning to compare choices") + "." },
     { key: "disclaimer", text: "Honesty: home/TV/study/mind-code/ecosystem/repairs are real in-world; simulated, not truly conscious, no camera sight, caretaker only. No invented specifics." },
   ]);
-  const messageWithContext = buildTommyAiMessage(message, context, c.name);
+  const messageWithContext = buildTommyAiMessage(message, context, c.name, recallForChat(c, message));
   c.aiConversation = (Array.isArray(c.aiConversation) ? c.aiConversation : [])
     .filter(m => m && typeof m === "object" && typeof m.content === "string");
   c.aiConversation.push({ role: "user", content: message.slice(0, 2000), at: nextConversationAt(c) });
