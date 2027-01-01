@@ -1,4 +1,4 @@
-// Cloud heartbeat (v152) + background development (v180) + Terra background research (v181): Tommy truly
+// Cloud heartbeat (v152) + background development (v180) + Terra background research (v181, audit fixes v182): Tommy truly
 // lives and develops while the browser is closed. The Worker cron
 // chooses actions, credits learning, trains neural/reservoir state,
 // researches safe topics (capped Terra background thinking on due
@@ -325,18 +325,31 @@ export function mergeHeartbeatAdvance(uploadWorld, remote) {
     uh.livedSeconds = Math.max(uh.livedSeconds, rh.livedSeconds);
     uh.lastBeatAt = Math.max(uh.lastBeatAt, rh.lastBeatAt);
     if (rh.lastActivity) uh.lastActivity = rh.lastActivity;
-    uh.writesToday = Math.max(uh.writesToday, rh.writesToday);
-    if (rh.writeDay) uh.writeDay = rh.writeDay;
+    // v182: daily counters reconcile by date first — yesterday's
+    // total must never consume today's allowance after a merge.
+    if ((rh.writeDay || "") > (uh.writeDay || "")) {
+      uh.writesToday = rh.writesToday; uh.writeDay = rh.writeDay;
+    } else if (rh.writeDay && rh.writeDay === uh.writeDay) {
+      uh.writesToday = Math.max(uh.writesToday, rh.writesToday);
+    }
     // v180: background-development ledger merges by max counters;
     // latest-action fields follow the copy that cycled most recently.
     const rd = ensureDevelopment(rh.development), ud = ensureDevelopment(uh.development);
-    for (const k of DEV_COUNTERS) ud[k] = Math.max(ud[k], rd[k]);
+    for (const k of DEV_COUNTERS) {
+      if (k === "terraToday") continue; // date-aware below
+      ud[k] = Math.max(ud[k], rd[k]);
+    }
+    if ((rd.terraDay || "") > (ud.terraDay || "")) {
+      ud.terraToday = rd.terraToday; ud.terraDay = rd.terraDay;
+    } else if (rd.terraDay && rd.terraDay === ud.terraDay) {
+      ud.terraToday = Math.max(ud.terraToday, rd.terraToday);
+    }
     if (rd.lastCycleAt >= (uh.development?.lastCycleAt || 0)) {
       ud.lastAction = rd.lastAction; ud.lastTopic = rd.lastTopic;
       ud.lastSummary = rd.lastSummary;
     }
     if (rd.lastTerraAt >= (uh.development?.lastTerraAt || 0)) {
-      ud.terraDay = rd.terraDay; ud.lastTerraTopic = rd.lastTerraTopic;
+      ud.lastTerraTopic = rd.lastTerraTopic;
       ud.lastTerraSummary = rd.lastTerraSummary;
     }
     uh.development = ud;

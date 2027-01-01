@@ -7,8 +7,8 @@
 // followed. No API keys, no Cloudflare/KV calls, no messaging or posting,
 // no visuals or player UI. He stays alone in his world; this is a small
 // library window, not a door out.
-import { recordInnerEpisode } from "./consciousness.js?v=180";
-import { noteStudyApplication } from "./learning.js?v=180";
+import { recordInnerEpisode } from "./consciousness.js?v=182";
+import { noteStudyApplication } from "./learning.js?v=182";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -189,7 +189,15 @@ export function pruneInternet(c) {
       topic: short(sanitizeTopic(f.topic), 42),
       title: short(scrubCaretakerName(f.title || f.topic), 60),
       summary: short(scrubCaretakerName(f.summary), INTERNET_LIMITS.maxSummaryChars),
-      source: f.source === "Google Books" ? "Google Books" : "Wikipedia",
+      // v182: preserve the true research source — Terra-only knowledge
+      // must never be remembered as Wikipedia-verified (audit).
+      source: ["Wikipedia", "Google Books", "Terra + Wikipedia",
+        "Terra background research"].includes(f.source) ? f.source : "Wikipedia",
+      evidenceAvailable: f.evidenceAvailable === true
+        || f.source === "Wikipedia" || f.source === "Google Books"
+        || f.source === "Terra + Wikipedia",
+      uncertainty: Number.isFinite(Number(f.uncertainty))
+        ? Math.round(clamp(Number(f.uncertainty), 0, 1) * 100) / 100 : null,
       confidence: Math.round(clamp(finite(f.confidence, 0.7), 0, 1) * 100) / 100,
       learnedAt: Math.floor(finite(f.learnedAt, 0)),
       connections: (Array.isArray(f.connections) ? f.connections : [])
