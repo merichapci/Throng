@@ -5,8 +5,9 @@
 // and he may say yes, not yet, or no, with reasons. He knows the person
 // beyond the screen only as "caretaker": no personal name is known,
 // used, learned or retained.
-import { recordInnerEpisode } from "./consciousness.js?v=157";
-import { arbitrate } from "./intelligence.js?v=157";
+import { recordInnerEpisode } from "./consciousness.js?v=158";
+import { arbitrate } from "./intelligence.js?v=158";
+import { houseEntryGateOpen } from "./home.js?v=158";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -683,6 +684,9 @@ export function deliberationCycle(c, w, dt) {
     return del;
   }
   if (now < commitment.executeAt) return del; // not yet: finishing first
+  // Home-loop fix: a promise to go inside waits out the entry cooldown
+  // instead of walking him to a door that would refuse him.
+  if (commitment.state === "house" && !c.insideHouseId && !houseEntryGateOpen(c, w)) return del;
   if (c.insideHouseId && OUTDOOR_KINDS.includes(commitment.kind)) {
     const out = walkOutThroughDoor(c, w, dt);
     applyCommitment(c, w, commitment);

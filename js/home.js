@@ -5,8 +5,8 @@
 // the house and world look exactly as before. It is noticeable only
 // through Tommy's thoughts, choices, journal and chat replies.
 // Everything runs locally; no extra cloud calls.
-import { recordInnerEpisode } from "./consciousness.js?v=157";
-import { phaseName } from "./embodiment.js?v=157";
+import { recordInnerEpisode } from "./consciousness.js?v=158";
+import { phaseName } from "./embodiment.js?v=158";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -492,6 +492,28 @@ export function homeCycle(c, w, dtRaw) {
   return h;
 }
 
+export const HOUSE_REENTRY_COOLDOWN = 130;
+/** Single entry gate every go-home order must respect (v158 home-loop
+ * fix): after stepping out he stays out for the cooldown, unless severe
+ * danger or serious hunger with stored food — exactly the exceptions
+ * the door itself allows, so no order sends him to a refusing door. */
+export function houseEntryGateOpen(c, w) {
+  if (!c || c.insideHouseId) return false;
+  const now = finite(w?.simTime, 0);
+  const lastExit = Math.max(finite(c.justLeftHomeAt, -9999), finite(c.home?.lastExitAt, -9999));
+  const sinceOut = now - lastExit;
+  if (sinceOut >= 0 && sinceOut < HOUSE_REENTRY_COOLDOWN) {
+    if (finite(c.hunger, 60) < 38 && finite(c.home?.storage?.food, 0) >= 1) return true;
+    const body = c.embodiment?.body || {};
+    const severe = (body.wetness || 0) > 0.85 || (body.fatigue || 0) > 90
+      || (c.feelings?.fear || 0) > 85
+      || ((w?.environment?.weather === "storm") && finite(c.energy, 70) < 28)
+      || (body.shivering && sinceOut >= 105 && (w?.environment?.temperature ?? 16) < 0);
+    if (!severe) return false;
+  }
+  return true;
+}
+
 /** A directive suggestion for autonomy: home pulls when it matters, and
  * sometimes simply because he feels like it. Both directions are his own
  * choice: leaving is respected, and returning can be a genuine whim. */
@@ -509,6 +531,9 @@ export function homeDirective(c, w) {
   const awayFor = h.awaySince >= 0 ? clamp(now - h.awaySince, 0, 86400) : 0;
   const justLeft = now - (h.lastExitAt ?? -9999) < 130;
   const door = { x: house.x + 1.05, y: house.y + 0.55 };
+  // Respect the entry gate: never order him home while the door would
+  // refuse him (severe danger / stored-food hunger already pass it).
+  if (!houseEntryGateOpen(c, w)) return null;
   // Genuine shelter need always wins, even straight after leaving.
   if (bodyNeedsShelter || harsh.score >= 0.8)
     return { kind: "house", ...door, state: "house", priority: 93,

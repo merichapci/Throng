@@ -3,19 +3,19 @@
 // initiative — all locally, with no extra cloud calls. The caretaker is
 // a friend and helper, not a controller. This simulates self-direction;
 // it is not a claim of real consciousness or free will.
-import { recordInnerEpisode } from "./consciousness.js?v=157";
-import { phaseName } from "./embodiment.js?v=157";
-import { ensureHome, homeDirective, storeAtHome } from "./home.js?v=157";
-import { tvDirective } from "./tv.js?v=157";
-import { learningAgendaBias, learningActionBias, noteLearningDecision, noteLearningOutcome } from "./learning.js?v=157";
-import { nervousAgendaBias, nervousActionBias } from "./neural.js?v=157";
-import { ecosystemAgendaBias } from "./ecosystem.js?v=157";
-import { identityAgendaBias } from "./identity.js?v=157";
-import { selfhoodAgendaBias } from "./selfhood.js?v=157";
-import { soulAgendaBias } from "./soul.js?v=157";
-import { deepMindAgendaBias } from "./deepmind.js?v=157";
-import { curiosityAgendaBias } from "./curiosity.js?v=157";
-import { alifeAgendaBias } from "./alife.js?v=157";
+import { recordInnerEpisode } from "./consciousness.js?v=158";
+import { phaseName } from "./embodiment.js?v=158";
+import { ensureHome, homeDirective, storeAtHome, houseEntryGateOpen } from "./home.js?v=158";
+import { tvDirective } from "./tv.js?v=158";
+import { learningAgendaBias, learningActionBias, noteLearningDecision, noteLearningOutcome } from "./learning.js?v=158";
+import { nervousAgendaBias, nervousActionBias } from "./neural.js?v=158";
+import { ecosystemAgendaBias } from "./ecosystem.js?v=158";
+import { identityAgendaBias } from "./identity.js?v=158";
+import { selfhoodAgendaBias } from "./selfhood.js?v=158";
+import { soulAgendaBias } from "./soul.js?v=158";
+import { deepMindAgendaBias } from "./deepmind.js?v=158";
+import { curiosityAgendaBias } from "./curiosity.js?v=158";
+import { alifeAgendaBias } from "./alife.js?v=158";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -484,6 +484,7 @@ function issueMovement(c, w, d) {
   if (busy && !(d.priority >= 90)) return false;
   if (!Number.isFinite(d.x) || !Number.isFinite(d.y)) return false;
   let target = safePoint(d.x, d.y);
+  if (d.kind === "house" && !houseEntryGateOpen(c, w)) return false;
   if (d.kind === "house") {
     const house = houseOf(c, w);
     if (house) {
@@ -633,7 +634,7 @@ function selfCareDirective(c, w) {
   if (finite(c.hunger, 60) < hungerAt && !reachable.length
       && finite(c.home?.storage?.food, 0) >= 1 && !c.insideHouseId) {
     const house = houseOf(c, w);
-    if (house) return { kind: "house", x: house.x, y: house.y, state: "house",
+    if (house && houseEntryGateOpen(c, w)) return { kind: "house", x: house.x, y: house.y, state: "house",
       priority: finite(c.hunger, 60) < 30 ? 98 : 88,
       goal: "go home and eat from my stored food",
       thought: "No reachable berries, but past-me stored food at home. Winter-me is grateful." };
@@ -654,15 +655,13 @@ function selfCareDirective(c, w) {
   }
   if (body.shivering || (body.wetness || 0) > 0.55 || (body.fatigue || 0) > 72) {
     const house = houseOf(c, w);
-    const justLeft = finite(w?.simTime, 0) - finite(c.justLeftHomeAt, -9999) < 130;
-    const severe = (body.wetness || 0) > 0.62 || (body.fatigue || 0) > 82;
-    if (house && !c.insideHouseId && !(justLeft && body.shivering && !severe)) return { kind: "house", x: house.x, y: house.y, state: "house", priority: 94,
+    if (house && !c.insideHouseId && houseEntryGateOpen(c, w)) return { kind: "house", x: house.x, y: house.y, state: "house", priority: 94,
       goal: "go inside to get warm, dry and rested", thought: "My body needs shelter. I know where home is." };
   }
   if (finite(c.energy, 70) < 40 && c.state !== "sleep") {
     const night = (w.environment?.light ?? 0.8) < 0.35;
     const house = houseOf(c, w);
-    if (house && night && finite(c.energy, 70) >= 32 && !c.insideHouseId)
+    if (house && night && finite(c.energy, 70) >= 32 && !c.insideHouseId && houseEntryGateOpen(c, w))
       return { kind: "house", x: house.x, y: house.y, state: "house", priority: 92,
         goal: "rest inside before I am exhausted", thought: "I am getting tired. Resting now is looking after myself." };
     return { kind: "sleep", x: finite(c.x, 10), y: finite(c.y, 10), state: "sleep", priority: 92,

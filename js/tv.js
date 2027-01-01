@@ -6,9 +6,9 @@
 // preferences persist (capped). The characters are fictional stories
 // he watches — he understands they are not real companions, which
 // matters: this experiment is for him to be alone.
-import { recordInnerEpisode } from "./consciousness.js?v=157";
-import { phaseName } from "./embodiment.js?v=157";
-import { ensureHome } from "./home.js?v=157";
+import { recordInnerEpisode } from "./consciousness.js?v=158";
+import { phaseName } from "./embodiment.js?v=158";
+import { ensureHome, houseEntryGateOpen } from "./home.js?v=158";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -646,6 +646,7 @@ export function tvDirective(c, w) {
   const sinceWatched = now - t.lastWatchedAt;
   // Unconditional gates (no first-film exemption):
   if (now - (c.home?.lastExitAt ?? -9999) < 130) return null; // just left
+  if (!houseEntryGateOpen(c, w)) return null;
   if ((c.home?.satiation || 0) > 0.55) return null; // full of home
   if (t.eyeFatigue > 62 || t.watchedToday > 220 || now < t.restUntil) return null;
   if (finite(c.energy, 70) <= 32 || finite(c.hunger, 60) <= 38) return null;
