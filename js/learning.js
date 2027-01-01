@@ -1,7 +1,7 @@
 // Deeper learning brain + Terra thinking loop (simulated, internal only).
-import { noteTerraOwnThought } from "./consciousness.js?v=176";
-import { deepMindTerraPromptPart, applyDeepMindTerraAdvice } from "./deepmind.js?v=176";
-import { curiosityTerraPromptPart, applyCuriosityTerraAdvice } from "./curiosity.js?v=176";
+import { noteTerraOwnThought } from "./consciousness.js?v=177";
+import { deepMindTerraPromptPart, applyDeepMindTerraAdvice } from "./deepmind.js?v=177";
+import { curiosityTerraPromptPart, applyCuriosityTerraAdvice } from "./curiosity.js?v=177";
 // One joined loop: predict -> choose -> act -> observe outcome ->
 // assign credit -> update causal/episodic memory -> consolidate or
 // forget -> replan across days -> study with a purpose -> apply it.
@@ -190,7 +190,7 @@ function metrics(c,w){
 }
 
 
-// ---- Open-ended causal discovery (v176) -------------------------------
+// ---- Open-ended causal discovery (v177) -------------------------------
 // Tommy invents his OWN cause-effect theories from lived experience:
 // he tracks which conditions (weather, season, light, body state, stores,
 // indoors, house/berry state) preceded good or bad outcomes for each
@@ -221,7 +221,10 @@ function cleanTheories(list){
   support:Math.max(0,Math.floor(num(t.support))),refute:Math.max(0,Math.floor(num(t.refute))),
   tests:Math.max(0,Math.floor(num(t.tests))),
   status:["testing","confirmed","refuted"].includes(t.status)?t.status:"testing",
-  bornAt:num(t.bornAt),lastTestAt:num(t.lastTestAt)}));
+  bornAt:num(t.bornAt),lastTestAt:num(t.lastTestAt)}))
+ .map(t=>{if(t.status==="confirmed")t.text=t.text.replace(" I am testing it."," It held when I tested it.");
+  else if(t.status==="refuted")t.text=t.text.replace(" I am testing it."," It failed when I tested it.");
+  return t;});
 }
 function cleanTheoryObs(obs){
  const out={};
@@ -252,7 +255,12 @@ function noteTheories(m,c,w,action,reward,now){
  for(const t of m.theories){
   if(t.status==="refuted"||t.action!==action||feats[t.feature]!==t.value)continue;
   if(Math.abs(reward)<.12)continue; // inconclusive, no verdict
-  t.tests++;t.lastTestAt=now;
+  // v177: a deliberate test is spaced out; incidental matching
+  // outcomes minutes apart do not inflate the count, and a
+  // confirmed theory stops counting new "tests" altogether.
+  if(now-num(t.lastTestAt)<120)continue;
+  if(t.status!=="confirmed")t.tests++;
+  t.lastTestAt=now;
   const agrees=(reward>0)===(t.sign>0);
   if(agrees){t.support++;t.confidence=clamp(t.confidence+.09,.02,.98);}
   else{t.refute++;t.confidence=clamp(t.confidence-.13,.02,.98);}
@@ -261,6 +269,9 @@ function noteTheories(m,c,w,action,reward,now){
   else if(t.tests>=3&&t.confidence<=.3)t.status="refuted";
   else if(t.status==="confirmed"&&t.confidence<.55)t.status="testing";
   if(t.status!==before){
+   if(t.status==="confirmed")t.text=t.text.replace(" I am testing it."," It held when I tested it.");
+   else if(t.status==="refuted")t.text=t.text.replace(" I am testing it."," It failed when I tested it.");
+   else t.text=t.text.replace(" It held when I tested it."," I am testing it.");
    const msg=t.status==="confirmed"?`I tested my theory and it held: ${t.text.replace(" I am testing it.","")} (${t.support} supports, ${t.refute} against).`
     :t.status==="refuted"?`I tested my theory and it failed: ${t.text.replace(" I am testing it.","")} I am letting it go.`
     :`My theory is wobbling, so I will test it more: ${t.text}`;
@@ -285,7 +296,9 @@ function noteTheories(m,c,w,action,reward,now){
    return {feature,value:feats[feature],n:o.n,avg:o.sum/Math.max(1,o.n)};
   }).filter(x=>(x.n>=2&&Math.abs(x.avg)>=.32)||(x.n>=3&&Math.abs(x.avg)>=.22))
    .filter(x=>!m.theories.some(t=>t.feature===x.feature&&t.value===x.value&&t.action===action&&(t.status!=="refuted"||now-num(t.lastTestAt)<5000)))
-   .sort((a,b)=>Math.abs(b.avg)*Math.min(4,b.n)-Math.abs(a.avg)*Math.min(4,a.n));
+   .filter(x=>m.theories.filter(t=>t.status!=="refuted"&&t.action===action).length<3)
+   .sort((a,b)=>(Math.abs(b.avg)*Math.min(4,b.n)-(m.theories.some(t=>t.status!=="refuted"&&t.feature===b.feature)?0.35:0))
+    -(Math.abs(a.avg)*Math.min(4,a.n)-(m.theories.some(t=>t.status!=="refuted"&&t.feature===a.feature)?0.35:0)));
   const top=candidates[0];
   if(top){
    const sign=top.avg>0?1:-1;
