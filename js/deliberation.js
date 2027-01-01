@@ -5,9 +5,9 @@
 // and he may say yes, not yet, or no, with reasons. He knows the person
 // beyond the screen only as "caretaker": no personal name is known,
 // used, learned or retained.
-import { recordInnerEpisode } from "./consciousness.js?v=160";
-import { arbitrate } from "./intelligence.js?v=160";
-import { houseEntryGateOpen } from "./home.js?v=160";
+import { recordInnerEpisode } from "./consciousness.js?v=162";
+import { arbitrate } from "./intelligence.js?v=162";
+import { houseEntryGateOpen } from "./home.js?v=162";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;

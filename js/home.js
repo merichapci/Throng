@@ -5,8 +5,8 @@
 // the house and world look exactly as before. It is noticeable only
 // through Tommy's thoughts, choices, journal and chat replies.
 // Everything runs locally; no extra cloud calls.
-import { recordInnerEpisode } from "./consciousness.js?v=160";
-import { phaseName } from "./embodiment.js?v=160";
+import { recordInnerEpisode } from "./consciousness.js?v=162";
+import { phaseName } from "./embodiment.js?v=162";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -837,8 +837,14 @@ export function homeDirective(c, w) {
   // Respect the entry gate: never order him home while the door would
   // refuse him (severe danger / stored-food hunger already pass it).
   if (!houseEntryGateOpen(c, w)) return null;
-  // Genuine shelter need always wins, even straight after leaving.
-  if (bodyNeedsShelter || harsh.score >= 0.8)
+  // Genuine shelter need wins — but non-severe shivering alone does
+  // not cut a fresh outing short (v162 in/out cycling): he gets a
+  // proper spell outside first. Wet, exhausted, storm or below-
+  // freezing cold still bring him straight home.
+  const shiverOnly = body.shivering && !((body.wetness || 0) > 0.55)
+    && !((body.fatigue || 0) > 72) && harsh.score < 0.8
+    && (w?.environment?.temperature ?? 16) >= 0 && awayFor < 270;
+  if ((bodyNeedsShelter && !shiverOnly) || harsh.score >= 0.8)
     return { kind: "house", ...door, state: "house", priority: 93,
       goal: "go home where it is warm and dry",
       thought: "Outside is harsh; home is warm, dry and mine. I know what a house is for." };

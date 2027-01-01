@@ -3,8 +3,8 @@
 // perceives only what is within range; his body state feeds back into
 // mood, drives and choices. This simulates a felt body — it is not a
 // claim of real sensation or consciousness. No extra cloud calls.
-import { recordInnerEpisode, originalOwnThought } from "./consciousness.js?v=160";
-import { seasonForDate, pickSeasonalWeather } from "./ecosystem.js?v=160";
+import { recordInnerEpisode, originalOwnThought } from "./consciousness.js?v=162";
+import { seasonForDate, pickSeasonalWeather } from "./ecosystem.js?v=162";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, fallback) => Number.isFinite(v) ? v : fallback;
@@ -582,11 +582,12 @@ export function ensureEmbodiment(c, w) {
   b.arousal = clamp(finite(b.arousal, 0.3), 0, 1);
   b.calm = clamp(finite(b.calm, 0.6), 0, 1);
   b.shivering = !!b.shivering;
+  b.coldExposure = clamp(finite(b.coldExposure, 0), 0, 900);
   b.summary = str(b.summary, "My body feels settled.");
   for (const key of Object.keys(b))
     if (!["heartbeat", "breathingRate", "breathPhase", "temperature", "wetness",
       "fullness", "thirst", "fatigue", "soreness", "comfort", "butterflies",
-      "arousal", "calm", "shivering", "summary"].includes(key))
+      "arousal", "calm", "shivering", "coldExposure", "summary"].includes(key))
       delete b[key];
   if (!isObj(m.attention)) m.attention = {};
   const at = m.attention;
@@ -934,9 +935,19 @@ export function embodimentCycle(c, w, dtRaw) {
     + (moving ? 2 : 0) - b.wetness * 5, 4, 30);
   b.temperature += (tempTarget - b.temperature) * Math.min(1, dt * 0.05);
   // Winter fair daytime must be livable outside: shivering needs a
-  // genuinely cold body, not merely a winter morning (F1).
-  b.shivering = !inside && b.temperature < 10.5
+  // genuinely cold body, not merely a winter morning (F1). v162:
+  // fur and activity keep him warm for a proper outing first —
+  // shivering follows sustained cold (~4 min of a cold body), not
+  // the first cold minute, or shelter pulls him home the moment
+  // the re-entry gate opens and he cycles in/out all winter.
+  // Severe cold (below freezing, soaked, or a very cold body)
+  // still shivers at once.
+  const coldBody = !inside && b.temperature < 10.5
     && (b.wetness > 0.35 || e.temperature < 3.5 || b.temperature < 8.5);
+  if (coldBody) b.coldExposure = clamp((b.coldExposure || 0) + dt, 0, 900);
+  else b.coldExposure = clamp((b.coldExposure || 0) - dt * (inside ? 4 : 2), 0, 900);
+  const severeCold = e.temperature < 0 || b.wetness > 0.6 || b.temperature < 7;
+  b.shivering = coldBody && (severeCold || b.coldExposure >= 240);
 
   // Fatigue, soreness, thirst, fullness.
   if (sleeping) {

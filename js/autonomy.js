@@ -3,19 +3,19 @@
 // initiative — all locally, with no extra cloud calls. The caretaker is
 // a friend and helper, not a controller. This simulates self-direction;
 // it is not a claim of real consciousness or free will.
-import { recordInnerEpisode } from "./consciousness.js?v=160";
-import { phaseName } from "./embodiment.js?v=160";
-import { ensureHome, homeDirective, homeMaterialsDirective, storeAtHome, houseEntryGateOpen } from "./home.js?v=160";
-import { tvDirective } from "./tv.js?v=160";
-import { learningAgendaBias, learningActionBias, noteLearningDecision, noteLearningOutcome } from "./learning.js?v=160";
-import { nervousAgendaBias, nervousActionBias } from "./neural.js?v=160";
-import { ecosystemAgendaBias } from "./ecosystem.js?v=160";
-import { identityAgendaBias } from "./identity.js?v=160";
-import { selfhoodAgendaBias } from "./selfhood.js?v=160";
-import { soulAgendaBias } from "./soul.js?v=160";
-import { deepMindAgendaBias } from "./deepmind.js?v=160";
-import { curiosityAgendaBias } from "./curiosity.js?v=160";
-import { alifeAgendaBias } from "./alife.js?v=160";
+import { recordInnerEpisode } from "./consciousness.js?v=162";
+import { phaseName } from "./embodiment.js?v=162";
+import { ensureHome, homeDirective, homeMaterialsDirective, storeAtHome, houseEntryGateOpen } from "./home.js?v=162";
+import { tvDirective } from "./tv.js?v=162";
+import { learningAgendaBias, learningActionBias, noteLearningDecision, noteLearningOutcome } from "./learning.js?v=162";
+import { nervousAgendaBias, nervousActionBias } from "./neural.js?v=162";
+import { ecosystemAgendaBias } from "./ecosystem.js?v=162";
+import { identityAgendaBias } from "./identity.js?v=162";
+import { selfhoodAgendaBias } from "./selfhood.js?v=162";
+import { soulAgendaBias } from "./soul.js?v=162";
+import { deepMindAgendaBias } from "./deepmind.js?v=162";
+import { curiosityAgendaBias } from "./curiosity.js?v=162";
+import { alifeAgendaBias } from "./alife.js?v=162";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -705,7 +705,12 @@ function selfCareDirective(c, w) {
     return { kind: "drink", x: bank.x, y: bank.y, state: "wander", priority: 90,
       goal: "drink from the riverbank", thought: "I am thirsty, so I will go and drink." };
   }
-  if (body.shivering || (body.wetness || 0) > 0.55 || (body.fatigue || 0) > 72) {
+  const sinceOutA = finite(w?.simTime, 0)
+    - Math.max(finite(c.justLeftHomeAt, -9999), finite(c.home?.lastExitAt, -9999));
+  const shiverOnlyA = body.shivering && !((body.wetness || 0) > 0.55)
+    && !((body.fatigue || 0) > 72)
+    && (w?.environment?.temperature ?? 16) >= 0 && sinceOutA < 270;
+  if (!shiverOnlyA && (body.shivering || (body.wetness || 0) > 0.55 || (body.fatigue || 0) > 72)) {
     const house = houseOf(c, w);
     if (house && !c.insideHouseId && houseEntryGateOpen(c, w)) return { kind: "house", x: house.x, y: house.y, state: "house", priority: 94,
       goal: "go inside to get warm, dry and rested", thought: "My body needs shelter. I know where home is." };

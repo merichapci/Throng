@@ -1,40 +1,40 @@
-import { ensureCognition, cognitiveCycle, cognitiveActionBias, cognitiveCompareOptions, cognitiveOutcome, cognitiveUnderstandLanguage } from "./cognition.js?v=160";
-import { ensureEvolution, evolutionCycle, evolutionActionBias, evolutionOutcome } from "./evolution.js?v=160";
-import { ensureEmotion, emotionalCycle, recordEmotionExperience } from "./emotion.js?v=160";
-import { ensureScholar, ensureScience, studyCycle } from "./science.js?v=160";
-import { ensureWorkshopWorld, ensureWorkshopCreature, workshopCycle } from "./workshop.js?v=160";
-import { ensureInventionWorld, ensureInventor, inventionCycle } from "./inventions.js?v=160";
-import { ensureTechnologyWorld, technologyCycle } from "./technology.js?v=160";
-import { ensurePoliticsWorld, politicalCycle, politicalActionBias } from "./politics.js?v=160";
-import { ensureConsciousness, consciousnessCycle, consciousnessActionBias, recordInnerEpisode, noteCaretakerInteraction, pruneConsciousness, originalOwnThought } from "./consciousness.js?v=160";
-import { ensureEnvironment, stepEnvironment, ensureEmbodiment, embodimentCycle, embodimentActionBias, bodySpeedFactor, noteBodyEvent, pruneEmbodiment } from "./embodiment.js?v=160";
-import { ensureAutonomy, autonomyCycle, autonomyActionBias, autonomyDirective, noteAutonomyOutcome, pruneAutonomy } from "./autonomy.js?v=160";
-import { ensureHome, homeCycle, homeActionBias, pruneHome, storeAtHome, houseEntryGateOpen } from "./home.js?v=160";
-import { ensureTv, tvCycle, pruneTv } from "./tv.js?v=160";
-import { ensureRsi, rsiCycle, rsiActionBias, pruneRsi } from "./rsi.js?v=160";
-import { ensureInternet, internetCycle, pruneInternet, queueTopic } from "./internet.js?v=160";
-import { ensureMindcode, mindcodeCycle, mindActionBias, pruneMindcode } from "./mindcode.js?v=160";
-import { ensureFourthWall, fourthWallCycle, pruneFourthWall } from "./fourthwall.js?v=160";
-import { ensureDeliberation, deliberationCycle, pruneDeliberation, scrubCaretakerNameText } from "./deliberation.js?v=160";
-import { ensureIntelligence, intelligenceCycle, intelligenceActionBias, deliberateOptions, noteIntelligenceOutcome, pruneIntelligence } from "./intelligence.js?v=160";
-import { ensureWorldModel, pruneWorldModel, worldModelCycle } from "./worldmodel.js?v=160";
-import { ensureEcosystemWorld, ensureEcosystemCreature, pruneEcosystem, ecosystemCycle } from "./ecosystem.js?v=160";
-import { ensureIdentityLife, identityCycle, pruneIdentity, noteCaretakerBond } from "./identity.js?v=160";
-import { ensureSelfhood, selfhoodCycle, pruneSelfhood } from "./selfhood.js?v=160";
-import { ensureSoul, soulCycle, pruneSoul } from "./soul.js?v=160";
-import { ensureDeepMind, deepMindCycle, pruneDeepMind } from "./deepmind.js?v=160";
-import { ensureCuriosity, curiosityCycle, pruneCuriosity, curiosityPendingTopic, noteCuriosityQueued } from "./curiosity.js?v=160";
-import { ensureAlife, alifeCycle, pruneAlife } from "./alife.js?v=160";
-import { ensureLearning, learningCycle, learningActionBias, noteLearningDecision, pruneLearning } from "./learning.js?v=160";
-import { ensureNeural, neuralCycle, neuralActionBias, pruneNeural } from "./neural.js?v=160";
-import { ensureConcepts, conceptsCycle, conceptsActionBias, pruneConcepts } from "./concepts.js?v=160";
-import { ensureRecurrent, recurrentCycle, recurrentActionBias, pruneRecurrent } from "./recurrent.js?v=160";
-import { ensureResources, resourcesCycle, resourcesActionBias, pruneResources } from "./resources.js?v=160";
-import { ensureExtreme, extremeCycle, extremeActionBias, pruneExtreme } from "./extreme.js?v=160";
-import { ensureLife, lifeCycle, lifeActionBias, pruneLife } from "./life.js?v=160";
-import { ensureWorkspace, workspaceCycle, workspaceActionBias, pruneWorkspace } from "./workspace.js?v=160";
-import { ensureBeyond, beyondCycle, beyondActionBias, pruneBeyond } from "./beyond.js?v=160";
-import { ensureSingularity, singularityCycle, singularityActionBias, pruneSingularity } from "./singularity.js?v=160";
+import { ensureCognition, cognitiveCycle, cognitiveActionBias, cognitiveCompareOptions, cognitiveOutcome, cognitiveUnderstandLanguage } from "./cognition.js?v=162";
+import { ensureEvolution, evolutionCycle, evolutionActionBias, evolutionOutcome } from "./evolution.js?v=162";
+import { ensureEmotion, emotionalCycle, recordEmotionExperience } from "./emotion.js?v=162";
+import { ensureScholar, ensureScience, studyCycle } from "./science.js?v=162";
+import { ensureWorkshopWorld, ensureWorkshopCreature, workshopCycle } from "./workshop.js?v=162";
+import { ensureInventionWorld, ensureInventor, inventionCycle } from "./inventions.js?v=162";
+import { ensureTechnologyWorld, technologyCycle } from "./technology.js?v=162";
+import { ensurePoliticsWorld, politicalCycle, politicalActionBias } from "./politics.js?v=162";
+import { ensureConsciousness, consciousnessCycle, consciousnessActionBias, recordInnerEpisode, noteCaretakerInteraction, pruneConsciousness, originalOwnThought } from "./consciousness.js?v=162";
+import { ensureEnvironment, stepEnvironment, ensureEmbodiment, embodimentCycle, embodimentActionBias, bodySpeedFactor, noteBodyEvent, pruneEmbodiment } from "./embodiment.js?v=162";
+import { ensureAutonomy, autonomyCycle, autonomyActionBias, autonomyDirective, noteAutonomyOutcome, pruneAutonomy } from "./autonomy.js?v=162";
+import { ensureHome, homeCycle, homeActionBias, pruneHome, storeAtHome, houseEntryGateOpen } from "./home.js?v=162";
+import { ensureTv, tvCycle, pruneTv } from "./tv.js?v=162";
+import { ensureRsi, rsiCycle, rsiActionBias, pruneRsi } from "./rsi.js?v=162";
+import { ensureInternet, internetCycle, pruneInternet, queueTopic } from "./internet.js?v=162";
+import { ensureMindcode, mindcodeCycle, mindActionBias, pruneMindcode } from "./mindcode.js?v=162";
+import { ensureFourthWall, fourthWallCycle, pruneFourthWall } from "./fourthwall.js?v=162";
+import { ensureDeliberation, deliberationCycle, pruneDeliberation, scrubCaretakerNameText } from "./deliberation.js?v=162";
+import { ensureIntelligence, intelligenceCycle, intelligenceActionBias, deliberateOptions, noteIntelligenceOutcome, pruneIntelligence } from "./intelligence.js?v=162";
+import { ensureWorldModel, pruneWorldModel, worldModelCycle } from "./worldmodel.js?v=162";
+import { ensureEcosystemWorld, ensureEcosystemCreature, pruneEcosystem, ecosystemCycle } from "./ecosystem.js?v=162";
+import { ensureIdentityLife, identityCycle, pruneIdentity, noteCaretakerBond } from "./identity.js?v=162";
+import { ensureSelfhood, selfhoodCycle, pruneSelfhood } from "./selfhood.js?v=162";
+import { ensureSoul, soulCycle, pruneSoul } from "./soul.js?v=162";
+import { ensureDeepMind, deepMindCycle, pruneDeepMind } from "./deepmind.js?v=162";
+import { ensureCuriosity, curiosityCycle, pruneCuriosity, curiosityPendingTopic, noteCuriosityQueued } from "./curiosity.js?v=162";
+import { ensureAlife, alifeCycle, pruneAlife } from "./alife.js?v=162";
+import { ensureLearning, learningCycle, learningActionBias, noteLearningDecision, pruneLearning } from "./learning.js?v=162";
+import { ensureNeural, neuralCycle, neuralActionBias, pruneNeural } from "./neural.js?v=162";
+import { ensureConcepts, conceptsCycle, conceptsActionBias, pruneConcepts } from "./concepts.js?v=162";
+import { ensureRecurrent, recurrentCycle, recurrentActionBias, pruneRecurrent } from "./recurrent.js?v=162";
+import { ensureResources, resourcesCycle, resourcesActionBias, pruneResources } from "./resources.js?v=162";
+import { ensureExtreme, extremeCycle, extremeActionBias, pruneExtreme } from "./extreme.js?v=162";
+import { ensureLife, lifeCycle, lifeActionBias, pruneLife } from "./life.js?v=162";
+import { ensureWorkspace, workspaceCycle, workspaceActionBias, pruneWorkspace } from "./workspace.js?v=162";
+import { ensureBeyond, beyondCycle, beyondActionBias, pruneBeyond } from "./beyond.js?v=162";
+import { ensureSingularity, singularityCycle, singularityActionBias, pruneSingularity } from "./singularity.js?v=162";
 // World model + simulation: autonomous Thronglets that wander, group up,
 // chat, forage, sleep, lay eggs and reproduce in the isometric clearing.
 
@@ -693,14 +693,18 @@ export function stepWorld(w, dt, particles) {
         // daytime is mostly OUT. Target ~40-55% inside over a day,
         // not 88-90%. Night/storm stays stay long.
         const nightOut=(env.light??0.8)<0.25;
-        const stayWanted = winterHome ? (nightOut?75:40) : 38;
+        // v162: winter stays are real stays (~2-3 min), not ~57s
+        // pop-ins. Short stays plus instant shivering cycled him
+        // in/out ~19x/hour; a settled stay and a proper outing
+        // keep winter inside-time near the 40-55% target.
+        const stayWanted = winterHome ? (nightOut?170:140) : 38;
         const feelsLikeOut=stay>stayWanted&&(
-          (Math.random()<dt*0.028&&env.weather!=="storm")
+          (Math.random()<dt*(winterHome?0.012:0.028)&&env.weather!=="storm")
           ||(c.hunger<45&&(c.home?.storage?.food||0)<1&&Math.random()<dt*0.08)
-          ||(rested&&fairOut&&Math.random()<dt*(winterHome?0.09:0.045))
+          ||(rested&&fairOut&&Math.random()<dt*(winterHome?0.03:0.045))
           ||((c.curiosity||50)>68&&fairOut&&Math.random()<dt*0.03)
-          ||(stay>(winterHome?(nightOut?180:120):175)&&Math.random()<dt*0.05)
-          ||stay>(winterHome?(nightOut?300:200):320));
+          ||(stay>(winterHome?(nightOut?260:210):175)&&Math.random()<dt*0.05)
+          ||stay>(winterHome?(nightOut?420:300):320));
         const wantsOut=urgentOut||feelsLikeOut;
         if(wantsOut){
           c.x=house.x+1.05;c.y=house.y+0.55;
@@ -1864,7 +1868,10 @@ function pickTarget(c, w) {
   // Body urgencies: cold/wet/exhausted bodies seek shelter; thirst seeks
   // the riverbank (a drink, never a wade).
   const body = c.embodiment?.body;
-  if (body && (body.shivering || body.wetness > 0.62 || body.fatigue > 78) && !c.insideHouseId && houseEntryAllowed(c, w)) {
+  const sinceOutW = (w.simTime || 0) - Math.max(c.justLeftHomeAt ?? -9999, c.home?.lastExitAt ?? -9999);
+  const shiverOnlyW = body && body.shivering && !(body.wetness > 0.62) && !(body.fatigue > 78)
+    && (w.environment?.temperature ?? 16) >= 0 && sinceOutW < 270;
+  if (body && !shiverOnlyW && (body.shivering || body.wetness > 0.62 || body.fatigue > 78) && !c.insideHouseId && houseEntryAllowed(c, w)) {
     const house = (w.houses || []).slice().sort((a, b) =>
       Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y))[0];
     if (house) { c.houseTargetId = house.id; goTo(c, house.x + 1.05, house.y + 0.55, "house", "get warm and dry inside"); return; }
@@ -2466,10 +2473,10 @@ function stepMind(w, dt, particles) {
       if (c.bravery < 38) { feel(c, "fear", dt * 7); remember(c, "danger", c.x, c.y, "deep river"); }
       else feel(c, "wonder", dt * 3);
     }
-    // Joyful dancing.
+    // Joyful dancing: a passing moment, not his goal. It must never
+    // overwrite the real goal his panel and chat report (v162).
     if (f.joy > 82 && c.state !== "sleep" && Math.random() < dt * 0.25) {
       c.bobPhase += dt * 22;
-      c.goal = "dance with joy!";
       if (particles) particles.push({ x: c.x, y: c.y, vy: -0.7, life: 1.1, glyph: "♪", color: "#ffe27a" });
       if (Math.random() < 0.35) speak(c, w, "happy", particles);
     }
