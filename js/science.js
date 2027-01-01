@@ -1,6 +1,6 @@
 // A small, curated learning library. Facts are explicit source material;
 // creatures practise curiosity, evidence tracking and peer teaching around it.
-import { noteStudyApplication } from "./learning.js?v=166";
+import { noteStudyApplication } from "./learning.js?v=167";
 export const LESSONS=[
  {id:"cell",topic:"biology",title:"Living things are made of cells",fact:"Cells are tiny living units. Many organisms are made of one cell; humans are made of many specialised cells.",question:"What might cells need to keep working?",test:"Compare what a living cell needs with what a whole organism needs."},
  {id:"dna",topic:"biology",title:"DNA carries inherited instructions",fact:"DNA stores biological instructions. Children inherit combinations of genetic material from their biological parents.",question:"Why are offspring similar to, but not identical to, their parents?",test:"Compare inherited traits across several generations in the colony."},
