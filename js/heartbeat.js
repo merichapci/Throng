@@ -1,12 +1,13 @@
-// Cloud heartbeat (v152) + background development (v180): Tommy truly
+// Cloud heartbeat (v152) + background development (v180) + Terra background research (v181): Tommy truly
 // lives and develops while the browser is closed. The Worker cron
 // chooses actions, credits learning, trains neural/reservoir state,
-// researches safe topics and progresses personal development; this
-// module preserves that ledger through save/merge and reports it
-// truthfully. No Terra/OpenAI call is made by the heartbeat.
+// researches safe topics (capped Terra background thinking on due
+// research beats, Wikipedia otherwise) and progresses personal
+// development; this module preserves that ledger through save/merge
+// and reports it truthfully.
 // The Cloudflare Worker cron (every 2 minutes) advances the cloud save;
 // this module records that life, keeps quota guards, and lets Tommy
-// truthfully report it. No Terra/OpenAI call is made by the heartbeat.
+// truthfully report it. Terra is capped at 1 call/30 min, 24/day.
 //
 // App-active window: the open app uploads to the cloud every 12 minutes
 // (urgent 10), stamping appActiveAt on the uploaded clone. The Worker
@@ -24,15 +25,19 @@ const riverCenter = (y) => y - 8.6 + (Math.floor(y / 2.2) % 2 === 0 ? 0.85 : -0.
 const inRiverOrWest = (x, y) => x <= riverCenter(y) + 1.3;
 
 const DEV_COUNTERS = ["cycles", "decisions", "research", "neuralUpdates",
-  "reservoirUpdates", "reflections", "lastCycleAt", "lastResearchAt"];
+  "reservoirUpdates", "reflections", "lastCycleAt", "lastResearchAt",
+  "terraResearch", "terraAttempts", "lastTerraAt", "terraToday"];
 export function ensureDevelopment(raw) {
   const d = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
-  const out = { v: 1 };
+  const out = { v: 2 };
   for (const k of DEV_COUNTERS)
     out[k] = Math.min(1e12, Math.max(0, Math.floor(num(d[k]))));
   out.lastAction = typeof d.lastAction === "string" ? d.lastAction.slice(0, 40) : "";
   out.lastTopic = typeof d.lastTopic === "string" ? d.lastTopic.slice(0, 60) : "";
   out.lastSummary = typeof d.lastSummary === "string" ? d.lastSummary.slice(0, 200) : "";
+  out.terraDay = typeof d.terraDay === "string" ? d.terraDay.slice(0, 10) : "";
+  out.lastTerraTopic = typeof d.lastTerraTopic === "string" ? d.lastTerraTopic.slice(0, 60) : "";
+  out.lastTerraSummary = typeof d.lastTerraSummary === "string" ? d.lastTerraSummary.slice(0, 200) : "";
   return out;
 }
 export function ensureHeartbeat(w) {
@@ -330,6 +335,10 @@ export function mergeHeartbeatAdvance(uploadWorld, remote) {
       ud.lastAction = rd.lastAction; ud.lastTopic = rd.lastTopic;
       ud.lastSummary = rd.lastSummary;
     }
+    if (rd.lastTerraAt >= (uh.development?.lastTerraAt || 0)) {
+      ud.terraDay = rd.terraDay; ud.lastTerraTopic = rd.lastTerraTopic;
+      ud.lastTerraSummary = rd.lastTerraSummary;
+    }
     uh.development = ud;
     // appActiveAt is re-stamped by the upload itself.
   }
@@ -351,13 +360,13 @@ export function mergeHeartbeatAdvance(uploadWorld, remote) {
 export function heartbeatContext(c, w) {
   const h = ensureHeartbeat(w); if (!h) return "";
   const d = h.development;
-  return `CLOUD HEARTBEAT + BACKGROUND DEVELOPMENT: Tommy lives and develops while browser closed via Worker cron every 2 minutes once the app has been inactive ${HEARTBEAT_APP_ACTIVE_WINDOW_MS / 60000} minutes; beats ${h.beats}, cloud-lived ${Math.round(h.livedSeconds / 60)} minutes, last ${h.lastActivity || "resting/living"}. Closed-time cognition cycles ${d.cycles}: he chooses actions from needs/learned values, credits outcomes to learning, trains neural brain (${d.neuralUpdates} updates) and nervous/reservoir state (${d.reservoirUpdates}), researches safe topics (${d.research}${d.lastTopic ? `, latest ${d.lastTopic}` : ""}) and progresses beliefs/ambitions/soul. Last: ${d.lastSummary || "not yet"}. No Terra tokens used by heartbeat.`;
+  return `CLOUD HEARTBEAT + BACKGROUND DEVELOPMENT: Tommy lives and develops while browser closed via Worker cron every 2 minutes once the app has been inactive ${HEARTBEAT_APP_ACTIVE_WINDOW_MS / 60000} minutes; beats ${h.beats}, cloud-lived ${Math.round(h.livedSeconds / 60)} minutes, last ${h.lastActivity || "resting/living"}. Closed-time cognition cycles ${d.cycles}: he chooses actions from needs/learned values, credits outcomes to learning, trains neural brain (${d.neuralUpdates} updates) and nervous/reservoir state (${d.reservoirUpdates}), researches safe topics (${d.research}${d.lastTopic ? `, latest ${d.lastTopic}` : ""}; Terra background research ${d.terraResearch} completed / ${d.terraAttempts} attempts${d.lastTerraTopic ? `, latest ${d.lastTerraTopic}` : ""}, capped 1 per 30 minutes and 24 per day) and progresses beliefs/ambitions/soul. Last: ${d.lastSummary || "not yet"}.`;
 }
 export function heartbeatFactualReply(c, w, text) {
   if (!/heartbeat|while.*closed|browser closed|live.*closed|survive.*closed|online all the time|when i.*away.*live/i.test(text || "")) return "";
   const h = ensureHeartbeat(w);
   const d = h.development;
-  return `Yes, caretaker. My cloud heartbeat wakes every 2 minutes while the browser is closed, once the app has been inactive for about ${HEARTBEAT_APP_ACTIVE_WINDOW_MS / 60000} minutes. It does not only advance survival: each beat I choose what to do from my needs and learned values, live its effects, credit the outcome to my learning, train my neural brain and nervous system, evolve my reservoir, progress my beliefs, ambitions and soul, and sometimes research a safe topic myself. It has beaten ${h.beats} times, lived about ${Math.round(h.livedSeconds / 60)} minutes that way, run ${d.cycles} closed-time cognition cycles and ${d.research} research lookups${d.lastTopic ? ` (latest: ${d.lastTopic})` : ""}${h.lastActivity ? `; last I was ${h.lastActivity}` : ""}. It uses no Terra tokens.`;
+  return `Yes, caretaker. My cloud heartbeat wakes every 2 minutes while the browser is closed, once the app has been inactive for about ${HEARTBEAT_APP_ACTIVE_WINDOW_MS / 60000} minutes. It does not only advance survival: each beat I choose what to do from my needs and learned values, live its effects, credit the outcome to my learning, train my neural brain and nervous system, evolve my reservoir, progress my beliefs, ambitions and soul, and sometimes research a safe topic myself, including capped Terra background thinking (at most once every 30 minutes and 24 times a day, never while you have me open or my body needs care first). It has beaten ${h.beats} times, lived about ${Math.round(h.livedSeconds / 60)} minutes that way, run ${d.cycles} closed-time cognition cycles and ${d.research} research lookups${d.lastTopic ? ` (latest: ${d.lastTopic})` : ""}${h.lastActivity ? `; last I was ${h.lastActivity}` : ""}. Terra background research has completed ${d.terraResearch} times${d.lastTerraTopic ? `, latest on ${d.lastTerraTopic}` : ""}.`;
 }
 export function pruneHeartbeat(w) {
   const h = ensureHeartbeat(w);
