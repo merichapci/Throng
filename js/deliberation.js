@@ -5,9 +5,9 @@
 // and he may say yes, not yet, or no, with reasons. He knows the person
 // beyond the screen only as "caretaker": no personal name is known,
 // used, learned or retained.
-import { recordInnerEpisode } from "./consciousness.js?v=168";
-import { arbitrate } from "./intelligence.js?v=168";
-import { houseEntryGateOpen } from "./home.js?v=168";
+import { recordInnerEpisode } from "./consciousness.js?v=169";
+import { arbitrate } from "./intelligence.js?v=169";
+import { houseEntryGateOpen } from "./home.js?v=169";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -262,8 +262,8 @@ export function pruneDeliberation(c) {
 function journalPush(c, text) {
   c.journal = Array.isArray(c.journal) ? c.journal : [];
   const clean = scrubCaretakerNameText(short(text, 220));
-  if (c.journal[c.journal.length - 1] !== clean) c.journal.push(clean);
-  while (c.journal.length > 120) c.journal.shift();
+  if (c.journal[c.journal.length - 1] !== clean) {c.journal.push(clean);c.journalAt=Array.isArray(c.journalAt)?c.journalAt:[];while(c.journalAt.length<c.journal.length-1)c.journalAt.unshift(0);if(c.journalAt.length>c.journal.length-1)c.journalAt=c.journalAt.slice(c.journalAt.length-(c.journal.length-1));c.journalAt.push(Date.now());}
+  while (c.journal.length > 120) {c.journal.shift();if(Array.isArray(c.journalAt))c.journalAt.shift();}
 }
 
 function riverCenter(y) {

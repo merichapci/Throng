@@ -14,8 +14,8 @@ const CORE=["kindness","honesty","care for the clearing","remembering","curiosit
 const TRAITS=["curiosity","kindness","bravery","patience","playfulness","independence","craft","wonder"];
 
 function journalPush(c,text){c.journal=Array.isArray(c.journal)?c.journal:[];const clean=short(text,220);
-  if(clean&&c.journal[c.journal.length-1]!==clean)c.journal.push(clean);
-  while(c.journal.length>120)c.journal.shift();}
+  if(clean&&c.journal[c.journal.length-1]!==clean){c.journal.push(clean);c.journalAt=Array.isArray(c.journalAt)?c.journalAt:[];while(c.journalAt.length<c.journal.length-1)c.journalAt.unshift(0);if(c.journalAt.length>c.journal.length-1)c.journalAt=c.journalAt.slice(c.journalAt.length-(c.journal.length-1));c.journalAt.push(Date.now());}
+  while(c.journal.length>120){c.journal.shift();if(Array.isArray(c.journalAt))c.journalAt.shift();}}
 function hash(s){let h=2166136261;for(const ch of String(s)){h^=ch.codePointAt(0);h=Math.imul(h,16777619);}return (h>>>0).toString(16).toUpperCase().padStart(8,"0");}
 function signals(c,w){
   const eco=w?.ecosystem;

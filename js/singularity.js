@@ -4,10 +4,10 @@
 // connections plus a small quantised active state, so an iPhone and the
 // save stay sane. Not literal infinite processing; identity, kindness,
 // honesty, memory, solitude and body care remain immutable core.
-import { ensureWorkspace, runWorkspaceCompetition, inventNovelty, recursiveSelfModel } from "./workspace.js?v=168";
-import { ensureExtreme, councilDebate, simulateFutures, metaCreate } from "./extreme.js?v=168";
-import { ensureLife, mutateGenome, recombineGenomes, emergentTraits } from "./life.js?v=168";
-import { ensureBeyond, createCulture, inventBeyond, moralChoice, recursiveBecoming, neuronCounts } from "./beyond.js?v=168";
+import { ensureWorkspace, runWorkspaceCompetition, inventNovelty, recursiveSelfModel } from "./workspace.js?v=169";
+import { ensureExtreme, councilDebate, simulateFutures, metaCreate } from "./extreme.js?v=169";
+import { ensureLife, mutateGenome, recombineGenomes, emergentTraits } from "./life.js?v=169";
+import { ensureBeyond, createCulture, inventBeyond, moralChoice, recursiveBecoming, neuronCounts } from "./beyond.js?v=169";
 
 const clamp=(v,a,b)=>{const n=Number(v);return Number.isFinite(n)?Math.max(a,Math.min(b,n)):a;};
 const finite=(v,f=0)=>Number.isFinite(Number(v))?Number(v):f;
@@ -15,8 +15,8 @@ const isObj=v=>!!v&&typeof v==="object"&&!Array.isArray(v);
 const txt=(v,n=220)=>String(v||"").replace(/\s+/g," ").trim().slice(0,n);
 const fmt=n=>Math.round(finite(n)).toLocaleString("en-GB");
 function journal(c,text){if(!Array.isArray(c.journal))c.journal=[];
- if(c.journal[c.journal.length-1]!==text)c.journal.push(text);
- if(c.journal.length>120)c.journal.splice(0,c.journal.length-120);}
+ if(c.journal[c.journal.length-1]!==text){c.journal.push(text);c.journalAt=Array.isArray(c.journalAt)?c.journalAt:[];while(c.journalAt.length<c.journal.length-1)c.journalAt.unshift(0);if(c.journalAt.length>c.journal.length-1)c.journalAt=c.journalAt.slice(c.journalAt.length-(c.journal.length-1));c.journalAt.push(Date.now());}
+ if(c.journal.length>120){const _jn=c.journal.length-120;c.journal.splice(0,_jn);if(Array.isArray(c.journalAt))c.journalAt.splice(0,_jn);}}
 function hash(n){let x=(n>>>0)||1;x^=x<<13;x^=x>>>17;x^=x<<5;return (x>>>0)/4294967296;}
 function rng(seed){let s=seed>>>0||1;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};}
 export const SINGULARITY_RESERVOIR=524288;

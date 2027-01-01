@@ -10,7 +10,7 @@
 // online from lived outcomes and by sequence replay in sleep. Weights
 // persist int8-quantised; float masters live non-enumerably so small
 // gradient steps are not erased by quantisation.
-import { neuralInputs, NEURAL_ACTIONS } from "./neural.js?v=168";
+import { neuralInputs, NEURAL_ACTIONS } from "./neural.js?v=169";
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,Number.isFinite(+v)?+v:a));
 const num=(v,f=0)=>Number.isFinite(+v)?+v:f;
@@ -26,7 +26,7 @@ const quantise=v=>Math.round(clamp(v,-2.54,2.54)/Q);
 const dequantise=v=>clamp(Math.round(num(v)),-127,127)*Q;
 const sigmoid=v=>1/(1+Math.exp(-clamp(v,-30,30)));
 function rng(seed){let s=seed>>>0||1;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};}
-function journal(c,text){c.journal=Array.isArray(c.journal)?c.journal:[];if(c.journal[c.journal.length-1]!==text)c.journal.push(text);while(c.journal.length>120)c.journal.shift();}
+function journal(c,text){c.journal=Array.isArray(c.journal)?c.journal:[];if(c.journal[c.journal.length-1]!==text){c.journal.push(text);c.journalAt=Array.isArray(c.journalAt)?c.journalAt:[];while(c.journalAt.length<c.journal.length-1)c.journalAt.unshift(0);if(c.journalAt.length>c.journal.length-1)c.journalAt=c.journalAt.slice(c.journalAt.length-(c.journal.length-1));c.journalAt.push(Date.now());}while(c.journal.length>120){c.journal.shift();if(Array.isArray(c.journalAt))c.journalAt.shift();}}
 function episode(c,w,text,salience=.6){try{const list=c.inner?.episodes;if(Array.isArray(list)){list.push({kind:"recurrent",text,at:w?.simTime||0,valence:.4,salience});while(list.length>40)list.shift();}}catch{}}
 function validMatrix(m,rows,cols){return Array.isArray(m)&&m.length===rows&&m.every(r=>Array.isArray(r)&&r.length===cols&&r.every(v=>Number.isFinite(+v)));}
 function overlayMatrix(old,seeded){if(!Array.isArray(old))return seeded;

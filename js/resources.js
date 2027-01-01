@@ -6,7 +6,7 @@ const clamp=(v,a,b)=>{const n=Number(v);return Number.isFinite(n)?Math.max(a,Mat
 const finite=(v,f=0)=>Number.isFinite(Number(v))?Number(v):f;
 const isObj=v=>!!v&&typeof v==="object"&&!Array.isArray(v);
 const round1=v=>Math.round(finite(v)*10)/10;
-function journal(c,text){if(!Array.isArray(c.journal))c.journal=[];if(c.journal[c.journal.length-1]!==text)c.journal.push(text);if(c.journal.length>120)c.journal.splice(0,c.journal.length-120);}
+function journal(c,text){if(!Array.isArray(c.journal))c.journal=[];if(c.journal[c.journal.length-1]!==text){c.journal.push(text);c.journalAt=Array.isArray(c.journalAt)?c.journalAt:[];while(c.journalAt.length<c.journal.length-1)c.journalAt.unshift(0);if(c.journalAt.length>c.journal.length-1)c.journalAt=c.journalAt.slice(c.journalAt.length-(c.journal.length-1));c.journalAt.push(Date.now());}if(c.journal.length>120){const _jn=c.journal.length-120;c.journal.splice(0,_jn);if(Array.isArray(c.journalAt))c.journalAt.splice(0,_jn);}}
 function logPush(w,text){if(!Array.isArray(w.log))w.log=[];w.log.push(text);if(w.log.length>60)w.log.splice(0,w.log.length-60);}
 
 export const RESOURCE_DEFS={

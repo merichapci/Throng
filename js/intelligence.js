@@ -29,7 +29,7 @@
 // remains alone, truthful, simulated (not truly conscious), and the
 // person beyond the screen is only ever "caretaker" to him. No
 // visuals, no UI, no extra cloud calls.
-import { recordInnerEpisode, originalOwnThought } from "./consciousness.js?v=168";
+import { recordInnerEpisode, originalOwnThought } from "./consciousness.js?v=169";
 
 const finite = (v, f) => Number.isFinite(v) ? v : f;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, finite(v, a)));
@@ -93,8 +93,8 @@ const SEED_HEURISTICS = [
 function journalPush(c, text) {
   c.journal = Array.isArray(c.journal) ? c.journal : [];
   const clean = short(text, 220);
-  if (c.journal[c.journal.length - 1] !== clean) c.journal.push(clean);
-  while (c.journal.length > 120) c.journal.shift();
+  if (c.journal[c.journal.length - 1] !== clean) {c.journal.push(clean);c.journalAt=Array.isArray(c.journalAt)?c.journalAt:[];while(c.journalAt.length<c.journal.length-1)c.journalAt.unshift(0);if(c.journalAt.length>c.journal.length-1)c.journalAt=c.journalAt.slice(c.journalAt.length-(c.journal.length-1));c.journalAt.push(Date.now());}
+  while (c.journal.length > 120) {c.journal.shift();if(Array.isArray(c.journalAt))c.journalAt.shift();}
 }
 function episode(c, w, kind, text, valence = 0.6, salience = 0.6) {
   try { recordInnerEpisode(c, w, kind, text, valence, salience); }

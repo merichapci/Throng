@@ -23,7 +23,7 @@ function seedWeights(){
  for(let o=0;o<NOUT;o++){const row=[];for(let h=0;h<NHID;h++)row.push(quantise((r()*2-1)*Math.sqrt(2/NHID)));w2.push(row);b2.push(0);}
  return{w1,b1,w2,b2};
 }
-function journal(c,text){c.journal=Array.isArray(c.journal)?c.journal:[];if(c.journal[c.journal.length-1]!==text)c.journal.push(text);while(c.journal.length>120)c.journal.shift();}
+function journal(c,text){c.journal=Array.isArray(c.journal)?c.journal:[];if(c.journal[c.journal.length-1]!==text){c.journal.push(text);c.journalAt=Array.isArray(c.journalAt)?c.journalAt:[];while(c.journalAt.length<c.journal.length-1)c.journalAt.unshift(0);if(c.journalAt.length>c.journal.length-1)c.journalAt=c.journalAt.slice(c.journalAt.length-(c.journal.length-1));c.journalAt.push(Date.now());}while(c.journal.length>120){c.journal.shift();if(Array.isArray(c.journalAt))c.journalAt.shift();}}
 function episode(c,w,text,salience=.6){try{const list=c.inner?.episodes;if(Array.isArray(list)){list.push({kind:"neural",text,at:w?.simTime||0,valence:.35,salience});while(list.length>40)list.shift();}}catch{}}
 function validMatrix(m,rows,cols){return Array.isArray(m)&&m.length===rows&&m.every(r=>Array.isArray(r)&&r.length===cols&&r.every(v=>Number.isFinite(+v)));}
 function overlayMatrix(old,seeded){if(!Array.isArray(old))return seeded;

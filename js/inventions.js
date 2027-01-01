@@ -100,7 +100,7 @@ export function inventionCycle(w,c){
  if(s.library.length>INVENTIONS.length)s.library.shift();
  inv.projectsStarted++;inv.projectsCompleted++;inv.skill=Math.min(100,inv.skill+Math.max(1,Math.ceil(complexity/3)));
  inv.preferredField=recipe.field;inv.discoveries.unshift(recipe.id);if(inv.discoveries.length>12)inv.discoveries.length=12;
- for(const id of team){const member=(w.creatures||[]).find(o=>o.id===id);if(member){const state=ensureInventor(member);if(id!==c.id)state.skill=Math.min(100,state.skill+1);member.journal ||= [];member.journal.push(team.length<=1?"I developed "+recipe.name+" all by myself.":"I helped develop "+recipe.name+".");if(member.journal.length>120)member.journal.shift();}}
+ for(const id of team){const member=(w.creatures||[]).find(o=>o.id===id);if(member){const state=ensureInventor(member);if(id!==c.id)state.skill=Math.min(100,state.skill+1);member.journal ||= [];{member.journal.push(team.length<=1?"I developed "+recipe.name+" all by myself.":"I helped develop "+recipe.name+".");member.journalAt=Array.isArray(member.journalAt)?member.journalAt:[];while(member.journalAt.length<member.journal.length-1)member.journalAt.unshift(0);if(member.journalAt.length>member.journal.length-1)member.journalAt=member.journalAt.slice(member.journalAt.length-(member.journal.length-1));member.journalAt.push(Date.now());}if(member.journal.length>120){member.journal.shift();if(Array.isArray(member.journalAt))member.journalAt.shift();}}}
  s.projects.push(project);if(s.projects.length>35)s.projects.shift();
  w.log = Array.isArray(w.log)?w.log:[];
  w.log.unshift({text:"🛠 "+(team.length<=1?c.name+" invented ":c.name+" and a team invented ")+recipe.name+" ("+project.status+").",time:now});if(w.log.length>60)w.log.length=60;

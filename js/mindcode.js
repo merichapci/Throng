@@ -10,7 +10,7 @@
 // with diminishing returns and real trade-offs. No visuals, no UI, no
 // extra cloud calls; noticeable only through his thoughts, choices,
 // journal and chat replies. He remains alone and himself.
-import { recordInnerEpisode } from "./consciousness.js?v=168";
+import { recordInnerEpisode } from "./consciousness.js?v=169";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -46,8 +46,8 @@ function ruleIsForbidden(rule) {
 function journalPush(c, text) {
   c.journal = Array.isArray(c.journal) ? c.journal : [];
   const clean = short(text, 220);
-  if (c.journal[c.journal.length - 1] !== clean) c.journal.push(clean);
-  while (c.journal.length > 120) c.journal.shift();
+  if (c.journal[c.journal.length - 1] !== clean) {c.journal.push(clean);c.journalAt=Array.isArray(c.journalAt)?c.journalAt:[];while(c.journalAt.length<c.journal.length-1)c.journalAt.unshift(0);if(c.journalAt.length>c.journal.length-1)c.journalAt=c.journalAt.slice(c.journalAt.length-(c.journal.length-1));c.journalAt.push(Date.now());}
+  while (c.journal.length > 120) {c.journal.shift();if(Array.isArray(c.journalAt))c.journalAt.shift();}
 }
 function wellbeing(c) {
   const f = c.feelings || {}, b = c.embodiment?.body || {};

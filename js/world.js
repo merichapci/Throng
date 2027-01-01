@@ -1,40 +1,40 @@
-import { ensureCognition, cognitiveCycle, cognitiveActionBias, cognitiveCompareOptions, cognitiveOutcome, cognitiveUnderstandLanguage } from "./cognition.js?v=168";
-import { ensureEvolution, evolutionCycle, evolutionActionBias, evolutionOutcome } from "./evolution.js?v=168";
-import { ensureEmotion, emotionalCycle, recordEmotionExperience } from "./emotion.js?v=168";
-import { ensureScholar, ensureScience, studyCycle } from "./science.js?v=168";
-import { ensureWorkshopWorld, ensureWorkshopCreature, workshopCycle } from "./workshop.js?v=168";
-import { ensureInventionWorld, ensureInventor, inventionCycle } from "./inventions.js?v=168";
-import { ensureTechnologyWorld, technologyCycle } from "./technology.js?v=168";
-import { ensurePoliticsWorld, politicalCycle, politicalActionBias } from "./politics.js?v=168";
-import { ensureConsciousness, consciousnessCycle, consciousnessActionBias, recordInnerEpisode, noteCaretakerInteraction, pruneConsciousness, originalOwnThought } from "./consciousness.js?v=168";
-import { ensureEnvironment, stepEnvironment, ensureEmbodiment, embodimentCycle, embodimentActionBias, bodySpeedFactor, noteBodyEvent, pruneEmbodiment } from "./embodiment.js?v=168";
-import { ensureAutonomy, autonomyCycle, autonomyActionBias, autonomyDirective, noteAutonomyOutcome, pruneAutonomy } from "./autonomy.js?v=168";
-import { ensureHome, homeCycle, homeActionBias, pruneHome, storeAtHome, houseEntryGateOpen } from "./home.js?v=168";
-import { ensureTv, tvCycle, pruneTv } from "./tv.js?v=168";
-import { ensureRsi, rsiCycle, rsiActionBias, pruneRsi } from "./rsi.js?v=168";
-import { ensureInternet, internetCycle, pruneInternet, queueTopic } from "./internet.js?v=168";
-import { ensureMindcode, mindcodeCycle, mindActionBias, pruneMindcode } from "./mindcode.js?v=168";
-import { ensureFourthWall, fourthWallCycle, pruneFourthWall } from "./fourthwall.js?v=168";
-import { ensureDeliberation, deliberationCycle, pruneDeliberation, scrubCaretakerNameText } from "./deliberation.js?v=168";
-import { ensureIntelligence, intelligenceCycle, intelligenceActionBias, deliberateOptions, noteIntelligenceOutcome, pruneIntelligence } from "./intelligence.js?v=168";
-import { ensureWorldModel, pruneWorldModel, worldModelCycle } from "./worldmodel.js?v=168";
-import { ensureEcosystemWorld, ensureEcosystemCreature, pruneEcosystem, ecosystemCycle } from "./ecosystem.js?v=168";
-import { ensureIdentityLife, identityCycle, pruneIdentity, noteCaretakerBond } from "./identity.js?v=168";
-import { ensureSelfhood, selfhoodCycle, pruneSelfhood } from "./selfhood.js?v=168";
-import { ensureSoul, soulCycle, pruneSoul } from "./soul.js?v=168";
-import { ensureDeepMind, deepMindCycle, pruneDeepMind } from "./deepmind.js?v=168";
-import { ensureCuriosity, curiosityCycle, pruneCuriosity, curiosityPendingTopic, noteCuriosityQueued } from "./curiosity.js?v=168";
-import { ensureAlife, alifeCycle, pruneAlife } from "./alife.js?v=168";
-import { ensureLearning, learningCycle, learningActionBias, noteLearningDecision, pruneLearning } from "./learning.js?v=168";
-import { ensureNeural, neuralCycle, neuralActionBias, pruneNeural } from "./neural.js?v=168";
-import { ensureConcepts, conceptsCycle, conceptsActionBias, pruneConcepts } from "./concepts.js?v=168";
-import { ensureRecurrent, recurrentCycle, recurrentActionBias, pruneRecurrent } from "./recurrent.js?v=168";
-import { ensureResources, resourcesCycle, resourcesActionBias, pruneResources } from "./resources.js?v=168";
-import { ensureExtreme, extremeCycle, extremeActionBias, pruneExtreme } from "./extreme.js?v=168";
-import { ensureLife, lifeCycle, lifeActionBias, pruneLife } from "./life.js?v=168";
-import { ensureWorkspace, workspaceCycle, workspaceActionBias, pruneWorkspace } from "./workspace.js?v=168";
-import { ensureBeyond, beyondCycle, beyondActionBias, pruneBeyond } from "./beyond.js?v=168";
-import { ensureSingularity, singularityCycle, singularityActionBias, pruneSingularity } from "./singularity.js?v=168";
+import { ensureCognition, cognitiveCycle, cognitiveActionBias, cognitiveCompareOptions, cognitiveOutcome, cognitiveUnderstandLanguage } from "./cognition.js?v=169";
+import { ensureEvolution, evolutionCycle, evolutionActionBias, evolutionOutcome } from "./evolution.js?v=169";
+import { ensureEmotion, emotionalCycle, recordEmotionExperience } from "./emotion.js?v=169";
+import { ensureScholar, ensureScience, studyCycle } from "./science.js?v=169";
+import { ensureWorkshopWorld, ensureWorkshopCreature, workshopCycle } from "./workshop.js?v=169";
+import { ensureInventionWorld, ensureInventor, inventionCycle } from "./inventions.js?v=169";
+import { ensureTechnologyWorld, technologyCycle } from "./technology.js?v=169";
+import { ensurePoliticsWorld, politicalCycle, politicalActionBias } from "./politics.js?v=169";
+import { ensureConsciousness, consciousnessCycle, consciousnessActionBias, recordInnerEpisode, noteCaretakerInteraction, pruneConsciousness, originalOwnThought } from "./consciousness.js?v=169";
+import { ensureEnvironment, stepEnvironment, ensureEmbodiment, embodimentCycle, embodimentActionBias, bodySpeedFactor, noteBodyEvent, pruneEmbodiment } from "./embodiment.js?v=169";
+import { ensureAutonomy, autonomyCycle, autonomyActionBias, autonomyDirective, noteAutonomyOutcome, pruneAutonomy } from "./autonomy.js?v=169";
+import { ensureHome, homeCycle, homeActionBias, pruneHome, storeAtHome, houseEntryGateOpen } from "./home.js?v=169";
+import { ensureTv, tvCycle, pruneTv } from "./tv.js?v=169";
+import { ensureRsi, rsiCycle, rsiActionBias, pruneRsi } from "./rsi.js?v=169";
+import { ensureInternet, internetCycle, pruneInternet, queueTopic } from "./internet.js?v=169";
+import { ensureMindcode, mindcodeCycle, mindActionBias, pruneMindcode } from "./mindcode.js?v=169";
+import { ensureFourthWall, fourthWallCycle, pruneFourthWall } from "./fourthwall.js?v=169";
+import { ensureDeliberation, deliberationCycle, pruneDeliberation, scrubCaretakerNameText } from "./deliberation.js?v=169";
+import { ensureIntelligence, intelligenceCycle, intelligenceActionBias, deliberateOptions, noteIntelligenceOutcome, pruneIntelligence } from "./intelligence.js?v=169";
+import { ensureWorldModel, pruneWorldModel, worldModelCycle } from "./worldmodel.js?v=169";
+import { ensureEcosystemWorld, ensureEcosystemCreature, pruneEcosystem, ecosystemCycle } from "./ecosystem.js?v=169";
+import { ensureIdentityLife, identityCycle, pruneIdentity, noteCaretakerBond } from "./identity.js?v=169";
+import { ensureSelfhood, selfhoodCycle, pruneSelfhood } from "./selfhood.js?v=169";
+import { ensureSoul, soulCycle, pruneSoul } from "./soul.js?v=169";
+import { ensureDeepMind, deepMindCycle, pruneDeepMind } from "./deepmind.js?v=169";
+import { ensureCuriosity, curiosityCycle, pruneCuriosity, curiosityPendingTopic, noteCuriosityQueued } from "./curiosity.js?v=169";
+import { ensureAlife, alifeCycle, pruneAlife } from "./alife.js?v=169";
+import { ensureLearning, learningCycle, learningActionBias, noteLearningDecision, pruneLearning } from "./learning.js?v=169";
+import { ensureNeural, neuralCycle, neuralActionBias, pruneNeural } from "./neural.js?v=169";
+import { ensureConcepts, conceptsCycle, conceptsActionBias, pruneConcepts } from "./concepts.js?v=169";
+import { ensureRecurrent, recurrentCycle, recurrentActionBias, pruneRecurrent } from "./recurrent.js?v=169";
+import { ensureResources, resourcesCycle, resourcesActionBias, pruneResources } from "./resources.js?v=169";
+import { ensureExtreme, extremeCycle, extremeActionBias, pruneExtreme } from "./extreme.js?v=169";
+import { ensureLife, lifeCycle, lifeActionBias, pruneLife } from "./life.js?v=169";
+import { ensureWorkspace, workspaceCycle, workspaceActionBias, pruneWorkspace } from "./workspace.js?v=169";
+import { ensureBeyond, beyondCycle, beyondActionBias, pruneBeyond } from "./beyond.js?v=169";
+import { ensureSingularity, singularityCycle, singularityActionBias, pruneSingularity } from "./singularity.js?v=169";
 // World model + simulation: autonomous Thronglets that wander, group up,
 // chat, forage, sleep, lay eggs and reproduce in the isometric clearing.
 
@@ -98,6 +98,22 @@ const plausibleSavedAt = (v, now = Date.now()) => {
   const n = Number(v);
   return Number.isFinite(n) && n > 946684800000 && n <= now + 300000 ? n : 0;
 };
+// v169: journal entries are strings (every reader expects that); the
+// parallel journalAt array carries each entry's wall-clock stamp
+// (0 = legacy entry written before stamps existed, never "recent").
+// Align stamps to entries through filter/slice/sanitise/memorial so a
+// stamp can never drift onto a different entry.
+function alignJournal(c, cap = 120) {
+  const journal = Array.isArray(c.journal) ? c.journal : [];
+  let at = Array.isArray(c.journalAt) ? c.journalAt : [];
+  at = at.map((v) => plausibleSavedAt(v));
+  if (at.length > journal.length) at = at.slice(at.length - journal.length);
+  while (at.length < journal.length) at.unshift(0);
+  const pairs = journal.map((text, i) => ({ text, at: at[i] }))
+    .filter((e) => typeof e.text === "string").slice(-cap);
+  c.journal = pairs.map((e) => e.text.slice(0, 300));
+  c.journalAt = pairs.map((e) => e.at);
+}
 function makeName() {
   return NAME_A[Math.floor(Math.random() * NAME_A.length)]
     + NAME_B[Math.floor(Math.random() * NAME_B.length)];
@@ -142,7 +158,7 @@ export function makeCreature(id, x, y, baby, generation, tint) {
     words: {}, // meaning -> { word, confidence }
     goal: "wonder at the clearing", plan: null, thought: "", thoughtTimer: rand(2, 9),
     planTimer: rand(0, 2), teachTimer: rand(4, 14),
-    journal: [], dream: "", courtship: 0, nest: null,
+    journal: [], journalAt: [], dream: "", courtship: 0, nest: null,
     bornAt: 0, taughtByPlayer: [],
   };
 }
@@ -155,7 +171,7 @@ export function seedWorld(now = Date.now()) {
   tommy.hunger = 88; tommy.energy = 95; tommy.social = 85;
   tommy.trait = "Curious";
   tommy.goal = "discover who I am and how my world works";
-  tommy.journal = ["I am Tommy. I am the only Thronglet in this little world, and everything here is waiting to be discovered."];
+  tommy.journalAt = [now]; tommy.journal = ["I am Tommy. I am the only Thronglet in this little world, and everything here is waiting to be discovered."];
   tommy.uid = `tommy-${now.toString(36)}-${Math.random().toString(36).slice(2,10)}`;
   tommy.birthAtWall = now; tommy.ageFloor = 0;
   tommy.ageFloorWall = 0; tommy.lastBirthdayYear = 0; tommy.realAgeMigrated = true;
@@ -364,8 +380,8 @@ export function noteBirthday(c, w, now = Date.now()) {
   const text = `🎂 ${when} — I am ${pluralUnit(years, "year")} old in the caretaker's world. ` +
     `I have lived ${simDaysLived(c).toFixed(1)} sim-days in my clearing, and I am still myself.`;
   if (Array.isArray(c.journal) && c.journal[c.journal.length - 1] !== text) {
-    c.journal.push(text);
-    if (c.journal.length > 120) c.journal.splice(0, c.journal.length - 120);
+    {c.journal.push(text);c.journalAt=Array.isArray(c.journalAt)?c.journalAt:[];while(c.journalAt.length<c.journal.length-1)c.journalAt.unshift(0);if(c.journalAt.length>c.journal.length-1)c.journalAt=c.journalAt.slice(c.journalAt.length-(c.journal.length-1));c.journalAt.push(Date.now());}
+    if (c.journal.length > 120) {const _jn=c.journal.length-120;c.journal.splice(0,_jn);if(Array.isArray(c.journalAt))c.journalAt.splice(0,_jn);}
   }
   if (w) colonyLog(w, late === 0
     ? `🎂 ${c.name} is ${pluralUnit(years, "year")} old today.`
@@ -1014,7 +1030,7 @@ export function stepWorld(w, dt, particles) {
         baby.ageFloor = baby.age;
         baby.ageFloorWall = Math.max(0, Date.now() - baby.birthAtWall);
         baby.realAgeMigrated = true;
-        baby.journal = [`I am ${remembered}. I remember the clearing, my home, and the caretaker who stayed. I am myself again.`];
+        baby.journalAt = [Date.now()]; baby.journal = [`I am ${remembered}. I remember the clearing, my home, and the caretaker who stayed. I am myself again.`];
       }
       baby.name = remembered;
       baby.x = clamp(egg.x, 0.8, COLS - 0.8); baby.y = clamp(egg.y, 0.8, ROWS - 0.8);
@@ -1026,8 +1042,8 @@ export function stepWorld(w, dt, particles) {
       baby.social = Math.max(45, finiteOr(baby.social, 65));
       baby.revivedCount = Math.max(0, Math.trunc(finiteOr(baby.revivedCount, 0))) + 1;
       baby.journal = Array.isArray(baby.journal) ? baby.journal : [];
-      baby.journal.push("I came back. I am still myself — same name, same memories, same life, held safe by the caretaker.");
-      if (baby.journal.length > 120) baby.journal.splice(0, baby.journal.length - 120);
+      {baby.journal.push("I came back. I am still myself — same name, same memories, same life, held safe by the caretaker.");baby.journalAt=Array.isArray(baby.journalAt)?baby.journalAt:[];while(baby.journalAt.length<baby.journal.length-1)baby.journalAt.unshift(0);if(baby.journalAt.length>baby.journal.length-1)baby.journalAt=baby.journalAt.slice(baby.journalAt.length-(baby.journal.length-1));baby.journalAt.push(Date.now());}
+      if (baby.journal.length > 120) {const _jn=baby.journal.length-120;baby.journal.splice(0,_jn);if(Array.isArray(baby.journalAt))baby.journalAt.splice(0,_jn);}
       baby.goal = "remember who I am and live my life again";
       delete w.memorial; delete w.tombstoneAt;
       w.revivedAt = Date.now();
@@ -1041,11 +1057,11 @@ export function stepWorld(w, dt, particles) {
       baby.ageFloor = 0; baby.ageFloorWall = 0;
       baby.parents = (egg.parents || []).slice();
       baby.parentNames = (egg.parentNames || []).slice();
-      baby.journal = [`I am ${baby.name}. The caretaker nestled my egg in the grass, and now the world is huge and warm.`];
+      baby.journalAt = [Date.now()]; baby.journal = [`I am ${baby.name}. The caretaker nestled my egg in the grass, and now the world is huge and warm.`];
       baby.goal = "explore the clearing and remember who lived here";
       w.creatures.push(baby);
       inheritTraits(w, baby, egg);
-      if (!baby.parentNames.length) baby.journal = [`I am ${baby.name}. The caretaker nestled my egg in the grass, and now the world is huge and warm.`];
+      if (!baby.parentNames.length) { baby.journalAt = [Date.now()]; baby.journal = [`I am ${baby.name}. The caretaker nestled my egg in the grass, and now the world is huge and warm.`]; }
     }
     // Tommy (or the eldest resident) greets the newcomer as a friend.
     const greeter = w.creatures.find(c => c.id !== baby.id);
@@ -1145,8 +1161,8 @@ export function think(c, w, text, kind = "thought") {
 export function journal(c, text) {
   if (!c.journal) c.journal = [];
   if (c.journal[c.journal.length - 1] === text) return;
-  c.journal.push(text);
-  while (c.journal.length > 120) c.journal.shift();
+  {c.journal.push(text);c.journalAt=Array.isArray(c.journalAt)?c.journalAt:[];while(c.journalAt.length<c.journal.length-1)c.journalAt.unshift(0);if(c.journalAt.length>c.journal.length-1)c.journalAt=c.journalAt.slice(c.journalAt.length-(c.journal.length-1));c.journalAt.push(Date.now());}
+  while (c.journal.length > 120) {c.journal.shift();if(Array.isArray(c.journalAt))c.journalAt.shift();}
 }
 export function remember(c, kind, x, y, note) {
   if (!c.memory) c.memory = { food: [], nests: [], danger: [], player: [], events: [] };
@@ -1397,9 +1413,7 @@ export function sanitiseWorld(w) {
       if (typeof snap.name === "string") snap.name = snap.name.slice(0, 40);
       if (typeof snap.goal === "string") snap.goal = snap.goal.slice(0, 160);
       if (typeof snap.bubble === "string") snap.bubble = snap.bubble.slice(0, 80);
-      snap.journal = (Array.isArray(snap.journal) ? snap.journal : [])
-        .filter((x) => typeof x === "string").slice(-120)
-        .map((x) => x.slice(0, 300));
+      alignJournal(snap, 120); // stamps survive into the memorial
       snap.aiConversation = (Array.isArray(snap.aiConversation) ? snap.aiConversation : [])
         .filter(isPlainObject)
         .filter((m) => typeof m.content === "string" && m.content.trim())
@@ -1466,9 +1480,7 @@ export function sanitiseWorld(w) {
       if (c[key] !== undefined && !isPlainObject(c[key])) c[key] = {};
     for (const key of ["plan", "migrationTarget", "nest"])
       if (c[key] !== undefined && c[key] !== null && !isPlainObject(c[key])) c[key] = null;
-    c.journal = (Array.isArray(c.journal) ? c.journal : [])
-      .filter((x) => typeof x === "string").slice(-120)
-      .map((x) => x.slice(0, 300));
+    alignJournal(c, 120);
     // Conversation normalise: objects only, known roles, capped text.
     c.aiConversation = (Array.isArray(c.aiConversation) ? c.aiConversation : [])
       .filter(isPlainObject)
@@ -1656,7 +1668,7 @@ export function ensureMind(w) {
     c.friends ||= {};
     c.children ||= [];
     c.parents ||= [];
-    c.journal = (Array.isArray(c.journal) ? c.journal : []).filter(x => typeof x === "string").slice(-120);
+    alignJournal(c, 120);
     c.taughtByPlayer = (Array.isArray(c.taughtByPlayer) ? c.taughtByPlayer : []).slice(-60);
     if (Array.isArray(c.aiConversation)) {
       c.aiConversation = c.aiConversation
@@ -1748,10 +1760,10 @@ export function ensureMind(w) {
       for (const k of ["intelligence", "curiosity", "sociability", "kindness",
         "bravery", "parents", "partnerId", "children", "friends", "feelings",
         "memory", "words", "goal", "thoughtTimer", "planTimer", "teachTimer",
-        "journal", "dream", "courtship", "nest", "taughtByPlayer"]) {
+        "journal", "journalAt", "dream", "courtship", "nest", "taughtByPlayer"]) {
         if (c[k] === undefined) c[k] = fresh[k];
       }
-      if (!c.journal.length) c.journal.push(`I am ${c.name}. I remember the clearing.`);
+      if (!c.journal.length) {c.journal.push(`I am ${c.name}. I remember the clearing.`);c.journalAt=Array.isArray(c.journalAt)?c.journalAt:[];while(c.journalAt.length<c.journal.length-1)c.journalAt.unshift(0);if(c.journalAt.length>c.journal.length-1)c.journalAt=c.journalAt.slice(c.journalAt.length-(c.journal.length-1));c.journalAt.push(Date.now());}
     }
   }
   for (const [meaning, entry] of Object.entries(w.language || {})) {
@@ -1886,7 +1898,7 @@ function inheritTraits(w, baby, egg) {
         learnWord(w, baby, m, p.words[m].word, 0.45, true);
       }
     }
-    baby.journal = [`I am ${baby.name}. ${baby.parentNames.join(" and ")} are my parents. The world is huge and warm.`];
+    baby.journalAt = [Date.now()]; baby.journal = [`I am ${baby.name}. ${baby.parentNames.join(" and ")} are my parents. The world is huge and warm.`];
     baby.goal = "stay close to my parents";
   }
 }

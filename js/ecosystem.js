@@ -7,7 +7,7 @@
 // his own paws and/or directs his builder robot, and journals it with
 // pride. Small life (birds, insects, fish) is ambient world, never
 // companions — the alone experiment is unchanged. No extra cloud calls.
-import { recordInnerEpisode, originalOwnThought } from "./consciousness.js?v=168";
+import { recordInnerEpisode, originalOwnThought } from "./consciousness.js?v=169";
 
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const arr = (v) => (Array.isArray(v) ? v.filter(isObj) : []);
@@ -23,8 +23,8 @@ const isRiver = (x, y) => Math.abs(x - riverCenter(y)) < 1.05 && y > -0.5 && y <
 function journalPush(c, text) {
   c.journal = Array.isArray(c.journal) ? c.journal : [];
   const line = short(text, 220);
-  if (c.journal[c.journal.length - 1] !== line) c.journal.push(line);
-  while (c.journal.length > 120) c.journal.shift();
+  if (c.journal[c.journal.length - 1] !== line) {c.journal.push(line);c.journalAt=Array.isArray(c.journalAt)?c.journalAt:[];while(c.journalAt.length<c.journal.length-1)c.journalAt.unshift(0);if(c.journalAt.length>c.journal.length-1)c.journalAt=c.journalAt.slice(c.journalAt.length-(c.journal.length-1));c.journalAt.push(Date.now());}
+  while (c.journal.length > 120) {c.journal.shift();if(Array.isArray(c.journalAt))c.journalAt.shift();}
 }
 function logPush(w, text) {
   w.log = Array.isArray(w.log) ? w.log : [];

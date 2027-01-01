@@ -2,13 +2,13 @@
 // thoughts, episodic memory, self-model, dreams, reflection, theory of
 // mind and narrative identity. This is a simulation of an inner life,
 // not real consciousness. Everything runs locally; no extra cloud calls.
-import { nervousThoughtBias, nervousSummary } from "./neural.js?v=168";
-import { identityThoughtFacts } from "./identity.js?v=168";
-import { selfhoodThoughtFacts } from "./selfhood.js?v=168";
-import { soulThoughtFacts } from "./soul.js?v=168";
-import { deepMindThoughtFacts } from "./deepmind.js?v=168";
-import { curiosityThoughtFacts } from "./curiosity.js?v=168";
-import { alifeThoughtFacts } from "./alife.js?v=168";
+import { nervousThoughtBias, nervousSummary } from "./neural.js?v=169";
+import { identityThoughtFacts } from "./identity.js?v=169";
+import { selfhoodThoughtFacts } from "./selfhood.js?v=169";
+import { soulThoughtFacts } from "./soul.js?v=169";
+import { deepMindThoughtFacts } from "./deepmind.js?v=169";
+import { curiosityThoughtFacts } from "./curiosity.js?v=169";
+import { alifeThoughtFacts } from "./alife.js?v=169";
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
@@ -36,8 +36,8 @@ function scrubOwnThoughtText(value) {
 
 function journalPush(c, text) {
   c.journal = Array.isArray(c.journal) ? c.journal : [];
-  if (c.journal[c.journal.length - 1] !== text) c.journal.push(short(text, 220));
-  while (c.journal.length > 120) c.journal.shift();
+  if (c.journal[c.journal.length - 1] !== text) {c.journal.push(short(text, 220));c.journalAt=Array.isArray(c.journalAt)?c.journalAt:[];while(c.journalAt.length<c.journal.length-1)c.journalAt.unshift(0);if(c.journalAt.length>c.journal.length-1)c.journalAt=c.journalAt.slice(c.journalAt.length-(c.journal.length-1));c.journalAt.push(Date.now());}
+  while (c.journal.length > 120) {c.journal.shift();if(Array.isArray(c.journalAt))c.journalAt.shift();}
 }
 
 export function ensureConsciousness(c, w) {

@@ -3,19 +3,19 @@
 // initiative — all locally, with no extra cloud calls. The caretaker is
 // a friend and helper, not a controller. This simulates self-direction;
 // it is not a claim of real consciousness or free will.
-import { recordInnerEpisode } from "./consciousness.js?v=168";
-import { phaseName } from "./embodiment.js?v=168";
-import { ensureHome, homeDirective, homeMaterialsDirective, storeAtHome, houseEntryGateOpen, stormSurvivalNeed } from "./home.js?v=168";
-import { tvDirective } from "./tv.js?v=168";
-import { learningAgendaBias, learningActionBias, noteLearningDecision, noteLearningOutcome } from "./learning.js?v=168";
-import { nervousAgendaBias, nervousActionBias } from "./neural.js?v=168";
-import { ecosystemAgendaBias } from "./ecosystem.js?v=168";
-import { identityAgendaBias } from "./identity.js?v=168";
-import { selfhoodAgendaBias } from "./selfhood.js?v=168";
-import { soulAgendaBias } from "./soul.js?v=168";
-import { deepMindAgendaBias } from "./deepmind.js?v=168";
-import { curiosityAgendaBias } from "./curiosity.js?v=168";
-import { alifeAgendaBias } from "./alife.js?v=168";
+import { recordInnerEpisode } from "./consciousness.js?v=169";
+import { phaseName } from "./embodiment.js?v=169";
+import { ensureHome, homeDirective, homeMaterialsDirective, storeAtHome, houseEntryGateOpen, stormSurvivalNeed } from "./home.js?v=169";
+import { tvDirective } from "./tv.js?v=169";
+import { learningAgendaBias, learningActionBias, noteLearningDecision, noteLearningOutcome } from "./learning.js?v=169";
+import { nervousAgendaBias, nervousActionBias } from "./neural.js?v=169";
+import { ecosystemAgendaBias } from "./ecosystem.js?v=169";
+import { identityAgendaBias } from "./identity.js?v=169";
+import { selfhoodAgendaBias } from "./selfhood.js?v=169";
+import { soulAgendaBias } from "./soul.js?v=169";
+import { deepMindAgendaBias } from "./deepmind.js?v=169";
+import { curiosityAgendaBias } from "./curiosity.js?v=169";
+import { alifeAgendaBias } from "./alife.js?v=169";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -38,8 +38,8 @@ const CAPS = { agenda: 6, curiosity: 64, places: 40, notes: 8, creations: 8, awa
 function journalPush(c, text) {
   c.journal = Array.isArray(c.journal) ? c.journal : [];
   const clean = short(text, 220);
-  if (c.journal[c.journal.length - 1] !== clean) c.journal.push(clean);
-  while (c.journal.length > 120) c.journal.shift();
+  if (c.journal[c.journal.length - 1] !== clean) {c.journal.push(clean);c.journalAt=Array.isArray(c.journalAt)?c.journalAt:[];while(c.journalAt.length<c.journal.length-1)c.journalAt.unshift(0);if(c.journalAt.length>c.journal.length-1)c.journalAt=c.journalAt.slice(c.journalAt.length-(c.journal.length-1));c.journalAt.push(Date.now());}
+  while (c.journal.length > 120) {c.journal.shift();if(Array.isArray(c.journalAt))c.journalAt.shift();}
 }
 function colonyPush(w, text) {
   if (!w) return;

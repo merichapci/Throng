@@ -93,7 +93,7 @@ export function workshopCycle(w,c){
  }else{project.status="passing";ws.testsPassed++;cs.skill=Math.min(100,cs.skill+1);}
  cs.projectsCreated++;cs.projects.unshift(id);if(cs.projects.length>8)cs.projects.length=8;
  ws.projects.push(project);if(ws.projects.length>40)ws.projects.shift();
- if(c.journal){c.journal.push("I built a "+challenge.title.toLowerCase()+" program. My test said: "+project.status+".");if(c.journal.length>120)c.journal.shift();}
+ if(c.journal){{c.journal.push("I built a "+challenge.title.toLowerCase()+" program. My test said: "+project.status+".");c.journalAt=Array.isArray(c.journalAt)?c.journalAt:[];while(c.journalAt.length<c.journal.length-1)c.journalAt.unshift(0);if(c.journalAt.length>c.journal.length-1)c.journalAt=c.journalAt.slice(c.journalAt.length-(c.journal.length-1));c.journalAt.push(Date.now());}if(c.journal.length>120){c.journal.shift();if(Array.isArray(c.journalAt))c.journalAt.shift();}}
  if(w.log){w.log.unshift({text:"💻 "+c.name+" built "+challenge.title+" and "+project.status+".",time:now});if(w.log.length>60)w.log.length=60;}
  return project;
 }

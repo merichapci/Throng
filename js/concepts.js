@@ -47,7 +47,7 @@ const ROOTS={joy:"lu",sad:"mo",fear:"nu",love:"ta",wonder:"mi",pride:"ki",
  idea:"ia",cause:"ca",time:"ti",self:"el",friend:"fr",caretaker:"ke",
  food:"fo",repair:"re",study:"st",song:"so",story:"sr"};
 const SUFFIX={feeling:"ri",place:"na",season:"la",made:"bo",idea:"ia",action:"ta",person:"ke"};
-function journal(c,text){c.journal=Array.isArray(c.journal)?c.journal:[];if(c.journal[c.journal.length-1]!==text)c.journal.push(text);while(c.journal.length>120)c.journal.shift();}
+function journal(c,text){c.journal=Array.isArray(c.journal)?c.journal:[];if(c.journal[c.journal.length-1]!==text){c.journal.push(text);c.journalAt=Array.isArray(c.journalAt)?c.journalAt:[];while(c.journalAt.length<c.journal.length-1)c.journalAt.unshift(0);if(c.journalAt.length>c.journal.length-1)c.journalAt=c.journalAt.slice(c.journalAt.length-(c.journal.length-1));c.journalAt.push(Date.now());}while(c.journal.length>120){c.journal.shift();if(Array.isArray(c.journalAt))c.journalAt.shift();}}
 function episode(c,w,text,salience=.65){try{const l=c.inner?.episodes;if(Array.isArray(l)){l.push({kind:"concepts",text,at:w?.simTime||0,valence:.4,salience});while(l.length>40)l.shift();}}catch{}}
 
 export function ensureConcepts(c,w){

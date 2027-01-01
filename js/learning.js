@@ -1,7 +1,7 @@
 // Deeper learning brain + Terra thinking loop (simulated, internal only).
-import { noteTerraOwnThought } from "./consciousness.js?v=168";
-import { deepMindTerraPromptPart, applyDeepMindTerraAdvice } from "./deepmind.js?v=168";
-import { curiosityTerraPromptPart, applyCuriosityTerraAdvice } from "./curiosity.js?v=168";
+import { noteTerraOwnThought } from "./consciousness.js?v=169";
+import { deepMindTerraPromptPart, applyDeepMindTerraAdvice } from "./deepmind.js?v=169";
+import { curiosityTerraPromptPart, applyCuriosityTerraAdvice } from "./curiosity.js?v=169";
 // One joined loop: predict -> choose -> act -> observe outcome ->
 // assign credit -> update causal/episodic memory -> consolidate or
 // forget -> replan across days -> study with a purpose -> apply it.
@@ -21,7 +21,7 @@ const CAUSES=[
  ["home-warmth","A maintained home stays warmer in cold weather","home"],
  ["study-connect","Studying connects new facts to what I already know","study"],
 ];
-function journal(c,text){c.journal=Array.isArray(c.journal)?c.journal:[];if(c.journal[c.journal.length-1]!==text)c.journal.push(text);while(c.journal.length>120)c.journal.shift();}
+function journal(c,text){c.journal=Array.isArray(c.journal)?c.journal:[];if(c.journal[c.journal.length-1]!==text){c.journal.push(text);c.journalAt=Array.isArray(c.journalAt)?c.journalAt:[];while(c.journalAt.length<c.journal.length-1)c.journalAt.unshift(0);if(c.journalAt.length>c.journal.length-1)c.journalAt=c.journalAt.slice(c.journalAt.length-(c.journal.length-1));c.journalAt.push(Date.now());}while(c.journal.length>120){c.journal.shift();if(Array.isArray(c.journalAt))c.journalAt.shift();}}
 function episode(c,w,text,salience=.6){try{const list=c.inner?.episodes;if(Array.isArray(list)){list.push({kind:"learning",text,at:w?.simTime||0,valence:.3,salience});while(list.length>40)list.shift();}}catch{}}
 const ACTIONS=["forage","eat","drink","house","home","sleep","explore","learn","study","project","repair","build","play","social","care","comfort","meaning","wander","garden","collect","decorate","invent","research","create","migrate","join","survival"];
 const cleanAction=k=>{const a=String(k||"wander").toLowerCase().replace(/[^a-z]/g,"").slice(0,24);return ACTIONS.includes(a)?a:"wander";};

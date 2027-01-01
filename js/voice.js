@@ -21,8 +21,8 @@ const txt = (v, n = 200) => String(v || "").replace(/\s+/g, " ").trim().slice(0,
 const round = (v, p = 3) => Math.round(finite(v) * 10 ** p) / 10 ** p;
 function journal(c, text) {
   if (!Array.isArray(c.journal)) c.journal = [];
-  if (c.journal[c.journal.length - 1] !== text) c.journal.push(text);
-  if (c.journal.length > 120) c.journal.splice(0, c.journal.length - 120);
+  if (c.journal[c.journal.length - 1] !== text) {c.journal.push(text);c.journalAt=Array.isArray(c.journalAt)?c.journalAt:[];while(c.journalAt.length<c.journal.length-1)c.journalAt.unshift(0);if(c.journalAt.length>c.journal.length-1)c.journalAt=c.journalAt.slice(c.journalAt.length-(c.journal.length-1));c.journalAt.push(Date.now());}
+  if (c.journal.length > 120) {const _jn=c.journal.length-120;c.journal.splice(0,_jn);if(Array.isArray(c.journalAt))c.journalAt.splice(0,_jn);}
 }
 export const VOICE_KINDS = ["greeting", "reply", "thought", "ambient", "happy", "sleepy", "curious", "sad"];
 export const VOICE_NOTE_TYPES = ["chirp", "squeak", "trill", "hum", "coo", "peep", "warble", "babble"];
