@@ -58,6 +58,50 @@ const TOMMY_AI_HISTORY_ITEM_LIMIT = 240;
 const TOMMY_AI_HISTORY_TOTAL_LIMIT = 1400;
 const TOMMY_AI_TIMEOUT_MS = 25000;
 
+// Session only. Never put the credential into a world, URL or chat.
+const accessSlot = "throng-cloud-session-v1";
+let sessionKey = "";
+try { sessionKey = sessionStorage.getItem(accessSlot) || ""; } catch {}
+function showLock() {
+  const button = document.getElementById("sync-btn");
+  if (!button) return;
+  button.textContent = sessionKey ? "☁ Sync" : "🔒 Unlock";
+  button.setAttribute("aria-label",sessionKey ? "Sync Tommy" : "Unlock cloud sync and chat");
+}
+async function cloudFetch(url, options={}) {
+  if (new URL(url).origin !== new URL(TOMMY_AI_URL).origin) throw Error("Unexpected destination");
+  if (!sessionKey) { showLock(); return new Response(null,{status:401}); }
+  const key = sessionKey;
+  const headers = new Headers(options.headers);
+  headers.set("Authorization","Bearer "+key);
+  const res = await fetch(url,{...options,headers,redirect:"error",credentials:"omit"});
+  if (res.status===401 && key===sessionKey) {
+    sessionKey="";
+    try { sessionStorage.removeItem(accessSlot); } catch {}
+    showLock();
+  }
+  return res;
+}
+function unlockOrSync(onUnlock = syncNow) {
+  if (sessionKey) return onUnlock();
+  const dialog=document.createElement("dialog");
+  dialog.innerHTML='<form method="dialog"><label>Tommy cloud access key<br><input required type="password" autocomplete="off" maxlength="128" pattern="[A-Za-z0-9_\\-]{43,128}"></label><p>For this tab only</p><button value="yes">Unlock</button> <button formnovalidate value="cancel">Cancel</button></form>';
+  document.body.appendChild(dialog);
+  dialog.addEventListener("close",async()=>{
+    const input=dialog.querySelector("input");
+    const key=input.value;
+    input.value=""; dialog.remove();
+    if (dialog.returnValue!=="yes" || !/^[A-Za-z0-9_-]{43,128}$/.test(key)) return;
+    sessionKey=key;
+    await onUnlock();
+    if (sessionKey===key) {
+      try { sessionStorage.setItem(accessSlot,key); } catch {}
+    } else toast("Cloud key rejected. Your device save is unchanged.");
+    showLock();
+  },{once:true});
+  dialog.showModal();
+}
+
 function num(value, fallback = 0) {
   const n = Number(value);
   return Number.isFinite(n) ? n : fallback;
@@ -925,7 +969,7 @@ function caretakerReturned() {
   resumeCloudVerify(); // a verify due while hidden/closed runs on return
 }
 
-const GAME_VERSION = "v174";
+const GAME_VERSION = "v175-preview";
 const thoughtVoiceState = createThoughtVoiceState();
 let syncStatusText = "";
 // Live connection indicator: green ONLY when Tommy's cloud AI itself
@@ -993,6 +1037,7 @@ function setSyncStatus(text) {
     text = "⚠ Not saved — keep this tab open";
   if (world?.provisionalLocalOnly && /Synced|backing|Backing/.test(String(text)))
     text = "☁ Device only — tap Sync to restore";
+  if (!sessionKey && !localSaveFailed) text = "Cloud locked — tap Unlock";
   if (!String(text).includes(GAME_VERSION)) text = `${text} · ${GAME_VERSION}`;
   if (text === syncStatusText) return;
   syncStatusText = text;
@@ -1569,7 +1614,7 @@ async function runCloudUploadInner() {
         const timeout = setTimeout(() => controller.abort(), 8000);
         let remote;
         try {
-          const check = await fetch(TOMMY_AI_URL + "?memory=1", {
+          const check = await cloudFetch(TOMMY_AI_URL + "?memory=1", {
             method: "GET",
             signal: controller.signal,
           });
@@ -1614,6 +1659,8 @@ async function runCloudUploadInner() {
     let heartbeatMerged = false;
     if (!forceUpload && checkOk && remoteWorld && remoteSavedAt > cloudBaseSavedAt
         && isHeartbeatAdvance(uploadWorld, remoteWorld, remoteSavedAt)) {
+      mergeDivergentLearning(uploadWorld, remoteWorld);
+      mergeDivergentLearning(world, remoteWorld);
       mergeHeartbeatAdvance(uploadWorld, remoteWorld);
       mergeHeartbeatAdvance(world, remoteWorld);
       cloudBaseSavedAt = remoteSavedAt;
@@ -1710,7 +1757,7 @@ async function runCloudUploadInner() {
     const timeout = setTimeout(() => controller.abort(), 20000);
     let response;
     try {
-      response = await fetch(TOMMY_AI_URL, {
+      response = await cloudFetch(TOMMY_AI_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body,
@@ -1757,7 +1804,7 @@ async function runCloudUploadInner() {
         persistCloudMeta();
         return { retry: false, uploadWorld: uploadWorldRef };
       }
-      if (reason === "tombstone" || reason === "existing-malformed") {
+      if (reason === "conflict" || reason === "tombstone" || reason === "existing-malformed") {
         cloudSyncAllowed = false;
         cloudPromoteWorld = null;
         if (repairUpload) clearPendingVerify();
@@ -2310,7 +2357,7 @@ async function fetchCloudMemory(timeoutMs = 8000) {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const response = await fetch(TOMMY_AI_URL + "?memory=1", {
+    const response = await cloudFetch(TOMMY_AI_URL + "?memory=1", {
       method: "GET", signal: controller.signal,
     });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
@@ -2377,7 +2424,10 @@ function waitForRestoreChoice(malformed = false) {
           "Starting fresh here would make a second, younger Tommy, so nothing has been created or overwritten.</small>") +
       '<button type="button" id="restore-retry">Try restoring again</button>' +
       '<button type="button" id="restore-local-only">Start a new Tommy on this device only</button>';
-    $("restore-retry").addEventListener("click", () => window.location.reload());
+    if (!sessionKey) {
+      $("restore-retry").textContent = "Unlock and restore Tommy";
+      $("restore-retry").addEventListener("click", () => unlockOrSync(() => resolve("unlock")));
+    } else $("restore-retry").addEventListener("click", () => window.location.reload());
     $("restore-local-only").addEventListener("click", () => resolve("local-only"));
   });
 }
@@ -2856,6 +2906,7 @@ async function load() {
 
   if (!cloud.ok && localState !== "valid") {
     const choice = await waitForRestoreChoice(cloud.malformed);
+    if (choice === "unlock") return load();
     // The choice screen is another long await: a newer tab may have
     // saved a valid life meanwhile — use it instead of seeding over it.
     if (adoptDuringLoad()) {
@@ -4097,7 +4148,7 @@ async function maybeTerraReflection(reason = "open") {
     const timeout = setTimeout(() => controller.abort(), TOMMY_AI_TIMEOUT_MS);
     let response, responseText;
     try {
-      response = await fetch(TOMMY_AI_URL, {
+      response = await cloudFetch(TOMMY_AI_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -4308,7 +4359,7 @@ async function sendChatMessageInner(c, rawMessage) {
     let response;
     let responseText;
     try {
-      response = await fetch(TOMMY_AI_URL, {
+      response = await cloudFetch(TOMMY_AI_URL, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ message: messageWithContext, history }),
@@ -4574,7 +4625,8 @@ async function init() {
     $("journal-panel").hidden = true; syncPanelOpenClass();
     window.__throngFocus?.returnFocus();
   });
-  $("sync-btn").addEventListener("click", () => syncNow());
+  showLock();
+  $("sync-btn").addEventListener("click", () => unlockOrSync());
   $("memorial-new-life").addEventListener("click", () => {
     // Explicit caretaker choice: only now may a fresh world replace the
     // memorial world locally and in the cloud.
