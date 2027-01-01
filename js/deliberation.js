@@ -5,9 +5,9 @@
 // and he may say yes, not yet, or no, with reasons. He knows the person
 // beyond the screen only as "caretaker": no personal name is known,
 // used, learned or retained.
-import { recordInnerEpisode } from "./consciousness.js?v=172";
-import { arbitrate } from "./intelligence.js?v=172";
-import { houseEntryGateOpen, interiorFeel } from "./home.js?v=172";
+import { recordInnerEpisode } from "./consciousness.js?v=173";
+import { arbitrate } from "./intelligence.js?v=173";
+import { houseEntryGateOpen, interiorFeel } from "./home.js?v=173";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -189,7 +189,8 @@ export function caretakerNameReply(message) {
 
 /* ------------------------------------------------------------- state */
 const COMMITMENT_KINDS = ["outside", "inside", "here", "river",
-  "carousel", "tv", "sleep"];
+  "carousel", "tv", "sleep", "eat", "drink", "play", "dance", "sing",
+  "explore", "gather", "build"];
 const COMMITMENT_STATES = ["wander", "house", "play", "sleep", "idle",
   "eat", "social", "inside"];
 const OUTCOMES = ["yes", "not-yet", "no"];
@@ -207,6 +208,9 @@ function cleanCommitment(commitment, c) {
     executeAt: finite(commitment.executeAt, 0),
     expiresAt: finite(commitment.expiresAt, 0),
     reason: scrubCaretakerNameText(short(commitment.reason || "", 160)),
+    startValue: finite(commitment.startValue, 0),
+    startedAt: finite(commitment.startedAt, 0),
+    worked: !!commitment.worked,
   };
 }
 
@@ -606,6 +610,14 @@ const REQUEST_PATTERNS = [
   { kind: "carousel", re: /\b(go|come|walk|head) to (the )?(carousel|merry-go-round|starspinner)\b|\bride the (carousel|merry)/ },
   { kind: "tv", re: /\b(watch|put on) (some )?(tv|television|a movie|a film|a show)\b|\bwatch tv\b/ },
   { kind: "sleep", re: /\b(go to sleep|go to bed|have a nap|take a nap|sleep now|rest now|get some sleep|time for bed)\b/ },
+  { kind: "eat", re: /\b(eat|have) (something|some berries|berries|food|a snack)\b|\beat now\b|\bgo (and )?eat\b|\bfeed yourself\b/ },
+  { kind: "drink", re: /\b(have|get|take) a drink\b|\bdrink (something|some water|water)\b|\bgo (and )?drink\b/ },
+  { kind: "gather", re: /\bgather (some )?(berries|food|materials|wood|stones?)\b|\bcollect (some )?(berries|food|materials)\b|\bgo gathering\b/ },
+  { kind: "build", re: /\bbuild (something|your house|a house|on your project)\b|\bwork on (your )?(project|house|home)\b|\bgo (and )?build\b/ },
+  { kind: "explore", re: /\b(go )?(and )?explore\b|\bexplore (the|your) (clearing|world)\b|\bgo exploring\b|\bhave an adventure\b/ },
+  { kind: "dance", re: /\bdance( for me| now| please)?\b|\bhave a dance\b/ },
+  { kind: "sing", re: /\bsing( for me| now| please| a song)?\b|\bhave a sing\b|\bplay (me )?a song\b/ },
+  { kind: "play", re: /\b(go )?(and )?play\b|\bplay (now|please|outside|on the carousel)\b|\bhave (some )?fun\b/ },
 ];
 
 export function parseCaretakerRequest(message) {
@@ -629,7 +641,7 @@ export function parseCaretakerRequest(message) {
   if (/\?$/.test(lower) && !/\b(please|can you|could you|will you|would you)\b/.test(lower)) return null;
   // Negated requests are not requests: "don't come outside" asks him
   // to stay put, it does not ask him to come outside.
-  if (/\b(don't|dont|do not|never|no need to|not)\b[^.!?]{0,30}\b(come|go|step|head|walk|watch|put|sleep|rest|outside|inside|indoors|outdoors|river|carousel|tv|home)\b/.test(lower)) {
+  if (/\b(don't|dont|do not|never|no need to|not)\b[^.!?]{0,30}\b(come|go|step|head|walk|watch|put|sleep|rest|eat|drink|gather|build|explore|dance|sing|play|outside|inside|indoors|outdoors|river|carousel|tv|home)\b/.test(lower)) {
     // "don't come outside, come inside instead": drop the negated
     // clause; only a positive remainder can be the request.
     const positive = lower.split(/[,;]|\bbut\b/)
@@ -637,11 +649,11 @@ export function parseCaretakerRequest(message) {
       .join(" ").replace(/\b(instead|rather)\b/g, " ").trim();
     if (!positive) return null;
     return parseCaretakerRequest(
-      /^(please\s+)?(come|go|step|head|walk|watch|put|sleep|rest)\b/.test(positive)
+      /^(please\s+)?(come|go|step|head|walk|watch|put|sleep|rest|eat|drink|gather|build|explore|dance|sing|play|have|collect|work)\b/.test(positive)
         ? positive : `please ${positive}`);
   }
   if (/^\s*(please\s+)?(stay|remain)\b/.test(lower)) return null;
-  const imperative = /^(please\s+)?(come|go|step|head|walk|watch|put|sleep|rest)\b/.test(lower)
+  const imperative = /^(please\s+)?(come|go|step|head|walk|watch|put|sleep|rest|eat|drink|gather|build|explore|dance|sing|play|have|collect|work|feed)\b/.test(lower)
     || /\b(please|can you|could you|will you|would you|do you want to|want to|time to)\b/.test(lower);
   if (!imperative) return null;
   for (const p of REQUEST_PATTERNS) if (p.re.test(lower)) return p.kind;
@@ -649,6 +661,22 @@ export function parseCaretakerRequest(message) {
 }
 
 function houseOf(w) { return (w?.houses || [])[0] || { id: 1, x: 16.8, y: 12.2 }; }
+function nearestReachableFood(c, w) {
+  return (Array.isArray(w?.foods) ? w.foods : [])
+    .filter(f => f && Number.isFinite(f.x) && Number.isFinite(f.y)
+      && f.x > riverCenter(f.y) + 1.2)
+    .sort((a, b) => dist(c, a) - dist(c, b))[0] || null;
+}
+function bankPoint(c) {
+  let best = null, bd = Infinity;
+  for (let ty = 8.8; ty <= 17.2; ty += 0.4) {
+    const x = riverCenter(ty) + 1.8;
+    if (x < 1.6 || x > 20.4) continue;
+    const d = Math.abs(ty - c.y);
+    if (d < bd) { bd = d; best = { x, y: ty }; }
+  }
+  return best || { x: riverCenter(12) + 1.8, y: 12 };
+}
 function targetFor(kind, c, w) {
   const house = houseOf(w);
   const door = { x: house.x + 1.05, y: house.y + 0.55 };
@@ -657,16 +685,63 @@ function targetFor(kind, c, w) {
     case "here": return { x: door.x + 1.6, y: door.y + 1.1, state: "wander", goal: "come closer so my caretaker can see me" };
     case "inside": return { ...door, state: "house", goal: "go inside my house", houseId: house.id };
     case "tv": return { ...door, state: "house", goal: "go home and watch TV", houseId: house.id };
-    case "river": { // reachable bank row: same-row target can clamp off-river at small y
-      let best = null, bd = Infinity;
-      for (let ty = 8.8; ty <= 17.2; ty += 0.4) {
-        const x = riverCenter(ty) + 1.8;
-        if (x < 1.6 || x > 20.4) continue;
-        const d = Math.abs(ty - c.y);
-        if (d < bd) { bd = d; best = { x, y: ty }; }
-      }
-      return { ...(best || { x: riverCenter(12) + 1.8, y: 12 }), state: "wander", goal: "go to the riverbank" };
+    case "river": return { ...bankPoint(c), state: "wander", goal: "go to the riverbank" };
+    case "eat": {
+      const food = nearestReachableFood(c, w);
+      if (food) return { x: food.x, y: food.y, state: "eat",
+        goal: "eat some berries", startValue: finite(c.hunger, 60) };
+      // No reachable berries: stored food at home is the honest answer.
+      return { ...door, state: "house", houseId: house.id,
+        goal: "go home and eat from my stored food",
+        startValue: finite(c.hunger, 60) };
     }
+    case "drink": return { ...bankPoint(c), state: "wander",
+      goal: "drink from the riverbank",
+      startValue: finite(c.embodiment?.body?.thirst, 0) };
+    case "gather": {
+      const food = nearestReachableFood(c, w);
+      if (food) return { x: food.x, y: food.y, state: "eat",
+        goal: "gather berries and put some by at home",
+        startValue: finite(c.home?.storage?.food, 0) };
+      const source = (w?.placed || []).filter(p => p
+        && ["tree", "rock"].includes(p.kind)
+        && p.x > riverCenter(p.y) + 1.2)
+        .sort((a, b) => dist(c, a) - dist(c, b))[0];
+      return source
+        ? { x: source.x, y: source.y, state: "wander",
+            goal: "gather materials for my home",
+            startValue: finite(c.home?.storage?.materials, 0) }
+        : { ...door, state: "wander", goal: "gather what I can near home",
+            startValue: finite(c.home?.storage?.materials, 0) };
+    }
+    case "build": {
+      const project = c.autonomy?.project;
+      if (project && Number.isFinite(project.x) && Number.isFinite(project.y))
+        return { x: project.x, y: project.y, state: "wander",
+          goal: `build on my project (${project.title || "my project"})`,
+          startValue: finite(project.progress, 0) };
+      return { ...door, state: "wander",
+        goal: "build and improve my home",
+        startValue: finite(c.home?.storage?.materials, 0) };
+    }
+    case "explore": {
+      // A genuinely far, reachable spot — exploring means going somewhere.
+      let best = null, bd = -1;
+      for (let i = 0; i < 24; i++) {
+        const x = 3 + Math.random() * 17, y = 2.5 + Math.random() * 17;
+        if (x <= riverCenter(y) + 1.4) continue;
+        const d = Math.hypot(x - c.x, y - c.y);
+        if (d > bd) { bd = d; best = { x, y }; }
+      }
+      return { ...(best || { x: 18, y: 4 }), state: "wander",
+        goal: "explore my clearing" };
+    }
+    case "play": {
+      const car = w?.carousel || { x: 12.5, y: 9.5 };
+      return { x: car.x, y: car.y, state: "play", goal: "play on the carousel" };
+    }
+    case "dance": return { x: c.x, y: c.y, state: "idle", goal: "dance with joy" };
+    case "sing": return { x: c.x, y: c.y, state: "idle", goal: "sing my Thronglet song" };
     case "carousel": {
       const car = w?.carousel || { x: 12.5, y: 9.5 };
       return { x: car.x, y: car.y, state: "play", goal: "go to the carousel" };
@@ -691,7 +766,12 @@ function alreadyThere(kind, c, w) {
   if (kind === "sleep") return c.state === "sleep";
   if (kind === "river") return !inside && Math.abs(c.x - riverCenter(c.y)) < 2.1;
   // Near the carousel is not riding it: only a real ride counts.
-  if (kind === "carousel") return (c.carouselRideTimer || 0) > 0;
+  if (kind === "carousel" || kind === "play") return (c.carouselRideTimer || 0) > 0;
+  if (kind === "eat") return c.state === "eat"
+    && (w?.foods || []).some(f => Math.hypot(f.x - c.x, f.y - c.y) < 0.6);
+  if (kind === "drink") return !inside
+    && Math.abs(c.x - riverCenter(c.y)) < 2.1
+    && finite(c.embodiment?.body?.thirst, 0) <= 20;
   return false;
 }
 
@@ -722,11 +802,27 @@ function weighRequest(kind, c, w) {
     else { score -= 24; reasonsAgainst.push("I am tired and my body wants rest"); }
   }
   if (c.hunger < 32) {
-    if (kind === "inside" && (c.home?.storage?.food || 0) >= 1) { score += 16; reasonsFor.push("I have food stored at home"); }
+    if (kind === "eat" || kind === "gather") { score += 22; reasonsFor.push("my tummy is asking for berries"); }
+    else if (kind === "inside" && (c.home?.storage?.food || 0) >= 1) { score += 16; reasonsFor.push("I have food stored at home"); }
     else if (kind !== "sleep") { score -= 12; reasonsAgainst.push("I am hungry and need to eat first"); }
   }
+  if ((body.thirst || 0) > 50) {
+    if (kind === "drink" || kind === "river") { score += 22; reasonsFor.push("I am thirsty and the riverbank calls"); }
+    else if (!["inside", "tv", "sleep"].includes(kind)) { score -= 10; reasonsAgainst.push("I am thirsty and need a drink first"); }
+  }
+  if (kind === "eat" && c.hunger >= 88) { score -= 14; reasonsAgainst.push("my tummy is already full"); }
+  if (kind === "drink" && (body.thirst || 0) <= 12) { score -= 10; reasonsAgainst.push("I am not thirsty just now"); }
+  if (["dance", "sing"].includes(kind) && (c.feelings?.joy || 0) > 45) {
+    score += 10; reasonsFor.push("joy wants to come out of me");
+  }
+  if (kind === "explore" && (c.curiosity || 50) > 55) {
+    score += 10; reasonsFor.push("my curiosity is pulling me out there");
+  }
+  if (["gather", "build"].includes(kind)) {
+    score += 6; reasonsFor.push("making and gathering is satisfying work");
+  }
   const harshOut = env.weather === "rain" || (env.light ?? 0.8) < 0.25 || (env.temperature ?? 16) < 7;
-  if (harshOut && ["outside", "here", "river", "carousel"].includes(kind)) {
+  if (harshOut && ["outside", "here", "river", "carousel", "eat", "drink", "play", "explore", "gather", "build"].includes(kind)) {
     score -= 20; reasonsAgainst.push(env.weather === "rain"
       ? "it is raining out there and I am dry" : "outside is cold and dark just now");
   }
@@ -742,11 +838,8 @@ function weighRequest(kind, c, w) {
     if ((tv.desire || 0) > 0.5) reasonsFor.push("I do feel like a story");
     if ((tv.eyeFatigue || 0) > 70) { score -= 20; reasonsAgainst.push("my eyes are heavy from watching"); }
   }
-  if (kind === "carousel" && ((c.boredom || 0) > 45 || (c.feelings?.joy || 0) > 60)) {
+  if (["carousel", "play"].includes(kind) && ((c.boredom || 0) > 45 || (c.feelings?.joy || 0) > 60)) {
     score += 12; reasonsFor.push("play sounds joyful");
-  }
-  if (kind === "river" && (body.thirst || 0) > 50) {
-    score += 16; reasonsFor.push("I am thirsty and the riverbank calls");
   }
   const agenda = c.autonomy?.agenda?.find(g => g.status === "active");
   if (agenda && (agenda.priority || 0) >= 80) {
@@ -765,13 +858,37 @@ function weighRequest(kind, c, w) {
   return { score: clamp(score, 0, 100), reasonsFor, reasonsAgainst, showLeft, d };
 }
 
-const OUTDOOR_KINDS = ["outside", "here", "river", "carousel"];
+const OUTDOOR_KINDS = ["outside", "here", "river", "carousel", "eat", "drink", "play", "explore", "gather", "build"];
 
 function applyCommitment(c, w, commitment) {
   const house = houseOf(w);
   if (commitment.kind === "sleep") {
     c.state = "sleep"; c.stateTimer = Math.max(c.stateTimer || 0, 14);
     c.goal = commitment.goal;
+    return;
+  }
+  if (["dance", "sing"].includes(commitment.kind)) {
+    // In place, wherever he is: a real little performance with a
+    // timer, bubble and joy — not just a goal string.
+    if (!commitment.startedAt)
+      commitment.startedAt = Math.max(0.001, finite(w?.simTime, 0));
+    c.state = "idle"; c.stateTimer = Math.max(c.stateTimer || 0, 6);
+    c.goal = commitment.goal;
+    c.thoughtText = commitment.kind === "dance"
+      ? "Dancing because my caretaker asked and joy agreed."
+      : "Singing my Thronglet song for my caretaker.";
+    c.bubble = "♪"; c.bubbleTimer = Math.max(c.bubbleTimer || 0, 3);
+    c.bobPhase = (c.bobPhase || 0) + 0.6;
+    if (c.feelings) c.feelings.joy = clamp((c.feelings.joy || 0) + 2, 0, 100);
+    if (c.autonomy) c.autonomy.directive = null;
+    return;
+  }
+  if (c.insideHouseId && commitment.kind === "eat"
+      && commitment.state === "house") {
+    // Stored food at home: stay in and eat it (home cycle does the
+    // eating); never walk him out just to come back in.
+    c.goal = commitment.goal;
+    if (c.autonomy) c.autonomy.directive = null;
     return;
   }
   if (c.insideHouseId && ["inside", "tv"].includes(commitment.kind)) {
@@ -818,25 +935,88 @@ function walkOutThroughDoor(c, w, dt) {
 function commitmentFulfilled(c, w, commitment) {
   // A carousel promise is kept by riding, a TV promise by watching —
   // arriving nearby / getting inside is progress, not completion.
-  if (commitment.kind === "carousel") return (c.carouselRideTimer || 0) > 0;
+  if (["carousel", "play"].includes(commitment.kind))
+    return (c.carouselRideTimer || 0) > 0;
   if (commitment.kind === "tv") return !!c.insideHouseId && !!c.tv?.watching;
+  if (["dance", "sing"].includes(commitment.kind))
+    return commitment.startedAt > 0
+      && finite(w?.simTime, 0) - commitment.startedAt >= 6;
+  if (commitment.kind === "eat")
+    return finite(c.hunger, 60) >= finite(commitment.startValue, 60) + 5
+      || finite(c.hunger, 60) >= 94;
+  if (commitment.kind === "drink")
+    return finite(c.embodiment?.body?.thirst, 0)
+        <= finite(commitment.startValue, 0) - 15
+      || (Math.abs(c.x - riverCenter(c.y)) < 2.1
+        && finite(c.embodiment?.body?.thirst, 0) <= 20);
+  if (commitment.kind === "gather")
+    return !!commitment.worked
+      || (commitment.state === "eat"
+        && finite(c.home?.storage?.food, 0)
+          > finite(commitment.startValue, 0) + 0.2);
+  if (commitment.kind === "build") return !!commitment.worked;
   if (alreadyThere(commitment.kind, c, w)) return true;
-  if (["here", "river"].includes(commitment.kind)
+  if (["here", "river", "explore"].includes(commitment.kind)
       && Math.hypot(c.x - commitment.x, c.y - commitment.y) < 0.8) return true;
   return false;
+}
+
+/** Gather/build promises do real work at the target: a short work
+ * timer, then the gain lands (materials stored / project progress). */
+function progressCommitmentWork(c, w, commitment, dt) {
+  if (!["gather", "build"].includes(commitment.kind) || commitment.worked)
+    return;
+  if (c.insideHouseId) return;
+  if (Math.hypot(c.x - commitment.x, c.y - commitment.y) > 0.9) return;
+  if (commitment.kind === "gather" && commitment.state === "eat") return;
+  const now = finite(w?.simTime, 0);
+  if (!commitment.startedAt) { commitment.startedAt = Math.max(0.001, now); return; }
+  c.state = "idle"; c.stateTimer = Math.max(c.stateTimer || 0, 2);
+  c.goal = commitment.goal;
+  c.thoughtText = commitment.kind === "gather"
+    ? "Gathering carefully, leaving enough behind."
+    : "Building a little at a time, the way real things get made.";
+  if (now - commitment.startedAt < 8) return;
+  commitment.worked = true;
+  if (commitment.kind === "gather") {
+    if (c.home?.storage)
+      c.home.storage.materials = clamp(
+        finite(c.home.storage.materials, 0) + 0.5, 0, 35);
+    journalPush(c, "I gathered materials myself and put them by for my home.");
+  } else {
+    const project = c.autonomy?.project;
+    if (project && Number.isFinite(project.x)
+        && Math.hypot(project.x - commitment.x, project.y - commitment.y) < 1) {
+      project.progress = clamp(finite(project.progress, 0) + 1,
+        0, finite(project.target, 5));
+      project.lastWorkAt = Math.round(now);
+      journalPush(c, `I built on my project (${project.title || "my project"}) with my own paws.`);
+    } else if (c.home?.upgrade
+        && finite(c.home.storage?.materials, 0) >= 0.5) {
+      c.home.storage.materials = clamp(c.home.storage.materials - 0.1, 0, 35);
+      c.home.upgrade.progress = clamp(
+        finite(c.home.upgrade.progress, 0) + 0.3,
+        0, finite(c.home.upgrade.target, 1));
+      journalPush(c, "I worked on improving my home with my own paws.");
+    } else if (c.home?.storage) {
+      c.home.storage.materials = clamp(
+        finite(c.home.storage.materials, 0) + 0.5, 0, 35);
+      journalPush(c, "I gathered materials ready for building my home.");
+    }
+  }
 }
 /** Body needs pause a promise (expiry extended) rather than the promise
  * overriding eating/drinking/shelter/rest — or being cancelled by them. */
 function commitmentPausedForBody(c, w, commitment) {
   const body = c.embodiment?.body || {};
   const kind = commitment.kind;
-  if (c.state === "eat" && kind !== "sleep") return true;
-  if (finite(c.hunger, 60) < 58 && !["inside", "tv", "sleep"].includes(kind)) return true;
+  if (c.state === "eat" && !["sleep", "eat", "gather"].includes(kind)) return true;
+  if (finite(c.hunger, 60) < 58 && !["inside", "tv", "sleep", "eat", "gather", "dance", "sing"].includes(kind)) return true;
   // Severe hunger/thirst/exhaustion pause even a TV/sleep promise when
   // home stores cannot answer it; eating/drinking first, then the film.
   if (finite(c.hunger, 60) < 32 && finite(c.home?.storage?.food, 0) < 1
       && ["inside", "tv", "sleep"].includes(kind)) return true;
-  if (finite(body.thirst, 0) > 52 && !["river", "inside", "tv", "sleep"].includes(kind)) return true;
+  if (finite(body.thirst, 0) > 52 && !["river", "drink", "inside", "tv", "sleep", "dance", "sing"].includes(kind)) return true;
   if (finite(body.thirst, 0) > 68 && ["tv", "sleep"].includes(kind)) return true;
   if ((body.shivering || (body.wetness || 0) > 0.55 || (body.fatigue || 0) > 72)
       && !["inside", "tv", "sleep"].includes(kind)) return true;
@@ -862,7 +1042,7 @@ export function deliberationCycle(c, w, dt) {
   const urgent = c.hunger < 16 || c.energy < 12 || body.shivering
     || (c.feelings?.fear || 0) > 82;
   if (urgent && now >= commitment.executeAt
-      && !["inside", "tv", "sleep"].includes(commitment.kind)) {
+      && !["inside", "tv", "sleep", "eat", "drink", "gather"].includes(commitment.kind)) {
     del.commitment = null;
     journalPush(c, "I meant to keep my promise to my caretaker, but my body needed care first. I will explain honestly when they ask.");
     return del;
@@ -872,7 +1052,7 @@ export function deliberationCycle(c, w, dt) {
     del.commitment = null;
     // His choice to come out is respected: home/TV pulls pause a while
     // so a kept promise is not immediately undone by cosiness gravity.
-    if (["outside", "here", "river", "carousel"].includes(commitment.kind)) {
+    if (OUTDOOR_KINDS.includes(commitment.kind) && !c.insideHouseId) {
       del.graceUntil = now + 180;
       if (c.home) {
         c.home.lastExitAt = Math.round(now);
@@ -887,6 +1067,17 @@ export function deliberationCycle(c, w, dt) {
     } catch { /* journal holds it */ }
     return del;
   };
+  // Eat/gather targets can vanish (patch eaten out): retarget to the
+  // next reachable food, or home stores, instead of expiring hungry.
+  if (["eat", "gather"].includes(commitment.kind)
+      && commitment.state === "eat" && !c.insideHouseId
+      && !(w?.foods || []).some(f => Math.hypot(f.x - commitment.x, f.y - commitment.y) < 0.6)) {
+    const fresh = targetFor(commitment.kind, c, w);
+    commitment.x = fresh.x; commitment.y = fresh.y;
+    commitment.state = fresh.state; commitment.goal = fresh.goal;
+    commitment.startedAt = 0; commitment.worked = false;
+  }
+  progressCommitmentWork(c, w, commitment, step);
   if (commitmentFulfilled(c, w, commitment)) return keepPromise();
   // Paused, not broken: body care, the entry gate, tired eyes or a
   // carousel that cannot be ridden yet extend the promise instead of
@@ -920,7 +1111,7 @@ export function deliberationCycle(c, w, dt) {
     applyCommitment(c, w, commitment);
     return pausePromise(); // waiting for the film to actually start
   }
-  if (commitment.kind === "carousel" && !c.insideHouseId) {
+  if (["carousel", "play"].includes(commitment.kind) && !c.insideHouseId) {
     const car = w?.carousel || { x: 12.5, y: 9.5 };
     const rideBlocked = finite(c.hunger, 60) < 55 || finite(c.energy, 70) < 48
       || (c.feelings?.fear || 0) > 45 || finite(car.condition, 85) < 35
@@ -928,7 +1119,8 @@ export function deliberationCycle(c, w, dt) {
     if (rideBlocked && Math.hypot(c.x - car.x, c.y - car.y) < 2.2)
       return pausePromise(); // at the ride, but not rideable yet
   }
-  if (c.insideHouseId && OUTDOOR_KINDS.includes(commitment.kind)) {
+  if (c.insideHouseId && OUTDOOR_KINDS.includes(commitment.kind)
+      && commitment.state !== "house") {
     const out = walkOutThroughDoor(c, w, dt);
     applyCommitment(c, w, commitment);
     if (!out) return del; // still walking to his door
@@ -1006,7 +1198,7 @@ export function deliberateCaretakerRequest(c, w, message) {
     applyCommitment(c, w, del.commitment);
     del.compliance += 1; del.lastComplianceAt = now;
     reply = `Let me think… ${againstText ? `${againstText[0].toUpperCase() + againstText.slice(1)}, but ` : ""}` +
-      `${forText || "I want to see you"} — okay, caretaker, yes. I am ${kind === "sleep" ? "settling down to rest" : "coming now"}. ` +
+      `${forText || "I want to see you"} — okay, caretaker, yes. I will ${target.goal}. ` +
       `I chose that; nobody made me.`;
   } else if (score >= 38) {
     outcome = "not-yet";

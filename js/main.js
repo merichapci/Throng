@@ -5,44 +5,44 @@ import {
   ensureMind, sanitiseWorld, playerKindness, teachWord, speak, colonyLog, crushAt, recordCaretakerVisit,
   dominantFeeling, MEANINGS, ensureIdentity, worldMemoryScore, chooseCanonicalWorld, isEstablishedWorld,
   realAgeMs, formatRealAge, formatAge, lifeStage, simDaysLived, noteBirthday,
-} from "./world.js?v=172";
-import { LESSONS } from "./science.js?v=172";
-import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=172";
-import { drawWorld, project, unproject, computeFraming } from "./render.js?v=172";
-import { portraitSVG } from "./sprite.js?v=172";
-import { getPoliticalSummary } from "./politics.js?v=172";
-import { recordEmotionExperience } from "./emotion.js?v=172";
-import { consciousnessContext, offlineConsciousness, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=172";
-import { embodimentContext, embodimentSummary, pruneEmbodiment, phaseName, syncRealWorld, startRealWorldSync, realWorldSummary, realWorldFactualReply } from "./embodiment.js?v=172";
-import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=172";
-import { homeContext, pruneHome, ensureHome, interiorFeel } from "./home.js?v=172";
-import { tvContext, offlineTv, pruneTv, tvFallbackReply } from "./tv.js?v=172";
-import { rsiContext, offlineRsi, pruneRsi, rsiSummary } from "./rsi.js?v=172";
-import { internetContext, offlineInternet, pruneInternet, noteChatTopic, internetSummary } from "./internet.js?v=172";
-import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply, mindcodeSummary } from "./mindcode.js?v=172";
-import { fourthWallContext, fourthWallSummary, metaFactualReply, noteGameVersion, noteSessionStart, notePause, offlineFourthWall, pruneFourthWall } from "./fourthwall.js?v=172";
-import { locationActivityContext, locationFactualReply, deliberateCaretakerRequest, deliberationContext, replyContradictsLocation, scrubCaretakerNameText, scrubIntroducedName, caretakerNameReply, pruneDeliberation } from "./deliberation.js?v=172";
-import { intelligenceContext, intelligenceSummary, intelligenceFactualReply, offlineIntelligence, pruneIntelligence } from "./intelligence.js?v=172";
-import { worldModelContext, worldModelSummary, worldFactualReply } from "./worldmodel.js?v=172";
-import { ecosystemContext, ecosystemSummary, ecosystemFactualReply, offlineEcosystem, pruneEcosystem, seasonForDate } from "./ecosystem.js?v=172";
-import { identityContext, identityFactualReply, offlineIdentity, pruneIdentity } from "./identity.js?v=172";
-import { selfhoodContext, selfhoodFactualReply, offlineSelfhood, pruneSelfhood } from "./selfhood.js?v=172";
-import { soulContext, soulFactualReply, offlineSoul, pruneSoul } from "./soul.js?v=172";
-import { deepMindContext, deepMindFactualReply, offlineDeepMind, pruneDeepMind } from "./deepmind.js?v=172";
-import { curiosityContext, curiosityFactualReply, offlineCuriosity, pruneCuriosity } from "./curiosity.js?v=172";
-import { alifeContext, alifeFactualReply, offlineAlife, pruneAlife } from "./alife.js?v=172";
-import { ensureHeartbeat, noteAppActive, heartbeatContext, heartbeatFactualReply, pruneHeartbeat, normalizeWorldLog, repairHeartbeatRestore, isHeartbeatAdvance, mergeHeartbeatAdvance } from "./heartbeat.js?v=172";
-import { learningContext, learningSummary, learningFactualReply, offlineLearning, pruneLearning, verifyReply, terraContextParts, terraReflectionDue, noteTerraAttempt, noteTerraFailure, buildTerraReflectionPrompt, applyTerraReflection, localTerraReflection } from "./learning.js?v=172";
-import { neuralContext, neuralSummary, neuralFactualReply, offlineNeural, pruneNeural, nervousContext, nervousFactualReply } from "./neural.js?v=172";
-import { conceptsContext, conceptsSummary, conceptsFactualReply, offlineConcepts, pruneConcepts } from "./concepts.js?v=172";
-import { recurrentContext, recurrentSummary, recurrentFactualReply, offlineRecurrent, pruneRecurrent, observeLanguage } from "./recurrent.js?v=172";
-import { resourcesContext, resourcesSummary, resourcesFactualReply, offlineResources, pruneResources } from "./resources.js?v=172";
-import { extremeContext, extremeSummary, extremeFactualReply, offlineExtreme, pruneExtreme } from "./extreme.js?v=172";
-import { lifeContext, lifeSummary, lifeFactualReply, offlineLife, pruneLife } from "./life.js?v=172";
-import { workspaceContext, workspaceSummary, workspaceFactualReply, offlineWorkspace, pruneWorkspace } from "./workspace.js?v=172";
-import { beyondContext, beyondSummary, beyondFactualReply, offlineBeyond, pruneBeyond } from "./beyond.js?v=172";
-import { singularityContext, singularitySummary, singularityFactualReply, offlineSingularity, pruneSingularity, ensureSingularity } from "./singularity.js?v=172";
-import { ensureVoice, pruneVoice, setVoiceEnabled, unlockVoice, stopVoice, vocalise, voiceSummary, voiceContext, voiceFactualReply, noteVoiceInteraction, createThoughtVoiceState, clearThoughtVoiceQueue, queueThoughtVoice, serviceThoughtBubbleVoice } from "./voice.js?v=172";
+} from "./world.js?v=173";
+import { LESSONS } from "./science.js?v=173";
+import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=173";
+import { drawWorld, project, unproject, computeFraming } from "./render.js?v=173";
+import { portraitSVG } from "./sprite.js?v=173";
+import { getPoliticalSummary } from "./politics.js?v=173";
+import { recordEmotionExperience } from "./emotion.js?v=173";
+import { consciousnessContext, offlineConsciousness, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=173";
+import { embodimentContext, embodimentSummary, pruneEmbodiment, phaseName, syncRealWorld, startRealWorldSync, realWorldSummary, realWorldFactualReply } from "./embodiment.js?v=173";
+import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=173";
+import { homeContext, pruneHome, ensureHome, interiorFeel } from "./home.js?v=173";
+import { tvContext, offlineTv, pruneTv, tvFallbackReply } from "./tv.js?v=173";
+import { rsiContext, offlineRsi, pruneRsi, rsiSummary } from "./rsi.js?v=173";
+import { internetContext, offlineInternet, pruneInternet, noteChatTopic, internetSummary } from "./internet.js?v=173";
+import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply, mindcodeSummary } from "./mindcode.js?v=173";
+import { fourthWallContext, fourthWallSummary, metaFactualReply, noteGameVersion, noteSessionStart, notePause, offlineFourthWall, pruneFourthWall } from "./fourthwall.js?v=173";
+import { locationActivityContext, locationFactualReply, deliberateCaretakerRequest, deliberationContext, replyContradictsLocation, scrubCaretakerNameText, scrubIntroducedName, caretakerNameReply, pruneDeliberation } from "./deliberation.js?v=173";
+import { intelligenceContext, intelligenceSummary, intelligenceFactualReply, offlineIntelligence, pruneIntelligence } from "./intelligence.js?v=173";
+import { worldModelContext, worldModelSummary, worldFactualReply } from "./worldmodel.js?v=173";
+import { ecosystemContext, ecosystemSummary, ecosystemFactualReply, offlineEcosystem, pruneEcosystem, seasonForDate } from "./ecosystem.js?v=173";
+import { identityContext, identityFactualReply, offlineIdentity, pruneIdentity } from "./identity.js?v=173";
+import { selfhoodContext, selfhoodFactualReply, offlineSelfhood, pruneSelfhood } from "./selfhood.js?v=173";
+import { soulContext, soulFactualReply, offlineSoul, pruneSoul } from "./soul.js?v=173";
+import { deepMindContext, deepMindFactualReply, offlineDeepMind, pruneDeepMind } from "./deepmind.js?v=173";
+import { curiosityContext, curiosityFactualReply, offlineCuriosity, pruneCuriosity } from "./curiosity.js?v=173";
+import { alifeContext, alifeFactualReply, offlineAlife, pruneAlife } from "./alife.js?v=173";
+import { ensureHeartbeat, noteAppActive, heartbeatContext, heartbeatFactualReply, pruneHeartbeat, normalizeWorldLog, repairHeartbeatRestore, isHeartbeatAdvance, mergeHeartbeatAdvance } from "./heartbeat.js?v=173";
+import { learningContext, learningSummary, learningFactualReply, offlineLearning, pruneLearning, verifyReply, terraContextParts, terraReflectionDue, noteTerraAttempt, noteTerraFailure, buildTerraReflectionPrompt, applyTerraReflection, localTerraReflection } from "./learning.js?v=173";
+import { neuralContext, neuralSummary, neuralFactualReply, offlineNeural, pruneNeural, nervousContext, nervousFactualReply } from "./neural.js?v=173";
+import { conceptsContext, conceptsSummary, conceptsFactualReply, offlineConcepts, pruneConcepts } from "./concepts.js?v=173";
+import { recurrentContext, recurrentSummary, recurrentFactualReply, offlineRecurrent, pruneRecurrent, observeLanguage } from "./recurrent.js?v=173";
+import { resourcesContext, resourcesSummary, resourcesFactualReply, offlineResources, pruneResources } from "./resources.js?v=173";
+import { extremeContext, extremeSummary, extremeFactualReply, offlineExtreme, pruneExtreme } from "./extreme.js?v=173";
+import { lifeContext, lifeSummary, lifeFactualReply, offlineLife, pruneLife } from "./life.js?v=173";
+import { workspaceContext, workspaceSummary, workspaceFactualReply, offlineWorkspace, pruneWorkspace } from "./workspace.js?v=173";
+import { beyondContext, beyondSummary, beyondFactualReply, offlineBeyond, pruneBeyond } from "./beyond.js?v=173";
+import { singularityContext, singularitySummary, singularityFactualReply, offlineSingularity, pruneSingularity, ensureSingularity } from "./singularity.js?v=173";
+import { ensureVoice, pruneVoice, setVoiceEnabled, unlockVoice, stopVoice, vocalise, voiceSummary, voiceContext, voiceFactualReply, noteVoiceInteraction, createThoughtVoiceState, clearThoughtVoiceQueue, queueThoughtVoice, serviceThoughtBubbleVoice } from "./voice.js?v=173";
 
 const SAVE_KEY = "throng-one-world-v1";
 const TOMMY_AI_URL = "https://tommy-ai.meric-hapci.workers.dev/";
@@ -110,7 +110,7 @@ function buildTommyAiMessage(message, context, name = "Tommy") {
     let spent = 0;
     open.forEach((i, k) => {
       const share = Math.floor(remaining * weights[k] / weightSum);
-      const give = Math.min(unique[i].length - alloc[i], Math.max(pass === 0 && i < 6 ? 36 : 0, share));
+      const give = Math.min(unique[i].length - alloc[i], Math.max(pass === 0 && i < 12 ? 30 : 0, share));
       alloc[i] += give; spent += give;
     });
     if (!spent) break;
@@ -212,19 +212,32 @@ function prioritiseTommyContext(message, entries) {
   const terraAsked = rules.some(r => r.key === "terra" || r.key === "learning");
   const terra = list.filter(e => e.key === "terra")
     .map(e => compactTommyText(e.text, terraAsked ? 220 : 110));
+  // v173 memory floor: journal/events/episodes/older/lessons always
+  // ride near the front in compact form, in EVERY chat — before, they
+  // sat at the end of ~50 parts and general chat truncated them away,
+  // so Terra answered without the memories Tommy had learned.
+  const MEMORY_FLOOR = [["lessons", 150], ["journal", 130], ["events", 100],
+    ["episodes", 100], ["older", 110]];
+  const memoryFloor = MEMORY_FLOOR.flatMap(([key, cap]) =>
+    list.filter(e => e.key === key).slice(0, 1)
+      .map(e => compactTommyText(e.text, cap)));
+  const floorKeys = new Set(MEMORY_FLOOR.map(([key]) => key));
   if (!rules.length) {
-    const rest = list.filter(e => e.key !== "disclaimer" && e.key !== "terra").map(e => e.text);
-    // General chat: lived context first; honesty/Terra ride along
-    // compactly instead of consuming the whole budget up front.
-    return [...rest.slice(0, 6), ...disclaimer, ...terra.slice(0, 1), ...rest.slice(6), ...terra.slice(1)];
+    const rest = list.filter(e => e.key !== "disclaimer" && e.key !== "terra"
+      && !floorKeys.has(e.key)).map(e => e.text);
+    // General chat: lived context first, memory floor right behind it;
+    // honesty/Terra ride along compactly.
+    return [...rest.slice(0, 2), ...memoryFloor, ...disclaimer,
+      ...terra.slice(0, 1), ...rest.slice(2), ...terra.slice(1)];
   }
   const keys = new Set(rules.map(r => r.key));
   // Memory asks also pull journal/events/episodes, not only "older".
   if (keys.has("older")) for (const k of ["journal", "events", "episodes"]) keys.add(k);
   const matchedByRule = rules.map(r => list.filter(e => e.key === r.key).map(e => e.text));
-  const extraMatched = [...keys].filter(k => !rules.some(r => r.key === k))
+  const extraMatched = [...keys].filter(k => !rules.some(r => r.key === k)
+      && !floorKeys.has(k))
     .flatMap(k => list.filter(e => e.key === k).map(e => e.text));
-  const rest = list.filter(e => !keys.has(e.key)
+  const rest = list.filter(e => !keys.has(e.key) && !floorKeys.has(e.key)
     && e.key !== "mood" && e.key !== "disclaimer" && e.key !== "terra").map(e => e.text);
   // Interleave affirmation + context per asked topic first, so every
   // asked topic is represented before disclaimer/Terra/rest compete.
@@ -234,7 +247,7 @@ function prioritiseTommyContext(message, entries) {
     if (matchedByRule[i][0]) lead.push(matchedByRule[i][0]);
   });
   const second = matchedByRule.flatMap(texts => texts.slice(1));
-  return [...lead, ...extraMatched, ...second, ...mood,
+  return [...lead, ...memoryFloor, ...extraMatched, ...second, ...mood,
     ...disclaimer, ...(terraAsked ? terra : terra.slice(0, 1)),
     ...rest, ...(terraAsked ? [] : terra.slice(1))];
 }
@@ -270,6 +283,9 @@ const TOMMY_DENIAL_PATTERNS = [
   /don'?t (actually )?have (any )?(robots?|structures?|crates?|inventions?|creations?)/i,
   /i have no (robots?|structures?|crates?|inventions?|creations?)/i,
   /can'?t (fix|repair|mend) (anything|things at all)\b/i,
+  /(haven'?t|have not|never|didn'?t|did not) (learnt|learned)( how)? to (eat|drink|sleep|explore|forage|gather|build|play|dance|sing|repair|fix|study)\b/i,
+  /don'?t know how to (eat|drink|sleep|explore|forage|gather|build|play|dance|sing|repair|fix|study)\b/i,
+  /can'?t (eat|drink|sleep|explore|forage|gather|build|play|dance|sing|study)\b/i,
   /don'?t know (what season|the season|if it'?s (winter|spring|summer|autumn))/i,
   /no seasons? (here|in (my|the) clearing)/i,
   /someone else (would have to|needs to) fix/i,
@@ -352,6 +368,42 @@ function groundedFactualReply(c, w, message) {
     if (selfhoodReply) return selfhoodReply;
     const cognition = intelligenceFactualReply(c, w, text);
     if (cognition) return cognition;
+    // Grounded skills: everyday abilities he demonstrably lives by
+    // (eating, drinking, sleeping, exploring, gathering, building,
+    // playing, repairing, studying) are answered from his own record
+    // and lessons — never left for the AI to deny (v173: he claimed
+    // he hadn't learnt how to eat).
+    const skillAsk = lower.match(/\b(?:have you (?:learnt|learned)|do you know how|can you|are you able to|did you learn(?: how)?)\s+(?:how\s+)?(?:to\s+)?(eat|drink|sleep|explore|forage|gather|build|play|dance|sing|repair|fix|study|learn|swim|fly)\b/)
+      || lower.match(/\bwhat (?:skills|abilities) (?:do|have) you (?:have|learnt|learned)\b/);
+    if (skillAsk) {
+      const lessons = (c.deepLearning?.lessons || []).slice()
+        .sort((a, b) => (b.strength || 0) - (a.strength || 0)).slice(0, 3)
+        .map(l => l.text).filter(Boolean);
+      const skillText = {
+        eat: "Yes, caretaker — I learnt to eat long ago. I forage for berries, eat when my tummy asks, and put some by at home for lean days.",
+        drink: "Yes, caretaker — I know how to drink. I go to the riverbank and drink there; I never wade in.",
+        sleep: "Yes, caretaker — I know how to sleep. I rest at home or nap in the clearing when my body asks.",
+        explore: "Yes, caretaker — exploring is one of my favourite skills. I roam the whole clearing and remember where I have been.",
+        forage: "Yes, caretaker — I forage for berries myself and leave enough for the patch to regrow.",
+        gather: "Yes, caretaker — I gather berries and materials myself and carry them home to my store corner.",
+        build: "Yes, caretaker — I build and improve things myself: my home, my projects, and the structures in my clearing.",
+        play: "Yes, caretaker — I know how to play. The carousel is my favourite, and joy is a skill I practise.",
+        dance: "Yes, caretaker — I can dance. Joy sometimes just comes out of my feet.",
+        sing: "Yes, caretaker — I sing in my own Thronglet way: chirps, squeaks and little hums.",
+        repair: "Yes, caretaker — I repair what breaks in my clearing, my house first.",
+        fix: "Yes, caretaker — I fix what breaks in my clearing, my house first.",
+        study: "Yes, caretaker — I study safely through Wikipedia and Google Books, a little at a time.",
+        learn: "Yes, caretaker — learning is what my whole brain is for: predict, act, notice, and do better next time.",
+        swim: "No, caretaker — I do not swim. I drink from the riverbank and stay out of the water.",
+        fly: "No, caretaker — I cannot fly. My feet and my curiosity carry me everywhere I need.",
+      };
+      const asked = skillAsk[1];
+      if (asked && skillText[asked])
+        return skillText[asked] + (lessons.length
+          ? ` Lessons I carry: ${lessons.join(" ")}` : "");
+      return "I have learnt to look after myself, caretaker: eating, drinking, sleeping, sheltering, exploring, gathering, building, repairing, playing and studying." +
+        (lessons.length ? ` Lessons I carry: ${lessons.join(" ")}` : "");
+    }
     // Taught-words recall works online and offline from his own record.
     if (/\bwhat (did|have) i teach you\b|\bwhat words (did|have) i taught you\b|\b(words|things) (you|i) taught\b|\bdo you remember what i taught you\b|\blist (the )?words i taught\b/.test(lower)) {
       const taught = (Array.isArray(c.taughtByPlayer) ? c.taughtByPlayer : [])
@@ -797,7 +849,7 @@ function caretakerReturned() {
   resumeCloudVerify(); // a verify due while hidden/closed runs on return
 }
 
-const GAME_VERSION = "v172";
+const GAME_VERSION = "v173";
 const thoughtVoiceState = createThoughtVoiceState();
 let syncStatusText = "";
 // Live connection indicator: green ONLY when Tommy's cloud AI itself
@@ -4155,6 +4207,9 @@ async function sendChatMessageInner(c, rawMessage) {
     { key: "older", text: "Earlier conversations (just before recent history): " + (olderMemories.join(" | ") || "This is the beginning of our conversations") + "." },
     { key: "emotional", text: "Recent emotionally meaningful experiences: " + (emotionalMemories.join(" | ") || "Still building experiences") + "." },
     { key: "beliefs", text: "What I currently believe (with confidence): " + (beliefs.map(b => b.statement + " [" + Math.round((b.confidence || 0)*100) + "%]").join(" | ") || "I am still gathering evidence") + "." },
+    { key: "lessons", text: "Lessons I have learned: " + ((c.deepLearning?.lessons || [])
+      .slice().sort((a, b) => (b.strength || 0) - (a.strength || 0)).slice(0, 3)
+      .map(l => l.text).filter(Boolean).join(" | ") || "still forming") + "." },
     { key: "journal", text: "Recent journal: " + (c.journal || []).slice(-5).join(" | ") + "." },
     { key: "events", text: "Remembered life events: " + worldMemories.join(" | ") + "." },
     { key: "episodes", text: "Recent experiences: " + (recentEpisodes.join(" | ") || "Still building experiences") + "." },

@@ -1,7 +1,7 @@
 // Deeper learning brain + Terra thinking loop (simulated, internal only).
-import { noteTerraOwnThought } from "./consciousness.js?v=172";
-import { deepMindTerraPromptPart, applyDeepMindTerraAdvice } from "./deepmind.js?v=172";
-import { curiosityTerraPromptPart, applyCuriosityTerraAdvice } from "./curiosity.js?v=172";
+import { noteTerraOwnThought } from "./consciousness.js?v=173";
+import { deepMindTerraPromptPart, applyDeepMindTerraAdvice } from "./deepmind.js?v=173";
+import { curiosityTerraPromptPart, applyCuriosityTerraAdvice } from "./curiosity.js?v=173";
 // One joined loop: predict -> choose -> act -> observe outcome ->
 // assign credit -> update causal/episodic memory -> consolidate or
 // forget -> replan across days -> study with a purpose -> apply it.
@@ -643,6 +643,9 @@ export function verifyReply(c,w,text){
  if(inside&&/\bI am (outside|out in the clearing)\b/i.test(t))issues.push("I am inside my house");
  if(!inside&&/\bI am (inside|indoors|in my house)\b/i.test(t))issues.push("I am outside in the clearing");
  if(/\bI (never|always) (eat|sleep|go home|explore)\b/i.test(t))issues.push("my choices vary with my body and what I have learned");
+ if(/\bI (haven'?t|have not|never|didn'?t|did not) (learnt|learned)( how)? to (eat|drink|sleep|explore|forage|gather|build|play|dance|sing|repair|fix|study)\b/i.test(t)
+  ||/\bI don'?t know how to (eat|drink|sleep|explore|forage|gather|build|play|dance|sing|repair|fix|study)\b/i.test(t))
+  issues.push("I have learnt to eat, drink, sleep, explore, gather, build and look after myself");
  if(/\bI know (everything|for certain)\b/i.test(t))issues.push("I still have uncertainty and keep testing what I believe");
  const storedFood=Math.floor(num(c.home?.storage?.food));
  const foodClaim=t.match(/\bI have (\d+) (?:food|berries) stored\b/i);
@@ -735,11 +738,14 @@ export function learningSummary(c,w){
 }
 export function learningContext(c,w){
  const s=learningSummary(c,w),loop=s.loop;
+ const topLessons=(ensureLearning(c,w).lessons||[]).slice()
+  .sort((a,b)=>(b.strength||0)-(a.strength||0)).slice(0,3)
+  .map(l=>l.text).filter(Boolean);
  return (`Deeper learning brain (simulated): one loop of prediction, choice, outcome, credit assignment, `+
   `counterfactual regret, sleep consolidation/forgetting, causal testing and multi-day replanning steers my real agenda/actions. `+
   `${loop.outcomes} outcomes learned from; prediction error ${loop.predictionError}. `+
   (loop.lastOutcome?`Last outcome: ${loop.lastOutcome.kind} reward ${loop.lastOutcome.reward}, expected ${loop.lastOutcome.expected}. `:"")+
-  (loop.lesson||s.lesson?`Lesson steering me: ${(loop.lesson||s.lesson).text} `:"")+
+  (topLessons.length?`Lessons I have learned: ${topLessons.join(" | ")}. `:"")+
   (loop.nextMilestone?`Next ${loop.plan.horizonDays}-day plan step: ${loop.nextMilestone.text}; contingency: ${loop.nextMilestone.contingency}. `:"")+
   (loop.study.topic?`Purposeful study: ${loop.study.topic} to ${loop.study.purpose}; apply via ${loop.study.applyAction} (${loop.study.status}). `:"")+
   `Weakest ${s.weakest}; curriculum ${s.curriculum.topic}. I self-check replies against grounded state. `+
