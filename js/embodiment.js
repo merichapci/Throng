@@ -3,8 +3,8 @@
 // perceives only what is within range; his body state feeds back into
 // mood, drives and choices. This simulates a felt body — it is not a
 // claim of real sensation or consciousness. No extra cloud calls.
-import { recordInnerEpisode, originalOwnThought } from "./consciousness.js?v=162";
-import { seasonForDate, pickSeasonalWeather } from "./ecosystem.js?v=162";
+import { recordInnerEpisode, originalOwnThought } from "./consciousness.js?v=163";
+import { seasonForDate, pickSeasonalWeather } from "./ecosystem.js?v=163";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, fallback) => Number.isFinite(v) ? v : fallback;
@@ -17,6 +17,29 @@ const short = (s, n = 140) => {
 const DAY_LENGTH = 600; // legacy fallback only; v134 sky follows real local time
 export const REAL_WORLD_KEY = "throng-real-world-v1";
 const WEATHERS = ["clear", "breeze", "drizzle", "rain", "snow", "storm"];
+// Weather refreshes every ~15 minutes. A reading older than that is
+// labelled with its age; past 45 minutes it is stale "cached" weather,
+// never claimed as real local weather, and seasonal weather may then
+// be substituted — labelled seasonal, not real.
+export const WEATHER_STALE_LABEL_MS = 17 * 60 * 1000; // just past the ~15-min refresh
+export const WEATHER_LIVE_MAX_MS = 45 * 60 * 1000;
+export function weatherAgeMs(e, now = Date.now()) {
+  const at = finite(e?.weatherUpdatedAt, 0);
+  return at > 0 ? Math.max(0, now - at) : Infinity;
+}
+export function weatherFreshness(e, now = Date.now()) {
+  const ageMs = weatherAgeMs(e, now);
+  if (e?.weatherSource === "live" && ageMs <= WEATHER_LIVE_MAX_MS)
+    return { kind: ageMs > WEATHER_STALE_LABEL_MS ? "live-stale" : "live", ageMs };
+  if (e?.weatherSource === "live" || e?.weatherSource === "cached")
+    return { kind: "cached", ageMs };
+  return { kind: "seasonal", ageMs };
+}
+function weatherAgeLabel(ageMs) {
+  if (!Number.isFinite(ageMs)) return "an unknown time ago";
+  const minutes = Math.max(1, Math.round(ageMs / 60000));
+  return minutes === 1 ? "1 minute ago" : `${minutes} minutes ago`;
+}
 
 /* ------------------------------------------------------------ environment
    A gentle living sky: day/night phase, changing weather, wind and
@@ -70,6 +93,10 @@ export function ensureEnvironment(w) {
   e.timezone = typeof e.timezone === "string" ? e.timezone.slice(0, 64) : "";
   e.weatherUpdatedAt = clamp(finite(e.weatherUpdatedAt, 0), 0, 4102444800000);
   e.locationGranted = !!e.locationGranted;
+  // A restored/old "live" reading past its freshness window is cached
+  // weather now — it must not keep claiming to be real local weather.
+  if (e.weatherSource === "live" && weatherAgeMs(e) > WEATHER_LIVE_MAX_MS)
+    e.weatherSource = "cached";
   return e;
 }
 export function lightForPhase(phase, seasonName = null) {
@@ -103,6 +130,12 @@ const deg = (r) => r * 180 / Math.PI;
 const norm360 = (d) => ((d % 360) + 360) % 360;
 let realWorldTimer = null, realWorldCoords = null, realWorldStarted = false;
 let lastWeatherFetchAt = 0;
+// The LIVE world weather writes go to. Manual Sync restore and new
+// life replace the world object; startRealWorldSync retargets this so
+// refreshes never keep writing to the replaced (old) world.
+let realWorldTarget = null, realWorldOnUpdate = () => {};
+let realWorldFetchWeather = null;
+let lastRealWeather = null; // { data, at } last successful reading
 
 const TIMEZONE_SKY = {
   "Europe/London": [51.51, -0.13], "Europe/Dublin": [53.35, -6.26],
@@ -425,7 +458,13 @@ function skyDescription(e) {
 export function realWorldSummary(w) {
   const e = syncRealWorld(w);
   const fmt = (m) => `${String(Math.floor(m/60)).padStart(2,"0")}:${String(Math.round(m%60)).padStart(2,"0")}`;
-  const source = e.weatherSource === "live" ? "real local weather" : "seasonal fallback weather until location is allowed";
+  const fresh = weatherFreshness(e);
+  const source = fresh.kind === "live" ? "real local weather"
+    : fresh.kind === "live-stale" ? `real local weather last updated ${weatherAgeLabel(fresh.ageMs)} (stale — refresh overdue)`
+    : fresh.kind === "cached" ? `stale cached weather last updated ${weatherAgeLabel(fresh.ageMs)} (not current real weather)`
+    : e.locationGranted || e.weatherUpdatedAt > 0
+      ? "seasonal fallback weather (real weather refresh unavailable/stale)"
+      : "seasonal fallback weather until location is allowed";
   const sky = skyDescription(e);
   return `Real-world sync: ${e.realDateLabel}, ${e.realTimeLabel} local time (${e.timezone || "device timezone"}), ` +
     `${e.phaseLabel || phaseName(e.phase)}, ${e.season}; sunrise ${fmt(e.sunriseMinutes)}, sunset ${fmt(e.sunsetMinutes)}; ` +
@@ -440,7 +479,7 @@ export function realWorldFactualReply(c, w, text) {
   if (!/(what (time|day|date)|time is it|date today|real world|real weather|weather outside|outside weather|sunrise|sunset|\bsun\b|moon|sync|in sync|raining|snowing|how (hot|cold|warm)|temperature|windy|storm outside)/.test(lower)) return null;
   const e = syncRealWorld(w);
   const fmt = (m) => `${String(Math.floor(m/60)).padStart(2,"0")}:${String(Math.round(m%60)).padStart(2,"0")}`;
-  const live = e.weatherSource === "live";
+  const fresh = weatherFreshness(e);
   const sky = skyDescription(e);
   const nowMinutes = Number(e.realTimeLabel.slice(0, 2)) * 60 + Number(e.realTimeLabel.slice(3, 5));
   const sunriseTense = nowMinutes >= e.sunriseMinutes ? "was" : "is";
@@ -452,16 +491,37 @@ export function realWorldFactualReply(c, w, text) {
     (e.skyApproximate
       ? `That sky is approximate for your timezone until you allow location, then it follows exactly where you are. `
       : `That sky is from your device location. `) +
-    (live ? `My weather is your real local weather: ${e.weather}, ${Math.round(e.temperature)}°C (feels ${Math.round(e.apparentTemperature)}°C), wind ${Math.round(e.windKmh)} km/h.`
-          : `My weather is still seasonal fallback (${e.weather}, ${Math.round(e.temperature)}°C) until you allow location.`);
+    (fresh.kind === "live" ? `My weather is your real local weather: ${e.weather}, ${Math.round(e.temperature)}°C (feels ${Math.round(e.apparentTemperature)}°C), wind ${Math.round(e.windKmh)} km/h.`
+          : fresh.kind === "live-stale" ? `My last real local weather reading was ${weatherAgeLabel(fresh.ageMs)} and may be stale: ${e.weather}, ${Math.round(e.temperature)}°C (feels ${Math.round(e.apparentTemperature)}°C), wind ${Math.round(e.windKmh)} km/h.`
+          : fresh.kind === "cached" ? `My weather reading is stale — last updated ${weatherAgeLabel(fresh.ageMs)} — so it may not match yours now: ${e.weather}, ${Math.round(e.temperature)}°C.`
+          : e.locationGranted || e.weatherUpdatedAt > 0
+            ? `My weather is seasonal fallback (${e.weather}, ${Math.round(e.temperature)}°C) because the real weather refresh is unavailable or stale.`
+            : `My weather is still seasonal fallback (${e.weather}, ${Math.round(e.temperature)}°C) until you allow location.`);
 }
 export function startRealWorldSync(w, onUpdate = () => {}) {
+  // Retarget first: after a manual Sync restore or a new life the live
+  // world is a different object, and every refresh below must write to
+  // it — never to the replaced world captured at first start.
+  const retargeted = realWorldStarted && realWorldTarget !== w;
+  realWorldTarget = w;
+  realWorldOnUpdate = onUpdate;
+  if (retargeted) {
+    syncRealWorld(realWorldTarget, new Date(), realWorldCoords);
+    // Carry the last real reading over with its original timestamp, so
+    // the restored world is neither weatherless nor falsely fresh.
+    if (lastRealWeather
+        && weatherAgeMs(ensureEnvironment(realWorldTarget)) > Date.now() - lastRealWeather.at)
+      applyRealWeather(realWorldTarget, lastRealWeather.data, lastRealWeather.at);
+    realWorldOnUpdate();
+    if (realWorldFetchWeather) realWorldFetchWeather();
+    return;
+  }
   if (typeof window === "undefined" || realWorldStarted) return;
   realWorldStarted = true;
   const saveLocal = () => { try { localStorage.setItem(REAL_WORLD_KEY, JSON.stringify({ lat: Math.round(realWorldCoords.lat*100)/100, lon: Math.round(realWorldCoords.lon*100)/100, at: Date.now() })); } catch {} };
   const loadLocal = () => { try { const v = JSON.parse(localStorage.getItem(REAL_WORLD_KEY) || "null"); if (v && Number.isFinite(v.lat) && Number.isFinite(v.lon)) return v; } catch {} return null; };
   const fetchWeather = async (force = false) => {
-    if (!realWorldCoords) return;
+    if (!realWorldCoords || !realWorldTarget) return;
     if (!force && Date.now() - lastWeatherFetchAt < 14 * 60 * 1000) return;
     lastWeatherFetchAt = Date.now();
     try {
@@ -471,15 +531,25 @@ export function startRealWorldSync(w, onUpdate = () => {}) {
       const res = await fetch(`https://api.open-meteo.com/v1/forecast?${q}`, { cache: "no-store" });
       if (!res.ok) throw new Error("weather unavailable");
       const data = await res.json();
-      applyRealWeather(w, data); onUpdate();
-    } catch { /* keep seasonal fallback; retry next cycle */ }
+      lastRealWeather = { data, at: Date.now() };
+      applyRealWeather(realWorldTarget, data, lastRealWeather.at);
+      realWorldOnUpdate();
+    } catch {
+      // Refresh failed: an ageing reading stops claiming to be live
+      // real weather and is labelled stale/cached until one lands.
+      const e = ensureEnvironment(realWorldTarget);
+      if (e && e.weatherSource === "live" && weatherAgeMs(e) > WEATHER_STALE_LABEL_MS)
+        e.weatherSource = "cached";
+      realWorldOnUpdate();
+    }
   };
-  const useCoords = (lat, lon) => { realWorldCoords = { lat, lon }; saveLocal(); syncRealWorld(w, new Date(), realWorldCoords); onUpdate(); fetchWeather(true); };
+  realWorldFetchWeather = fetchWeather;
+  const useCoords = (lat, lon) => { realWorldCoords = { lat, lon }; saveLocal(); syncRealWorld(realWorldTarget, new Date(), realWorldCoords); realWorldOnUpdate(); fetchWeather(true); };
   const requestLocation = () => {
     if (!navigator.geolocation) return;
     navigator.geolocation.getCurrentPosition(
       (pos) => useCoords(pos.coords.latitude, pos.coords.longitude),
-      () => { const e = ensureEnvironment(w); e.locationGranted = false; e.weatherSource = e.weatherSource === "live" ? "cached" : "seasonal"; onUpdate(); },
+      () => { const e = ensureEnvironment(realWorldTarget); if (e) { e.locationGranted = false; e.weatherSource = e.weatherSource === "live" ? "cached" : "seasonal"; } realWorldOnUpdate(); },
       { enableHighAccuracy: false, timeout: 10000, maximumAge: 900000 });
   };
   const cached = loadLocal();
@@ -489,15 +559,16 @@ export function startRealWorldSync(w, onUpdate = () => {}) {
   requestLocation();
   let tapped = false;
   addEventListener("pointerdown", () => { if (!tapped && !realWorldCoords) { tapped = true; requestLocation(); } }, { passive: true });
-  syncRealWorld(w); onUpdate();
+  syncRealWorld(realWorldTarget); realWorldOnUpdate();
   // Sky moves every minute; weather and place refresh every quarter
   // hour so travelling moves Tommy's sun, moon and weather too.
   let skyTicks = 0;
   realWorldTimer = setInterval(() => {
-    syncRealWorld(w, new Date(), realWorldCoords); onUpdate();
+    if (!realWorldTarget) return;
+    syncRealWorld(realWorldTarget, new Date(), realWorldCoords); realWorldOnUpdate();
     if (++skyTicks % 15 === 0) { fetchWeather(); if (realWorldCoords) requestLocation(); }
   }, 60 * 1000);
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) { syncRealWorld(w, new Date(), realWorldCoords); fetchWeather(); onUpdate(); } });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && realWorldTarget) { syncRealWorld(realWorldTarget, new Date(), realWorldCoords); fetchWeather(); realWorldOnUpdate(); } });
 }
 
 export function stepEnvironment(w, dt) {
@@ -506,8 +577,11 @@ export function stepEnvironment(w, dt) {
   const season = seasonForDate();
   syncRealWorld(w, new Date(), realWorldCoords);
   e.weatherTimer -= dt;
-  const liveFresh = e.weatherSource === "live" && Date.now() - e.weatherUpdatedAt < 45 * 60 * 1000;
+  const liveFresh = weatherFreshness(e).kind.startsWith("live");
   if (!liveFresh && e.weatherTimer <= 0) {
+    // Invented seasonal weather replaces the stale reading — and is
+    // labelled seasonal, so it is never claimed as real local weather.
+    e.weatherSource = "seasonal";
     const next = pickSeasonalWeather(season.name);
     if (next !== e.weather) {
       e.weather = next;
@@ -532,7 +606,12 @@ export function stepEnvironment(w, dt) {
 export function environmentSummary(w) {
   const e = ensureEnvironment(w);
   if (!e) return "";
-  return `${e.season || seasonForDate().name}, ${e.phaseLabel || phaseName(e.phase)} (${e.realTimeLabel || "real time"}), ${e.weather}, ${Math.round(e.temperature)}°C, ` +
+  const fresh = weatherFreshness(e);
+  const sourceNote = fresh.kind === "live" ? ""
+    : fresh.kind === "live-stale" ? ` (real weather last updated ${weatherAgeLabel(fresh.ageMs)}, stale)`
+    : fresh.kind === "cached" ? ` (stale cached weather, last updated ${weatherAgeLabel(fresh.ageMs)})`
+    : " (seasonal fallback weather)";
+  return `${e.season || seasonForDate().name}, ${e.phaseLabel || phaseName(e.phase)} (${e.realTimeLabel || "real time"}), ${e.weather}, ${Math.round(e.temperature)}°C${sourceNote}, ` +
     `${e.wind > 0.55 ? "windy" : e.wind > 0.3 ? "a light breeze" : "still air"}`;
 }
 

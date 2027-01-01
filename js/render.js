@@ -1,8 +1,8 @@
 // Isometric renderer: checkered-green diamond clearing, royal-blue
 // zigzag river down the left, grey-blue rocks, round pixel trees.
-import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=162";
-import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=162";
-import { seasonForDate } from "./ecosystem.js?v=162";
+import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=163";
+import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=163";
+import { seasonForDate } from "./ecosystem.js?v=163";
 const seasonOf = (w) => w?.ecosystem?.season || w?.environment?.season || seasonForDate().name;
 
 export function computeFraming(wpx,hpx,cols=22,rows=22){
@@ -523,18 +523,29 @@ export function drawWorld(ctx, v, w, particles, time, selectedId, caretakerLooki
     }
   }
   // A continuous water ribbon ties the diamond tiles into one river.
-  ctx.save(); ctx.strokeStyle = "#2459d9"; ctx.lineWidth = Math.max(5, v.tw * (0.2 + (eco.riverLevel ?? 50) / 100 * 0.28));
+  // The river centre runs off the map's top edge (negative x for
+  // small y), so ribbon and sparkles are clipped to the map diamond
+  // itself: visual only, framing/zoom/layout untouched.
+  ctx.save();
+  ctx.beginPath();
+  for (const [cx, cy] of [[0, 0], [COLS, 0], [COLS, ROWS], [0, ROWS]]) {
+    const p = project(v, cx, cy);
+    if (cx === 0 && cy === 0) ctx.moveTo(p.sx, p.sy); else ctx.lineTo(p.sx, p.sy);
+  }
+  ctx.closePath(); ctx.clip();
+  ctx.strokeStyle = "#2459d9"; ctx.lineWidth = Math.max(5, v.tw * (0.2 + (eco.riverLevel ?? 50) / 100 * 0.28));
   ctx.lineJoin = "round"; ctx.lineCap = "round"; ctx.beginPath();
   for (let y = 0; y <= ROWS; y += 0.25) {
     const p = project(v, riverCenter(y), y);
     if (y === 0) ctx.moveTo(p.sx, p.sy); else ctx.lineTo(p.sx, p.sy);
   }
-  ctx.stroke(); ctx.strokeStyle = "rgba(112,174,255,0.42)"; ctx.lineWidth = Math.max(1.5, v.tw * 0.055); ctx.stroke(); ctx.restore();
+  ctx.stroke(); ctx.strokeStyle = "rgba(112,174,255,0.42)"; ctx.lineWidth = Math.max(1.5, v.tw * 0.055); ctx.stroke();
   ctx.fillStyle = "rgba(140,190,255,0.75)";
   for (let y = 0; y < ROWS; y++) {
     const { sx, sy } = project(v, riverCenter(y + 0.5) + (hash(y * 5) - 0.5) * 0.8, y + 0.5);
     ctx.fillRect(sx - 3 + ((time * 14 + y * 23) % 16) * 0.2, sy - 1, 5, 1.6);
   }
+  ctx.restore();
   for (let i = 0; i < 130; i++) {
     const gx = hash(i * 1.37) * COLS, gy = hash(i * 2.91) * ROWS;
     if (isRiver(gx, gy)) continue;

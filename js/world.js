@@ -1,40 +1,40 @@
-import { ensureCognition, cognitiveCycle, cognitiveActionBias, cognitiveCompareOptions, cognitiveOutcome, cognitiveUnderstandLanguage } from "./cognition.js?v=162";
-import { ensureEvolution, evolutionCycle, evolutionActionBias, evolutionOutcome } from "./evolution.js?v=162";
-import { ensureEmotion, emotionalCycle, recordEmotionExperience } from "./emotion.js?v=162";
-import { ensureScholar, ensureScience, studyCycle } from "./science.js?v=162";
-import { ensureWorkshopWorld, ensureWorkshopCreature, workshopCycle } from "./workshop.js?v=162";
-import { ensureInventionWorld, ensureInventor, inventionCycle } from "./inventions.js?v=162";
-import { ensureTechnologyWorld, technologyCycle } from "./technology.js?v=162";
-import { ensurePoliticsWorld, politicalCycle, politicalActionBias } from "./politics.js?v=162";
-import { ensureConsciousness, consciousnessCycle, consciousnessActionBias, recordInnerEpisode, noteCaretakerInteraction, pruneConsciousness, originalOwnThought } from "./consciousness.js?v=162";
-import { ensureEnvironment, stepEnvironment, ensureEmbodiment, embodimentCycle, embodimentActionBias, bodySpeedFactor, noteBodyEvent, pruneEmbodiment } from "./embodiment.js?v=162";
-import { ensureAutonomy, autonomyCycle, autonomyActionBias, autonomyDirective, noteAutonomyOutcome, pruneAutonomy } from "./autonomy.js?v=162";
-import { ensureHome, homeCycle, homeActionBias, pruneHome, storeAtHome, houseEntryGateOpen } from "./home.js?v=162";
-import { ensureTv, tvCycle, pruneTv } from "./tv.js?v=162";
-import { ensureRsi, rsiCycle, rsiActionBias, pruneRsi } from "./rsi.js?v=162";
-import { ensureInternet, internetCycle, pruneInternet, queueTopic } from "./internet.js?v=162";
-import { ensureMindcode, mindcodeCycle, mindActionBias, pruneMindcode } from "./mindcode.js?v=162";
-import { ensureFourthWall, fourthWallCycle, pruneFourthWall } from "./fourthwall.js?v=162";
-import { ensureDeliberation, deliberationCycle, pruneDeliberation, scrubCaretakerNameText } from "./deliberation.js?v=162";
-import { ensureIntelligence, intelligenceCycle, intelligenceActionBias, deliberateOptions, noteIntelligenceOutcome, pruneIntelligence } from "./intelligence.js?v=162";
-import { ensureWorldModel, pruneWorldModel, worldModelCycle } from "./worldmodel.js?v=162";
-import { ensureEcosystemWorld, ensureEcosystemCreature, pruneEcosystem, ecosystemCycle } from "./ecosystem.js?v=162";
-import { ensureIdentityLife, identityCycle, pruneIdentity, noteCaretakerBond } from "./identity.js?v=162";
-import { ensureSelfhood, selfhoodCycle, pruneSelfhood } from "./selfhood.js?v=162";
-import { ensureSoul, soulCycle, pruneSoul } from "./soul.js?v=162";
-import { ensureDeepMind, deepMindCycle, pruneDeepMind } from "./deepmind.js?v=162";
-import { ensureCuriosity, curiosityCycle, pruneCuriosity, curiosityPendingTopic, noteCuriosityQueued } from "./curiosity.js?v=162";
-import { ensureAlife, alifeCycle, pruneAlife } from "./alife.js?v=162";
-import { ensureLearning, learningCycle, learningActionBias, noteLearningDecision, pruneLearning } from "./learning.js?v=162";
-import { ensureNeural, neuralCycle, neuralActionBias, pruneNeural } from "./neural.js?v=162";
-import { ensureConcepts, conceptsCycle, conceptsActionBias, pruneConcepts } from "./concepts.js?v=162";
-import { ensureRecurrent, recurrentCycle, recurrentActionBias, pruneRecurrent } from "./recurrent.js?v=162";
-import { ensureResources, resourcesCycle, resourcesActionBias, pruneResources } from "./resources.js?v=162";
-import { ensureExtreme, extremeCycle, extremeActionBias, pruneExtreme } from "./extreme.js?v=162";
-import { ensureLife, lifeCycle, lifeActionBias, pruneLife } from "./life.js?v=162";
-import { ensureWorkspace, workspaceCycle, workspaceActionBias, pruneWorkspace } from "./workspace.js?v=162";
-import { ensureBeyond, beyondCycle, beyondActionBias, pruneBeyond } from "./beyond.js?v=162";
-import { ensureSingularity, singularityCycle, singularityActionBias, pruneSingularity } from "./singularity.js?v=162";
+import { ensureCognition, cognitiveCycle, cognitiveActionBias, cognitiveCompareOptions, cognitiveOutcome, cognitiveUnderstandLanguage } from "./cognition.js?v=163";
+import { ensureEvolution, evolutionCycle, evolutionActionBias, evolutionOutcome } from "./evolution.js?v=163";
+import { ensureEmotion, emotionalCycle, recordEmotionExperience } from "./emotion.js?v=163";
+import { ensureScholar, ensureScience, studyCycle } from "./science.js?v=163";
+import { ensureWorkshopWorld, ensureWorkshopCreature, workshopCycle } from "./workshop.js?v=163";
+import { ensureInventionWorld, ensureInventor, inventionCycle } from "./inventions.js?v=163";
+import { ensureTechnologyWorld, technologyCycle } from "./technology.js?v=163";
+import { ensurePoliticsWorld, politicalCycle, politicalActionBias } from "./politics.js?v=163";
+import { ensureConsciousness, consciousnessCycle, consciousnessActionBias, recordInnerEpisode, noteCaretakerInteraction, pruneConsciousness, originalOwnThought } from "./consciousness.js?v=163";
+import { ensureEnvironment, stepEnvironment, ensureEmbodiment, embodimentCycle, embodimentActionBias, bodySpeedFactor, noteBodyEvent, pruneEmbodiment } from "./embodiment.js?v=163";
+import { ensureAutonomy, autonomyCycle, autonomyActionBias, autonomyDirective, noteAutonomyOutcome, pruneAutonomy } from "./autonomy.js?v=163";
+import { ensureHome, homeCycle, homeActionBias, pruneHome, storeAtHome, houseEntryGateOpen } from "./home.js?v=163";
+import { ensureTv, tvCycle, pruneTv } from "./tv.js?v=163";
+import { ensureRsi, rsiCycle, rsiActionBias, pruneRsi } from "./rsi.js?v=163";
+import { ensureInternet, internetCycle, pruneInternet, queueTopic } from "./internet.js?v=163";
+import { ensureMindcode, mindcodeCycle, mindActionBias, pruneMindcode } from "./mindcode.js?v=163";
+import { ensureFourthWall, fourthWallCycle, pruneFourthWall } from "./fourthwall.js?v=163";
+import { ensureDeliberation, deliberationCycle, pruneDeliberation, scrubCaretakerNameText } from "./deliberation.js?v=163";
+import { ensureIntelligence, intelligenceCycle, intelligenceActionBias, deliberateOptions, noteIntelligenceOutcome, pruneIntelligence } from "./intelligence.js?v=163";
+import { ensureWorldModel, pruneWorldModel, worldModelCycle } from "./worldmodel.js?v=163";
+import { ensureEcosystemWorld, ensureEcosystemCreature, pruneEcosystem, ecosystemCycle } from "./ecosystem.js?v=163";
+import { ensureIdentityLife, identityCycle, pruneIdentity, noteCaretakerBond } from "./identity.js?v=163";
+import { ensureSelfhood, selfhoodCycle, pruneSelfhood } from "./selfhood.js?v=163";
+import { ensureSoul, soulCycle, pruneSoul } from "./soul.js?v=163";
+import { ensureDeepMind, deepMindCycle, pruneDeepMind } from "./deepmind.js?v=163";
+import { ensureCuriosity, curiosityCycle, pruneCuriosity, curiosityPendingTopic, noteCuriosityQueued } from "./curiosity.js?v=163";
+import { ensureAlife, alifeCycle, pruneAlife } from "./alife.js?v=163";
+import { ensureLearning, learningCycle, learningActionBias, noteLearningDecision, pruneLearning } from "./learning.js?v=163";
+import { ensureNeural, neuralCycle, neuralActionBias, pruneNeural } from "./neural.js?v=163";
+import { ensureConcepts, conceptsCycle, conceptsActionBias, pruneConcepts } from "./concepts.js?v=163";
+import { ensureRecurrent, recurrentCycle, recurrentActionBias, pruneRecurrent } from "./recurrent.js?v=163";
+import { ensureResources, resourcesCycle, resourcesActionBias, pruneResources } from "./resources.js?v=163";
+import { ensureExtreme, extremeCycle, extremeActionBias, pruneExtreme } from "./extreme.js?v=163";
+import { ensureLife, lifeCycle, lifeActionBias, pruneLife } from "./life.js?v=163";
+import { ensureWorkspace, workspaceCycle, workspaceActionBias, pruneWorkspace } from "./workspace.js?v=163";
+import { ensureBeyond, beyondCycle, beyondActionBias, pruneBeyond } from "./beyond.js?v=163";
+import { ensureSingularity, singularityCycle, singularityActionBias, pruneSingularity } from "./singularity.js?v=163";
 // World model + simulation: autonomous Thronglets that wander, group up,
 // chat, forage, sleep, lay eggs and reproduce in the isometric clearing.
 
@@ -234,8 +234,12 @@ export function ensureRealAge(c, now = Date.now()) {
   if (c.birthAtWall < now - MAX_AGE_MS) c.birthAtWall = Math.round(now - MAX_AGE_MS);
   const simAgeMs = Math.min(MAX_AGE_MS, Math.max(0, Number(c.age) || 0) * 1000);
   const sinceBirthMs = Math.min(MAX_AGE_MS, Math.max(0, now - c.birthAtWall));
-  const plausibleFloorWall = Math.min(Math.max(0, Number(c.ageFloorWall) || 0),
-    Math.max(simAgeMs, sinceBirthMs) + 7 * DAY_MS);
+  // The floor is monotonic: once an age has been reached it is never
+  // given back, even if the device clock moves backwards (the old
+  // since-birth+7-days clamp made him younger after a >7-day clock
+  // shift). Only the 150-year ceiling bounds a corrupt floor.
+  const plausibleFloorWall = Math.min(MAX_AGE_MS,
+    Math.max(0, Number(c.ageFloorWall) || 0));
   let floor = Math.min(MAX_AGE_MS,
     Math.max(0, plausibleFloorWall, simAgeMs, sinceBirthMs));
   if (!c.realAgeMigrated) {
@@ -280,16 +284,20 @@ export function formatRealAge(ms) {
   const hours = Math.floor(totalMin / 60), mins = totalMin % 60;
   if (hours < 24) return pluralUnit(hours, "hour") + (mins ? ` ${pluralUnit(mins, "minute")}` : "");
   const days = Math.floor(hours / 24), remHours = hours % 24;
-  if (days < 30) return pluralUnit(days, "day") + (remHours ? ` ${pluralUnit(remHours, "hour")}` : "");
-  if (days < 365) {
-    const months = Math.floor(days / 30.4375);
-    const remDays = Math.floor(days - months * 30.4375);
-    return pluralUnit(months, "month") + (remDays ? ` ${pluralUnit(remDays, "day")}` : "");
+  if (days < 31) return pluralUnit(days, "day") + (remHours ? ` ${pluralUnit(remHours, "hour")}` : "");
+  // A 365-day year, so the text agrees with the anniversary: at
+  // 365 days he is "1 year", not "0 years 11 months" (the old
+  // 365.25 divisor), and at 730 days "2 years", not "1 year
+  // 11 months". Months are twelfths of that year, capped at 11,
+  // so the text only ever moves forwards with the age itself.
+  const years = Math.floor(days / 365);
+  const remDays = days - years * 365;
+  const months = Math.min(11, Math.floor(remDays / (365 / 12)));
+  if (years < 1) {
+    const monthDays = Math.floor(remDays - months * (365 / 12));
+    return pluralUnit(months, "month") + (monthDays ? ` ${pluralUnit(monthDays, "day")}` : "");
   }
-  const exactDays = Math.max(0, Number(ms) || 0) / DAY_MS;
-  const years = Math.floor(exactDays / 365.25);
-  const remMonths = Math.floor((exactDays - years * 365.25) / 30.4375);
-  return pluralUnit(years, "year") + (remMonths ? ` ${pluralUnit(remMonths, "month")}` : "");
+  return pluralUnit(years, "year") + (months ? ` ${pluralUnit(months, "month")}` : "");
 }
 export function simDaysLived(c) {
   return Math.max(0, (Number(c?.age) || 0) / 600);
@@ -306,31 +314,54 @@ export function lifeStage(c, now = Date.now()) {
     : days < 1095 ? "adult" : days < 3650 ? "experienced" : "elder";
   return (STAGE_RANK[realStage] ?? 0) >= (STAGE_RANK[simStage] ?? 0) ? realStage : simStage;
 }
-/** Full calendar years since birth (anniversaries reached). */
+/** Full calendar years since birth (anniversaries reached). A
+ * birthday is the whole calendar day, like a human's: it counts
+ * from the start of the anniversary date, not only from the exact
+ * birth time-of-day, so opening the game that morning still greets. */
 export function birthdayYears(c, now = Date.now()) {
   ensureRealAge(c, now);
   const birth = new Date(c.birthAtWall), at = new Date(now);
   let years = at.getFullYear() - birth.getFullYear();
-  const anniversary = new Date(birth);
-  anniversary.setFullYear(birth.getFullYear() + years);
-  if (at < anniversary) years -= 1;
+  // Anniversary date at local midnight (29 Feb rolls to 1 Mar in
+  // non-leap years, the usual convention).
+  const anniversary = new Date(birth.getFullYear() + years,
+    birth.getMonth(), birth.getDate());
+  const today = new Date(at.getFullYear(), at.getMonth(), at.getDate());
+  if (today < anniversary) years -= 1;
   return Math.max(0, years);
 }
+/** Calendar days since the most recent anniversary date (0 = today). */
+function daysSinceAnniversary(c, years, now) {
+  const birth = new Date(c.birthAtWall), at = new Date(now);
+  const anniversary = new Date(birth.getFullYear() + years,
+    birth.getMonth(), birth.getDate());
+  const today = new Date(at.getFullYear(), at.getMonth(), at.getDate());
+  return Math.max(0, Math.round((today - anniversary) / DAY_MS));
+}
 /** Once per anniversary: journal it and return a greeting, else null.
- * Safe to call on every load; lastBirthdayYear makes it once-only. */
+ * Safe to call on every load; lastBirthdayYear makes it once-only
+ * and never moves backwards. If the game is first opened days
+ * after the day, the greeting is honestly belated, not "today". */
 export function noteBirthday(c, w, now = Date.now()) {
   if (!c || typeof c !== "object") return null;
   const years = birthdayYears(c, now);
   if (years < 1 || years <= (Number(c.lastBirthdayYear) || 0)) return null;
   c.lastBirthdayYear = years;
-  const text = `🎂 Today is my birthday — I am ${pluralUnit(years, "year")} old in the caretaker's world. ` +
+  const late = daysSinceAnniversary(c, years, now);
+  const when = late === 0 ? "Today is my birthday"
+    : `My birthday was ${pluralUnit(late, "day")} ago`;
+  const text = `🎂 ${when} — I am ${pluralUnit(years, "year")} old in the caretaker's world. ` +
     `I have lived ${simDaysLived(c).toFixed(1)} sim-days in my clearing, and I am still myself.`;
   if (Array.isArray(c.journal) && c.journal[c.journal.length - 1] !== text) {
     c.journal.push(text);
     if (c.journal.length > 120) c.journal.splice(0, c.journal.length - 120);
   }
-  if (w) colonyLog(w, `🎂 ${c.name} is ${pluralUnit(years, "year")} old today.`);
-  return `It's my birthday, caretaker — I am ${pluralUnit(years, "year")} old today. Thank you for every day of it.`;
+  if (w) colonyLog(w, late === 0
+    ? `🎂 ${c.name} is ${pluralUnit(years, "year")} old today.`
+    : `🎂 ${c.name} turned ${pluralUnit(years, "year")} old ${pluralUnit(late, "day")} ago.`);
+  return late === 0
+    ? `It's my birthday, caretaker — I am ${pluralUnit(years, "year")} old today. Thank you for every day of it.`
+    : `A belated birthday hello, caretaker — I turned ${pluralUnit(years, "year")} old ${pluralUnit(late, "day")} ago, while you were away. Thank you for every day of it.`;
 }
 
 /** How much lived memory a world carries (stale-copy guard). */
@@ -681,7 +712,7 @@ export function stepWorld(w, dt, particles) {
         // and a long stay eventually turns into a wish for fresh air.
         const stay=c.houseStay;
         const env=w.environment||{};
-        const fairOut=(env.light??0.8)>0.42&&env.weather!=="rain";
+        const fairOut=(env.light??0.8)>0.42&&env.weather!=="rain"&&env.weather!=="storm";
         const rested=c.energy>=60; // awake ceiling is 62: >86 unreachable (M1)
         // Social only calls him out when there is someone to go to.
         // Alone, low social used to cut every stay to ~14s (the bounce).
@@ -698,8 +729,11 @@ export function stepWorld(w, dt, particles) {
         // in/out ~19x/hour; a settled stay and a proper outing
         // keep winter inside-time near the 40-55% target.
         const stayWanted = winterHome ? (nightOut?170:140) : 38;
-        const feelsLikeOut=stay>stayWanted&&(
-          (Math.random()<dt*(winterHome?0.012:0.028)&&env.weather!=="storm")
+        // v163: a storm is shelter weather — no fresh-air, curiosity or
+        // hard-cap exit into it (that cycled him in/out while repair
+        // also wanted him out). Only urgentOut (real hunger) leaves.
+        const feelsLikeOut=env.weather!=="storm"&&stay>stayWanted&&(
+          (Math.random()<dt*(winterHome?0.012:0.028))
           ||(c.hunger<45&&(c.home?.storage?.food||0)<1&&Math.random()<dt*0.08)
           ||(rested&&fairOut&&Math.random()<dt*(winterHome?0.03:0.045))
           ||((c.curiosity||50)>68&&fairOut&&Math.random()<dt*0.03)

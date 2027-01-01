@@ -5,9 +5,9 @@
 // and he may say yes, not yet, or no, with reasons. He knows the person
 // beyond the screen only as "caretaker": no personal name is known,
 // used, learned or retained.
-import { recordInnerEpisode } from "./consciousness.js?v=162";
-import { arbitrate } from "./intelligence.js?v=162";
-import { houseEntryGateOpen } from "./home.js?v=162";
+import { recordInnerEpisode } from "./consciousness.js?v=163";
+import { arbitrate } from "./intelligence.js?v=163";
+import { houseEntryGateOpen } from "./home.js?v=163";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -285,6 +285,138 @@ function dominantFeelingName(c) {
 }
 
 /* ------------------------------------------------- truthful where/what */
+/* Actual activity first: a directive/goal/state describing real work
+   (repairing, gathering, sheltering, drinking...) always outranks a
+   place-based guess (riverbank -> "listening", indoors -> "resting").
+   Place is reported separately and truthfully alongside it. */
+function cleanGoalText(text) {
+  return scrubCaretakerNameText(short(String(text ?? "")
+    .replace(/^[\s\p{Extended_Pictographic}\uFE0F]+/u, ""), 90))
+    .replace(/[.!]+$/, "").trim();
+}
+function goalIsStaleForPlace(goal, inside) {
+  const g = goal.toLowerCase();
+  if (!g) return true;
+  if (inside) return /\b(go|come|step|head|walk) (back )?(outside|outdoors|out)\b/.test(g)
+    || /^(explore|roam|forage|gather|drink from the river|ride|wander)\b/.test(g);
+  return /\b(rest|sleep|stay) (inside|indoors|at home)\b/.test(g)
+    || /^watch (tv|television)\b/.test(g)
+    || /\beat from my stor/.test(g);
+}
+/** The work Tommy is actually doing, from directive + goal + state,
+ * or null when nothing specific is underway (place defaults apply). */
+function actualActivity(c, w, inside) {
+  const directive = isObj(c.autonomy?.directive) ? c.autonomy.directive : null;
+  const kind = typeof directive?.kind === "string" ? directive.kind : "";
+  const goal = cleanGoalText(directive?.goal || c.goal || "");
+  const g = goal.toLowerCase();
+  const env = w?.environment || {};
+  const stormy = env.weather === "storm" || env.weather === "rain";
+  const targetDist = directive && Number.isFinite(directive.x) && Number.isFinite(directive.y)
+    ? Math.hypot(c.x - directive.x, c.y - directive.y) : null;
+  const atTarget = inside || (targetDist !== null && targetDist < 1.45);
+  const moving = !inside && ["wander", "house", "play", "eat", "social"].includes(c.state)
+    && Math.hypot((c.tx ?? c.x) - c.x, (c.ty ?? c.y) - c.y) > 0.35;
+
+  // Repair / gather-for-repair (ecosystem maintenance directive).
+  if (kind === "repair" || /\b(repair|mend|fix)\b/.test(g)) {
+    const gatherFor = g.match(/gather materials to repair (.+)$/);
+    if (gatherFor || /\bgather/.test(g))
+      return { activity: atTarget && !moving
+          ? `gathering materials to repair ${gatherFor ? gatherFor[1] : "what is broken"}`
+          : `heading out to gather materials to repair ${gatherFor ? gatherFor[1] : "what is broken"}`,
+        detail: "The repair needs materials first, so gathering them is the job right now." };
+    const what = (g.match(/(?:repair|mend|fix) (.+?)(?: myself)?$/) || [])[1]
+      || "what is broken";
+    return { activity: atTarget || inside
+        ? `repairing ${what} myself`
+        : `heading to repair ${what} myself`,
+      detail: stormy
+        ? "Even with the weather like this, mending what is broken is what I am doing."
+        : "I look after my own world with my own paws." };
+  }
+  // Gathering/collecting trips (home materials, resources, collect).
+  const trip = c.home?.materialsTrip;
+  if (kind === "collect" || isObj(trip) || /\b(gather|collect)\b/.test(g)) {
+    if (isObj(trip) && trip.phase === "return")
+      return { activity: "carrying gathered materials home to my store corner",
+        detail: "I gathered them myself; now they go into store for my home." };
+    const what = (g.match(/(?:gather|collect) (.+?)(?: because .+| for .+| from .+)?$/) || [])[1]
+      || "materials";
+    const gatheringNow = (isObj(trip) && trip.phase === "gathering")
+      || (atTarget && !moving && !inside);
+    return { activity: gatheringNow
+        ? `gathering ${what}`
+        : `heading out to gather ${what}`,
+      detail: "Gathering is real work: I find it, carry it, and store it myself." };
+  }
+  // Heading home / sheltering (house directive or state), outside only.
+  if (!inside && (kind === "house" || c.state === "house")) {
+    if (stormy || c.embodiment?.body?.shivering
+        || /warm|dry|shelter|storm|rain|cold/.test(g))
+      return { activity: "heading home to shelter from the weather",
+        detail: "Home is warm and dry, and getting there is what I am doing." };
+    if (/eat|food|stor/.test(g))
+      return { activity: "heading home to eat from my stored food",
+        detail: "Past-me stored it; present-me is going to eat it." };
+    if (/tv|watch|film|show/.test(g))
+      return { activity: "heading home to watch TV",
+        detail: "A story is waiting for me in my TV corner." };
+    if (/sleep|rest|bed|evening/.test(g))
+      return { activity: "heading home to rest",
+        detail: "Home is where I settle when the day winds down." };
+    return { activity: "heading inside my house",
+      detail: "My door is my destination right now." };
+  }
+  if (kind === "drink" || /\bdrink\b/.test(g)) {
+    const nearRiver = Math.abs(c.x - riverCenter(c.y)) < 1.9;
+    return { activity: !inside && nearRiver && !moving
+        ? "drinking from the riverbank"
+        : "heading to the riverbank to drink",
+      detail: "I stay on the bank; the river gives me water and I do not wade." };
+  }
+  if (kind === "forage" || c.state === "eat") {
+    return inside
+      ? { activity: "eating from my stored food",
+          detail: "Past-me gathered it, present-me is grateful. That is home life working." }
+      : { activity: "foraging for berries",
+          detail: "Sweet berries, fresh air, and a tummy that asked politely." };
+  }
+  if (kind === "sleep" && c.state !== "sleep")
+    return { activity: inside ? "settling down to sleep" : "getting ready to sleep where I am",
+      detail: "My body asked for rest, and I am listening to it." };
+  if (kind === "play" || c.state === "play")
+    return { activity: "heading to the carousel to ride the merry-go-round",
+      detail: "I chose play because I felt like it." };
+  if (kind === "project" || kind === "garden" || kind === "decorate"
+      || kind === "create" || kind === "invent" || kind === "research") {
+    const project = c.autonomy?.project;
+    const title = cleanGoalText(project?.title || goal || "my project");
+    const nearSite = project && Number.isFinite(project.x)
+      && Math.hypot(c.x - project.x, c.y - project.y) < 2.2;
+    return { activity: nearSite || inside || (atTarget && !moving)
+        ? `working on my project: ${title}`
+        : `heading to my project: ${title}`,
+      detail: "It is my own chosen work, and I am proud of how it is growing." };
+  }
+  // Any other live directive/goal: report it as-is rather than
+  // inventing a place-flavoured activity. Stale goals that contradict
+  // where he actually is are not claimed.
+  if ((directive || moving || c.state === "idle" || inside)
+      && goal && !goalIsStaleForPlace(goal, inside)
+      && !/^(rest inside\b|rest and sleep$|wonder at the clearing$)/i.test(goal)) {
+    if (/^enjoy (where i am|being out)/i.test(goal))
+      return { activity: inside ? "enjoying being home for a while" : "enjoying being out for a while",
+        detail: "No rush: being here is the plan I chose." };
+    if (moving && !atTarget)
+      return { activity: `walking — my goal is to ${goal}`,
+        detail: "I chose this goal myself and I am on my way to it." };
+    return { activity: `working on my goal: ${goal}`,
+      detail: "That is the thing I have set myself to do right now." };
+  }
+  return null;
+}
+
 export function describeLocationActivity(c, w) {
   const now = finite(w?.simTime, 0);
   const house = (w?.houses || []).find(h => h.id === c.insideHouseId)
@@ -293,99 +425,105 @@ export function describeLocationActivity(c, w) {
   const env = w?.environment || {};
   const tv = c.tv || {};
   const home = c.home || {};
+  const stormy = env.weather === "storm" || env.weather === "rain";
   let place, activity, detail = "", since = null;
 
+  // Place first, from position alone — never from what he is doing.
   if (inside) {
     since = finite(c.houseStay, Math.max(0, now - finite(c.houseEnteredAt, now)));
-    const leaving = c.deliberation?.commitment
-      && ["outside", "here", "river", "carousel"].includes(c.deliberation.commitment.kind)
-      && now >= finite(c.deliberation.commitment.executeAt, Infinity);
-    if (leaving) {
-      place = "inside my house, walking to my door";
-      activity = "coming outside, as I decided";
-      detail = "I am on my way out through my own doorway, step by step.";
-    } else if (tv.watching && tv.current) {
-      place = "inside my house, in my cosy TV corner";
-      const pct = tv.current.duration
-        ? Math.round(clamp(tv.current.progress / tv.current.duration, 0, 1) * 100) : 0;
-      activity = `watching “${tv.current.title}” (${tv.current.genreLabel || tv.current.genre || "a show"})`;
-      detail = `I am about ${pct}% through it, blanket and all, and I am gaining knowledge from the story as I watch.`;
-    } else if (tv.current && tv.current.paused) {
-      place = "inside my house, by my TV corner";
-      activity = `resting with “${tv.current.title}” paused`;
-      detail = "The story is waiting for me; my body and real life came first.";
-    } else if (c.state === "sleep") {
-      place = "inside my house, in my soft sleeping place";
-      activity = "sleeping and dreaming";
-      detail = "My door is closed on the outside, and I feel safe enough to rest deeply.";
-    } else if (home.rituals?.last && now - finite(home.rituals.lastAt, -9999) < 90) {
-      place = "inside my house";
-      activity = `doing my ${home.rituals.last} home ritual`;
-      detail = "Rituals make home feel like home: warmth, quiet, and remembering the day.";
-    } else if (home.upgrade && /home|house|corner|store|bed|fireplace|insulat|repair/i.test(c.goal || "")) {
-      place = "inside my house";
-      activity = `working on my home: ${home.upgrade.title}`;
-      detail = "I improve my own home a little at a time, and I am proud of it.";
-    } else if (c.state === "eat") {
-      place = "inside my house, by my store corner";
-      activity = "eating from my stored food";
-      detail = "Past-me gathered it, present-me is grateful. That is home life working.";
-    } else if (c.internet?.lastFact && /study|learn|think|ponder|reflect/i.test(c.goal || "")) {
-      place = "inside my house, in my quiet thinking corner";
-      activity = `thinking about what I studied: ${c.internet.lastFact.topic}`;
-      detail = "Home is a good place to turn facts into understanding.";
-    } else {
-      place = "inside my house";
-      activity = "resting in the warmth and quiet";
-      detail = `Inside is warm (${Math.round(home.interior?.warmth || 60)}/100), dry and mine. I am content here.`;
-    }
+    place = c.state === "sleep" ? "inside my house, in my soft sleeping place"
+      : tv.watching && tv.current ? "inside my house, in my cosy TV corner"
+      : "inside my house";
   } else {
     const door = house ? { x: house.x + 1.05, y: house.y + 0.55 } : null;
     const carousel = w?.carousel || { x: 12.5, y: 9.5 };
-    const riverDist = Math.abs(c.x - riverCenter(c.y));
     const project = c.autonomy?.project;
-    const site = project && Number.isFinite(project.x) ? project : null;
-    if ((c.carouselRideTimer || 0) > 0) {
-      place = "on the carousel, the Starspinner";
-      activity = "riding the merry-go-round for fun";
-      detail = "I chose play because I felt like it, and it is working.";
-    } else if (c.state === "sleep") {
-      place = "outside in the clearing";
-      activity = "sleeping under the open sky";
-      detail = "I was tired enough to rest where I was.";
-    } else if (door && dist(c, door) < 1.6) {
-      place = "outside, on my house doorstep";
-      activity = c.state === "house" ? "about to go inside" : "standing by my door, deciding what the day holds";
-      detail = "Home is right behind me; the clearing is in front of me.";
-    } else if (riverDist < 2.1) {
-      place = "outside, by the riverbank";
-      activity = /drink/.test(c.goal || "") ? "drinking from the riverbank"
-        : "listening to the river and watching the water";
-      detail = "I stay on the bank; the river sings, and I do not wade.";
-    } else if (dist(c, carousel) < 2.2) {
-      place = "outside, near the carousel";
-      activity = c.state === "play" ? "going to ride the merry-go-round" : "wandering near the Starspinner";
-      detail = "It still looks like joy with a roof on it.";
-    } else if (site && dist(c, site) < 2.2) {
-      place = `outside, at my project site (${site.siteName || "my project"})`;
-      activity = `working on my project: ${site.title}`;
-      detail = "It is my own chosen work, and I am proud of how it is growing.";
-    } else if (c.state === "eat") {
-      place = "outside, by the berry bushes";
-      activity = "foraging for berries";
-      detail = "Sweet berries, fresh air, and a tummy that asked politely.";
-    } else if (c.x > 18 || c.y < 3 || c.y > 19) {
+    if ((c.carouselRideTimer || 0) > 0) place = "on the carousel, the Starspinner";
+    else if (door && dist(c, door) < 1.6) place = "outside, on my house doorstep";
+    else if (Math.abs(c.x - riverCenter(c.y)) < 2.1) place = "outside, by the riverbank";
+    else if (dist(c, carousel) < 2.2) place = "outside, near the carousel";
+    else if (project && Number.isFinite(project.x) && dist(c, project) < 2.2)
+      place = `outside, at my project site (${project.siteName || "my project"})`;
+    else if (c.x > 18 || c.y < 3 || c.y > 19)
       place = "outside, near the trees at the edge of the clearing";
-      activity = "exploring the tree line";
-      detail = "The trees make the clearing feel held, like a green bowl.";
-    } else {
-      place = "outside in the clearing";
-      activity = c.state === "idle"
-        ? "pausing, thinking, and deciding what to do next"
-        : `walking — my goal is to ${short(c.goal || "wander and daydream", 80)}`;
-      detail = "Fresh air, grass under my feet, and my house within reach when I want it.";
-    }
+    else place = "outside in the clearing";
     since = home.awaySince >= 0 ? Math.max(0, now - home.awaySince) : null;
+  }
+
+  // Activity: actual state/work first, place-flavoured defaults last.
+  const leaving = inside && c.deliberation?.commitment
+    && ["outside", "here", "river", "carousel"].includes(c.deliberation.commitment.kind)
+    && now >= finite(c.deliberation.commitment.executeAt, Infinity);
+  const actual = actualActivity(c, w, inside);
+  if (c.state === "sleep") {
+    // Sleeping outranks a paused show, a ritual, everything.
+    activity = inside ? "sleeping and dreaming" : "sleeping under the open sky";
+    detail = inside
+      ? "My door is closed on the outside, and I feel safe enough to rest deeply."
+      : "I was tired enough to rest where I was.";
+    if (!inside && tv.current && tv.current.paused)
+      detail += ` “${tv.current.title}” is paused at home, waiting for me.`;
+    if (inside && tv.current && tv.current.paused)
+      detail += ` “${tv.current.title}” is paused, waiting until I wake.`;
+  } else if ((c.carouselRideTimer || 0) > 0) {
+    activity = "riding the merry-go-round for fun";
+    detail = "I chose play because I felt like it, and it is working.";
+  } else if (leaving) {
+    place = "inside my house, walking to my door";
+    activity = "coming outside, as I decided";
+    detail = "I am on my way out through my own doorway, step by step.";
+  } else if (inside && tv.watching && tv.current) {
+    const pct = tv.current.duration
+      ? Math.round(clamp(tv.current.progress / tv.current.duration, 0, 1) * 100) : 0;
+    activity = `watching “${tv.current.title}” (${tv.current.genreLabel || tv.current.genre || "a show"})`;
+    detail = `I am about ${pct}% through it, blanket and all, and I am gaining knowledge from the story as I watch.`;
+  } else if (actual) {
+    activity = actual.activity;
+    detail = actual.detail;
+    if (inside && tv.current && tv.current.paused && !/paused/.test(detail))
+      detail += ` “${tv.current.title}” is paused while I do this.`;
+  } else if (inside && home.rituals?.last && now - finite(home.rituals.lastAt, -9999) < 90) {
+    activity = `doing my ${home.rituals.last} home ritual`;
+    detail = "Rituals make home feel like home: warmth, quiet, and remembering the day.";
+  } else if (inside && home.upgrade && /home|house|corner|store|bed|fireplace|insulat|repair/i.test(c.goal || "")) {
+    activity = `working on my home: ${home.upgrade.title}`;
+    detail = "I improve my own home a little at a time, and I am proud of it.";
+  } else if (inside && c.internet?.lastFact && /study|learn|think|ponder|reflect/i.test(c.goal || "")) {
+    place = "inside my house, in my quiet thinking corner";
+    activity = `thinking about what I studied: ${c.internet.lastFact.topic}`;
+    detail = "Home is a good place to turn facts into understanding.";
+  } else if (inside && tv.current && tv.current.paused) {
+    place = "inside my house, by my TV corner";
+    activity = `awake with “${tv.current.title}” paused`;
+    detail = "The story is waiting for me; my body and real life came first.";
+  } else if (inside && stormy) {
+    activity = "sheltering inside from the weather";
+    detail = `Inside is warm (${Math.round(home.interior?.warmth || 60)}/100), dry and mine, while it ${env.weather === "storm" ? "storms" : "rains"} outside.`;
+  } else if (inside) {
+    activity = "resting in the warmth and quiet";
+    detail = `Inside is warm (${Math.round(home.interior?.warmth || 60)}/100), dry and mine. I am content here.`;
+  } else if (stormy) {
+    activity = c.state === "idle"
+      ? "pausing outside in the weather, needing shelter"
+      : "out in the weather, looking for shelter";
+    detail = "The weather is harsh out here; home is warm and dry when I head for it.";
+  } else if (place.includes("riverbank")) {
+    activity = "listening to the river and watching the water";
+    detail = "I stay on the bank; the river sings, and I do not wade.";
+  } else if (place.includes("doorstep")) {
+    activity = "standing by my door, deciding what the day holds";
+    detail = "Home is right behind me; the clearing is in front of me.";
+  } else if (place.includes("carousel")) {
+    activity = "wandering near the Starspinner";
+    detail = "It still looks like joy with a roof on it.";
+  } else if (place.includes("trees")) {
+    activity = "exploring the tree line";
+    detail = "The trees make the clearing feel held, like a green bowl.";
+  } else {
+    activity = c.state === "idle"
+      ? "pausing, thinking, and deciding what to do next"
+      : "walking and daydreaming";
+    detail = "Fresh air, grass under my feet, and my house within reach when I want it.";
   }
 
   const bodyBits = [];
@@ -419,9 +557,11 @@ export function locationFactualReply(c, w, message) {
   if (!asksWhere && !asksWhat) return null;
   const d = describeLocationActivity(c, w);
   const sinceText = d.since !== null
-    ? (d.inside
-      ? ` I have been inside for ${durationLabel(d.since)}.`
-      : ` I have been out for ${durationLabel(d.since)}.`)
+    ? (d.since < 20
+      ? (d.inside ? " I have only just come inside." : " I have only just come out.")
+      : d.inside
+        ? ` I have been inside for ${durationLabel(d.since)}.`
+        : ` I have been out for ${durationLabel(d.since)}.`)
     : "";
   return scrubCaretakerNameText(
     `Truthfully, caretaker: I am ${d.place}, and I am ${d.activity}. ${d.detail}${sinceText} ` +

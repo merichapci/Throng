@@ -7,7 +7,7 @@
 // his own paws and/or directs his builder robot, and journals it with
 // pride. Small life (birds, insects, fish) is ambient world, never
 // companions — the alone experiment is unchanged. No extra cloud calls.
-import { recordInnerEpisode, originalOwnThought } from "./consciousness.js?v=162";
+import { recordInnerEpisode, originalOwnThought } from "./consciousness.js?v=163";
 
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const arr = (v) => (Array.isArray(v) ? v.filter(isObj) : []);
@@ -331,6 +331,15 @@ export function ensureEcosystemCreature(c, w) {
       x: clamp(finite(m.repair.x, c.x), 0.6, 21.4), y: clamp(finite(m.repair.y, c.y), 0.6, 21.4),
       startedAt: finite(m.repair.startedAt, 0),
       gathering: !!m.repair.gathering,
+      // Trip state must survive this sanitiser (it runs every tick):
+      // without it travelTime reset each tick and the unreachable
+      // timeout / chosen gather spot could never take effect.
+      travelTime: clamp(finite(m.repair.travelTime, 0), 0, 900),
+      gatherX: Number.isFinite(Number(m.repair.gatherX)) && m.repair.gatherX !== null
+        ? clamp(m.repair.gatherX, 0.6, 21.4) : null,
+      gatherY: Number.isFinite(Number(m.repair.gatherY)) && m.repair.gatherY !== null
+        ? clamp(m.repair.gatherY, 0.6, 21.4) : null,
+      shelterThoughtAt: finite(m.repair.shelterThoughtAt, -9999),
     };
     if (!m.repair.targetId) m.repair = null;
   }
@@ -464,14 +473,92 @@ function protectedActivity(c,w){
   if (d.kind==="house"&&finite(d.priority)>=87) return true; // shelter/rest/eat-at-home
   return foodPriority(c,w);
 }
-function gatherSpot(c, w) {
+function gatherSpot(c, w, exclude = null) {
   const rocks = arr(w.placed).filter(p => p.kind === "rock");
   const trees = arr(w.placed).filter(p => p.kind === "tree");
   const spots = [...rocks, ...trees,
     { x: 19.5, y: 6.5 }, { x: 8.5, y: 19.5 }, { x: 18.5, y: 18.5 }];
-  return spots.filter(s => !isRiver(finite(s.x), finite(s.y)) && finite(s.x) > riverCenter(finite(s.y)) + 1.35 && Math.abs(finite(s.x)-finite(s.y)) < 12)
-    .sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y))[0]
-    || { x: 18, y: 18 };
+  const reachable = spots.filter(s => !isRiver(finite(s.x), finite(s.y)) && finite(s.x) > riverCenter(finite(s.y)) + 1.35 && Math.abs(finite(s.x)-finite(s.y)) < 12)
+    .sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y));
+  // A timed-out spot is not re-chosen: the next reachable spot gets
+  // its turn instead of the same unreachable target looping forever.
+  return reachable.find(s => !exclude
+      || Math.hypot(s.x - exclude.x, s.y - exclude.y) > 2.5)
+    || reachable[0] || { x: 18, y: 18 };
+}
+/* Storm/severe shelter beats outdoor work (v163 storm repair loop):
+ * repair gathering used to eject him from inside instantly, whatever
+ * the weather or how soaked he was; outside, severe wetness then let
+ * him straight back through the 130s re-entry gate, and repair ejected
+ * him again — dozens of entries, no materials ever gathered, house
+ * condition crashing. Outdoor work now pauses (sticky target kept)
+ * while he shelters, and leaving home for work respects a real stay
+ * plus a body that is dry/warm/rested enough to be out. Once out in
+ * merely wet weather he finishes the gather trip; only storm or the
+ * severe thresholds the door itself recognises call him back early. */
+const WORK_MIN_STAY = 35; // matches the home materials-trip resume stay
+function houseStaySeconds(c, w) {
+  const entered = finite(c.houseEnteredAt, NaN);
+  const sinceEntered = Number.isFinite(entered)
+    ? Math.max(0, finite(w?.simTime) - entered) : 0;
+  return Math.max(finite(c.houseStay), sinceEntered);
+}
+/** Why he must not LEAVE home for outdoor work right now, or "". */
+function leaveHomeForWorkHold(c, w) {
+  const env = w?.environment || {};
+  const body = c.embodiment?.body || {};
+  if (env.weather === "storm") return "storm";
+  if ((body.wetness || 0) > 0.55) return "soaked";
+  if (body.shivering) return "shivering";
+  if ((body.fatigue || 0) > 72) return "exhausted";
+  if ((c.feelings?.fear || 0) > 85) return "frightened";
+  if (c.tv?.watching) return "tv"; // a film in progress is a real stay too
+  if (houseStaySeconds(c, w) < WORK_MIN_STAY) return "stay";
+  return "";
+}
+/** Why outdoor work already under way must yield to shelter, or "".
+ * Deliberately the severe thresholds only: a merely wet gather trip
+ * is completed before he comes home, so materials actually arrive. */
+function outdoorWorkSevereHold(c, w) {
+  const env = w?.environment || {};
+  const body = c.embodiment?.body || {};
+  if (env.weather === "storm") return "storm";
+  if ((body.wetness || 0) > 0.85) return "soaked";
+  if ((body.fatigue || 0) > 90) return "exhausted";
+  if ((c.feelings?.fear || 0) > 85) return "frightened";
+  if (body.shivering && finite(env.temperature, 16) < 0) return "shivering";
+  return "";
+}
+/** Step out for work, keeping every exit timestamp/state in step so
+ * the re-entry gate, home feelings and away timers all agree. */
+function leaveHouseForWork(c, w) {
+  const house = arr(w.houses).find(h => h.id === c.insideHouseId) || arr(w.houses)[0];
+  c.insideHouseId = null; c.houseStay = 0; c.houseTargetId = null;
+  if (house) { c.x = house.x + 1.05; c.y = house.y + 0.55; }
+  c.justLeftHomeAt = finite(w.simTime); c.houseExitedAt = finite(w.simTime);
+  if (isObj(c.home)) {
+    c.home.lastExitAt = Math.round(finite(w.simTime));
+    c.home.awaySince = c.home.lastExitAt;
+    c.home.wasInside = false; c.home.inside = false; c.home.insideSince = -1;
+  }
+  c.state = "wander";
+}
+/** Pause outdoor work for shelter without cancelling it: drop the
+ * work directive so autonomy's shelter order is not overwritten, and
+ * release the builder robot from standing out in the storm. */
+function pauseWorkForShelter(c, w, directiveKind, targetId = "") {
+  if (isObj(c.autonomy) && c.autonomy.directive?.kind === directiveKind) {
+    c.autonomy.directive = null;
+    if (!c.insideHouseId && c.state === "wander") {
+      c.state = "idle"; c.stateTimer = 0.4; // let shelter planning take over
+    }
+  }
+  if (targetId) {
+    const builder = arr(w.technology?.robots).find(r => r.role === "builder");
+    if (builder && builder.repairTargetId === targetId) {
+      builder.repairTargetId = ""; builder.task = "constructing";
+    }
+  }
 }
 
 /* ------------------------------------------------------------ summary */
@@ -724,10 +811,45 @@ function repairCycle(c, w, dt, particles) {
   if (c.state === "sleep" || (c.carouselRideTimer || 0) > 0) return;
   if (!m.repair || m.repair.targetId !== target.id) {
     m.repair = { targetId: target.id, kind: target.kind, label: target.label,
-      x: target.x, y: target.y, startedAt: finite(w.simTime), gathering: false };
+      x: target.x, y: target.y, startedAt: finite(w.simTime), gathering: false,
+      travelTime: 0, gatherX: null, gatherY: null, shelterThoughtAt: -9999 };
     c.thoughtText = target.condition < 45
       ? `${target.label[0].toUpperCase() + target.label.slice(1)} is broken. I will fix it myself — caretaker does not need to worry.`
       : `I should mend ${target.label} before it gets worse. I can do this myself.`;
+  }
+  const materialsNeeded = Math.max(0.4, (92 - target.condition) / 45);
+  const gathering = materialsAvailable(c, w) < Math.min(1.2, materialsNeeded);
+  if (m.repair.gathering !== gathering) {
+    // Phase change (gather trip done / materials ran out): the travel
+    // clock and chosen gather spot belong to the old leg, not this one.
+    m.repair.travelTime = 0;
+    if (!gathering) { m.repair.gatherX = null; m.repair.gatherY = null; }
+  }
+  m.repair.gathering = gathering;
+  if (gathering && foodPriority(c, w)) return; // eating first, gathering after
+  // Mending the house itself from inside, materials in paw, is indoor
+  // work and stays allowed even in a storm. Everything else is outdoor
+  // work: shelter and a real stay win over it (see hold helpers above).
+  // The sticky repair is kept, so it resumes when it is safe — he is
+  // never ejected into a storm, and never bounces in/out for materials.
+  const indoorMend = !!c.insideHouseId && target.kind === "house" && !gathering;
+  if (!indoorMend) {
+    const hold = c.insideHouseId
+      ? leaveHomeForWorkHold(c, w) : outdoorWorkSevereHold(c, w);
+    if (hold) {
+      if (hold !== "stay" && hold !== "tv") {
+        pauseWorkForShelter(c, w, "repair", target.id);
+        if (finite(w.simTime) - finite(m.repair.shelterThoughtAt, -9999) > 180) {
+          m.repair.shelterThoughtAt = finite(w.simTime);
+          c.thoughtText = hold === "storm"
+            ? `The storm is battering ${target.label}, but dashing out into it would help nobody. I will shelter and mend it when it is safe.`
+            : `My body needs shelter before I mend ${target.label}. Dry, warm and rested first — then I will fix it myself.`;
+        }
+      } else if (isObj(c.autonomy) && c.autonomy.directive?.kind === "repair") {
+        c.autonomy.directive = null; // resting at home, not working
+      }
+      return;
+    }
   }
   // Direct the builder robot to help (unless the builder itself is broken).
   const builder = arr(w.technology?.robots).find(r => r.role === "builder");
@@ -739,20 +861,18 @@ function repairCycle(c, w, dt, particles) {
     builder.tx = target.x; builder.ty = target.y;
     helper = builder.name || "my builder robot";
   }
-  const materialsNeeded = Math.max(0.4, (92 - target.condition) / 45);
-  const gathering = materialsAvailable(c, w) < Math.min(1.2, materialsNeeded);
-  m.repair.gathering = gathering;
-  if (gathering && foodPriority(c, w)) return; // eating first, gathering after
-  // Gathering while indoors: step OUT first — movement loop cannot
-  // move an inside creature, so this used to stall forever (F6).
-  if (gathering && c.insideHouseId) {
-    const house = arr(w.houses).find(h => h.id === c.insideHouseId) || arr(w.houses)[0];
-    c.insideHouseId = null; c.houseStay = 0;
-    if (house) { c.x = house.x + 1.05; c.y = house.y + 0.55; }
-    c.justLeftHomeAt = finite(w.simTime); c.houseExitedAt = finite(w.simTime);
-    c.state = "wander";
+  // Outdoor work while indoors: step OUT first — the movement loop
+  // cannot move an inside creature, so this used to stall forever
+  // (F6). The hold check above has already ensured it is safe and he
+  // has had a real stay, so this exit cannot start an in/out loop.
+  if (!indoorMend && c.insideHouseId) leaveHouseForWork(c, w);
+  // One chosen gather spot for the whole trip, so the destination
+  // cannot keep switching to whichever spot is momentarily nearest.
+  if (gathering && (m.repair.gatherX === null || m.repair.gatherY === null)) {
+    const spot = gatherSpot(c, w);
+    m.repair.gatherX = spot.x; m.repair.gatherY = spot.y;
   }
-  const dest = gathering ? gatherSpot(c, w)
+  const dest = gathering ? { x: m.repair.gatherX, y: m.repair.gatherY }
     : target.kind === "house" ? { x: target.x + 1.05, y: target.y + 0.55 }
     : { x: target.x, y: target.y };
   const atDest = c.insideHouseId && target.kind === "house" && !gathering
@@ -775,15 +895,23 @@ function repairCycle(c, w, dt, particles) {
   }
   if (atDest) c._still = { x: c.x, y: c.y, t: 0 }; // mending is intentional stillness
   if (!atDest) {
-    // Unreachable target (west bank / blocked): abandon instead of
-    // parking forever with the anti-still watchdog defeated.
+    // Unreachable target (west bank / blocked): do not park forever
+    // with the anti-still watchdog defeated. A gather leg switches to
+    // a different spot and completes the trip; a mend leg abandons.
     m.repair.travelTime = finite(m.repair.travelTime) + dt;
     if (m.repair.travelTime > 180) {
-      m.lastRepairAt = finite(w.simTime);
-      m.repair = null;
-      if (isObj(c.autonomy) && c.autonomy.directive?.kind === "repair")
-        c.autonomy.directive = null;
-      c.goal = "explore the clearing";
+      if (gathering) {
+        const spot = gatherSpot(c, w, dest);
+        const sameSpot = Math.hypot(spot.x - dest.x, spot.y - dest.y) < 0.1;
+        m.repair.gatherX = spot.x; m.repair.gatherY = spot.y;
+        m.repair.travelTime = sameSpot ? 120 : 0;
+      } else {
+        m.lastRepairAt = finite(w.simTime);
+        m.repair = null;
+        if (isObj(c.autonomy) && c.autonomy.directive?.kind === "repair")
+          c.autonomy.directive = null;
+        c.goal = "explore the clearing";
+      }
     }
     return;
   }
@@ -866,11 +994,19 @@ function interventionCycle(c,w,dt,particles,env,season) {
   const gathering=materialsAvailable(c,w)<0.7 && finite(c.resources?.inventory?.wood)<1;
   active.gathering=gathering;
   if (gathering && foodPriority(c,w)) return; // eating first, gathering after
-  if (gathering && c.insideHouseId) {
-    const house=arr(w.houses).find(h=>h.id===c.insideHouseId)||arr(w.houses)[0];
-    c.insideHouseId=null;c.houseStay=0; if(house){c.x=house.x+1.05;c.y=house.y+0.55;}
-    c.justLeftHomeAt=finite(w.simTime);c.houseExitedAt=finite(w.simTime);c.state="wander";
+  // Same shelter/stay rule as repair work: land work never ejects him
+  // into severe weather or cuts a shelter stay short, and severe
+  // weather pauses it outdoors. The active intervention is kept and
+  // resumes when it is safe, instead of bouncing him in and out.
+  const workHold=c.insideHouseId
+    ? leaveHomeForWorkHold(c,w) : outdoorWorkSevereHold(c,w);
+  if (workHold) {
+    if (workHold!=="stay" && workHold!=="tv") pauseWorkForShelter(c,w,"project");
+    else if (isObj(c.autonomy) && c.autonomy.directive?.kind==="project")
+      c.autonomy.directive=null;
+    return;
   }
+  if (c.insideHouseId) leaveHouseForWork(c,w);
   const dest=gathering?gatherSpot(c,w):{x:active.x,y:active.y};
   const atDest=Math.hypot(c.x-dest.x,c.y-dest.y)<1.35;
   if (!c.insideHouseId) {

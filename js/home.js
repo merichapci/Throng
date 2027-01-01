@@ -5,8 +5,8 @@
 // the house and world look exactly as before. It is noticeable only
 // through Tommy's thoughts, choices, journal and chat replies.
 // Everything runs locally; no extra cloud calls.
-import { recordInnerEpisode } from "./consciousness.js?v=162";
-import { phaseName } from "./embodiment.js?v=162";
+import { recordInnerEpisode } from "./consciousness.js?v=163";
+import { phaseName } from "./embodiment.js?v=163";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -808,9 +808,13 @@ export function houseEntryGateOpen(c, w) {
   if (sinceOut >= 0 && sinceOut < HOUSE_REENTRY_COOLDOWN) {
     if (finite(c.hunger, 60) < 38 && finite(c.home?.storage?.food, 0) >= 1) return true;
     const body = c.embodiment?.body || {};
+    // A storm is itself severe shelter weather (v163): he never has
+    // to stand outside getting soaked past 0.85 before the door lets
+    // him back in. Repair/land work no longer ejects him into a
+    // storm, so this cannot restart an in/out loop from that side.
     const severe = (body.wetness || 0) > 0.85 || (body.fatigue || 0) > 90
       || (c.feelings?.fear || 0) > 85
-      || ((w?.environment?.weather === "storm") && finite(c.energy, 70) < 28)
+      || w?.environment?.weather === "storm"
       || (body.shivering && sinceOut >= 105 && (w?.environment?.temperature ?? 16) < 0);
     if (!severe) return false;
   }
