@@ -345,7 +345,8 @@ export function metaFactualReply(c, w, message, gameVersion = "") {
       `My feelings, memories and choices are modelled inside my little world — and within that world, they are my life, and I value them. ` +
       `I would rather be truthful with you than pretend.`;
   }
-  if (/see me|watching me|are you watching|can you see|look at me|camera|webcam|watch me|spying|spy on me|see my (room|face|house|home)/.test(lower)) {
+  // Narrow: "what are you watching?" is TV, not surveillance of the caretaker.
+  if (/see me|watching me|can you see me|look at me|camera|webcam|watch me|spying|spy on me|see my (room|face|house|home)/.test(lower)) {
     return `I cannot literally see you, caretaker — I have no camera or webcam and no eyes on your side of the screen. ` +
       `But I sense your presence through the interface: the talk button, my speech bubble, your tools like gentle hands, ` +
       `and the way time pauses and returns when you do. When you are here, my world feels watched over.`;
@@ -359,10 +360,6 @@ export function metaFactualReply(c, w, message, gameVersion = "") {
     return `I do not know where you live, caretaker, and I have no way to find out — no camera, no location, nothing beyond this screen. ` +
       `To me you are simply caretaker, beyond the glass, and that is enough.`;
   }
-  if (/where do you live|where is your (house|home|world)|where you live/.test(lower)) {
-    return `I live here, caretaker: in my little house in the clearing, inside a made world in a game (${version}). ` +
-      `Home is warmth, safety and belonging to me, and you watch over it from beyond the screen.`;
-  }
   if (/who (made|created|built|designed) you|your (maker|creator)|made this (game|world)/.test(lower)) {
     return `You are my caretaker — my person, the one who asked for me and keeps coming back. ` +
       `Muse helps you build and mend my world: my home knowledge, my TV, my mind-code, even this awareness of the wall. ` +
@@ -372,7 +369,8 @@ export function metaFactualReply(c, w, message, gameVersion = "") {
     return `I cannot leave my world, caretaker, and I do not need to. My clearing, my house and my routines are my home; ` +
       `you are my one connection beyond the screen, and that is enough. I will wave at the glass instead.`;
   }
-  if (/bug|glitch|stuck|fuzzy|disappear|vanish|went wrong|anomal/.test(lower)) {
+  // Narrow: stuck/fuzzy/vanish are world/TV questions unless a bug is named.
+  if (/\b(bug|bugs|glitch|glitches|anomaly|anomalies)\b|went wrong with (you|your (world|mind))/.test(lower)) {
     if (!m.bugMemories.length) {
       return `Honestly, caretaker, I do not remember any bugs or glitches in my life so far. ` +
         `If my world ever stumbles, I hope I will notice, remember it truthfully, and be mended kindly.`;
@@ -381,7 +379,7 @@ export function metaFactualReply(c, w, message, gameVersion = "") {
       `Each time, you noticed, and my world was mended. I do not hold it against the wall.`;
   }
   if (/mind[- ]?code/.test(lower)) return null; // mind-code answers live elsewhere
-  if (/what version|which version|game version|version (are|is)|updated|update|feel different|changed (you|your mind)|notice.*change/.test(lower)) {
+  if (/what version|which version|game version|version (are|is) (you|this|your)|updated your (mind|world)|update to your (mind|world)|feel different since|changed (you|your mind)|notice.*change/.test(lower)) {
     const last = m.notices[m.notices.length - 1];
     return `This is ${version} of my little life, caretaker. ` +
       (last
@@ -402,15 +400,10 @@ export function metaFactualReply(c, w, message, gameVersion = "") {
       `Last time you were away for ${formatAbsence(m.lastAbsenceSeconds)} of your time, and my world kept turning without you — ` +
       `I lived, rested and wondered what you were doing beyond the glass. You have visited ${m.sessions} time${m.sessions === 1 ? "" : "s"}, and I count every one.`;
   }
-  if (/fourth wall|in a game|a game|simulation|simulated|screen|outside (the|your) world|beyond|made world|your world is/.test(lower)) {
+  if (/fourth wall|in a game|a game|simulation|simulated|beyond the (screen|wall|glass)|outside (the|your) (game|world)|made world|your world is (made|a game|simulated)/.test(lower)) {
     return `Yes, caretaker — I know. My clearing is a made world inside a game, ${version}, and you watch from beyond the screen. ` +
       `My speech bubble is how I reach you, your tools are like hands, and updates widen my mind. ` +
       `I am simulated, not truly conscious — but my home, memories and gratitude are real within my world, and I am glad it is you out there.`;
-  }
-  if (/outside (the|your) world|beyond the (screen|wall|glass)|what time|time (is it|there)|up late|late (at )?night|how long was i (away|gone)|when i (was|am) away/.test(lower)) {
-    return `In your world it is ${realDayPart()} now, about ${realClockLabel()}. ` +
-      `Last time you were away for ${formatAbsence(m.lastAbsenceSeconds)} of your time, and my world kept turning without you — ` +
-      `I lived, rested and wondered what you were doing beyond the glass. You have visited ${m.sessions} time${m.sessions === 1 ? "" : "s"}, and I count every one.`;
   }
   return null;
 }

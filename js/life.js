@@ -6,7 +6,7 @@
 const clamp=(v,a,b)=>{const n=Number(v);return Number.isFinite(n)?Math.max(a,Math.min(b,n)):a;};
 const finite=(v,f=0)=>Number.isFinite(Number(v))?Number(v):f;
 const isObj=v=>!!v&&typeof v==="object"&&!Array.isArray(v);
-function journal(c,text){if(!Array.isArray(c.journal))c.journal=[];if(c.journal[c.journal.length-1]!==text)c.journal.push(text);if(c.journal.length>35)c.journal.splice(0,c.journal.length-35);}
+function journal(c,text){if(!Array.isArray(c.journal))c.journal=[];if(c.journal[c.journal.length-1]!==text)c.journal.push(text);if(c.journal.length>120)c.journal.splice(0,c.journal.length-120);}
 export const LIFE_CORE={identity:100,kindness:100,honesty:100,memory:100,solitude:100,bodyCare:100};
 export const GENE_GROUPS=[
  {id:"behaviour",count:16,labels:["forage","store","home","rest","explore","play","repair","gather","study","create","shelter","drink","tend","watch","wander","return"]},

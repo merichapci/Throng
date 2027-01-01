@@ -36,6 +36,10 @@ export function runToyProgram(source){
  return{ok:true,output,variables:{...vars},errors:[],steps};
 }
 const isObj=(v)=>!!v&&typeof v==="object"&&!Array.isArray(v);
+// No instant workshop project while watching TV, eating, fleeing/hiding
+// in fear, or asleep; nextAt is not advanced, so it happens later for real.
+const busyCreature=(c)=>!c||c.state==="sleep"||c.state==="eat"||!!c.sleeping
+ ||!!c.tv?.watching||(c.feelings?.fear||0)>55;
 export function ensureWorkshopWorld(w){
  if(!isObj(w.workshop))w.workshop={projects:[],programsRun:0,bugsFound:0,bugsFixed:0,testsPassed:0};
  const s=w.workshop;
@@ -68,6 +72,7 @@ function repairCode(challenge){
  return challenge.code.replace("REPEAT "+challenge.bug,"REPEAT "+(challenge.bug+1));
 }
 export function workshopCycle(w,c){
+ if(busyCreature(c))return null;
  const ws=ensureWorkshopWorld(w),cs=ensureWorkshopCreature(c),now=w.simTime||0;
  if(now<(cs.nextAt||0))return null;
  cs.nextAt=now+Math.max(48,125-(c.curiosity||50)*0.65);
@@ -88,7 +93,7 @@ export function workshopCycle(w,c){
  }else{project.status="passing";ws.testsPassed++;cs.skill=Math.min(100,cs.skill+1);}
  cs.projectsCreated++;cs.projects.unshift(id);if(cs.projects.length>8)cs.projects.length=8;
  ws.projects.push(project);if(ws.projects.length>40)ws.projects.shift();
- if(c.journal){c.journal.push("I built a "+challenge.title.toLowerCase()+" program. My test said: "+project.status+".");if(c.journal.length>35)c.journal.shift();}
+ if(c.journal){c.journal.push("I built a "+challenge.title.toLowerCase()+" program. My test said: "+project.status+".");if(c.journal.length>120)c.journal.shift();}
  if(w.log){w.log.unshift({text:"💻 "+c.name+" built "+challenge.title+" and "+project.status+".",time:now});if(w.log.length>60)w.log.length=60;}
  return project;
 }

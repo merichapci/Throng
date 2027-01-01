@@ -29,6 +29,10 @@ const TOPIC_FIELDS = {
  "energy":"energy","chemistry":"materials","medicine":"biology","human biology":"biology","ancient civilisations":"history","geography":"space","climate science":"energy","economics":"communication","ethics":"communication","philosophy":"computing","political systems":"communication"
 };
 const isObj=(v)=>!!v&&typeof v==="object"&&!Array.isArray(v);
+// No instant invention while watching TV, eating, fleeing/hiding in
+// fear, or asleep; nextAt is not advanced, so it happens later for real.
+const busyCreature=(c)=>!c||c.state==="sleep"||c.state==="eat"||!!c.sleeping
+ ||!!c.tv?.watching||(c.feelings?.fear||0)>55;
 export function ensureInventionWorld(w){
  if(!isObj(w.inventions))w.inventions={projects:[],library:[],started:0,completed:0,prototypes:0,tests:0,failedTests:0,technologyLevel:0};
  const s=w.inventions;
@@ -65,6 +69,7 @@ function knowledgeProfile(w){
  return {count:mastered.size,fields,counts,connections};
 }
 export function inventionCycle(w,c){
+ if(busyCreature(c))return null;
  const s=ensureInventionWorld(w),inv=ensureInventor(c),now=w.simTime||0;
  if(now<(inv.nextAt||0)||!c.scholar)return null;
  inv.nextAt=now+Math.max(85,190-(c.curiosity||50)*0.8);
@@ -75,7 +80,7 @@ export function inventionCycle(w,c){
  if(!available.length)return null;
  available.sort((a,b)=>(a.needs-b.needs)||a.id.localeCompare(b.id));
  const recipe=available[Math.min(available.length-1,(inv.projectsStarted+c.id)%Math.min(3,available.length))];
- const peers=(w.creatures||[]).filter(o=>o.id!==c.id&&Math.hypot(o.x-c.x,o.y-c.y)<5&&
+ const peers=(w.creatures||[]).filter(o=>o.id!==c.id&&!busyCreature(o)&&Math.hypot(o.x-c.x,o.y-c.y)<5&&
   Object.keys(o.scholar?.knowledge||{}).length>0).slice(0,3);
  const team=[c.id,...peers.map(o=>o.id)];
  const project={id:"invention-"+c.id+"-"+(inv.projectsStarted+1),inventionId:recipe.id,name:recipe.name,
@@ -95,7 +100,7 @@ export function inventionCycle(w,c){
  if(s.library.length>INVENTIONS.length)s.library.shift();
  inv.projectsStarted++;inv.projectsCompleted++;inv.skill=Math.min(100,inv.skill+Math.max(1,Math.ceil(complexity/3)));
  inv.preferredField=recipe.field;inv.discoveries.unshift(recipe.id);if(inv.discoveries.length>12)inv.discoveries.length=12;
- for(const id of team){const member=(w.creatures||[]).find(o=>o.id===id);if(member){const state=ensureInventor(member);if(id!==c.id)state.skill=Math.min(100,state.skill+1);member.journal ||= [];member.journal.push(team.length<=1?"I developed "+recipe.name+" all by myself.":"I helped develop "+recipe.name+".");if(member.journal.length>35)member.journal.shift();}}
+ for(const id of team){const member=(w.creatures||[]).find(o=>o.id===id);if(member){const state=ensureInventor(member);if(id!==c.id)state.skill=Math.min(100,state.skill+1);member.journal ||= [];member.journal.push(team.length<=1?"I developed "+recipe.name+" all by myself.":"I helped develop "+recipe.name+".");if(member.journal.length>120)member.journal.shift();}}
  s.projects.push(project);if(s.projects.length>35)s.projects.shift();
  w.log = Array.isArray(w.log)?w.log:[];
  w.log.unshift({text:"🛠 "+(team.length<=1?c.name+" invented ":c.name+" and a team invented ")+recipe.name+" ("+project.status+").",time:now});if(w.log.length>60)w.log.length=60;

@@ -55,7 +55,7 @@ function seedClarity(c, w) {
   const legacy = id.legacy?.length || 0;
   const lessons = c.deepLearning?.lessons?.length || 0;
   const episodes = c.inner?.episodes?.length || 0;
-  const nervousGen = finite(c.nervous?.generation, 0);
+  const nervousGen = finite(c.nervousSystem?.generation, 0); // live field (neural.js)
   const terraReflections = finite(c.deepLearning?.loop?.terra?.successes, 0);
   return {
     origin: clamp(30 + chapters * 4, 0, 92),

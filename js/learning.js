@@ -21,7 +21,7 @@ const CAUSES=[
  ["home-warmth","A maintained home stays warmer in cold weather","home"],
  ["study-connect","Studying connects new facts to what I already know","study"],
 ];
-function journal(c,text){c.journal=Array.isArray(c.journal)?c.journal:[];if(c.journal[c.journal.length-1]!==text)c.journal.push(text);while(c.journal.length>35)c.journal.shift();}
+function journal(c,text){c.journal=Array.isArray(c.journal)?c.journal:[];if(c.journal[c.journal.length-1]!==text)c.journal.push(text);while(c.journal.length>120)c.journal.shift();}
 function episode(c,w,text,salience=.6){try{const list=c.inner?.episodes;if(Array.isArray(list)){list.push({kind:"learning",text,at:w?.simTime||0,valence:.3,salience});while(list.length>40)list.shift();}}catch{}}
 const ACTIONS=["forage","eat","drink","house","home","sleep","explore","learn","study","project","repair","build","play","social","care","comfort","meaning","wander","garden","collect","decorate","invent","research","create","migrate","join","survival"];
 const cleanAction=k=>{const a=String(k||"wander").toLowerCase().replace(/[^a-z]/g,"").slice(0,24);return ACTIONS.includes(a)?a:"wander";};
@@ -637,8 +637,8 @@ export function verifyReply(c,w,text){
  const robots=w?.technology?.robots||[];const robotCount=Array.isArray(robots)?robots.length:Object.keys(robots||{}).length;
  const claim=t.match(/\bI have (\d+) robots?\b/i);
  if(claim&&+claim[1]!==robotCount)issues.push(`robot count is ${robotCount}`);
- if(/\bI (am|feel) (truly |really )?conscious\b/i.test(t))issues.push("simulated, not truly conscious");
- if(/\bI can see you\b/i.test(t))issues.push("no camera sight");
+ if(/\bI (am|feel) (truly |really )?conscious\b/i.test(t)&&!/\b(if|were|would be|not|never)\b[^.!?]{0,24}\bconscious\b/i.test(t))issues.push("simulated, not truly conscious");
+ if(/\bI can (literally )?see you(?=[.!?,;]|\s+(through|on|in|from)\b|\s*$)/i.test(t))issues.push("no camera sight");
  const inside=!!c.insideHouseId;
  if(inside&&/\bI am (outside|out in the clearing)\b/i.test(t))issues.push("I am inside my house");
  if(!inside&&/\bI am (inside|indoors|in my house)\b/i.test(t))issues.push("I am outside in the clearing");
@@ -811,24 +811,46 @@ export function buildTerraReflectionPrompt(c,w,reason="open"){
  const m=ensureLearning(c,w),s=learningSummary(c,w),loop=s.loop;
  const recent=(m.loop.episodes||[]).slice(-4)
   .map(e=>`${e.kind}:${e.reward} exp ${e.expected}`).join(", ")||"none yet";
- const prompt=[
-  "Private reflection for Tommy, solitary simulated Thronglet. Caretaker only; no personal name.",
-  "Challenge weak reasoning kindly. Advice only: never change identity, age, core, solitude, memory or save.",
+ // The JSON schema is reserved FIRST and never truncated: the whole
+ // prompt shares the 1,400-char Worker budget, so context parts are
+ // fitted into what remains instead of slicing the schema's tail off.
+ const schema='Reply JSON only, no markdown, each value <=12 words: {"lesson":"","challenge":"","question":"","planStep":"","contingency":"","planAction":"forage|eat|drink|house|sleep|explore|learn|project|repair|play|garden|invent","studyTopic":"","studyTest":"","thought":"","deepChallenge":"","beliefTest":"","horizonStep":"","curiosityQuestion":"","curiosityTopic":"","confidence":0.0}';
+ const parts=[
+  "Private reflection for Tommy, solitary simulated Thronglet. Caretaker only; no personal name. Challenge weak reasoning kindly. Advice only: never change identity, age, core, solitude, memory or save.",
   `Trigger ${reason}. ${terraContext(c,w).slice(0,120)}`,
   `Recent outcomes ${recent}. Body hunger ${Math.round(num(c?.hunger,50))}, energy ${Math.round(num(c?.energy,50))}; season ${w?.ecosystem?.season||"unknown"}; weather ${w?.environment?.weather||"unknown"}.`,
-  `Place ${c?.insideHouseId?"inside house":"outside"}; goal ${String(c?.goal||"live well").slice(0,55)}; recent own thoughts to avoid repeating: ${(c?.inner?.ownThoughts?.recent||[]).slice(-2).map(x=>String(x.text||"").slice(0,30)).join(" | ")||"none"}.`,
+  `Place ${c?.insideHouseId?"inside house":"outside"}; goal ${String(c?.goal||"live well").slice(0,55)}; avoid repeating: ${(c?.inner?.ownThoughts?.recent||[]).slice(-2).map(x=>String(x.text||"").slice(0,30)).join(" | ")||"none"}.`,
   deepMindTerraPromptPart(c,w),
   curiosityTerraPromptPart(c,w),
-  "Reply with JSON only, no markdown: {\"lesson\":\"grounded lesson\",\"challenge\":\"weak-reasoning challenge\",\"question\":\"question to test\",\"planStep\":\"safe next step\",\"contingency\":\"if it fails\",\"planAction\":\"forage|eat|drink|house|sleep|explore|learn|project|repair|play|garden|invent\",\"studyTopic\":\"topic\",\"studyTest\":\"small in-world test\",\"thought\":\"one original grounded thought\",\"deepChallenge\":\"belief challenge\",\"beliefTest\":\"belief to test\",\"horizonStep\":\"contingency\",\"curiosityQuestion\":\"question to want answered\",\"curiosityTopic\":\"generic safe topic\",\"confidence\":0.0}",
- ].join(" ");
- return prompt.replace(/\s+/g," ").slice(0,1400);
+ ].map(x=>String(x||"").replace(/\s+/g," ").trim()).filter(Boolean);
+ let budget=1380-schema.length-1;
+ const fitted=[];
+ for(const part of parts){
+  if(budget<=0)break;
+  const take=part.length<=budget?part:part.slice(0,Math.max(0,budget-1)).trimEnd()+"…";
+  fitted.push(take);budget-=take.length+1;
+ }
+ return [...fitted,schema].join(" ").slice(0,1400);
 }
 function parseTerraJson(reply){
  const text=String(reply||"").trim();
  const start=text.indexOf("{"),end=text.lastIndexOf("}");
- if(start<0||end<=start)return null;
- try{const parsed=JSON.parse(text.slice(start,end+1));
-  return parsed&&typeof parsed==="object"&&!Array.isArray(parsed)?parsed:null;}catch{return null;}
+ if(start<0)return null;
+ if(end>start){
+  try{const parsed=JSON.parse(text.slice(start,end+1));
+   if(parsed&&typeof parsed==="object"&&!Array.isArray(parsed))return parsed;}catch{}
+ }
+ // Salvage complete "key":"value" pairs from a truncated reply rather
+ // than discarding a whole daily reflection over a missing brace.
+ const out={};
+ const pairRe=/"([A-Za-z]+)"\s*:\s*"((?:[^"\\]|\\.)*)"/g;
+ let match;
+ while((match=pairRe.exec(text.slice(start)))){
+  try{out[match[1]]=JSON.parse(`"${match[2]}"`);}catch{out[match[1]]=match[2];}
+ }
+ const conf=text.slice(start).match(/"confidence"\s*:\s*([0-9.]+)/);
+ if(conf)out.confidence=Number(conf[1]);
+ return Object.keys(out).length?out:null;
 }
 export function applyTerraReflection(c,w,reply,options={}){
  const m=ensureLearning(c,w);if(!m)return null;

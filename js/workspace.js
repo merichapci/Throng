@@ -8,7 +8,7 @@ const clamp=(v,a,b)=>{const n=Number(v);return Number.isFinite(n)?Math.max(a,Mat
 const finite=(v,f=0)=>Number.isFinite(Number(v))?Number(v):f;
 const isObj=v=>!!v&&typeof v==="object"&&!Array.isArray(v);
 const txt=(v,n=180)=>String(v||"").replace(/\s+/g," ").trim().slice(0,n);
-function journal(c,text){if(!Array.isArray(c.journal))c.journal=[];if(c.journal[c.journal.length-1]!==text)c.journal.push(text);if(c.journal.length>35)c.journal.splice(0,c.journal.length-35);}
+function journal(c,text){if(!Array.isArray(c.journal))c.journal=[];if(c.journal[c.journal.length-1]!==text)c.journal.push(text);if(c.journal.length>120)c.journal.splice(0,c.journal.length-120);}
 let seed=1092026;const rnd=()=>{seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;};
 export const WORKSPACE_SOURCES=["neural","recurrent","council","concepts","science","genome","resources","consciousness"];
 const NOVELTY_CAPS={genes:24,concepts:24,words:24,recipes:16,structures:16};

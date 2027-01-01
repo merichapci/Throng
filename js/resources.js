@@ -6,7 +6,7 @@ const clamp=(v,a,b)=>{const n=Number(v);return Number.isFinite(n)?Math.max(a,Mat
 const finite=(v,f=0)=>Number.isFinite(Number(v))?Number(v):f;
 const isObj=v=>!!v&&typeof v==="object"&&!Array.isArray(v);
 const round1=v=>Math.round(finite(v)*10)/10;
-function journal(c,text){if(!Array.isArray(c.journal))c.journal=[];if(c.journal[c.journal.length-1]!==text)c.journal.push(text);if(c.journal.length>35)c.journal.splice(0,c.journal.length-35);}
+function journal(c,text){if(!Array.isArray(c.journal))c.journal=[];if(c.journal[c.journal.length-1]!==text)c.journal.push(text);if(c.journal.length>120)c.journal.splice(0,c.journal.length-120);}
 function logPush(w,text){if(!Array.isArray(w.log))w.log=[];w.log.push(text);if(w.log.length>60)w.log.splice(0,w.log.length-60);}
 
 export const RESOURCE_DEFS={
@@ -146,8 +146,43 @@ function light(w){return clamp(finite(w?.environment?.light,.55),0,1);}
 function canAfford(r,recipe){return Object.entries(recipe.cost).every(([k,n])=>(r.inventory[k]||0)>=n);}
 function spend(r,cost){for(const [k,n] of Object.entries(cost))r.inventory[k]=clamp((r.inventory[k]||0)-n,0,RESOURCE_DEFS[k].cap);}
 function gain(r,items){for(const [k,n] of Object.entries(items))if(RESOURCE_DEFS[k])r.inventory[k]=clamp((r.inventory[k]||0)+n,0,RESOURCE_DEFS[k].cap);}
+function houseDist(c,w){const h=(Array.isArray(w?.houses)?w.houses:[]).find(x=>x&&Number.isFinite(x.x)&&Number.isFinite(x.y));return h?Math.hypot(finite(c.x,11)-h.x,finite(c.y,11)-h.y):Infinity;}
+function awakeFree(c){return c.state!=="sleep"&&!(c.carouselRideTimer>0)&&!["eat","house","play","social"].includes(c.state);}
+/** Hands-on work (crafting, repairs, fitting parts, eating stores)
+ * happens awake at/near home where the stores and tools are — never
+ * instantly anywhere, asleep, riding, or mid-promise/film. */
+function canDoHandsWork(c,w,allowPromise=false){
+ if(!awakeFree(c)||c.tv?.watching)return false;
+ const com=c.deliberation?.commitment,now=finite(w?.simTime,0);
+ if(!allowPromise&&com&&now>=finite(com.executeAt,Infinity)&&now<=finite(com.expiresAt,-Infinity))return false;
+ return !!c.insideHouseId||houseDist(c,w)<2.6;
+}
+function gatheringDirective(c){
+ const d=c.autonomy?.directive;
+ return d&&d.kind==="collect"&&finite(d.priority,0)>=80&&/^gather /.test(String(d.goal||""))&&!c.home?.materialsTrip?d:null;
+}
+/** Gathering yields to drink/shelter/food/rest/film/a due promise and
+ * to agenda work already in progress at its target. */
+function gatheringYield(c,w){
+ if(!awakeFree(c)||c.insideHouseId||c.home?.materialsTrip)return true;
+ const com=c.deliberation?.commitment,now=finite(w?.simTime,0);
+ if(com&&now>=finite(com.executeAt,Infinity)&&now<=finite(com.expiresAt,-Infinity))return true;
+ if(c.tv?.watching)return true;
+ const body=c.embodiment?.body||{};
+ if(finite(body.thirst,0)>52||body.shivering||finite(body.wetness,0)>0.55||finite(body.fatigue,0)>72)return true;
+ if(finite(c.hunger,60)<58||finite(c.energy,70)<40)return true;
+ const d=c.autonomy?.directive;
+ if(d&&d!==gatheringDirective(c)){
+  if(["drink","house","forage","sleep"].includes(d.kind)&&finite(d.priority,0)>=87)return true;
+  const goal=d.goalId?(c.autonomy.agenda||[]).find(g=>g&&g.id===d.goalId&&g.status==="active"):null;
+  if(goal&&Math.hypot(finite(c.x,11)-finite(d.x,11),finite(c.y,11)-finite(d.y,11))<1.45)return true;
+  if(d.kind==="project"&&c.autonomy?.project&&Math.hypot(finite(c.x,11)-c.autonomy.project.x,finite(c.y,11)-c.autonomy.project.y)<1.6)return true;
+ }
+ return false;
+}
 export function craftResource(c,w,recipeId){
  const r=ensureResources(c,w);const recipe=RECIPES[recipeId];if(!r||!recipe)return false;
+ if(!canDoHandsWork(c,w))return false;
  if(!r.knowledge.recipes.includes(recipeId))r.knowledge.recipes.push(recipeId);
  if(!canAfford(r,recipe))return false;
  spend(r,recipe.cost);gain(r,recipe.makes);r.counters.crafted++;
@@ -161,7 +196,9 @@ export function craftResource(c,w,recipeId){
 }
 export function gatherResource(c,w,kind,amount=1){
  const r=ensureResources(c,w);if(!r||!RESOURCE_DEFS[kind])return 0;
+ if(!awakeFree(c)||c.insideHouseId)return 0;
  const source=r.sources.find(s=>s.kind===kind);
+ if(!source||Math.hypot(finite(c.x,11)-source.x,finite(c.y,11)-source.y)>=2.2)return 0;
  const available=source?source.amount:0;
  const got=Math.max(0,Math.min(amount,available,RESOURCE_DEFS[kind].cap-(r.inventory[kind]||0)));
  if(source)source.amount=clamp(source.amount-got,0,source.max);
@@ -202,6 +239,7 @@ function chooseNeed(c,w,r){
 }
 function maintain(c,w,r,dt){
  const robots=(w?.technology?.robots||[]).filter(isObj);
+ const hands=canDoHandsWork(c,w);let acted=false; // one hands-on act per cycle
  const storm=weather(w)==="storm",rain=["rain","drizzle","storm"].includes(weather(w));
  const sheltered=!!c.insideHouseId||r.inventory.shelterPanels>0;
  r.maintenance.shelter=clamp(r.maintenance.shelter+dt*((sheltered?.08:-.05)+(r.inventory.shelterPanels>0?.03:0)),0,100);
@@ -209,13 +247,13 @@ function maintain(c,w,r,dt){
  r.maintenance.rust=clamp(r.maintenance.rust+dt*((rain&&!sheltered?.09:-.025)),0,100);
  r.maintenance.cleanliness=clamp(r.maintenance.cleanliness-dt*(.025+r.maintenance.dust/2500),0,100);
  r.maintenance.lubrication=clamp(r.maintenance.lubrication-dt*.035,0,100);
- if(r.maintenance.cleanliness<48&&r.inventory.cleaningKits>=1){
+ if(hands&&!acted&&r.maintenance.cleanliness<48&&r.inventory.cleaningKits>=1){acted=true;
   r.inventory.cleaningKits--;r.maintenance.cleanliness=clamp(r.maintenance.cleanliness+38,0,100);
   r.maintenance.dust=clamp(r.maintenance.dust-35,0,100);r.counters.maintained++;
   r.lastAction="I cleaned dust and mud from sensors and joints; clean robots see and move better.";
   journal(c,`🧽 ${r.lastAction}`);
  }
- if(r.maintenance.lubrication<45&&r.inventory.lubricant>=1){
+ if(hands&&!acted&&r.maintenance.lubrication<45&&r.inventory.lubricant>=1){acted=true;
   r.inventory.lubricant--;r.maintenance.lubrication=clamp(r.maintenance.lubrication+40,0,100);r.counters.maintained++;
   for(const robot of robots)robot.lubrication=clamp(robot.lubrication+35,0,100);
   r.lastAction="I lubricated joints and moving parts so they wear more slowly.";
@@ -238,11 +276,11 @@ function maintain(c,w,r,dt){
   robot.temperature=clamp(robot.temperature+dt*((working?1.1:-1.5)+(r.inventory.coolingFans>0?-1.2:0)),18,88);
   robot.condition=clamp(robot.condition-dt*((robot.jointWear>75?.07:0)+(robot.temperature>72?.08:0)+(storm&&!sheltered?.05:0)-.008),5,100);
   // Tommy maintains his machines with real spare parts.
-  if(robot.jointWear>68&&r.inventory.joints>=1){r.inventory.joints--;robot.jointWear=18;robot.condition=clamp(robot.condition+18,0,100);r.counters.repairedRobots++;r.lastAction=`I replaced a worn joint on ${robot.name}.`;journal(c,`🤖 ${r.lastAction} Spare parts are survival for a robot.`);}
-  if(robot.sensorHealth<52&&r.inventory.sensors>=1){r.inventory.sensors--;robot.sensorHealth=92;r.counters.repairedRobots++;r.lastAction=`I fitted a new sensor to ${robot.name}.`;journal(c,`🤖 ${r.lastAction}`);}
-  if(robot.cameraHealth<50&&r.inventory.cameras>=1){r.inventory.cameras--;robot.cameraHealth=92;r.counters.repairedRobots++;r.lastAction=`I replaced ${robot.name}'s camera.`;journal(c,`🤖 ${r.lastAction}`);}
-  if(robot.micHealth<50&&r.inventory.microphones>=1){r.inventory.microphones--;robot.micHealth=92;r.counters.repairedRobots++;r.lastAction=`I replaced ${robot.name}'s microphone.`;journal(c,`🤖 ${r.lastAction}`);}
-  if(robot.batteryHealth<48&&r.inventory.batteries>=1){r.inventory.batteries--;robot.batteryHealth=94;robot.energy=100;r.counters.repairedRobots++;r.lastAction=`I fitted a fresh battery pack to ${robot.name}.`;journal(c,`🔋 ${r.lastAction}`);}
+  if(hands&&!acted&&robot.jointWear>68&&r.inventory.joints>=1){acted=true;r.inventory.joints--;robot.jointWear=18;robot.condition=clamp(robot.condition+18,0,100);r.counters.repairedRobots++;r.lastAction=`I replaced a worn joint on ${robot.name}.`;journal(c,`🤖 ${r.lastAction} Spare parts are survival for a robot.`);}
+  if(hands&&!acted&&robot.sensorHealth<52&&r.inventory.sensors>=1){acted=true;r.inventory.sensors--;robot.sensorHealth=92;r.counters.repairedRobots++;r.lastAction=`I fitted a new sensor to ${robot.name}.`;journal(c,`🤖 ${r.lastAction}`);}
+  if(hands&&!acted&&robot.cameraHealth<50&&r.inventory.cameras>=1){acted=true;r.inventory.cameras--;robot.cameraHealth=92;r.counters.repairedRobots++;r.lastAction=`I replaced ${robot.name}'s camera.`;journal(c,`🤖 ${r.lastAction}`);}
+  if(hands&&!acted&&robot.micHealth<50&&r.inventory.microphones>=1){acted=true;r.inventory.microphones--;robot.micHealth=92;r.counters.repairedRobots++;r.lastAction=`I replaced ${robot.name}'s microphone.`;journal(c,`🤖 ${r.lastAction}`);}
+  if(hands&&!acted&&robot.batteryHealth<48&&r.inventory.batteries>=1){acted=true;r.inventory.batteries--;robot.batteryHealth=94;robot.energy=100;r.counters.repairedRobots++;r.lastAction=`I fitted a fresh battery pack to ${robot.name}.`;journal(c,`🔋 ${r.lastAction}`);}
  }
 }
 export function resourcesCycle(c,w,dtRaw){
@@ -257,7 +295,7 @@ export function resourcesCycle(c,w,dtRaw){
  r.power.chargeRate=round1((solarGain+riverGain)/Math.max(dt,.001));
  r.power.drainRate=round1(drain/Math.max(dt,.001));
  r.power.battery=clamp(r.power.battery+solarGain+riverGain-drain,0,r.power.capacity);
- if(r.power.battery<12&&r.inventory.batteries>=1){r.inventory.batteries--;r.power.battery=clamp(r.power.battery+42,0,r.power.capacity);r.counters.charged++;r.lastAction="Power ran low, so I fitted a spare battery pack and kept my compute alive.";journal(c,`🔋 ${r.lastAction}`);}
+ if(canDoHandsWork(c,w)&&r.power.battery<12&&r.inventory.batteries>=1){r.inventory.batteries--;r.power.battery=clamp(r.power.battery+42,0,r.power.capacity);r.counters.charged++;r.lastAction="Power ran low, so I fitted a spare battery pack and kept my compute alive.";journal(c,`🔋 ${r.lastAction}`);}
  // Compute, cooling, memory integrity and sensors.
  const activity=c.state==="sleep"?.25:c.insideHouseId?.7:1;
  const heat=dt*(activity*1.15+(wx==="storm"?.25:0));
@@ -287,7 +325,7 @@ export function resourcesCycle(c,w,dtRaw){
   s.amount=clamp(s.amount+rate,0,s.max);
  }
  const living=w?.ecosystem?.living;
- if(living&&r.inventory.compost>=1&&finite(living.nutrients,52)<42&&Math.random()<dt*.003){
+ if(living&&awakeFree(c)&&!c.insideHouseId&&r.inventory.compost>=1&&finite(living.nutrients,52)<42&&Math.random()<dt*.003){
   r.inventory.compost-=0.5;living.nutrients=clamp(finite(living.nutrients,52)+4,0,100);
   living.soilLife=clamp(finite(living.soilLife,48)+3,0,100);r.counters.recycled++;
   r.lastAction="I spread compost on hungry soil; soil life and nutrients rose.";journal(c,`🌱 ${r.lastAction}`);
@@ -295,43 +333,76 @@ export function resourcesCycle(c,w,dtRaw){
  maintain(c,w,r,dt);
  const choice=chooseNeed(c,w,r);r.need=choice.kind;r.plan=choice.plan;
  r.timer-=dt;r.craftTimer-=dt;r.journalTimer-=dt;
- const directive=c.autonomy?.directive||{};
- const homeMaterialsTrip=!!c.home?.materialsTrip;
- const foodPriority=homeMaterialsTrip||c.state==="eat"||directive.state==="eat"||directive.kind==="forage"
-  ||/eat|feed myself|stored food|store corner/.test(String(c.goal||"")+" "+String(directive.goal||""))
-  ||(finite(c.hunger,60)<58&&((w?.foods||[]).length>0||finite(c.home?.storage?.food,0)>=1||r.inventory.preservedFood>=1||r.inventory.berries>=1));
- if(r.timer<=0&&c.state!=="sleep"&&!c.insideHouseId&&!foodPriority){
-  const source=r.sources.find(s=>s.kind===r.need);
-  if(source&&source.amount>=1&&(r.inventory[r.need]||0)<RESOURCE_DEFS[r.need].cap-1){
-   const nearSource=Math.hypot(finite(c.x,11)-source.x,finite(c.y,11)-source.y)<2.2;
-   if(!nearSource){
-    c.tx=source.x;c.ty=source.y;c.state="wander";c.goal=`gather ${RESOURCE_DEFS[r.need].label} because ${r.plan}`;
-    r.timer=8; // travel first; gather only on arrival
-   }else{
+ const now=finite(w?.simTime,0);
+ // An in-progress gathering trip keeps its need/source until arrival or
+ // a genuine timeout — replans (here or in autonomy) must not retarget
+ // him every few seconds so he never actually arrives.
+ let trip=gatheringDirective(c);
+ if(trip){
+  const src=r.sources.find(x=>Math.hypot(x.x-trip.x,x.y-trip.y)<0.6);
+  const far=Math.hypot(finite(c.x,11)-trip.x,finite(c.y,11)-trip.y)>=2.2;
+  if(src){r.need=src.kind;r.plan=trip.goal.replace(/^gather [^ ]+(?: [^ ]+)? because /,"");}
+  if(far&&now-finite(trip.startedAt,now)>180&&!gatheringYield(c,w)){
+   // Blocked too long: let it go and retry later, not instantly.
+   if(c.autonomy)c.autonomy.directive=null;
+   r.timer=55+Math.random()*45;trip=null;
+   r.lastAction=`I could not reach ${RESOURCE_DEFS[r.need].source} just now; I will try again later.`;
+  }else if(gatheringYield(c,w)){
+   trip.startedAt=Math.round(now); // paused for body/film/promise: budget kept
+  }
+ }
+ if(r.timer<=0){
+  if(gatheringYield(c,w)){r.timer=4;} // retry soon after the interruption
+  else{
+   const source=r.sources.find(x=>x.kind===r.need);
+   if(source&&source.amount>=1&&(r.inventory[r.need]||0)<RESOURCE_DEFS[r.need].cap-1){
+    const nearSource=Math.hypot(finite(c.x,11)-source.x,finite(c.y,11)-source.y)<2.2;
+    const goal=`gather ${RESOURCE_DEFS[r.need].label} because ${r.plan}`;
+    if(!nearSource){
+     // Protected directive: autonomy re-issues this instead of letting
+     // agenda/roaming/home replans steal the trip mid-travel.
+     c.tx=source.x;c.ty=source.y;c.state="wander";c.goal=goal;
+     c.thoughtText=`I need ${RESOURCE_DEFS[r.need].label}: ${r.plan}.`;
+     if(isObj(c.autonomy)){
+      const prev=gatheringDirective(c);
+      c.autonomy.directive={kind:"collect",x:source.x,y:source.y,state:"wander",
+       priority:83,goal,thought:c.thoughtText,
+       startedAt:prev&&Math.hypot(prev.x-source.x,prev.y-source.y)<0.6?prev.startedAt:Math.round(now)};
+     }
+     r.timer=6; // travel first; gather only on arrival
+    }else{
+     r.timer=55+Math.random()*45;
+     const got=gatherResource(c,w,r.need,1+(r.inventory.baskets>0?.5:0));
+     if(c.autonomy&&gatheringDirective(c))c.autonomy.directive=null; // trip done
+     if(got>0&&r.journalTimer<=0){journal(c,`🌱 ${r.lastAction} I know why: ${r.plan}.`);r.journalTimer=900;}
+    }
+   }else if(source&&source.amount<1){
     r.timer=55+Math.random()*45;
-    const got=gatherResource(c,w,r.need,1+(r.inventory.baskets>0?.5:0));
-    if(got>0&&r.journalTimer<=0){journal(c,`🌱 ${r.lastAction} I know why: ${r.plan}.`);r.journalTimer=900;}
+    if(c.autonomy&&gatheringDirective(c))c.autonomy.directive=null;
+    r.lastAction=`${RESOURCE_DEFS[r.need].label} is scarce at ${RESOURCE_DEFS[r.need].source}; I will let it regrow and use stores carefully.`;
+   }else r.timer=20;
+  }
+ }
+ if(r.craftTimer<=0){
+  if(!canDoHandsWork(c,w)){r.craftTimer=8;} // wait until awake at home
+  else{
+   r.craftTimer=90+Math.random()*70;
+   const priorities=["preservedFood","battery","joint","sensor","coolingFan","lubricant","cleaningKit","shelterPanel","basket","tool","pot","blanket","motor","gear","camera","microphone","compost"];
+   const next=priorities.find(id=>canAfford(r,RECIPES[id])&&
+     Object.entries(RECIPES[id].makes).some(([k])=>(r.inventory[k]||0)<3));
+   if(next){
+    if(!r.knowledge.recipes.includes(next)){r.knowledge.recipes.push(next);r.counters.experiments++;journal(c,`🔬 I worked out a recipe: ${RECIPES[next].label}, to ${RECIPES[next].why}.`);}
+    craftResource(c,w,next);
    }
-  }else if(source&&source.amount<1){
-   r.timer=55+Math.random()*45;
-   r.lastAction=`${RESOURCE_DEFS[r.need].label} is scarce at ${RESOURCE_DEFS[r.need].source}; I will let it regrow and use stores carefully.`;
   }
  }
- if(r.craftTimer<=0&&c.state!=="sleep"){
-  r.craftTimer=90+Math.random()*70;
-  // Discover recipes through need and experiment, then craft what helps.
-  const priorities=["preservedFood","battery","joint","sensor","coolingFan","lubricant","cleaningKit","shelterPanel","basket","tool","pot","blanket","motor","gear","camera","microphone","compost"];
-  const next=priorities.find(id=>canAfford(r,RECIPES[id])&&
-    Object.entries(RECIPES[id].makes).some(([k])=>(r.inventory[k]||0)<3));
-  if(next){
-   if(!r.knowledge.recipes.includes(next)){r.knowledge.recipes.push(next);r.counters.experiments++;journal(c,`🔬 I worked out a recipe: ${RECIPES[next].label}, to ${RECIPES[next].why}.`);}
-   craftResource(c,w,next);
-  }
+ // Eating meaningful food: preserved stores at home; carried berries
+ // only awake and free — never asleep, riding, or mid-film/promise.
+ if(canDoHandsWork(c,w,true)&&c.hunger<42&&r.inventory.preservedFood>=1){r.inventory.preservedFood--;c.hunger=clamp(c.hunger+34,0,100);r.lastAction="I ate preserved food I had stored for a lean time.";}
+ else if(awakeFree(c)&&!c.tv?.watching&&c.hunger<38&&r.inventory.berries>=1){r.inventory.berries--;c.hunger=clamp(c.hunger+24,0,100);}
+ if(canDoHandsWork(c,w)&&r.inventory.leaves>=4&&r.inventory.soil>=1&&Math.random()<dt*.004){
+  if(craftResource(c,w,"compost"))r.counters.recycled++;
  }
- // Eating meaningful food and recycling scraps; never a death trap.
- if(c.state!=="sleep"&&c.hunger<42&&r.inventory.preservedFood>=1){r.inventory.preservedFood--;c.hunger=clamp(c.hunger+34,0,100);r.lastAction="I ate preserved food I had stored for a lean time.";}
- else if(c.state!=="sleep"&&c.hunger<38&&r.inventory.berries>=1){r.inventory.berries--;c.hunger=clamp(c.hunger+24,0,100);}
- if(r.inventory.leaves>=4&&r.inventory.soil>=1&&Math.random()<dt*.004){craftResource(c,w,"compost");r.counters.recycled++;}
  // technology.resources.materials is the robots'/ecosystem ledger;
  // Tommy's personal inventory is separate and must not overwrite it.
 }

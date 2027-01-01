@@ -292,7 +292,13 @@ function drawThoughtBubble(ctx, sx, sy, spriteH, bob, px, c) {
     if (lines.length * lineHeight + 8 <= maxBubbleH || fontSize <= 7) break;
     fontSize = Math.max(7, fontSize - 1);
   }
-  if (lines.length > 4) lines = [...lines.slice(0, 3), lines[3].slice(0, 24) + "…"];
+  // Fuller thoughts show in full whenever they fit the existing bubble
+  // height cap (the font already shrank to try); only a thought too long
+  // even at the smallest font is ellipsised, at the last line that fits
+  // rather than at an arbitrary four lines.
+  const maxLines = Math.max(4, Math.floor((maxBubbleH - 8) / lineHeight));
+  if (lines.length > maxLines)
+    lines = [...lines.slice(0, maxLines - 1), lines[maxLines - 1].slice(0, 24) + "…"];
   const bw = Math.min(maxWidth, Math.max(28, ...lines.map(part => ctx.measureText(part).width + 16)));
   const bh = Math.max(16, lines.length * lineHeight + 8);
   const bx = clamp(sx, safe.left + bw / 2,

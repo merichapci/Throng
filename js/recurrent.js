@@ -26,7 +26,7 @@ const quantise=v=>Math.round(clamp(v,-2.54,2.54)/Q);
 const dequantise=v=>clamp(Math.round(num(v)),-127,127)*Q;
 const sigmoid=v=>1/(1+Math.exp(-clamp(v,-30,30)));
 function rng(seed){let s=seed>>>0||1;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};}
-function journal(c,text){c.journal=Array.isArray(c.journal)?c.journal:[];if(c.journal[c.journal.length-1]!==text)c.journal.push(text);while(c.journal.length>35)c.journal.shift();}
+function journal(c,text){c.journal=Array.isArray(c.journal)?c.journal:[];if(c.journal[c.journal.length-1]!==text)c.journal.push(text);while(c.journal.length>120)c.journal.shift();}
 function episode(c,w,text,salience=.6){try{const list=c.inner?.episodes;if(Array.isArray(list)){list.push({kind:"recurrent",text,at:w?.simTime||0,valence:.4,salience});while(list.length>40)list.shift();}}catch{}}
 function validMatrix(m,rows,cols){return Array.isArray(m)&&m.length===rows&&m.every(r=>Array.isArray(r)&&r.length===cols&&r.every(v=>Number.isFinite(+v)));}
 function overlayMatrix(old,seeded){if(!Array.isArray(old))return seeded;

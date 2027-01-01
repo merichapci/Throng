@@ -237,6 +237,12 @@ export function pruneInternet(c) {
 /** Queue a curiosity. Sanitised, deduplicated, capped. */
 export function queueTopic(c, w, rawTopic, reason = "curiosity", priority = 5) {
   const n = ensureInternet(c, w);
+  // A capitalised multi-word proper name is a person/place, never a
+  // generic study topic, whatever system suggested it.
+  if (typeof rawTopic === "string"
+      && /[A-Z][a-z]+(?:\s+[A-Z][a-z]+)+/.test(rawTopic.trim())
+      && !TOPIC_BANK.some(b => b.toLowerCase() === rawTopic.trim().toLowerCase()))
+    return null;
   const topic = sanitizeTopic(rawTopic);
   if (!topic) return null;
   if (n.queue.some(q => q.topic === topic)) return null;
@@ -255,14 +261,19 @@ export function queueTopic(c, w, rawTopic, reason = "curiosity", priority = 5) {
 export function noteChatTopic(c, w, message) {
   const original = String(message || "");
   const text = original.toLowerCase();
-  // "What is John Smith?" is a person, not a generic topic: capitalised
-  // multi-word names never become internet queries.
-  const proper = original.match(/what (?:is|are) (?:a |an |the )?([A-Z][a-z]+(?:\s+[A-Z][a-z]+)+)/);
-  if (proper) return null;
+  // Proper names leak in lowercase too ("what is john smith?"), and a
+  // single lowercase name is indistinguishable from a noun. So chat
+  // extraction is allowlist-only: a known generic bank topic, or a
+  // phrase built entirely from generic study words. Anything else is
+  // simply not queued — curiosity never needs a person's name.
+  const GENERIC = new Set(("photosynthesis moon rain rivers trees bees birds stars seasons sleep dreams music cooking gardens ocean mountains snow wind fireflies owls foxes mushrooms berries soil clouds gravity electricity maps clocks bridges lighthouses poetry painting mathematics language memory friendship kindness home blankets tea bread honey winter spring autumn summer night sky telescopes boats trains libraries weather plants animals water earth sun light sound colour color numbers shapes history geography science nature food health body mind learning reading writing art").split(" "));
   const match = text.match(/what (?:is|are) (?:a |an |the )?([a-z][a-z\s'-]{2,40}?)(?:\?|\.|!|$)/);
   if (match) {
     const topic = sanitizeTopic(match[1]);
-    if (topic) return queueTopic(c, w, topic, "the caretaker asked about it", 8);
+    if (topic && (TOPIC_BANK.some(b => sanitizeTopic(b) === topic)
+        || topic.split(" ").every(word => GENERIC.has(word))))
+      return queueTopic(c, w, topic, "the caretaker asked about it", 8);
+    return null; // named/unknown thing: do not fall through to a query
   }
   for (const bank of TOPIC_BANK) {
     const key = bank.replace(/^the /, "");

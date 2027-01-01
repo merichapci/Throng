@@ -302,7 +302,22 @@ function homeThought(c, w) {
 
 
 const riverCenterHome = (y) => y - 8.6 + (Math.floor(y / 2.2) % 2 === 0 ? 0.85 : -0.85);
-function materialsSource(c, w) {
+/** Canonical reachable point: east of the river and inside the visible
+ * diamond band, so the stored trip target is the target he is actually
+ * sent to (a transformed target could leave him parked beside it). */
+function reachableHomePoint(x, y) {
+  let px = clamp(finite(x, 11), 0.9, 21.1), py = clamp(finite(y, 11), 0.9, 21.1);
+  if (Math.abs(px - py) > 13) {
+    const mid = (px + py) / 2, sign = Math.sign(px - py);
+    px = clamp(mid + sign * 6.5, 0.9, 21.1); py = clamp(mid - sign * 6.5, 0.9, 21.1);
+  }
+  if (px <= riverCenterHome(py) + 1.45) px = clamp(riverCenterHome(py) + 1.9, 0.9, 21.1);
+  return { x: px, y: py };
+}
+function doorstepOf(house) {
+  return house ? reachableHomePoint(house.x + 1.05, house.y + 0.55) : null;
+}
+function materialsSource(c, w, exclude = null) {
   const placed = (Array.isArray(w?.placed) ? w.placed : [])
     .filter(p => p && ["tree", "rock"].includes(p.kind)
       && Number.isFinite(p.x) && Number.isFinite(p.y));
@@ -315,20 +330,70 @@ function materialsSource(c, w) {
     .filter(p => p.x > riverCenterHome(p.y) + 1.45 && Math.abs(p.x - p.y) < 13
       && (!house || Math.hypot(p.x - house.x, p.y - house.y) > 2.2))
     .sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y));
-  const spot = spots[0] || { kind: "tree", x: 18, y: 18 };
-  return { x: clamp(spot.x, 0.9, 21.1), y: clamp(spot.y, 0.9, 21.1),
-    label: spot.kind === "rock" ? "the rocks" : "the trees" };
+  // A timed-out source is not re-chosen: the next reachable spot gets
+  // its turn instead of the same unreachable target looping forever.
+  const spot = spots.find(p => !exclude
+      || Math.hypot(p.x - exclude.x, p.y - exclude.y) > 2.5)
+    || spots[0] || { kind: "tree", x: 18, y: 18 };
+  const point = reachableHomePoint(spot.x, spot.y);
+  return { ...point, label: spot.kind === "rock" ? "the rocks" : "the trees" };
 }
 function bodyCanGather(c, w) {
   const body = c.embodiment?.body || {};
-  return c.state !== "sleep" && finite(c.hunger, 60) >= 42
-    && finite(c.energy, 70) >= 34 && !body.shivering
-    && (body.wetness || 0) <= 0.72 && (body.fatigue || 0) <= 82
+  return c.state !== "sleep" && finite(c.hunger, 60) >= 62
+    && finite(c.energy, 70) >= 42 && finite(body.thirst, 0) <= 45
+    && !body.shivering && (body.wetness || 0) <= 0.5
+    && (body.fatigue || 0) <= 68 && (c.feelings?.fear || 0) <= 60
     && w?.environment?.weather !== "storm";
 }
+/** The trip pauses — never cancels — for drink, shelter, food, rest, a
+ * film he is heading to / watching, a ride, or a due caretaker promise.
+ * It resumes afterwards; it must not override those parts of his life. */
+function materialsTripYield(c, w) {
+  const now = finite(w?.simTime, 0);
+  const body = c.embodiment?.body || {};
+  const commitment = c.deliberation?.commitment;
+  if (commitment && now >= finite(commitment.executeAt, Infinity)
+      && now <= finite(commitment.expiresAt, -Infinity)) return "promise";
+  if (c.state === "sleep" || c.state === "eat" || c.state === "house"
+      || c.state === "play" || c.state === "social"
+      || (c.carouselRideTimer || 0) > 0) return "busy";
+  const directive = c.autonomy?.directive;
+  if (directive && ["drink", "house", "forage", "sleep"].includes(directive.kind)
+      && finite(directive.priority, 0) >= 87) return directive.kind;
+  // Agenda work in progress at its target is not interrupted either.
+  if (directive?.goalId
+      && (c.autonomy.agenda || []).some(g => g && g.id === directive.goalId && g.status === "active")
+      && Math.hypot(finite(c.x, 0) - finite(directive.x, 0),
+        finite(c.y, 0) - finite(directive.y, 0)) < 1.45) return "agenda";
+  if (finite(body.thirst, 0) > 52) return "drink";
+  if (body.shivering || (body.wetness || 0) > 0.55 || (body.fatigue || 0) > 72
+      || w?.environment?.weather === "storm") return "shelter";
+  if (finite(c.hunger, 60) < 58 || finite(c.energy, 70) < 40) return "body";
+  const tv = c.tv || {};
+  if (tv.watching || (c.insideHouseId && tv.current)) return "tv";
+  if (c.insideHouseId && finite(tv.desire, 0) > 0.62
+      && finite(tv.eyeFatigue, 0) < 62 && finite(tv.watchedToday, 0) < 240
+      && now >= finite(tv.restUntil, -9999)) return "tv";
+  return "";
+}
+function filmPullLikely(c, w) {
+  if (!c.insideHouseId) return false;
+  const tv = c.tv || {};
+  const now = finite(w?.simTime, 0);
+  if (tv.watching || (c.insideHouseId && tv.current)) return true;
+  if (finite(tv.desire, 0) <= 0.62 || finite(tv.eyeFatigue, 0) >= 62
+      || finite(tv.watchedToday, 0) >= 240 || now < finite(tv.restUntil, -9999)
+      || now - finite(c.home?.lastExitAt, -9999) < 130
+      || (c.home?.satiation || 0) > 0.55) return false;
+  const phase = phaseName(w?.environment?.phase ?? 0.34);
+  return phase === "dusk" || phase === "evening"
+    || ["rain", "drizzle"].includes(w?.environment?.weather)
+    || now - finite(tv.lastWatchedAt, -9999) > 720;
+}
 function setMaterialsMovement(c, w, x, y, goal, thought) {
-  c.tx = clamp(x, 0.8, 21.2); c.ty = clamp(y, 0.8, 21.2);
-  if (c.tx <= riverCenterHome(c.ty) + 1.35) c.tx = clamp(riverCenterHome(c.ty) + 1.9, 0.8, 21.2);
+  const point = reachableHomePoint(x, y);
+  c.tx = point.x; c.ty = point.y;
   c.state = "wander"; c.goal = goal; c.thoughtText = thought;
   if (isObj(c.autonomy)) {
     const prev = c.autonomy.directive;
@@ -343,6 +408,10 @@ function setMaterialsMovement(c, w, x, y, goal, thought) {
 export function startMaterialsTrip(c, w) {
   const h = ensureHome(c, w);
   if (h.materialsTrip) return true;
+  // A pending/due promise or a film he feels like watching comes first;
+  // the upgrade intention waits instead of dragging him out.
+  if (c.deliberation?.commitment || filmPullLikely(c, w)
+      || materialsTripYield(c, w)) return false;
   if (!h.upgrade || h.storage.materials >= 0.5 || !bodyCanGather(c, w)) return false;
   const near = !!c.insideHouseId || houseDistance(c, w) < 2.6;
   if (!near) return false;
@@ -357,7 +426,8 @@ export function startMaterialsTrip(c, w) {
   if (c.insideHouseId) {
     const house = houseOf(c, w);
     c.insideHouseId = null; c.houseStay = 0; c.houseTargetId = null;
-    if (house) { c.x = house.x + 1.05; c.y = house.y + 0.55; }
+    const door = doorstepOf(house);
+    if (door) { c.x = door.x; c.y = door.y; }
     c.justLeftHomeAt = finite(w?.simTime, 0); c.houseExitedAt = finite(w?.simTime, 0);
     h.lastExitAt = Math.round(finite(w?.simTime, 0)); h.awaySince = h.lastExitAt;
     h.wasInside = false; h.inside = false; h.insideSince = -1;
@@ -375,9 +445,11 @@ export function homeMaterialsDirective(c, w) {
   }
   const t = h.materialsTrip;
   if (!t || c.insideHouseId || c.state === "sleep") return null;
+  if (materialsTripYield(c, w)) return null;
   const house = houseOf(c, w);
   if (t.phase === "return" && house) {
-    return { kind: "collect", x: house.x + 1.05, y: house.y + 0.55,
+    const door = doorstepOf(house);
+    return { kind: "collect", x: door.x, y: door.y,
       state: "wander", priority: 84,
       goal: "bring the gathered materials home to my store corner",
       thought: "I gathered materials myself. Now I will store them at home and improve my house." };
@@ -394,15 +466,22 @@ export function materialsTripCycle(c, w, dtRaw) {
   if (!h.materialsTrip) return startMaterialsTrip(c, w);
   const t = h.materialsTrip;
   const house = houseOf(c, w);
-  // Body first: pause (never cancel) while he sleeps/eats/shelters.
-  if (c.state === "sleep" || c.state === "eat") return true;
+  const sourcePoint = reachableHomePoint(t.x, t.y);
+  t.x = sourcePoint.x; t.y = sourcePoint.y;
+  // Completing the return by storing is not an override: if shelter, a
+  // film or a promise already took him inside, put the bundles away.
+  if (!(t.phase === "return" && c.insideHouseId) && materialsTripYield(c, w))
+    return true;
   if (c.insideHouseId && t.phase !== "return") {
-    // A shelter/food interruption took him back inside; resume by
-    // stepping out again once his body is ready.
-    if (!bodyCanGather(c, w)) return true;
+    // A shelter/food/TV interruption took him back inside. Respect a
+    // real stay before resuming; do not bounce straight back out.
+    if (!bodyCanGather(c, w) || filmPullLikely(c, w)
+        || c.deliberation?.commitment
+        || finite(c.houseStay, 0) < 35) return true;
     const thought = `Back to gathering: I still need materials from ${t.sourceLabel} for my home.`;
     c.insideHouseId = null; c.houseStay = 0; c.houseTargetId = null;
-    if (house) { c.x = house.x + 1.05; c.y = house.y + 0.55; }
+    const door = doorstepOf(house);
+    if (door) { c.x = door.x; c.y = door.y; }
     c.justLeftHomeAt = finite(w?.simTime, 0); c.houseExitedAt = finite(w?.simTime, 0);
     h.lastExitAt = Math.round(finite(w?.simTime, 0)); h.awaySince = h.lastExitAt;
     h.wasInside = false; h.inside = false; h.insideSince = -1;
@@ -412,12 +491,17 @@ export function materialsTripCycle(c, w, dtRaw) {
   }
   if (t.phase === "to-source" || t.phase === "gathering") {
     const dist = Math.hypot(finite(c.x, 0) - t.x, finite(c.y, 0) - t.y);
-    if (dist >= 1.35) {
+    const arrivedAtTarget = Math.hypot(finite(c.x, 0) - finite(c.tx, t.x),
+      finite(c.y, 0) - finite(c.ty, t.y)) < 0.35;
+    if (dist >= 1.35 && !(arrivedAtTarget && dist < 2.2)) {
       t.phase = "to-source"; t.travelTime += dt;
-      if (t.travelTime > 300) {
-        // Source unreachable: choose another rather than looping.
-        const source = materialsSource(c, w);
-        t.x = source.x; t.y = source.y; t.sourceLabel = source.label; t.travelTime = 0;
+      if (t.travelTime > 240) {
+        // Source unreachable: choose a different one rather than
+        // re-choosing the same spot and looping forever.
+        const source = materialsSource(c, w, t);
+        const sameSource = Math.hypot(source.x - t.x, source.y - t.y) < 0.1;
+        t.x = source.x; t.y = source.y; t.sourceLabel = source.label;
+        t.travelTime = sameSource ? 180 : 0;
       }
       setMaterialsMovement(c, w, t.x, t.y,
         `gather materials from ${t.sourceLabel} for my home`,
@@ -434,7 +518,8 @@ export function materialsTripCycle(c, w, dtRaw) {
         t.phase = "return";
         const thought = "I gathered enough materials. Now I will carry them home to my store corner.";
         h.lastThought = thought;
-        if (house) setMaterialsMovement(c, w, house.x + 1.05, house.y + 0.55,
+        const door = doorstepOf(house);
+        if (door) setMaterialsMovement(c, w, door.x, door.y,
           "bring the gathered materials home to my store corner", thought);
       } else {
         c.thoughtText = "One bundle gathered. One more, then home.";
@@ -442,10 +527,14 @@ export function materialsTripCycle(c, w, dtRaw) {
     }
     return true;
   }
-  // Return phase: store on reaching the doorstep (or if already inside).
-  const doorDist = house ? Math.hypot(finite(c.x, 0) - (house.x + 1.05),
-    finite(c.y, 0) - (house.y + 0.55)) : Infinity;
-  if (c.insideHouseId || doorDist < 1.6) {
+  // Return phase: store on reaching the canonical doorstep (or inside).
+  // A long-blocked return widens the store radius in stages instead of
+  // pushing at an unreachable exact point forever.
+  const door = doorstepOf(house);
+  const doorDist = door ? Math.hypot(finite(c.x, 0) - door.x,
+    finite(c.y, 0) - door.y) : Infinity;
+  const storeRadius = t.travelTime > 300 ? 4.5 : t.travelTime > 180 ? 2.6 : 1.6;
+  if (c.insideHouseId || doorDist < storeRadius) {
     const carried = Math.max(1, t.carried);
     storeAtHome(c, w, "materials", carried);
     h.materialsTrip = null;
@@ -459,9 +548,17 @@ export function materialsTripCycle(c, w, dtRaw) {
     return true;
   }
   t.travelTime += dt;
-  if (house) setMaterialsMovement(c, w, house.x + 1.05, house.y + 0.55,
+  if (door) setMaterialsMovement(c, w, door.x, door.y,
     "bring the gathered materials home to my store corner",
     "Carrying my gathered materials home to the store corner.");
+  else if (t.travelTime > 300) {
+    // No house record to return to: keep the bundles in store rather
+    // than wedging the trip (and him) in the return phase forever.
+    storeAtHome(c, w, "materials", Math.max(1, t.carried));
+    h.materialsTrip = null;
+    if (isObj(c.autonomy) && c.autonomy.directive?.kind === "collect")
+      c.autonomy.directive = null;
+  }
   return true;
 }
 
@@ -472,6 +569,11 @@ export function workOnHome(c, w, dtRaw) {
   const h = ensureHome(c, w);
   const dt = clamp(finite(dtRaw, 0), 0, 30);
   if (!h.upgrade || c.state === "sleep" || !(dt > 0)) return false;
+  if (c.tv?.watching || (c.carouselRideTimer || 0) > 0
+      || ["eat", "house", "play", "social"].includes(c.state)) return false;
+  const commitment = c.deliberation?.commitment;
+  if (commitment && finite(w?.simTime, 0) >= finite(commitment.executeAt, Infinity)
+      && finite(w?.simTime, 0) <= finite(commitment.expiresAt, -Infinity)) return false;
   const near = !!c.insideHouseId || houseDistance(c, w) < 2.4;
   if (!near) return false;
   const u = h.upgrade;
@@ -731,7 +833,7 @@ export function homeDirective(c, w) {
   const bodyNeedsShelter = body.shivering || (body.wetness || 0) > 0.55 || (body.fatigue || 0) > 72;
   const awayFor = h.awaySince >= 0 ? clamp(now - h.awaySince, 0, 86400) : 0;
   const justLeft = now - (h.lastExitAt ?? -9999) < 130;
-  const door = { x: house.x + 1.05, y: house.y + 0.55 };
+  const door = doorstepOf(house);
   // Respect the entry gate: never order him home while the door would
   // refuse him (severe danger / stored-food hunger already pass it).
   if (!houseEntryGateOpen(c, w)) return null;

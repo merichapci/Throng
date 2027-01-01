@@ -6,7 +6,7 @@ const clamp=(v,a,b)=>{const n=Number(v);return Number.isFinite(n)?Math.max(a,Mat
 const finite=(v,f=0)=>Number.isFinite(Number(v))?Number(v):f;
 const isObj=v=>!!v&&typeof v==="object"&&!Array.isArray(v);
 const round2=v=>Math.round(finite(v)*100)/100;
-function journal(c,text){if(!Array.isArray(c.journal))c.journal=[];if(c.journal[c.journal.length-1]!==text)c.journal.push(text);if(c.journal.length>35)c.journal.splice(0,c.journal.length-35);}
+function journal(c,text){if(!Array.isArray(c.journal))c.journal=[];if(c.journal[c.journal.length-1]!==text)c.journal.push(text);if(c.journal.length>120)c.journal.splice(0,c.journal.length-120);}
 let seed=1072026;function rnd(){seed=(seed*1103515245+12345)%2147483648;return seed/2147483648;}
 export const COUNCIL=[
  {id:"scientist",label:"Scientist",values:{evidence:1,study:1,experiment:1,truth:1}},

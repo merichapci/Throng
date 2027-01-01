@@ -146,7 +146,7 @@ function signals(c, w) {
     storedFood: Math.max(0, finite(c?.home?.storage?.food, 0)),
     hunger: clamp(finite(c?.hunger, 50), 0, 100),
     energy: clamp(finite(c?.energy, 50), 0, 100),
-    thirst: clamp(finite(c?.thirst, 50), 0, 100),
+    thirst: clamp(finite(c?.embodiment?.body?.thirst, 25), 0, 100),
     fear: clamp(finite(c?.feelings?.fear, 0), 0, 100),
     wonder: clamp(finite(c?.feelings?.wonder, 35), 0, 100),
     loneliness: clamp(finite(c?.feelings?.loneliness, 25), 0, 100),
@@ -403,7 +403,8 @@ function topGap(a) {
 // Body first: curiosity never outranks hunger, thirst, rest or safety.
 function bodyGate(s) {
   if (s.sleeping) return "sleeping; questions keep until morning";
-  if (s.hunger > 72) return "too hungry to wonder well; food first";
+  // Hunger runs high=fed, low=hungry; thirst runs high=thirsty.
+  if (s.hunger < 28) return "too hungry to wonder well; food first";
   if (s.thirst > 72) return "too thirsty to wonder well; water first";
   if (s.energy < 24) return "too tired to wonder well; rest first";
   if (s.fear > 58) return "too frightened to wonder well; safety first";

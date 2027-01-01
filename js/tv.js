@@ -169,11 +169,12 @@ export function generateTitle(c, options = {}) {
   catalogueCounter += 1;
   const place = pick(g.places).replace(/^the /i, "");
   const title = pick(TITLE_TEMPLATES)(hero, place);
+  const heroKind = pick(HERO_KINDS); // one kind: hero, heroKind and premise agree
   return {
     id: `tv-${Date.now().toString(36)}-${catalogueCounter}-${Math.floor(Math.random() * 1e6)}`,
     title, genre, genreLabel: g.label, kind,
-    hero, heroKind: pick(HERO_KINDS),
-    premise: `${hero}, ${pick(HERO_KINDS)}, ${pick(g.quests)}.`,
+    hero, heroKind,
+    premise: `${hero}, ${heroKind}, ${pick(g.quests)}.`,
     lesson: g.lesson,
     word: g.word[0], wordMeaning: g.word[1],
     quote: pick(QUOTES),
@@ -379,6 +380,14 @@ function freshTitle(c, t, options = {}) {
   return item;
 }
 
+// A retitled viewing (planned/queued/favourite) keeps its own hero: the
+// generated premise must name that hero, not the fresh title's hero.
+function withHero(item, hero) {
+  const h = hero || "Pip";
+  return { ...item, hero: h,
+    premise: item.premise ? item.premise.replace(/^[^,]+/, h) : item.premise };
+}
+
 export function chooseViewing(c, w) {
   const t = ensureTv(c, w);
   const f = isObj(c.feelings) ? c.feelings : {};
@@ -395,8 +404,8 @@ export function chooseViewing(c, w) {
   // His planned first film night comes first, only before any viewing.
   if (t.plannedNext && t.totalWatched === 0 && !t.current) {
     const planned = t.plannedNext;
-    return { ...freshTitle(c, t, { genre: planned.genre, kind: planned.kind }),
-      title: planned.title, hero: planned.hero || "Pip",
+    return { ...withHero(freshTitle(c, t, { genre: planned.genre, kind: planned.kind }), planned.hero),
+      title: planned.title,
       reason: "This is my planned first film night at home. I have been looking forward to it." };
   }
   // The queue comes before a comfort rewatch: an unfinished story with a
@@ -406,8 +415,8 @@ export function chooseViewing(c, w) {
   const queueProb = t.queue[0]?.title === lastTitle ? 0.25 : 0.55; // anti-binge
   if (t.queue.length && Math.random() < queueProb) {
     const next = t.queue[0];
-    return { ...generateTitle(c, { genre: next.genre, kind: "show" }),
-      title: next.title, hero: next.hero || "Pip",
+    return { ...withHero(generateTitle(c, { genre: next.genre, kind: "show" }), next.hero),
+      title: next.title,
       season: next.season || 1, episode: next.episode || 1,
       episodesTotal: Math.max(next.episodesTotal || 8, next.episode || 1),
       reason: "I left that story on a cliffhanger. I need to know what happens next." };
@@ -420,8 +429,8 @@ export function chooseViewing(c, w) {
     const fav = (pool.length ? pool : t.favourites).slice()
       .sort((a, b) => ((b.rating || 0) - (b.rewatches || 0) * 0.7)
         - ((a.rating || 0) - (a.rewatches || 0) * 0.7))[0];
-    return { ...generateTitle(c, { genre: fav.genre, kind: fav.kind }),
-      title: fav.title, hero: fav.hero || "Pip", rewatch: true,
+    return { ...withHero(generateTitle(c, { genre: fav.genre, kind: fav.kind }), fav.hero),
+      title: fav.title, rewatch: true,
       season: fav.kind === "show" ? (fav.season || 1) : 0,
       episode: fav.kind === "show" ? 1 : 0,
       episodesTotal: fav.episodesTotal || (fav.kind === "movie" ? 1 : 8),
@@ -564,7 +573,8 @@ function finishWatching(c, w) {
       kind: "show", hero: item.hero,
       season: item.season || 1, episode: (item.episode || 1) + 1,
       episodesTotal: item.episodesTotal || 8 });
-    t.queue = t.queue.slice(0, CAPS.queue);
+    // Full queue: the new cliffhanger stays; the oldest entry goes.
+    t.queue = t.queue.slice(-CAPS.queue);
     cliffText = ` It ended on a cliffhanger: ${item.cliffhanger}. I must know what happens next.`;
   } else if (item.kind === "show") {
     t.queue = t.queue.filter(q => q.title !== item.title);
@@ -751,7 +761,7 @@ export function tvCycle(c, w, dtRaw) {
       }
     } else if (!mustPause && !t.watching && inside) {
       // Hysteresis: resume only when genuinely recovered and settled.
-      const recovered = t.eyeFatigue < 58 && t.watchedToday < 300
+      const recovered = t.eyeFatigue < 58 && t.watchedToday <= 320
         && finite(c.hunger, 60) >= 26 && finite(c.energy, 70) >= 22 && now >= t.restUntil;
       if (recovered) {
         t.watching = true;

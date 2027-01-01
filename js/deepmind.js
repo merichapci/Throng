@@ -39,7 +39,7 @@ function signals(c, w) {
     storedFood: Math.max(0, finite(c?.home?.storage?.food, 0)),
     hunger: clamp(finite(c?.hunger, 50), 0, 100),
     energy: clamp(finite(c?.energy, 50), 0, 100),
-    thirst: clamp(finite(c?.thirst, 50), 0, 100),
+    thirst: clamp(finite(c?.embodiment?.body?.thirst, 25), 0, 100),
     loneliness: clamp(finite(c?.feelings?.loneliness, 20), 0, 100),
     joy: clamp(finite(c?.feelings?.joy, 40), 0, 100),
     wonder: clamp(finite(c?.feelings?.wonder, 30), 0, 100),
@@ -237,7 +237,9 @@ function beliefEvidence(b, s) {
   switch (b.id) {
     case "tending": return { supports: s.resilience >= 48,
       note: `resilience is ${Math.round(s.resilience)} in ${s.season} ${s.weather}` };
-    case "stores": return { supports: s.storedFood >= 4 ? s.hunger < 75 : s.hunger >= 60,
+    // Hunger runs high=fed, low=hungry: healthy stores keep it high,
+    // thin stores let it fall — that is what supports the belief.
+    case "stores": return { supports: s.storedFood >= 4 ? s.hunger > 25 : s.hunger <= 40,
       note: `stores ${Math.floor(s.storedFood)}, hunger ${Math.round(s.hunger)}` };
     case "study": return { supports: s.predictionError < 0.5,
       note: `prediction error ${s.predictionError.toFixed(2)} over ${s.outcomes} outcomes` };
@@ -305,7 +307,7 @@ function mistakeScan(c, w, d, s) {
       text: "let a robot I made wear down without maintenance",
       cause: "making felt finished when care had only begun",
       change: "maintain what I make; creation includes upkeep" });
-  if (s.energy < 22 && s.hunger > 70)
+  if (s.energy < 22 && s.hunger < 30)
     found.push({ category: "comfort", severity: 60,
       text: "ran my body low on food and rest at the same time",
       cause: "I postponed simple needs for interesting ones",

@@ -543,8 +543,8 @@ function alreadyThere(kind, c, w) {
   if (kind === "tv") return inside && !!c.tv?.watching;
   if (kind === "sleep") return c.state === "sleep";
   if (kind === "river") return !inside && Math.abs(c.x - riverCenter(c.y)) < 2.1;
-  if (kind === "carousel") return (c.carouselRideTimer || 0) > 0
-    || (!inside && dist(c, w?.carousel || { x: 12.5, y: 9.5 }) < 2.2);
+  // Near the carousel is not riding it: only a real ride counts.
+  if (kind === "carousel") return (c.carouselRideTimer || 0) > 0;
   return false;
 }
 
@@ -627,6 +627,13 @@ function applyCommitment(c, w, commitment) {
     c.goal = commitment.goal;
     return;
   }
+  if (c.insideHouseId && ["inside", "tv"].includes(commitment.kind)) {
+    // Already home: settle in (the TV nudge in deliberationCycle starts
+    // the film) instead of ordering him at his own door from inside.
+    c.goal = commitment.goal;
+    if (c.autonomy) c.autonomy.directive = null;
+    return;
+  }
   // Going outside is a walk through his own doorway, never a teleport:
   // position and inside-state only change as deliberationCycle walks
   // him to the door and out.
@@ -662,9 +669,38 @@ function walkOutThroughDoor(c, w, dt) {
 }
 
 function commitmentFulfilled(c, w, commitment) {
+  // A carousel promise is kept by riding, a TV promise by watching —
+  // arriving nearby / getting inside is progress, not completion.
+  if (commitment.kind === "carousel") return (c.carouselRideTimer || 0) > 0;
+  if (commitment.kind === "tv") return !!c.insideHouseId && !!c.tv?.watching;
   if (alreadyThere(commitment.kind, c, w)) return true;
-  if (["here", "river", "carousel"].includes(commitment.kind)
+  if (["here", "river"].includes(commitment.kind)
       && Math.hypot(c.x - commitment.x, c.y - commitment.y) < 0.8) return true;
+  return false;
+}
+/** Body needs pause a promise (expiry extended) rather than the promise
+ * overriding eating/drinking/shelter/rest — or being cancelled by them. */
+function commitmentPausedForBody(c, w, commitment) {
+  const body = c.embodiment?.body || {};
+  const kind = commitment.kind;
+  if (c.state === "eat" && kind !== "sleep") return true;
+  if (finite(c.hunger, 60) < 58 && !["inside", "tv", "sleep"].includes(kind)) return true;
+  // Severe hunger/thirst/exhaustion pause even a TV/sleep promise when
+  // home stores cannot answer it; eating/drinking first, then the film.
+  if (finite(c.hunger, 60) < 32 && finite(c.home?.storage?.food, 0) < 1
+      && ["inside", "tv", "sleep"].includes(kind)) return true;
+  if (finite(body.thirst, 0) > 52 && !["river", "inside", "tv", "sleep"].includes(kind)) return true;
+  if (finite(body.thirst, 0) > 68 && ["tv", "sleep"].includes(kind)) return true;
+  if ((body.shivering || (body.wetness || 0) > 0.55 || (body.fatigue || 0) > 72)
+      && !["inside", "tv", "sleep"].includes(kind)) return true;
+  if (finite(c.energy, 70) < 40 && !["sleep", "inside", "tv"].includes(kind)) return true;
+  if (finite(c.energy, 70) < 20 && kind === "tv") return true;
+  // A strong self-care directive autonomy just issued (e.g. harsh
+  // weather shelter) is not overridden by re-applying the promise.
+  const d = c.autonomy?.directive;
+  if (d && ["house", "forage", "drink", "sleep"].includes(d.kind)
+      && finite(d.priority, 0) >= 88
+      && !["inside", "tv", "sleep"].includes(kind)) return true;
   return false;
 }
 
@@ -673,26 +709,19 @@ export function deliberationCycle(c, w, dt) {
   const now = finite(w?.simTime, 0);
   const commitment = del.commitment;
   if (!commitment) return del;
+  const step = clamp(finite(dt, 0), 0, 30);
   // Urgent safety needs override a promise, honestly and rarely.
   const body = c.embodiment?.body || {};
   const urgent = c.hunger < 16 || c.energy < 12 || body.shivering
     || (c.feelings?.fear || 0) > 82;
   if (urgent && now >= commitment.executeAt
-      && !["inside", "sleep"].includes(commitment.kind)) {
+      && !["inside", "tv", "sleep"].includes(commitment.kind)) {
     del.commitment = null;
     journalPush(c, "I meant to keep my promise to my caretaker, but my body needed care first. I will explain honestly when they ask.");
     return del;
   }
   if (now < commitment.executeAt) return del; // not yet: finishing first
-  // Home-loop fix: a promise to go inside waits out the entry cooldown
-  // instead of walking him to a door that would refuse him.
-  if (commitment.state === "house" && !c.insideHouseId && !houseEntryGateOpen(c, w)) return del;
-  if (c.insideHouseId && OUTDOOR_KINDS.includes(commitment.kind)) {
-    const out = walkOutThroughDoor(c, w, dt);
-    applyCommitment(c, w, commitment);
-    if (!out) return del; // still walking to his door
-  }
-  if (commitmentFulfilled(c, w, commitment)) {
+  const keepPromise = () => {
     del.commitment = null;
     // His choice to come out is respected: home/TV pulls pause a while
     // so a kept promise is not immediately undone by cosiness gravity.
@@ -710,6 +739,53 @@ export function deliberationCycle(c, w, dt) {
         `I deliberated, decided, and kept my commitment: ${commitment.goal}.`, 0.7, 0.65, "caretaker");
     } catch { /* journal holds it */ }
     return del;
+  };
+  if (commitmentFulfilled(c, w, commitment)) return keepPromise();
+  // Paused, not broken: body care, the entry gate, tired eyes or a
+  // carousel that cannot be ridden yet extend the promise instead of
+  // letting it expire or forcing him through the need. A very long
+  // block is given up honestly rather than waited on forever.
+  const pausePromise = () => {
+    if (now - commitment.executeAt > 900) {
+      del.commitment = null;
+      journalPush(c, "I meant to keep my promise to my caretaker, but it stayed impossible for too long. I will explain honestly when they ask.");
+      return del;
+    }
+    commitment.expiresAt = Math.max(commitment.expiresAt, now + 60) + step;
+    return del;
+  };
+  if (commitmentPausedForBody(c, w, commitment)) return pausePromise();
+  if (commitment.state === "house" && !c.insideHouseId && !houseEntryGateOpen(c, w))
+    return pausePromise();
+  if (commitment.kind === "tv" && c.insideHouseId && !c.tv?.watching) {
+    // He promised a film: actually start one. Desire/timer are nudged
+    // so tvCycle begins watching; tired eyes/rest still win and the
+    // promise waits instead of expiring inside his own house.
+    const tv = c.tv || {};
+    const blocked = finite(tv.eyeFatigue, 0) >= 62
+      || finite(tv.watchedToday, 0) >= 240 || now < finite(tv.restUntil, -9999)
+      || finite(c.energy, 70) <= 28 || finite(c.hunger, 60) <= 32;
+    if (blocked) return pausePromise();
+    if (c.tv) {
+      c.tv.desire = Math.max(finite(c.tv.desire, 0), 0.72);
+      c.tv.timer = Math.min(finite(c.tv.timer, 0), 0);
+    }
+    applyCommitment(c, w, commitment);
+    return pausePromise(); // waiting for the film to actually start
+  }
+  if (commitment.kind === "carousel" && !c.insideHouseId) {
+    const car = w?.carousel || { x: 12.5, y: 9.5 };
+    const rideBlocked = finite(c.hunger, 60) < 55 || finite(c.energy, 70) < 48
+      || (c.feelings?.fear || 0) > 45 || finite(car.condition, 85) < 35
+      || now - finite(c.playMemory?.lastRide, -9999) < 240;
+    if (rideBlocked && Math.hypot(c.x - car.x, c.y - car.y) < 2.2)
+      return pausePromise(); // at the ride, but not rideable yet
+  }
+  if (c.insideHouseId && OUTDOOR_KINDS.includes(commitment.kind)) {
+    const out = walkOutThroughDoor(c, w, dt);
+    applyCommitment(c, w, commitment);
+    if (!out) return del; // still walking to his door
+    if (commitmentFulfilled(c, w, commitment)) return keepPromise();
   }
   if (now > commitment.expiresAt) {
     del.commitment = null;

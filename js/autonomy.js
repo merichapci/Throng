@@ -470,6 +470,12 @@ export function noteAutonomyOutcome(c, w, kind, reward, place = null) {
 
 function setDirective(c, w, directive) {
   const a = c.autonomy;
+  // Store the reachable point he is actually sent to, so at-target
+  // checks (agenda progress, anti-idle exemption) measure the real leg.
+  const point = ["sleep", "forage", "drink", "collect"].includes(directive.kind)
+    ? { x: clamp(directive.x, 0.9, 21.1), y: clamp(directive.y, 0.9, 21.1) }
+    : safePoint(directive.x, directive.y);
+  directive = { ...directive, ...point };
   const same = a.directive && a.directive.kind === directive.kind
     && Math.hypot((a.directive.x ?? 0) - directive.x, (a.directive.y ?? 0) - directive.y) < 0.6;
   a.directive = cleanDirective({ ...directive,
@@ -483,7 +489,9 @@ function issueMovement(c, w, d) {
   const busy = !["idle", "wander"].includes(c.state);
   if (busy && !(d.priority >= 90)) return false;
   if (!Number.isFinite(d.x) || !Number.isFinite(d.y)) return false;
-  let target = safePoint(d.x, d.y);
+  let target = ["forage", "drink", "collect"].includes(d.kind)
+    ? { x: clamp(d.x, 0.9, 21.1), y: clamp(d.y, 0.9, 21.1) }
+    : safePoint(d.x, d.y);
   if (d.kind === "house" && !houseEntryGateOpen(c, w)) return false;
   if (d.kind === "house") {
     const house = houseOf(c, w);
@@ -504,6 +512,39 @@ function issueMovement(c, w, d) {
   return true;
 }
 
+function dueCommitment(c, w) {
+  const com = c.deliberation?.commitment;
+  const now = finite(w?.simTime, 0);
+  return com && now >= finite(com.executeAt, Infinity)
+    && now <= finite(com.expiresAt, -Infinity) ? com : null;
+}
+function protectedGathering(c) {
+  const d = c.autonomy?.directive;
+  return d && d.kind === "collect" && finite(d.priority, 0) >= 80
+    && /^gather /.test(String(d.goal || "")) && !c.home?.materialsTrip ? d : null;
+}
+function agendaWorkDirective(c) {
+  const a = c.autonomy;
+  const d = a?.directive;
+  if (!d?.goalId) return null;
+  const goal = (a.agenda || []).find(g => g.id === d.goalId && g.status === "active");
+  if (!goal) return null;
+  return Math.hypot(finite(c.x, 0) - d.x, finite(c.y, 0) - d.y) < 1.45 ? d : null;
+}
+function rotateActiveGoal(c, w, reason) {
+  const a = c.autonomy;
+  const active = a.agenda.find(g => g.id === a.activeGoalId && g.status === "active");
+  if (!active) return false;
+  const next = a.agenda.find(g => g.status === "waiting" && g.id !== active.id);
+  if (!next) return false;
+  const now = finite(w?.simTime, 0);
+  active.status = "waiting";
+  if (a.cachedTarget?.goalId === active.id) a.cachedTarget = null;
+  next.status = "active"; a.activeGoalId = next.id;
+  a.goalSinceId = next.id; a.goalSince = now; a.lastAgendaSwitchAt = now;
+  if (reason) noteLearning(c, reason);
+  return true;
+}
 function completeGoal(c, w, goal, how) {
   const a = c.autonomy;
   goal.status = "complete"; goal.progress = 1; goal.stepIndex = (goal.steps || []).length;
@@ -549,6 +590,17 @@ function workOnProject(c, w, dt) {
   const a = c.autonomy;
   const p = a.project;
   if (!p) return false;
+  // No project progress asleep, inside, riding, eating, heading home,
+  // mid-promise, or while a body/gathering directive owns his movement.
+  if (c.state === "sleep" || c.insideHouseId || (c.carouselRideTimer || 0) > 0
+      || ["eat", "house", "play", "social"].includes(c.state)) return false;
+  if (dueCommitment(c, w) || c.home?.materialsTrip) return false;
+  try { if (tvDirective(c, w)) return false; } catch {}
+  const d = a.directive;
+  if (d && ["forage", "drink", "house", "collect", "sleep"].includes(d.kind)) return false;
+  const activeGoal = a.agenda.find(g => g.id === a.activeGoalId && g.status === "active");
+  if (activeGoal && d?.goalId === activeGoal.id
+      && !["creativity", "mastery"].includes(activeGoal.category)) return false;
   const dist = Math.hypot(finite(c.x, 0) - p.x, finite(c.y, 0) - p.y);
   if (dist > 1.35) return false;
   // Putter around the site while working — visible little movements,
@@ -767,7 +819,8 @@ function agendaDirective(c, w, depth = 0) {
       const justLeft = now - (c.home?.lastExitAt ?? -9999) < 130;
       const satiated = (c.home?.satiation || 0) > 0.55;
       const grace = now < (c.deliberation?.graceUntil ?? -9999);
-      if (house && !c.insideHouseId && (justLeft || satiated || grace)) {
+      const gateBlocked = house && !c.insideHouseId && !houseEntryGateOpen(c, w);
+      if (house && !c.insideHouseId && (justLeft || satiated || grace || gateBlocked)) {
         if (now - (a.lastAgendaSwitchAt ?? -9999) < 90)
           return { kind: "comfort", x: finite(c.x, 10), y: finite(c.y, 10), state: "wander", priority: 52,
             goal: "enjoy being out while home rests", goalId: goal.id,
@@ -813,6 +866,7 @@ function agendaDirective(c, w, depth = 0) {
           thought: "A drink now keeps thirst from becoming urgent later.", goalId: goal.id };
       }
       if (finite(c.energy, 70) < 68 && house && !c.insideHouseId
+          && houseEntryGateOpen(c, w)
           && (c.home?.satiation || 0) <= 0.55
           && finite(w?.simTime, 0) - (c.home?.lastExitAt ?? -9999) >= 130)
         return { kind: "house", x: house.x + 1.05, y: house.y + 0.55, state: "house", priority: 68,
@@ -841,6 +895,13 @@ function progressAgendaAtTarget(c, w, dtRaw) {
   if (!goal || goal.status !== "active") return;
   const inside = !!c.insideHouseId;
   const riding = (c.carouselRideTimer || 0) > 0;
+  // No agenda progress asleep; inside only comfort (awake) counts, and
+  // a due promise to go out is not also cosy-home progress.
+  if (c.state === "sleep") return;
+  if (inside && goal.category !== "comfort") return;
+  if (inside && dueCommitment(c, w)
+      && ["outside", "here", "river", "carousel"].includes(c.deliberation.commitment.kind)) return;
+  if (riding && goal.category !== "social") return;
   // Comfort is genuinely accomplished inside the house, and social
   // heart-company is genuinely accomplished riding the merry-go-round —
   // credit those where they happen, even though the movement directive
@@ -1046,6 +1107,18 @@ export function autonomyCycle(c, w, dtRaw) {
   const working = workOnProject(c, w, dt);
   progressAgendaAtTarget(c, w, dt);
   initiative(c, w);
+  if (working) {
+    // Keep the project directive (with its agenda goal) current every
+    // tick, so standing work at the site is recognised as intentional
+    // activity rather than idleness to be interrupted.
+    const goal = a.agenda.find(g => g.id === a.activeGoalId && g.status === "active");
+    if (!goal || ["creativity", "mastery"].includes(goal.category)) {
+      setDirective(c, w, { kind: "project", x: a.project.x, y: a.project.y,
+        state: "wander", priority: 66, goal: a.project.title,
+        thought: "Working on my project.",
+        ...(goal ? { goalId: goal.id } : {}) });
+    }
+  }
   if (a.timer > 0) return a;
   a.timer = 2; // planning is throttled; movement/body systems run per frame
 
@@ -1053,17 +1126,33 @@ export function autonomyCycle(c, w, dtRaw) {
     a.directive = null;
     return a;
   }
+  // Agenda rotation is metadata, done before any pre-emption returns:
+  // a goal whose home leg is gate-blocked, or that has simply had the
+  // whole day, lets another goal have its turn instead of starving it.
+  {
+    const activeGoal = a.agenda.find(g => g.id === a.activeGoalId && g.status === "active");
+    if (activeGoal) {
+      if (a.goalSinceId !== activeGoal.id) { a.goalSinceId = activeGoal.id; a.goalSince = now; }
+      else if (now - (a.goalSince || now) > 720) {
+        rotateActiveGoal(c, w, "One goal was taking the whole day, so I let another part of life have a turn.");
+      } else if (["comfort", "survival"].includes(activeGoal.category)
+          && !houseEntryGateOpen(c, w)
+          && (a.directive?.kind === "house" || activeGoal.category === "comfort")
+          && now - (a.lastAgendaSwitchAt ?? -9999) >= 45) {
+        rotateActiveGoal(c, w, "Heading home is blocked just now, so another part of life gets its turn.");
+      }
+    }
+  }
+  const promise = dueCommitment(c, w);
   const care = selfCareDirective(c, w);
-  if (care) {
+  // Body care may pause a promise; a mere evening home-pull may not
+  // steal it. Deliberation extends the promise while care happens.
+  const careAllowed = care && (!promise || care.kind !== "house" || care.priority >= 88);
+  if (careAllowed) {
     const activeGoal = a.agenda.find(g => g.id === a.activeGoalId && g.status === "active");
     if (activeGoal?.category === "survival") care.goalId = activeGoal.id;
     const d = setDirective(c, w, care);
-    // selfCareActs counts actual acts: starting a new self-care action,
-    // not every planning tick that re-issues the same directive while
-    // he is already travelling to the same berries/river/door.
     const actKey = `${d.kind}:${Math.round(d.x * 2) / 2}:${Math.round(d.y * 2) / 2}`;
-    // A new act is a genuinely new directive of a different kind, or the
-    // same kind after a real interval — not a retargeted tick.
     const isNewAct = d.startedAt >= Math.round(now) - 2
       && (a.lastSelfCareKind !== d.kind || now - (a.lastSelfCareAt || -9999) > 150);
     if (d.kind === "sleep") {
@@ -1083,47 +1172,47 @@ export function autonomyCycle(c, w, dtRaw) {
     }
     return a;
   }
-  // v160: an active home-materials trip outranks agenda/roaming/home
-  // whim (self-care above already had first say), so the intention to
-  // gather actually becomes travel, gathering and storing.
+  // A due caretaker promise is protected: no agenda/roaming/home/TV/
+  // materials replan steals it. Deliberation applies it later this tick.
+  if (promise) { a.directive = null; return a; }
+  // Resource gathering in progress is protected from replans until
+  // arrival/timeout (resourcesCycle owns completion and timeout).
+  const gathering = protectedGathering(c);
+  if (gathering) { issueMovement(c, w, gathering); return a; }
+  // Agenda work already at its target keeps its directive, so progress
+  // (and the anti-idle exemption that reads it) is not interrupted by
+  // roaming, a home whim, a film or a materials trip.
+  if (agendaWorkDirective(c)) return a;
+  // A film he feels like watching outranks a materials trip/agenda.
+  const film = tvDirective(c, w);
+  if (film && film.priority >= 64 && film.priority < 87) {
+    const d = setDirective(c, w, film);
+    issueMovement(c, w, d);
+    return a;
+  }
   const materialsTrip = homeMaterialsDirective(c, w);
   if (materialsTrip) {
     const d = setDirective(c, w, materialsTrip);
     issueMovement(c, w, d);
     return a;
   }
-  if (working) { a.directive = setDirective(c, w, { kind: "project", x: a.project.x, y: a.project.y,
-    state: "wander", priority: 66, goal: a.project.title, thought: "Working on my project." }); return a; }
-
+  if (working) {
+    const goal = a.agenda.find(g => g.id === a.activeGoalId && g.status === "active");
+    if (!goal || ["creativity", "mastery"].includes(goal.category)) return a;
+  }
   // Blocked/stale directive -> replan rather than pushing forever.
+  // (Protected gathering, agenda work and promises returned above.)
   if (a.directive && now - (a.directive.startedAt || now) > 95
       && Math.hypot(c.x - a.directive.x, c.y - a.directive.y) > 1.6) {
     a.replans++;
     noteLearning(c, `I could not reach where I planned (${a.directive.goal}), so I changed my plan.`);
     journalPush(c, "My plan was blocked, so I chose a new one. Changing plans is part of being clever.");
+    const blockedHome = a.directive.kind === "house" && !houseEntryGateOpen(c, w);
     a.directive = null;
     c.state = "idle"; c.stateTimer = 0.4;
+    if (blockedHome) rotateActiveGoal(c, w,
+      "Heading home is blocked just now, so another part of life gets its turn.");
   }
-  // Agenda goals rotate: one goal must never starve the rest of his
-  // day because its target kept being pre-empted.
-  const activeGoal = a.agenda.find(g => g.id === a.activeGoalId && g.status === "active");
-  if (activeGoal) {
-    if (a.goalSinceId !== activeGoal.id) { a.goalSinceId = activeGoal.id; a.goalSince = now; }
-    else if (now - (a.goalSince || now) > 720) {
-      activeGoal.status = "waiting";
-      const nextGoal = a.agenda.find(g => g.status === "waiting" && g.id !== activeGoal.id);
-      if (nextGoal) {
-        if (a.cachedTarget?.goalId === activeGoal.id) a.cachedTarget = null;
-        nextGoal.status = "active"; a.activeGoalId = nextGoal.id;
-        a.goalSinceId = nextGoal.id; a.goalSince = now; a.lastAgendaSwitchAt = now;
-        noteLearning(c, "One goal was taking the whole day, so I let another part of life have a turn.");
-      }
-    }
-  }
-  // A genuine whim for home, or a film he feels like watching, can
-  // outrank the agenda — that is his choice to make. Satiation and
-  // time-away gates inside those directives keep it a choice, and
-  // body needs above have already had first say.
   const roam = roamingDirective(c, w);
   if (roam) {
     const d = setDirective(c, w, roam);
@@ -1131,18 +1220,13 @@ export function autonomyCycle(c, w, dtRaw) {
     return a;
   }
   const whim = homeDirective(c, w);
-  const film = tvDirective(c, w);
-  const homeWhim = [whim, film].filter(d => d && d.priority >= 64 && d.priority < 87)
-    .sort((x, y) => y.priority - x.priority)[0];
-  if (homeWhim) {
-    const d = setDirective(c, w, homeWhim);
+  if (whim && whim.priority >= 64 && whim.priority < 87) {
+    const d = setDirective(c, w, whim);
     issueMovement(c, w, d);
     return a;
   }
   const next = agendaDirective(c, w);
   if (next) {
-    // Learned value can raise/lower an agenda act, bounded so body
-    // needs and home satiation rules above still win.
     try { next.priority = clamp(next.priority + learningActionBias(c, w, next.kind) * 0.35 + nervousActionBias(c, w, next.kind) * 0.3, 42, 86); } catch {}
     const d = setDirective(c, w, next);
     issueMovement(c, w, d);
@@ -1185,7 +1269,7 @@ export function offlineAutonomy(c, w, awaySeconds, simulatedSeconds = 0) {
   const events = [];
   for (let i = 0; i < cycles; i++) {
     const roll = Math.random();
-    if (roll < 0.3 && a.project) {
+    if (roll < 0.3 && a.project && c.state !== "sleep" && !c.insideHouseId) {
       a.project.progress = Math.min(a.project.target, a.project.progress + 1);
       events.push(`worked on my project (${a.project.title}, ${a.project.progress}/${a.project.target})`);
       if (a.project.progress >= a.project.target) { completeProject(c, w); events.push("finished a project I chose myself"); }

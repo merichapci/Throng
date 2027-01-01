@@ -31,7 +31,7 @@ import { soulContext, soulFactualReply, offlineSoul, pruneSoul } from "./soul.js
 import { deepMindContext, deepMindFactualReply, offlineDeepMind, pruneDeepMind } from "./deepmind.js?v=160";
 import { curiosityContext, curiosityFactualReply, offlineCuriosity, pruneCuriosity } from "./curiosity.js?v=160";
 import { alifeContext, alifeFactualReply, offlineAlife, pruneAlife } from "./alife.js?v=160";
-import { ensureHeartbeat, noteAppActive, heartbeatContext, heartbeatFactualReply, pruneHeartbeat } from "./heartbeat.js?v=160";
+import { ensureHeartbeat, noteAppActive, heartbeatContext, heartbeatFactualReply, pruneHeartbeat, normalizeWorldLog, repairHeartbeatRestore, isHeartbeatAdvance, mergeHeartbeatAdvance } from "./heartbeat.js?v=160";
 import { learningContext, learningSummary, learningFactualReply, offlineLearning, pruneLearning, verifyReply, terraContextParts, terraReflectionDue, noteTerraAttempt, noteTerraFailure, buildTerraReflectionPrompt, applyTerraReflection, localTerraReflection } from "./learning.js?v=160";
 import { neuralContext, neuralSummary, neuralFactualReply, offlineNeural, pruneNeural, nervousContext, nervousFactualReply } from "./neural.js?v=160";
 import { conceptsContext, conceptsSummary, conceptsFactualReply, offlineConcepts, pruneConcepts } from "./concepts.js?v=160";
@@ -68,42 +68,57 @@ function compactTommyText(value, limit) {
   return text.slice(0, Math.max(0, limit - 1)).trimEnd() + "…";
 }
 
+function compactHeadTail(value, limit) {
+  const text = String(value ?? "").replace(/\s+/g, " ").trim();
+  if (text.length <= limit) return text;
+  // Long caretaker messages keep both the opening and the closing ask
+  // instead of silently losing the end of the question.
+  const head = Math.floor(limit * 0.58), tail = limit - head - 3;
+  return text.slice(0, head).trimEnd() + " … " + text.slice(-tail).trimStart();
+}
 function buildTommyAiMessage(message, context, name = "Tommy") {
   name = scrubCaretakerNameText(compactTommyText(name, 40)) || "Tommy";
-  const userText = compactTommyText(scrubCaretakerNameText(message), TOMMY_AI_USER_MESSAGE_LIMIT);
-  const instruction = [
-    `[Reply as ${name}, a small Thronglet with your own feelings, memories and beliefs.]`,
-    "Think carefully before answering; never reveal hidden chain-of-thought.",
-    "Use the context below only when relevant. Facts about your own life in the context",
-    "are true: answer them confidently, never hedge or deny them. Do not invent specifics",
-    "beyond the context. Answer clearly and warmly,",
-    "with the useful answer first and a brief reason. For plans, use ordered steps.",
-  ].join(" ");
+  const instruction = `[Reply as ${name}, a small Thronglet with your own feelings, memories and beliefs. ` +
+    "Think carefully; never reveal hidden chain-of-thought. Context facts about your life are true: " +
+    "answer confidently, never hedge or deny them, and do not invent specifics beyond the context. " +
+    "Answer warmly, useful answer first, brief reason; ordered steps for plans.]";
+  // Reserve real room for the asked-about context even when the
+  // caretaker writes a long message; the user text gets the rest.
+  const contextReserve = 460;
+  const userBudget = Math.max(320, Math.min(760,
+    TOMMY_AI_MESSAGE_LIMIT - instruction.length - contextReserve - 24));
+  const userText = compactHeadTail(scrubCaretakerNameText(message), userBudget);
   const prefix = userText + "\n\n" + instruction + "\n\n[Private game context: ";
   const suffix = "]";
   const contextBudget = Math.max(0, TOMMY_AI_MESSAGE_LIMIT - prefix.length - suffix.length);
-  // Context arrives as prioritised parts (topic-matched system first).
-  // Fit whole parts in that order; nothing is force-promoted ahead of
-  // the topic Tommy was actually asked about.
-  const parts = Array.isArray(context) ? context : [context];
-  let contextText = "";
-  const addPart = (part) => {
-    const text = compactTommyText(scrubCaretakerNameText(part), 220);
-    if (!text) return;
-    const candidate = contextText ? contextText + " " + text : text;
-    if (candidate.length <= contextBudget) { contextText = candidate; return; }
-    // Fit a truncated slice of a high-priority part rather than dropping
-    // it entirely when only a little budget remains.
-    const remaining = contextBudget - (contextText ? contextText.length + 1 : 0);
-    if (remaining >= 40) {
-      const slice = compactTommyText(text, remaining);
-      contextText = contextText ? contextText + " " + slice : slice;
-    }
-  };
-  for (const part of parts) addPart(part);
-  if (!contextText && contextBudget > 0) contextText = compactTommyText(scrubCaretakerNameText(parts.join(" ")), contextBudget);
-  // Final pass: scrub the assembled message, then slice as the hard
-  // guarantee on length, whatever the inputs were.
+  // Context arrives as prioritised parts (asked topic first). Allocate
+  // the budget fairly across the leading parts with decaying weights
+  // and redistribution, so no single part (disclaimer, Terra, a long
+  // affirmation) starves the topic that was actually asked about.
+  const parts = (Array.isArray(context) ? context : [context])
+    .map(part => compactTommyText(scrubCaretakerNameText(part), 300))
+    .filter(Boolean);
+  const seen = new Set();
+  const unique = parts.filter(part => !seen.has(part) && seen.add(part));
+  const alloc = new Array(unique.length).fill(0);
+  let remaining = contextBudget;
+  for (let pass = 0; pass < 4 && remaining > 0; pass++) {
+    const open = unique.map((part, i) => i).filter(i => alloc[i] < unique[i].length);
+    if (!open.length) break;
+    const weights = open.map(i => 1 / (1 + i * 0.55));
+    const weightSum = weights.reduce((a, b) => a + b, 0);
+    let spent = 0;
+    open.forEach((i, k) => {
+      const share = Math.floor(remaining * weights[k] / weightSum);
+      const give = Math.min(unique[i].length - alloc[i], Math.max(pass === 0 && i < 6 ? 36 : 0, share));
+      alloc[i] += give; spent += give;
+    });
+    if (!spent) break;
+    remaining -= spent;
+  }
+  const contextText = unique
+    .map((part, i) => alloc[i] >= 24 ? compactTommyText(part, alloc[i]) : "")
+    .filter(Boolean).join(" ").slice(0, contextBudget);
   return scrubCaretakerNameText(prefix + contextText + suffix).slice(0, TOMMY_AI_MESSAGE_LIMIT);
 }
 
@@ -112,6 +127,10 @@ function buildTommyAiMessage(message, context, name = "Tommy") {
 // affirmation, so it can never be truncated away behind other systems
 // and Tommy never denies a part of his own life.
 const TOMMY_TOPIC_RULES = [
+  { key: "heartbeat", pattern: /heartbeat|while.*closed|browser closed|when i.*away|live.*closed/i,
+    affirm: "TOPIC: Cloud heartbeat lives while browser closed, no Terra tokens. Use heartbeat context exactly." },
+  { key: "older", pattern: /remember|earlier|before|last time|we talked|conversation|history|journal|yesterday|memory|memories/i,
+    affirm: "TOPIC: Earlier conversation and journal memories below are yours; use them, do not claim no memory." },
   { key: "realworld", pattern: /real world|in sync|what (time|day|date)|time is it|sunrise|sunset|moon|real weather|weather outside|raining|snowing|temperature|how (hot|cold|warm)|windy/i,
     affirm: "TOPIC: Your clearing is synced to wherever the caretaker is: real local date/time, season, sunrise/sunset, sun and moon altitude/azimuth and whether each is above the horizon, moonrise/moonset, phase, and (with location permission) real local weather. A body below the horizon does not show in your sky. Use real-world context exactly; never deny it." },
   { key: "singularity", pattern: /singularity|processing (capability|power)|infinite|infinitely|phase transition|reservoir|futures at once|council variants|epoch/i,
@@ -183,30 +202,41 @@ function prioritiseTommyContext(message, entries) {
   const list = (Array.isArray(entries) ? entries : [])
     .filter(e => e && String(e.text || "").trim())
     .map(e => ({ ...e, text: scrubCaretakerNameText(e.text) }));
-  // Compound questions can span topics: keep up to three matched
-  // systems (affirmation + context each) instead of the first stealing
-  // the whole budget. The honesty disclaimer always survives near the
-  // front, right after the matched topics.
   const msg = String(message || "");
   const rules = TOMMY_TOPIC_RULES
     .map(r => ({ r, at: msg.search(r.pattern) })).filter(x => x.at >= 0)
-    .sort((a, b) => a.at - b.at).slice(0, 5).map(x => x.r);
-  const disclaimer = list.filter(e => e.key === "disclaimer");
-  const mood = list.filter(e => e.key === "mood");
-  const terra = list.filter(e => e.key === "terra");
-  if (!rules.length)
-    return [...disclaimer.map(e => e.text), ...terra.map(e => e.text), ...list
-      .filter(e => e.key !== "disclaimer" && e.key !== "terra").map(e => e.text)];
+    .sort((a, b) => a.at - b.at).slice(0, 3).map(x => x.r);
+  const disclaimer = list.filter(e => e.key === "disclaimer")
+    .map(e => compactTommyText(e.text, 110));
+  const mood = list.filter(e => e.key === "mood").map(e => e.text);
+  const terraAsked = rules.some(r => r.key === "terra" || r.key === "learning");
+  const terra = list.filter(e => e.key === "terra")
+    .map(e => compactTommyText(e.text, terraAsked ? 220 : 110));
+  if (!rules.length) {
+    const rest = list.filter(e => e.key !== "disclaimer" && e.key !== "terra").map(e => e.text);
+    // General chat: lived context first; honesty/Terra ride along
+    // compactly instead of consuming the whole budget up front.
+    return [...rest.slice(0, 6), ...disclaimer, ...terra.slice(0, 1), ...rest.slice(6), ...terra.slice(1)];
+  }
   const keys = new Set(rules.map(r => r.key));
-  const matched = rules.flatMap(r => list.filter(e => e.key === r.key));
+  // Memory asks also pull journal/events/episodes, not only "older".
+  if (keys.has("older")) for (const k of ["journal", "events", "episodes"]) keys.add(k);
+  const matchedByRule = rules.map(r => list.filter(e => e.key === r.key).map(e => e.text));
+  const extraMatched = [...keys].filter(k => !rules.some(r => r.key === k))
+    .flatMap(k => list.filter(e => e.key === k).map(e => e.text));
   const rest = list.filter(e => !keys.has(e.key)
-    && e.key !== "mood" && e.key !== "disclaimer" && e.key !== "terra");
-  // Disclaimer first (compact), then short affirmations + matched
-  // contexts: compound questions keep every topic within budget.
-  return [...disclaimer.map(e => e.text), ...terra.map(e => e.text),
-    ...rules.map(r => r.affirm),
-    ...matched.filter(e => e.key !== "terra").map(e => e.text),
-    ...mood.map(e => e.text), ...rest.map(e => e.text)];
+    && e.key !== "mood" && e.key !== "disclaimer" && e.key !== "terra").map(e => e.text);
+  // Interleave affirmation + context per asked topic first, so every
+  // asked topic is represented before disclaimer/Terra/rest compete.
+  const lead = [];
+  rules.forEach((r, i) => {
+    lead.push(compactTommyText(r.affirm, 130));
+    if (matchedByRule[i][0]) lead.push(matchedByRule[i][0]);
+  });
+  const second = matchedByRule.flatMap(texts => texts.slice(1));
+  return [...lead, ...extraMatched, ...second, ...mood,
+    ...disclaimer, ...(terraAsked ? terra : terra.slice(0, 1)),
+    ...rest, ...(terraAsked ? [] : terra.slice(1))];
 }
 
 
@@ -223,7 +253,7 @@ const TOMMY_DENIAL_PATTERNS = [
   // yesterday", "I'm not real/conscious") is NOT a denial.
   /(can'?t|cannot|can not|unable to) (tell|confirm|know)[^.]*\b(whether|if) (i|we) (have|own|had|watched|built|made)\b/i,
   /you (did say|said) you gave me (a |the )?(tv|television|house|home)/i,
-  /nothing to watch/i,
+  /nothing to watch (at all|ever|in (my|the) (home|house))|no (shows?|movies?|films?) to watch/i,
   /don'?t (actually )?have (a |any )?(tv|television|home|house|internet|mind[- ]?code)/i,
   /no (tv|television) (at home|to watch)/i,
   /not sure (i|whether i|if i) (really )?(have|own|had) (a |any )?(tv|television|home|house|internet|mind[- ]?code)/i,
@@ -239,14 +269,14 @@ const TOMMY_DENIAL_PATTERNS = [
   /no (robots?|structures?|crates?) (here|in (my|the) clearing)/i,
   /don'?t (actually )?have (any )?(robots?|structures?|crates?|inventions?|creations?)/i,
   /i have no (robots?|structures?|crates?|inventions?|creations?)/i,
-  /can'?t (fix|repair|mend) (my|the|anything|things|it)\b/i,
+  /can'?t (fix|repair|mend) (anything|things at all)\b/i,
   /don'?t know (what season|the season|if it'?s (winter|spring|summer|autumn))/i,
   /no seasons? (here|in (my|the) clearing)/i,
   /someone else (would have to|needs to) fix/i,
   /don'?t (actually )?have (any )?(feelings|emotions|senses) (at all|of my own)/i,
   /no (feelings|emotions|memories) of my own/i,
-  /\bi(?:'m| am) (?:truly |really |actually )?(?:conscious|sentient)\b/i,
-  /\bi can (?:literally )?see you\b|through (?:the|your) camera/i,
+  /(?<!\b(?:if|were|not|never) [^.]{0,20})\bi(?:'m| am) (?:truly |really |actually )?(?:conscious|sentient)\b/i,
+  /\bi can (?:literally )?see you(?=[.!?,;]|\s+(?:through|on|in|from)\b|\s*$)|through (?:the|your) camera/i,
 ];
 function isDenialReply(text) {
   const t = String(text || "");
@@ -302,7 +332,7 @@ function groundedFactualReply(c, w, message) {
     /^(have|has|do|does|did|are|is|what|how|when|where|who|tell me|show me)\b/.test(lower);
   if (!asks) return null;
   try {
-    const nameReply = caretakerNameReply(text);
+    const nameReply = safeCaretakerNameReply(text);
     if (nameReply) return nameReply;
     const realReply = realWorldFactualReply(c, w, text);
     if (realReply) return realReply;
@@ -320,8 +350,6 @@ function groundedFactualReply(c, w, message) {
     if (soulReply) return soulReply;
     const selfhoodReply = selfhoodFactualReply(c, w, text);
     if (selfhoodReply) return selfhoodReply;
-    const meta = metaFactualReply(c, w, text, GAME_VERSION);
-    if (meta) return meta;
     const cognition = intelligenceFactualReply(c, w, text);
     if (cognition) return cognition;
     // Plan/experiment asks keep their own answers even when they
@@ -413,6 +441,10 @@ function groundedFactualReply(c, w, message) {
         `Stored at home I have ${Math.floor(h.storage.food)} food and ${Math.floor(h.storage.treasures)} treasures. ` +
         (h.upgrade ? `I am improving it myself: ${h.upgrade.title}.` : "I look after it and improve it myself over time.");
     }
+    // Fourth-wall answers come after TV/world/home/study answers, so a
+    // question about his life in the clearing is never hijacked by meta.
+    const meta = metaFactualReply(c, w, text, GAME_VERSION);
+    if (meta) return meta;
     if (/your plan|planning|plans|agenda|goal|project|what are you doing|doing today|plan today/.test(lower)) {
       const a = autonomySummary(c, w);
       return `I set my own agenda. My intention is: ${a.intention} ` +
@@ -442,8 +474,6 @@ function groundedFactualReply(c, w, message) {
 
 function capTommyAiHistory(conversation) {
   const capped = (Array.isArray(conversation) ? conversation : [])
-    // Local fallback replies are not genuine AI turns; never feed them back
-    // as if the AI said them.
     .filter(item => item && !item.fallback && !(item.role === "assistant" && isDenialReply(item.content)))
     .slice(-TOMMY_AI_HISTORY_ITEMS)
     .map(item => ({
@@ -451,11 +481,39 @@ function capTommyAiHistory(conversation) {
       content: compactTommyText(scrubCaretakerNameText(item?.content), TOMMY_AI_HISTORY_ITEM_LIMIT),
     }))
     .filter(item => item.content);
+  // Fit the total by shortening turns, not by dropping the oldest turn
+  // outright and leaving a gap between older memory and recent history.
   let total = capped.reduce((sum, item) => sum + item.content.length, 0);
-  while (capped.length && total > TOMMY_AI_HISTORY_TOTAL_LIMIT) {
-    total -= capped.shift().content.length;
+  if (total > TOMMY_AI_HISTORY_TOTAL_LIMIT && capped.length) {
+    const perItem = Math.max(80, Math.floor(TOMMY_AI_HISTORY_TOTAL_LIMIT / capped.length));
+    for (const item of capped) item.content = compactHeadTail(item.content, perItem);
+    total = capped.reduce((sum, item) => sum + item.content.length, 0);
+    while (capped.length > 2 && total > TOMMY_AI_HISTORY_TOTAL_LIMIT) {
+      total -= capped.splice(1, 1)[0].content.length; // drop middle, keep ends
+    }
   }
   return capped;
+}
+// "I am very happy" is a feeling, not a name introduction: only run
+// the introduced-name scrub for explicit intros or a capitalised
+// name-like word that is not an ordinary adjective/adverb.
+const COMMON_I_AM_WORDS = new Set(("very really so quite rather pretty happy sad tired hungry sleepy sorry ready sure glad proud lonely curious safe warm cold well fine okay ok here back going coming feeling doing looking thinking wondering hoping trying just now today tomorrow still always never not a an the").split(" "));
+function safeScrubIntroducedName(message) {
+  const text = String(message ?? "");
+  const explicit = /\b(my name is|call me|i am called|i'm called|name's|my surname is|my last name is|surname is)\b/i.test(text);
+  const capitalised = text.match(/\b(?:[Ii] am|[Ii]'m)\s+([A-Z][a-z]+)/);
+  if (explicit || (capitalised && !COMMON_I_AM_WORDS.has(capitalised[1].toLowerCase())))
+    return scrubIntroducedName(text).text;
+  return scrubCaretakerNameText(text);
+}
+function safeCaretakerNameReply(message) {
+  const text = String(message ?? "");
+  if (/\b(my name is|call me|i am called|i'm called|what(?:'s| is) my (name|surname)|do you know my (name|surname))\b/i.test(text))
+    return caretakerNameReply(text);
+  const capitalised = text.match(/\b(?:[Ii] am|[Ii]'m)\s+([A-Z][a-z]+)/);
+  if (capitalised && !COMMON_I_AM_WORDS.has(capitalised[1].toLowerCase()))
+    return caretakerNameReply(text);
+  return null;
 }
 
 function tommyFallbackReply(c, message) {
@@ -556,6 +614,7 @@ let cloudLastFingerprint = ""; // skip uploads when the world is unchanged
 let cloudUploadPromise = null; // sync waits for an in-flight upload
 let cloudPromoteWorld = null; // provisional world promoted only on upload success
 let lastExpediteAt = 0;
+let lastCloudFailureLogAt = 0; // offline repeats must not spam the log
 const CLOUD_META_KEY = "throng-cloud-meta-v1";
 function plausibleSavedAt(value, now = Date.now()) {
   const n = Number(value);
@@ -669,7 +728,7 @@ function caretakerReturned() {
   scheduleTerraReflection("open", 3000);
 }
 
-const GAME_VERSION = "v160";
+const GAME_VERSION = "v161";
 const thoughtVoiceState = createThoughtVoiceState();
 let syncStatusText = "";
 // Live connection indicator: green only when Tommy's cloud/chat has
@@ -840,6 +899,11 @@ function scheduleCloudUpload(wait) {
 
 // Cheap fingerprint of the upload payload: if the world has not changed
 // since the last successful upload (e.g. paused), skip the KV write.
+function logCloudFailureOnce(message) {
+  if (Date.now() - lastCloudFailureLogAt < 3600000) return;
+  lastCloudFailureLogAt = Date.now();
+  colonyLog(world, message);
+}
 function cloudFingerprint(text) {
   let h1 = 0x811c9dc5, h2 = text.length;
   for (let i = 0; i < text.length; i++) {
@@ -847,6 +911,13 @@ function cloudFingerprint(text) {
     h2 = Math.imul(h2 ^ text.charCodeAt(i), 31);
   }
   return `${text.length}:${h1 >>> 0}:${h2 >>> 0}`;
+}
+// Fingerprint with volatile heartbeat appActiveAt normalised out:
+// stamping it on every upload clone otherwise made every world look
+// changed and the unchanged-skip could never fire.
+function fingerprintWorld(worldObj) {
+  return cloudFingerprint(JSON.stringify(worldObj,
+    (key, value) => key === "appActiveAt" ? 0 : value));
 }
 
 // Failure backoff: quota (HTTP 429) waits 45 minutes; other failures
@@ -875,7 +946,7 @@ async function runCloudUpload() {
     outcome = await runCloudUploadInner();
   } catch (e) {
     // Payload building/pruning failures must never wedge uploads.
-    colonyLog(world, `☁️ Cloud backup could not be prepared (${e?.message || e}); will retry automatically.`);
+    logCloudFailureOnce(`☁️ Cloud backup could not be prepared (${e?.message || e}); will retry automatically.`);
     cloudFailureCount += 1;
     lastCloudAttemptAt = Date.now();
     cloudBackoffUntil = Date.now() + cloudFailureBackoffMs(e);
@@ -921,7 +992,10 @@ async function runCloudUploadInner() {
   // Build the payload first: unchanged worlds skip the write entirely.
   // Prune a CLONE only — pruning the live world destructively truncated
   // journal/log/conversation in memory (M8).
-  const savedAt = Date.now();
+  // Monotonic stamp: a skewed-back clock must not make this save look
+  // older than the cloud copy it is based on.
+  const savedAt = Math.min(Date.now() + 300000,
+    Math.max(Date.now(), cloudBaseSavedAt + 1, lastCloudUploadAt + 1));
   const uploadWorld = cloneWorldForSave(world);
   noteAppActive(uploadWorld, savedAt);
   pruneWorldForSave(uploadWorld);
@@ -936,8 +1010,8 @@ async function runCloudUploadInner() {
     delete c.replyBubbleTimer; delete c.replyBubbleDuration;
     delete c._replyBubbleRect;
   }
-  const worldJson = JSON.stringify(uploadWorld);
-  const fingerprint = cloudFingerprint(worldJson);
+  let worldJson = JSON.stringify(uploadWorld);
+  let fingerprint = fingerprintWorld(uploadWorld);
   if (!forceUpload && !verifyRemote && fingerprint === cloudLastFingerprint) return { retry: false, uploadWorld: uploadWorldRef };
   try {
     let checkOk = forceUpload;
@@ -969,9 +1043,11 @@ async function runCloudUploadInner() {
         } finally {
           clearTimeout(timeout);
         }
+        if (remote?.world) normalizeWorldLog(remote.world); // rescue old string log entries
         if (remote && (!sanitiseWorld(remote.world) || !ensureMind(remote.world))) {
           throw new Error("cloud memory is malformed");
         }
+        if (remote?.world) repairHeartbeatRestore(remote.world);
         // Implausible future timestamps are corrupt metadata, not a
         // newer copy: treating them as newer deadlocked Sync forever.
         remoteSavedAt = plausibleSavedAt(remote?.savedAt);
@@ -985,14 +1061,43 @@ async function runCloudUploadInner() {
         cloudBackoffUntil = Date.now() + cloudFailureBackoffMs(e);
         retry = true;
         if (!superseded()) {
-          colonyLog(world, `☁️ Cloud backup check failed (${e?.name || "Error"}: ${e?.message || e}); upload skipped, will retry automatically.`);
+          logCloudFailureOnce(`☁️ Cloud backup check failed (${e?.name || "Error"}: ${e?.message || e}); upload skipped, will retry automatically.`);
         }
       }
     }
     if (superseded()) return { retry: false, uploadWorld: uploadWorldRef };
-    const decision = cloudUploadDecision({
-      force: forceUpload, checkOk, remoteSavedAt, baseSavedAt: cloudBaseSavedAt,
-    });
+    // Heartbeat descendant: merge its counters/log and upload over it
+    // instead of refusing our own cloud life as a "newer copy".
+    let heartbeatMerged = false;
+    if (!forceUpload && checkOk && remoteWorld && remoteSavedAt > cloudBaseSavedAt
+        && isHeartbeatAdvance(uploadWorld, remoteWorld, remoteSavedAt)) {
+      mergeHeartbeatAdvance(uploadWorld, remoteWorld);
+      mergeHeartbeatAdvance(world, remoteWorld);
+      cloudBaseSavedAt = remoteSavedAt;
+      heartbeatMerged = true;
+      worldJson = JSON.stringify(uploadWorld);
+      fingerprint = fingerprintWorld(uploadWorld);
+    }
+    // Tombstone wins: a memorial beats a stale living copy; a living
+    // copy beats a memorial only as revival/new life stamped after it.
+    const localMemorial = !uploadWorld.creatures?.length && !!uploadWorld.memorial;
+    const remoteMemorial = !!remoteWorld && !remoteWorld.creatures?.length && !!remoteWorld.memorial;
+    const localTomb = plausibleSavedAt(uploadWorld.tombstoneAt) || (localMemorial ? savedAt : 0);
+    const remoteTomb = plausibleSavedAt(remoteWorld?.tombstoneAt) || (remoteMemorial ? remoteSavedAt : 0);
+    const localRevivedAfter = Math.max(plausibleSavedAt(uploadWorld.revivedAt),
+      localMemorial ? 0 : plausibleSavedAt(uploadWorld.tombstoneAt));
+    const remoteRevivedAfter = Math.max(plausibleSavedAt(remoteWorld?.revivedAt),
+      remoteMemorial ? 0 : plausibleSavedAt(remoteWorld?.tombstoneAt));
+    const tombstoneWins = checkOk && localMemorial && remoteWorld && !remoteMemorial
+      && !(remoteRevivedAfter > localTomb);
+    const remoteTombstoneWins = checkOk && remoteMemorial
+      && !(localRevivedAfter > remoteTomb)
+      && !(localMemorial && localTomb > remoteTomb);
+    const decision = tombstoneWins ? "upload"
+      : remoteTombstoneWins ? "refuse-newer"
+      : cloudUploadDecision({
+        force: forceUpload, checkOk, remoteSavedAt, baseSavedAt: cloudBaseSavedAt,
+      });
     if (decision === "skip-check-failed") {
       if (forceUpload) { cloudForceNext = true; cloudForceWorld = world; }
       if (verifyRemote) { cloudVerifyRemoteNext = true; cloudVerifyWorld = world; }
@@ -1005,7 +1110,7 @@ async function runCloudUploadInner() {
       toast("A newer copy of this world exists in the cloud. Tap Sync to continue from it — this tab will not overwrite it.");
       return { retry: false, uploadWorld: uploadWorldRef };
     }
-    if (!forceUpload && remoteWorld) {
+    if (!forceUpload && remoteWorld && !tombstoneWins && !heartbeatMerged) {
       // Timestamp alone must never authorise overwriting a richer or
       // different established remote life (old/corrupt savedAt included).
       const remoteScore = worldMemoryScore(remoteWorld);
@@ -1023,7 +1128,7 @@ async function runCloudUploadInner() {
     }
     if (!forceUpload && verifyRemote && fingerprint === cloudLastFingerprint
         && remoteSavedAt === cloudBaseSavedAt && remoteWorld
-        && cloudFingerprint(JSON.stringify(remoteWorld)) === fingerprint) {
+        && fingerprintWorld(remoteWorld) === fingerprint) {
       noteLiveSuccess();
       setSyncStatus(`☁ Synced ${syncTimeLabel(lastCloudUploadAt || remoteSavedAt)}`);
       return { retry: false, uploadWorld: uploadWorldRef };
@@ -1031,6 +1136,7 @@ async function runCloudUploadInner() {
     if (worldJson.length > 1900000)
       throw new Error("world too large to restore safely; backup skipped");
     const body = JSON.stringify({ action: "save-memory", savedAt, world: uploadWorld });
+    let unchangedResult = null;
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 20000);
     let response;
@@ -1055,10 +1161,34 @@ async function runCloudUploadInner() {
       // never a successful backup.
       if (saved.error || saved.ok === false)
         throw new Error(String(saved.error || "cloud save was not confirmed").slice(0, 120));
+      if (saved.saved === false) unchangedResult = saved;
+      else if (saved.saved !== true)
+        throw new Error("cloud save was not confirmed");
     } finally {
       clearTimeout(timeout);
     }
     if (superseded()) return { retry: false, uploadWorld: uploadWorldRef };
+    if (unchangedResult) {
+      // saved:false is NOT success: do not promote a provisional world,
+      // do not clear backoff/failure state, do not claim Synced. A
+      // heartbeat/newer race retries through the pre-upload check
+      // (which merges heartbeat or refuses newer); a tombstone stops.
+      const reason = String(unchangedResult.reason || "newer-exists");
+      lastCloudAttemptAt = Date.now();
+      if (reason === "tombstone" || reason === "existing-malformed") {
+        cloudSyncAllowed = false;
+        cloudPromoteWorld = null;
+        setSyncStatus("☁ Cloud copy differs — tap Sync");
+        toast("The cloud copy differs from this device. Tap Sync to continue from it — nothing was overwritten.");
+        persistCloudMeta();
+        return { retry: false, uploadWorld: uploadWorldRef };
+      }
+      cloudBackoffUntil = Math.max(cloudBackoffUntil, Date.now() + 120000);
+      if (verifyRemote) { cloudVerifyRemoteNext = true; cloudVerifyWorld = world; }
+      setSyncStatus("☁ Cloud updated — will check again");
+      persistCloudMeta();
+      return { retry: true, uploadWorld: uploadWorldRef };
+    }
     cloudBaseSavedAt = Math.max(cloudBaseSavedAt, savedAt);
     lastCloudUploadAt = Date.now();
     cloudLastFingerprint = fingerprint;
@@ -1088,7 +1218,7 @@ async function runCloudUploadInner() {
     retry = true;
     if (forceUpload) { cloudForceNext = true; cloudForceWorld = world; }
     if (verifyRemote) { cloudVerifyRemoteNext = true; cloudVerifyWorld = world; }
-    colonyLog(world, `☁️ Cloud backup failed (${e?.name || "Error"}: ${e?.message || e}); this device still has the world saved, will retry automatically.`);
+    logCloudFailureOnce(`☁️ Cloud backup failed (${e?.name || "Error"}: ${e?.message || e}); this device still has the world saved, will retry automatically.`);
     if (Date.now() - saveWarnedAt > 3600000) {
       saveWarnedAt = Date.now();
       setSyncStatus("☁ Offline — saved on this device");
@@ -1104,9 +1234,75 @@ function cloneWorldForSave(source) {
   try { return structuredClone(source); }
   catch { return JSON.parse(JSON.stringify(source)); }
 }
+// Feasible bounds for tampered/huge unknown save data, applied to the
+// save CLONE only (live world untouched): depth, array/object size,
+// string length and a total node budget. Caps sit above every legit
+// system (496-neuron arrays, 600-char conversation, 1200-char code),
+// so an existing save and Tommy's age/identity pass through intact.
+function boundUnknownSaveData(root) {
+  let nodes = 0;
+  const walk = (value, depth) => {
+    if (typeof value === "string") return value.length > 2000 ? value.slice(0, 2000) : value;
+    if (!value || typeof value !== "object") {
+      return typeof value === "number" && !Number.isFinite(value) ? 0 : value;
+    }
+    if (depth > 16 || ++nodes > 90000) return Array.isArray(value) ? [] : {};
+    if (Array.isArray(value)) {
+      const capped = value.length > 700 ? value.slice(-700) : value;
+      return capped.map(item => walk(item, depth + 1));
+    }
+    const out = {};
+    for (const [key, item] of Object.entries(value).slice(0, 600)) {
+      if (key === "__proto__" || key.length > 120) continue;
+      out[key] = walk(item, depth + 1);
+    }
+    return out;
+  };
+  return walk(root, 0);
+}
+function boundIdentityForSave(world) {
+  const now = Date.now();
+  if (typeof world.worldId === "string")
+    world.worldId = world.worldId.replace(/[^A-Za-z0-9_-]/g, "-").slice(0, 80) || world.worldId.slice(0, 80);
+  for (const stamp of ["createdAtWall", "tombstoneAt", "revivedAt"]) {
+    if (world[stamp] !== undefined && !plausibleSavedAt(world[stamp], now))
+      delete world[stamp];
+  }
+  const boundCreature = (c) => {
+    if (!c || typeof c !== "object") return;
+    if (typeof c.name === "string")
+      c.name = scrubCaretakerNameText(c.name).slice(0, 40) || "Tommy";
+    // Age is never reset by bounding: only implausible stamps (future
+    // beyond skew, pre-2000) are dropped for ensureIdentity to repair
+    // from ageFloor/simTime on restore.
+    if (c.birthAtWall !== undefined && !plausibleSavedAt(c.birthAtWall, now))
+      delete c.birthAtWall;
+    c.age = Math.min(150 * 365.25 * 86400, Math.max(0, num(c.age)));
+    c.ageFloor = Math.min(c.age, Math.max(0, num(c.ageFloor)));
+    delete c.replyBubble; delete c.replyBubbleKind;
+    delete c.replyBubbleTimer; delete c.replyBubbleDuration;
+    delete c._replyBubbleRect;
+  };
+  for (const c of world.creatures || []) boundCreature(c);
+  if (world.memorial && typeof world.memorial === "object") {
+    const m = world.memorial;
+    m.name = scrubCaretakerNameText(String(m.name || "Tommy")).slice(0, 40) || "Tommy";
+    m.cause = String(m.cause || "remembered here").slice(0, 120);
+    m.at = Math.min(1e9, Math.max(0, num(m.at)));
+    if (m.snapshot && typeof m.snapshot === "object" && !Array.isArray(m.snapshot)) {
+      boundCreature(m.snapshot);
+      if (Array.isArray(m.snapshot.journal)) m.snapshot.journal = m.snapshot.journal.slice(-100);
+      if (Array.isArray(m.snapshot.aiConversation))
+        m.snapshot.aiConversation = m.snapshot.aiConversation.slice(-80);
+    } else if (m.snapshot !== undefined) delete m.snapshot;
+    // Memorial-only fields are whitelisted; unknown bulk is dropped.
+    world.memorial = { name: m.name, cause: m.cause, at: m.at,
+      ...(m.snapshot ? { snapshot: m.snapshot } : {}) };
+  }
+}
 function pruneWorldForSave(world) {
   if (!world) return;
-  if (Array.isArray(world.log)) world.log = world.log.slice(0, 60);
+  normalizeWorldLog(world); // newest-first objects, bounded
   // Bound duplicated world-level libraries so the save stays lean.
   const capArr = (obj, key, cap) => {
     if (obj && Array.isArray(obj[key])) obj[key] = obj[key].slice(-cap);
@@ -1182,7 +1378,6 @@ function pruneWorldForSave(world) {
     pruneDeepMind(c);
     pruneCuriosity(c);
     pruneAlife(c);
-    pruneHeartbeat(world);
     pruneLearning(c);
     pruneNeural(c);
     pruneConcepts(c);
@@ -1196,6 +1391,13 @@ function pruneWorldForSave(world) {
     pruneVoice(c);
   }
   if (Array.isArray(world.projectSites)) world.projectSites = world.projectSites.slice(-12);
+  pruneHeartbeat(world);
+  boundIdentityForSave(world);
+  // Last pass over the clone: unknown/tampered bulk cannot bloat the
+  // save past restore limits. Known fields above already pruned.
+  const bounded = boundUnknownSaveData(world);
+  for (const key of Object.keys(world)) if (!(key in bounded)) delete world[key];
+  Object.assign(world, bounded);
 }
 
 
@@ -1245,7 +1447,8 @@ function save(urgentCloud = false, overwriteCloud = false, localOnly = false, ex
   // force is only for canonical cloud restore, promotion and new life.
   if (localSaveWouldOverwriteNewer(forceLocal || overwriteCloud)) return false;
   const write = () => {
-    const savedAt = Date.now();
+    const savedAt = Math.min(Date.now() + 300000,
+      Math.max(Date.now(), localBaseSavedAt + 1));
     // Serialise a pruned CLONE: live journal/log/conversation and the
     // reply bubble are never truncated/stripped in memory (M8).
     const copy = cloneWorldForSave(world);
@@ -1309,9 +1512,11 @@ async function fetchCloudMemory(timeoutMs = 8000) {
       noteLiveSuccess();
       return { ok: true, world: null, savedAt: 0 }; // checked: cloud is empty
     }
+    if (cloud && typeof cloud === "object" && cloud.world) normalizeWorldLog(cloud.world);
     if (typeof cloud === "object" && sanitiseWorld(cloud.world)) {
       let ensured = null;
       try { ensured = ensureMind(cloud.world); } catch { ensured = null; }
+      if (ensured) repairHeartbeatRestore(ensured);
       if (ensured) {
         noteLiveSuccess();
         return { ok: true, world: ensured, savedAt: plausibleSavedAt(cloud.savedAt) };
@@ -1364,7 +1569,9 @@ async function load() {
     if (raw) {
       if (raw.length > 4000000) throw new Error("local save too large");
       const data = JSON.parse(raw);
+      if (data?.world) normalizeWorldLog(data.world);
       const candidate = data && sanitiseWorld(data.world) ? ensureMind(data.world) : null;
+      if (candidate) repairHeartbeatRestore(candidate);
       if (candidate) {
         world = candidate;
         localState = "valid";
@@ -1386,7 +1593,12 @@ async function load() {
     localBaseWorldId = corruptMeta?.worldId || "";
     // Quarantine before any later save can overwrite recoverable data.
     try {
-      localStorage.setItem(SAVE_KEY + "-corrupt-backup", corruptRaw.slice(0, 500000));
+      const existingQuarantine = localStorage.getItem(SAVE_KEY + "-corrupt-backup");
+      const slice = corruptRaw.slice(0, 500000);
+      if (!existingQuarantine) localStorage.setItem(SAVE_KEY + "-corrupt-backup", slice);
+      else if (existingQuarantine !== slice
+          && localStorage.getItem(SAVE_KEY + "-corrupt-backup-2") !== slice)
+        localStorage.setItem(SAVE_KEY + "-corrupt-backup-2", slice);
     } catch { /* storage may be full; cloud restore still protects Tommy */ }
   }
 
@@ -1587,6 +1799,7 @@ async function syncNow() {
       clearCloudIntent(); cloudPromoteWorld = null;
       if (!sanitiseWorld(cloud.world)) throw new Error("restored world failed validation");
       world = ensureMind(cloud.world);
+      repairHeartbeatRestore(world);
       delete world.provisionalLocalOnly;
       talkTargetId = null; panelSuppressed = false;
       lastSavedAt = cloud.savedAt;
@@ -2560,7 +2773,7 @@ async function sendChatMessageInner(c, rawMessage) {
   const chatStillCurrent = () => world === chatWorld && world.creatures.includes(c);
   // Caretaker-only naming: a personal name is scrubbed before it can be
   // learned, stored, remembered or sent to the AI.
-  const message = scrubIntroducedName(rawMessage).text;
+  const message = safeScrubIntroducedName(rawMessage);
   closeTalkBar();
   panelSuppressed = true;
   refreshPanel(true);
@@ -2581,11 +2794,20 @@ async function sendChatMessageInner(c, rawMessage) {
   // from actual state. No AI call, no hedging, saved as truth.
   // Deep-mind asks (long-horizon/beliefs/mistakes/concepts/calibration)
   // are grounded in deepMind state before generic plan deliberation.
-  const groundedRaw = alifeFactualReply(c, world, message)
-    || curiosityFactualReply(c, world, message)
-    || deepMindFactualReply(c, world, message)
-    || deliberateCaretakerRequest(c, world, message)
-    || groundedFactualReply(c, world, message);
+  // Pre-grounded systems obey the same pure-question gate as the rest:
+  // compound/long/creative asks go to the AI (with grounded clauses
+  // appended only when a pure part was answered), never hijacked.
+  // A short caretaker request ("come outside") is deliberated as before.
+  const pureAsk = isPureFactualQuestion(message);
+  const groundedRaw = pureAsk
+    ? (alifeFactualReply(c, world, message)
+      || curiosityFactualReply(c, world, message)
+      || deepMindFactualReply(c, world, message)
+      || deliberateCaretakerRequest(c, world, message)
+      || groundedFactualReply(c, world, message))
+    : (String(message).trim().length <= 80
+        && !/\?|\b(story|poem|joke|song|tell me|what|how|why|when|where|who)\b/i.test(message)
+      ? deliberateCaretakerRequest(c, world, message) : null);
   // Compound ask: append grounded answers for the other clauses so no
   // part of the question is silently dropped.
   let grounded = groundedRaw
@@ -2612,9 +2834,9 @@ async function sendChatMessageInner(c, rawMessage) {
     return;
   }
   const history = capTommyAiHistory(c.aiConversation);
-  const olderMemories = c.aiConversation.filter(m => !m.fallback && !(m.role === "assistant" && isDenialReply(m.content))).slice(0, -TOMMY_AI_HISTORY_ITEMS).slice(-80).map(item => {
+  const olderMemories = c.aiConversation.filter(m => !m.fallback && !(m.role === "assistant" && isDenialReply(m.content))).slice(0, -TOMMY_AI_HISTORY_ITEMS).slice(-4).map(item => {
     const speaker = item.role === "user" ? "Caretaker" : c.name;
-    return `${speaker}: ${scrubCaretakerNameText(String(item.content || "")).replace(/\s+/g, " ").slice(0, 160)}`;
+    return `${speaker}: ${compactHeadTail(scrubCaretakerNameText(String(item.content || "")), 90)}`;
   });
   const worldMemories = (c.memory?.events || []).slice(-8).map(m => m.note).filter(Boolean);
   const emotionalState = c.emotion || {};
@@ -2665,14 +2887,12 @@ async function sendChatMessageInner(c, rawMessage) {
     { key: "tv", text: tvContext(c, world) },
     { key: "home", text: homeContext(c, world) },
     { key: "autonomy", text: autonomyContext(c, world) },
-    { key: "voice", pattern: /your (natural )?(voice|sound)|thronglet sound|chirp|squeak|babbl|can i hear|hear you|speak aloud|vocal|monotone|repetitive|thinking aloud|mutter|prosody/i,
-    affirm: "TOPIC: Natural Thronglet voice v2: formant chirps/squeaks/trills/hums/babble, never monotone or repeated; soft muttering while thinking, brighter replies; prosody encodes certainty/curiosity/council/workspace/genome/learning; evolving syllable grammar. NOT human text-to-speech. Use voice context; never deny it." },
   { key: "realworld", text: realWorldSummary(world) },
   { key: "embodiment", text: embodimentContext(c, world) },
     { key: "consciousness", text: consciousnessParts[0] || "" },
     { key: "consciousness", text: consciousnessParts[1] || "" },
     { key: "thought", text: "Current thought: " + (c.thoughtText || c.goal || "just exploring") + "; current goal: " + (c.goal || "explore the world") + "." },
-    { key: "older", text: "Earlier conversations: " + (olderMemories.slice(-6).join(" | ") || "This is the beginning of our conversations") + "." },
+    { key: "older", text: "Earlier conversations (just before recent history): " + (olderMemories.join(" | ") || "This is the beginning of our conversations") + "." },
     { key: "emotional", text: "Recent emotionally meaningful experiences: " + (emotionalMemories.join(" | ") || "Still building experiences") + "." },
     { key: "beliefs", text: "What I currently believe (with confidence): " + (beliefs.map(b => b.statement + " [" + Math.round((b.confidence || 0)*100) + "%]").join(" | ") || "I am still gathering evidence") + "." },
     { key: "journal", text: "Recent journal: " + (c.journal || []).slice(-5).join(" | ") + "." },

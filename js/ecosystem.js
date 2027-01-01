@@ -434,9 +434,35 @@ function spendMaterials(c, w, amount) {
 
 function foodPriority(c,w){
   const d=c?.autonomy?.directive||{};
+  // Only reachable food counts: berries in the river or on the west
+  // bank can never be eaten, so they must not block work forever.
+  const reachableFood=arr(w?.foods).some(f=>Number.isFinite(f.x)&&Number.isFinite(f.y)
+    &&!isRiver(f.x,f.y)&&f.x>riverCenter(f.y)+1.35);
   return c?.state==="eat"||d.state==="eat"||d.kind==="forage"
     ||/eat|feed myself|stored food|store corner/.test(String(c?.goal||"")+" "+String(d.goal||""))
-    ||(finite(c?.hunger,60)<58&&(((w?.foods||[]).length>0)||finite(c?.home?.storage?.food,0)>=1));
+    ||(finite(c?.hunger,60)<58&&(reachableFood||finite(c?.home?.storage?.food,0)>=1));
+}
+/** Activities repair/intervention work must never override: eating,
+ * self-care (forage/drink/sleep/shelter directives), an active home
+ * materials trip, and a due promise to the caretaker. Ecosystem runs
+ * after autonomy/deliberation each tick, so without this guard its
+ * movement/directive reassertion silently replaced all of them.
+ * Work is paused, not cancelled: m.repair / L.active resume after. */
+function protectedActivity(c,w){
+  if (c?.home?.materialsTrip) return true;
+  const commitment=c?.deliberation?.commitment;
+  if (isObj(commitment)) {
+    const now=finite(w?.simTime);
+    const expiresAt=finite(commitment.expiresAt);
+    if (now>=finite(commitment.executeAt,Infinity)
+        &&(expiresAt<=0||now<=expiresAt)) return true; // due promise
+  }
+  if (c?.state==="eat"||c?.state==="sleep") return true;
+  const d=c?.autonomy?.directive||{};
+  if (["forage","eat","drink","sleep"].includes(d.kind)
+      ||d.state==="eat"||d.state==="sleep") return true; // self-care
+  if (d.kind==="house"&&finite(d.priority)>=87) return true; // shelter/rest/eat-at-home
+  return foodPriority(c,w);
 }
 function gatherSpot(c, w) {
   const rocks = arr(w.placed).filter(p => p.kind === "rock");
@@ -671,6 +697,9 @@ function completeRepair(c, w, item, helper) {
  * gather materials if needed, go there, mend it — personally and/or by
  * directing the builder robot. Needs still win over non-urgent repairs. */
 function repairCycle(c, w, dt, particles) {
+  // Self-care, materials trip, due promises and eating win: pause
+  // (keeping any sticky repair target) instead of overriding them.
+  if (protectedActivity(c, w)) return;
   const m = ensureEcosystemCreature(c, w);
   const needs = repairNeeds(c, w);
   for (const item of needs) noticeDamage(c, w, item);
@@ -815,9 +844,14 @@ function interventionCycle(c,w,dt,particles,env,season) {
   L.interventionTimer-=dt;
   const light=finite(env.light,0.8), weather=String(env.weather||"clear");
   const fair=light>0.22 && weather!=="storm";
-  const bodyOk=finite(c.hunger,60)>28 && finite(c.energy,60)>24 && finite(c.thirst,60)>22;
+  // Real thirst lives on the embodied body and high means thirsty
+  // (unlike hunger, where high means fed): pause when it runs high.
+  const bodyOk=finite(c.hunger,60)>28 && finite(c.energy,60)>24
+    && finite(c.embodiment?.body?.thirst,25)<78;
   const repairActive=!!m.repair;
-  if (c.home?.materialsTrip && !repairActive) return; // v160 home materials trip first
+  // Self-care, materials trip, due promises and eating win over land
+  // work too: pause (keeping any active intervention) and resume after.
+  if (protectedActivity(c,w)) return;
   if (!L.active) {
     if (!fair||!bodyOk||repairActive||c.state==="sleep"||c.insideHouseId||L.interventionTimer>0) return;
     if (finite(w.simTime)-L.lastInterventionAt<300) return;

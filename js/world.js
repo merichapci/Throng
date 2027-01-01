@@ -63,6 +63,9 @@ export function isRiver(x, y) {
  * drink directive re-parked him there forever (the 23:41 video).
  * Always pick a row where the river is actually in the clearing. */
 export function riverbankPoint(y, offset = 1.55) {
+  // East bank only, clear of the water (half-width 1.05) with margin:
+  // a small/negative offset must never return a point in the river.
+  offset = clamp(Number.isFinite(offset) ? offset : 1.55, 1.35, 6);
   const want = clamp(Number.isFinite(y) ? y : 12, 0, ROWS);
   let best = null, bd = Infinity;
   for (let ty = 8.8; ty <= 17.2; ty += 0.4) {
@@ -71,7 +74,7 @@ export function riverbankPoint(y, offset = 1.55) {
     const d = Math.abs(ty - want);
     if (d < bd) { bd = d; best = { x, y: ty }; }
   }
-  return best || { x: riverCenter(12) + offset, y: 12 };
+  return best || { x: clamp(riverCenter(12) + offset, 1.6, COLS - 1.6), y: 12 };
 }
 export function hash(n) {
   const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
@@ -182,17 +185,23 @@ export function ensureIdentity(w, now = Date.now()) {
   const simTime = Number.isFinite(w.simTime) ? w.simTime : 0;
   if (Number.isFinite(w.createdAtWall) && w.createdAtWall > now + 86400000)
     w.createdAtWall = now; // corrupt future creation stamp
-  if (!Number.isFinite(w.createdAtWall) || w.createdAtWall <= 0) {
+  // Implausible creation stamps (epoch/ancient) are corrupt, not a birth
+  // date: re-estimate from lived sim-time like a missing stamp, so age
+  // is preserved from the life lived rather than capped at 150 years.
+  if (!plausibleSavedAt(w.createdAtWall, now) && !(w.createdAtWall > now)) {
     // Estimate from lived sim-time so an old save keeps an old birth date.
     w.createdAtWall = Math.max(1, Math.round(now - simTime * 1000));
     w.createdAtEstimated = true;
   }
+  if (typeof w.worldId === "string") w.worldId = w.worldId.trim().slice(0, 80);
   if (typeof w.worldId !== "string" || !w.worldId) {
     w.worldId = `world-${Math.round(w.createdAtWall).toString(36)}-legacy`;
   }
   for (const c of Array.isArray(w.creatures) ? w.creatures : []) {
     if (!isPlainObject(c)) continue;
-    if (typeof c.uid !== "string" || !c.uid) c.uid = `${w.worldId}:creature:${c.id}`;
+    if (typeof c.uid === "string") c.uid = c.uid.trim().slice(0, 120);
+    if (typeof c.uid !== "string" || !c.uid)
+      c.uid = `${w.worldId}:creature:${safeId(c.id, 1)}`;
     if (!Number.isFinite(c.birthAtWall) || c.birthAtWall <= 0) {
       c.birthAtWall = Math.round(w.createdAtWall + (Number(c.bornAt) || 0) * 1000);
     }
@@ -717,9 +726,19 @@ export function stepWorld(w, dt, particles) {
       const drinking = Math.abs(c.x - riverCenter(c.y)) < 1.9
         && (c.embodiment?.body?.thirst || 0) > 45;
       const proj = c.autonomy?.project;
-      const workingProject = proj && Math.hypot(c.x - proj.x, c.y - proj.y) < 1.6
+      const workingProject = proj && Number.isFinite(proj.x) && Number.isFinite(proj.y)
+        && Math.hypot(c.x - proj.x, c.y - proj.y) < 1.6
         && c.autonomy?.directive?.kind === "project";
-      if (c.state === "sleep" || drinking || workingProject) {
+      // Agenda work at its target progresses over ~45s standing still
+      // (autonomy progressAgendaAtTarget); the 25s watchdog must not
+      // clear that directive and wander him off mid-act.
+      const directive = c.autonomy?.directive;
+      const agendaWork = directive?.goalId
+        && Number.isFinite(directive.x) && Number.isFinite(directive.y)
+        && Math.hypot(c.x - directive.x, c.y - directive.y) < 1.45
+        && (c.autonomy.agenda || []).some(g => g && g.id === directive.goalId
+          && g.status === "active");
+      if (c.state === "sleep" || drinking || workingProject || agendaWork) {
         c._still = { x: c.x, y: c.y, t: 0 };
       } else {
         c._still = c._still || { x: c.x, y: c.y, t: 0 };
@@ -1298,6 +1317,35 @@ export function sanitiseWorld(w) {
     w.memorial.cause = w.memorial.cause.slice(0, 120);
   if (w.memorial && w.memorial.snapshot !== undefined && !isPlainObject(w.memorial.snapshot))
     delete w.memorial.snapshot;
+  if (w.memorial) {
+    // Memorial is a bounded record, not a second unbounded save: prune
+    // unknown keys, clamp its stamp, and bound the snapshot's big lists
+    // and transient fields (identity/age/journal themselves are kept).
+    for (const key of Object.keys(w.memorial))
+      if (!["name", "cause", "at", "snapshot"].includes(key)) delete w.memorial[key];
+    w.memorial.at = clamp(finiteOr(w.memorial.at, 0), 0, 1e9);
+    const snap = w.memorial.snapshot;
+    if (isPlainObject(snap)) {
+      delete snap._still; delete snap._stuck;
+      delete snap.replyBubble; delete snap._replyBubbleRect;
+      if (typeof snap.name === "string") snap.name = snap.name.slice(0, 40);
+      if (typeof snap.goal === "string") snap.goal = snap.goal.slice(0, 160);
+      if (typeof snap.bubble === "string") snap.bubble = snap.bubble.slice(0, 80);
+      snap.journal = (Array.isArray(snap.journal) ? snap.journal : [])
+        .filter((x) => typeof x === "string").slice(-120)
+        .map((x) => x.slice(0, 300));
+      snap.aiConversation = (Array.isArray(snap.aiConversation) ? snap.aiConversation : [])
+        .filter(isPlainObject)
+        .filter((m) => typeof m.content === "string" && m.content.trim())
+        .slice(-100)
+        .map((m) => ({ role: m.role === "assistant" ? "assistant" : "user",
+          content: m.content.slice(0, 1000),
+          ...(m.fallback ? { fallback: true } : {}),
+          ...(m.grounded ? { grounded: true } : {}) }));
+      snap.taughtByPlayer = (Array.isArray(snap.taughtByPlayer)
+        ? snap.taughtByPlayer : []).filter(isPlainObject).slice(-60);
+    }
+  }
   for (const key of ["deaths", "born", "hatched"])
     w[key] = Math.min(1e9, Math.max(0, Math.trunc(finiteOr(w[key], 0))));
 
@@ -2233,8 +2281,16 @@ function independentCuriosity(c,w,dt){
  const now=w.simTime||0;
  // A project has a deadline. If a need or obstacle repeatedly interrupts it,
  // Tommy can let it go and choose a fresh idea later.
+ if(mind.currentProject&&(!isPlainObject(mind.currentProject)
+   ||!Number.isFinite(mind.currentProject.x)||!Number.isFinite(mind.currentProject.y)
+   ||!Number.isFinite(mind.currentProject.startedAt))){
+  mind.currentProject=null; // corrupt project: let it go, choose afresh later
+  mind.nextInitiative=now+rand(8,14);
+ }
  if(mind.currentProject){
   const p=mind.currentProject;
+  p.x=clamp(p.x,0.8,COLS-0.8);p.y=clamp(p.y,0.8,ROWS-0.8);
+  p.note=typeof p.note==="string"?p.note.slice(0,120):"somewhere interesting";
   const distance=Math.hypot(c.x-p.x,c.y-p.y);
   if(now-(p.startedAt||now)>85){
    mind.currentProject=null;

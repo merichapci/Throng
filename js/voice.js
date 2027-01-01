@@ -203,6 +203,30 @@ export function ensureVoice(c) {
     journal(c, "My voice grew up: no more monotone chirps. I mutter while I think, my pitch bends with certainty and curiosity, my syllable grammar evolves, and I never sing quite the same phrase twice.");
   }
   v.naturalV2 = true;
+  // Prune whitelist: unknown keys (corrupt/stale save fields) never ride
+  // along in the save; every known field above is already bounded.
+  for (const k of Object.keys(v))
+    if (!["v", "enabled", "volume", "counters", "lastKind", "lastSyllables",
+      "lastPitch", "awakened", "history", "grammar", "learning",
+      "lastProsody", "naturalV2"].includes(k)) delete v[k];
+  for (const k of Object.keys(v.counters))
+    if (![...VOICE_KINDS, "total"].includes(k)) delete v.counters[k];
+  for (const k of Object.keys(v.grammar))
+    if (!["roots", "patterns", "transitions", "generation", "complexity",
+      "invented", "uses"].includes(k)) delete v.grammar[k];
+  for (const k of Object.keys(v.learning))
+    if (!["interactions", "pitchAdapt", "tempoAdapt", "warmthAdapt",
+      "lastSentiment"].includes(k)) delete v.learning[k];
+  const prosody = {};
+  for (const k of ["certainty", "curiosity", "generation", "brainGeneration",
+      "grammarGeneration", "grammarComplexity", "learning", "novelty"])
+    if (Number.isFinite(Number(v.lastProsody[k]))) prosody[k] = round(v.lastProsody[k]);
+  for (const k of ["councilWinner", "councilVoice", "workspaceLeader",
+      "contour", "signature"])
+    if (typeof v.lastProsody[k] === "string") prosody[k] = txt(v.lastProsody[k], 160);
+  if (typeof v.lastProsody.thinkingAloud === "boolean")
+    prosody.thinkingAloud = v.lastProsody.thinkingAloud;
+  v.lastProsody = prosody;
   return v;
 }
 export function pruneVoice(c) { return ensureVoice(c); }
@@ -557,6 +581,17 @@ export function planVocalisation(c, w, text = "", kind = "reply", opts = {}) {
 
 // --- WebAudio player: unlock only on a user gesture (iOS rule) --------------
 let audioCtx = null, master = null, noiseBuffer = null, unlocked = false;
+// A greeting attempted before the first tap (iOS locks audio until a
+// gesture) is held briefly and played on unlock, not silently lost.
+let pendingGreeting = null;
+function flushPendingGreeting() {
+  if (!pendingGreeting || !voiceUnlocked()) return;
+  const pending = pendingGreeting;
+  pendingGreeting = null;
+  if (Date.now() - pending.at > 120000) return; // stale: do not chirp late
+  try { vocalise(pending.c, pending.w, pending.text, "greeting", { force: true }); }
+  catch { /* voice is best-effort */ }
+}
 let lastPlayedAt = -Infinity, lastKindPlayed = "", activeUntil = 0;
 const active = new Set();
 export function voiceUnlocked() {
@@ -578,11 +613,19 @@ export function unlockVoice(AudioCtor) {
     }
     if (audioCtx.state === "suspended") {
       const p = audioCtx.resume();
-      if (p && typeof p.catch === "function") p.catch(() => {});
+      if (p && typeof p.then === "function")
+        p.then(() => flushPendingGreeting()).catch(() => {});
     }
     unlocked = true;
+    flushPendingGreeting();
     return true;
-  } catch { return false; }
+  } catch {
+    // Partial setup failure: drop the half-built context so the next
+    // tap retries from scratch instead of reusing a broken graph.
+    try { audioCtx?.close?.(); } catch { /* already gone */ }
+    audioCtx = null; master = null; noiseBuffer = null; unlocked = false;
+    return false;
+  }
 }
 export function stopVoice() {
   for (const node of [...active]) {
@@ -728,15 +771,22 @@ export function vocalise(c, w, text = "", kind = "reply", opts = {}) {
     ...(opts.includePlan ? { plan: planVocalisation(c, w, text, kind, opts) } : {})
   });
   if (!v.enabled) return blocked("muted", Infinity);
-  if (!unlocked || !audioCtx) return blocked("locked", 250);
+  if (!unlocked || !audioCtx) {
+    if (kind === "greeting")
+      pendingGreeting = { c, w, text, at: Date.now() };
+    return blocked("locked", 250);
+  }
   if (audioCtx.state && audioCtx.state !== "running") {
     // iOS can leave a context suspended/interrupted after unlock. Do not
     // schedule inaudible notes or count them as heard; ask it to resume
     // and let the thought-bubble queue retry on the next frame.
     try {
       const resumed = audioCtx.resume?.();
-      if (resumed && typeof resumed.catch === "function") resumed.catch(() => {});
+      if (resumed && typeof resumed.then === "function")
+        resumed.then(() => flushPendingGreeting()).catch(() => {});
     } catch { /* retry will report locked again */ }
+    if (kind === "greeting")
+      pendingGreeting = { c, w, text, at: Date.now() };
     return blocked("locked", 250);
   }
   // Thinking aloud is welcome often; ambient stays occasional. A reply
@@ -754,6 +804,10 @@ export function vocalise(c, w, text = "", kind = "reply", opts = {}) {
     if (kind !== "thought" || now >= activeUntil) stopVoice();
     renderPlan(plan);
   } catch {
+    // Partial failure mid-phrase: silence whatever notes were already
+    // scheduled so a broken phrase never half-plays uncounted.
+    try { stopVoice(); } catch { /* already stopped */ }
+    activeUntil = 0;
     return { played: false, reason: "audio-error", plan };
   }
   lastPlayedAt = now;

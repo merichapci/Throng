@@ -16,7 +16,7 @@ const txt=(v,n=220)=>String(v||"").replace(/\s+/g," ").trim().slice(0,n);
 const fmt=n=>Math.round(finite(n)).toLocaleString("en-GB");
 function journal(c,text){if(!Array.isArray(c.journal))c.journal=[];
  if(c.journal[c.journal.length-1]!==text)c.journal.push(text);
- if(c.journal.length>35)c.journal.splice(0,c.journal.length-35);}
+ if(c.journal.length>120)c.journal.splice(0,c.journal.length-120);}
 function hash(n){let x=(n>>>0)||1;x^=x<<13;x^=x>>>17;x^=x<<5;return (x>>>0)/4294967296;}
 function rng(seed){let s=seed>>>0||1;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};}
 export const SINGULARITY_RESERVOIR=524288;

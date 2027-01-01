@@ -67,7 +67,9 @@ export function emotionalCycle(c,w,dt){
  const close=nearby.reduce((best,o)=>Math.max(best,(c.friends?.[o.id]||0)/100),0);
  b.hunger=hunger;b.fatigue=fatigue;b.connection=1-loneliness;
  b.safety=1-Math.max(fear,grief*0.65);
- b.discomfort=Math.max(hunger>0.82?(hunger-0.82)*2.2:0,fatigue>0.9?(fatigue-0.9)*1.7:0,(c.painSignal||0)/100);
+ // Live body signal is embodiment soreness (0-100); c.painSignal was never written.
+ const soreness=clamp(Math.max(Number(c.embodiment?.body?.soreness)||0,Number(c.embodiment?.body?.pain)||0),0,100);
+ b.discomfort=Math.max(hunger>0.82?(hunger-0.82)*2.2:0,fatigue>0.9?(fatigue-0.9)*1.7:0,soreness/100);
  const attachment=partner?0.72:close>0.2?Math.min(0.65,close):0;
  a.affection=clamp(a.affection+(attachment-a.affection)*Math.min(1,dt*0.035),0,1);
  a.trust=clamp(a.trust+((c.caretakerBond?.bond||0)/100-a.trust)*Math.min(1,dt*0.018),0,1);
