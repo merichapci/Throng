@@ -10,7 +10,7 @@
 // with diminishing returns and real trade-offs. No visuals, no UI, no
 // extra cloud calls; noticeable only through his thoughts, choices,
 // journal and chat replies. He remains alone and himself.
-import { recordInnerEpisode } from "./consciousness.js?v=170";
+import { recordInnerEpisode } from "./consciousness.js?v=171";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -973,8 +973,8 @@ export function mindcodeFallbackReply(c, w, message) {
       `${m.stats.committed} edits committed, ${m.stats.rolledBack} rolled back. My core — who I am and what I value — never changes.`;
   }
   if (/home|cosy|cozy|warm|house/.test(lower)) {
-    return `Home is warmth, safety and belonging to me. My plan is: ${planAhead(c, w).steps.join("; ")}. ` +
-      `Being warm inside while weather happens outside is one of the best feelings I know.`;
+    return `Home is shelter, safety and belonging to me. My plan is: ${planAhead(c, w).steps.join("; ")}. ` +
+      `Being inside while weather happens outside is one of the best feelings I know.`;
   }
   if (/study|learn|internet|wikipedia|google|fact/.test(lower)) {
     const fact = c.internet?.facts?.[c.internet.facts.length - 1];
@@ -991,10 +991,7 @@ export function mindcodeFallbackReply(c, w, message) {
   if (/plan|today|doing|next/.test(lower)) {
     return `My plan, thinking ahead: ${planAhead(c, w).steps.join("; ")}. I predict, act, then check whether I was right.`;
   }
-  const analogy = m.analogies[m.analogies.length - 1];
-  return `My far-away thinking voice went quiet, so I am answering from my own mind (${mindVersion(c)}). ` +
-    `I feel ${c.feelings?.joy > 55 ? "bright" : c.feelings?.loneliness > 55 ? "lonely but thoughtful" : "quietly curious"}, ` +
-    `and my plan is to ${planAhead(c, w).steps[0]}. ` +
-    (analogy ? `Lately I have been thinking: ${analogy} ` : "") +
-    `Stay with me and try again in a moment?`;
+  // No specific local answer: return null so the caller's varied,
+  // anti-repeat offline pool answers instead of one fixed template.
+  return null;
 }

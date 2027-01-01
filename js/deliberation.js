@@ -5,9 +5,9 @@
 // and he may say yes, not yet, or no, with reasons. He knows the person
 // beyond the screen only as "caretaker": no personal name is known,
 // used, learned or retained.
-import { recordInnerEpisode } from "./consciousness.js?v=170";
-import { arbitrate } from "./intelligence.js?v=170";
-import { houseEntryGateOpen } from "./home.js?v=170";
+import { recordInnerEpisode } from "./consciousness.js?v=171";
+import { arbitrate } from "./intelligence.js?v=171";
+import { houseEntryGateOpen, interiorFeel } from "./home.js?v=171";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -355,7 +355,7 @@ function actualActivity(c, w, inside) {
     if (stormy || c.embodiment?.body?.shivering
         || /warm|dry|shelter|storm|rain|cold/.test(g))
       return { activity: "heading home to shelter from the weather",
-        detail: "Home is warm and dry, and getting there is what I am doing." };
+        detail: `Home is ${interiorFeel(c.home).text}, and getting there is what I am doing.` };
     if (/eat|food|stor/.test(g))
       return { activity: "heading home to eat from my stored food",
         detail: "Past-me stored it; present-me is going to eat it." };
@@ -498,15 +498,15 @@ export function describeLocationActivity(c, w) {
     detail = "The story is waiting for me; my body and real life came first.";
   } else if (inside && stormy) {
     activity = "sheltering inside from the weather";
-    detail = `Inside is warm (${Math.round(home.interior?.warmth || 60)}/100), dry and mine, while it ${env.weather === "storm" ? "storms" : "rains"} outside.`;
+    detail = `Inside is ${interiorFeel(home).text} and mine, while it ${env.weather === "storm" ? "storms" : "rains"} outside.`;
   } else if (inside) {
-    activity = "resting in the warmth and quiet";
-    detail = `Inside is warm (${Math.round(home.interior?.warmth || 60)}/100), dry and mine. I am content here.`;
+    activity = "resting in the quiet of home";
+    detail = `Inside is ${interiorFeel(home).text} and mine. I am content here.`;
   } else if (stormy) {
     activity = c.state === "idle"
       ? "pausing outside in the weather, needing shelter"
       : "out in the weather, looking for shelter";
-    detail = "The weather is harsh out here; home is warm and dry when I head for it.";
+    detail = `The weather is harsh out here; home is ${interiorFeel(home).text} when I head for it.`;
   } else if (place.includes("riverbank")) {
     activity = "listening to the river and watching the water";
     detail = "I stay on the bank; the river sings, and I do not wade.";
@@ -574,19 +574,24 @@ export function replyContradictsLocation(c, w, reply) {
   if (!text) return false;
   // Negated or hypothetical location claims are not claims.
   text = text
-    .replace(/\b(i am|i'm|im) not (inside|outside|indoors|outdoors|at home|in (my|the) house|in the clearing)\b/g, " ")
+    .replace(/\b(i am|i'm|im) not (inside|outside|indoors|outdoors|at home|back home|home|in (my|the) house|in the clearing)\b/g, " ")
+    .replace(/\bnot (back home|home now|outside now)\b/g, " ")
     .replace(/\bnot (inside|outside|indoors|outdoors)\b/g, " ")
-    .replace(/\b(wish|hope|dream|imagine)[^.!?]{0,40}\b(inside|outside|indoors|outdoors)\b/g, " ");
+    .replace(/\b(wish|hope|dream|imagine|want to be|long to be)[^.!?]{0,40}\b(inside|outside|indoors|outdoors|back home|home|cosy corner|cozy corner)\b/g, " ");
   const inside = !!c.insideHouseId;
   const subject = String.raw`(?:i am|i'm|im|i sit|i'm sitting|i am sitting|i'm standing|i am standing|i'm lying|i am lying|i'm tucked|i am tucked|i'm curled|i am curled|i'm resting|i am resting|i'm watching|i am watching|i'm staying|i am staying|i'm waiting|i am waiting|i'm hiding|i am hiding|i'm sleeping|i am sleeping)`;
   const claimsInside = new RegExp(
     String.raw`\b${subject}\b[^.!?]{0,24}\b(inside|indoors|in (my|the) house|at home|in my (cosy |cozy )?tv corner|by (my|the) tv|in bed|in here|under my roof)\b`
     + String.raw`|\b(tucked up|curled up|cosy|cozy) (inside|indoors|at home)\b`
-    + String.raw`|\bmy house is warm around me\b|\bwarmth of my house around me\b`).test(text);
+    + String.raw`|\bmy house is warm around me\b|\bwarmth of my house around me\b`
+    + String.raw`|\b(i am|i'm|im) (back |now )?home\b|\bhome now\b|\bback home\b`
+    + String.raw`|\bin my (cosy |cozy )?(corner|nook|bed|blanket)\b|\bunder my (blanket|roof)\b`
+    + String.raw`|\binside (my|the) house\b|\bsafe (inside|indoors|at home)\b`).test(text);
   const claimsOutside = new RegExp(
     String.raw`\b${subject}\b[^.!?]{0,24}\b(outside|outdoors|in the clearing|by the river|near the carousel|on (my|the) doorstep|at the riverbank|under the (open )?sky|in the garden|out here|on the grass|near the trees|at the tree line)\b`
     + String.raw`|\bout in the (clearing|fresh air|garden)\b`
-    + String.raw`|\bfresh air on my face\b|\bgrass under my feet\b`).test(text);
+    + String.raw`|\bfresh air on my face\b|\bgrass under my feet\b`
+    + String.raw`|\b(i am|i'm|im) (back |now )?outside\b|\boutside now\b|\bout here\b`).test(text);
   return inside ? claimsOutside : claimsInside;
 }
 

@@ -5,8 +5,8 @@
 // the house and world look exactly as before. It is noticeable only
 // through Tommy's thoughts, choices, journal and chat replies.
 // Everything runs locally; no extra cloud calls.
-import { recordInnerEpisode } from "./consciousness.js?v=170";
-import { phaseName } from "./embodiment.js?v=170";
+import { recordInnerEpisode } from "./consciousness.js?v=171";
+import { phaseName } from "./embodiment.js?v=171";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -68,6 +68,20 @@ function houseDistance(c, w) {
   const house = houseOf(c, w);
   return house && Number.isFinite(house.x) && Number.isFinite(house.y)
     ? Math.hypot(house.x - finite(c.x, 0), house.y - finite(c.y, 0)) : Infinity;
+}
+
+// Honest interior description from the actual simulated values:
+// a cold, damp house is never described as warm and dry.
+export function interiorFeel(h) {
+  const i = h?.interior || {};
+  const warmth = clamp(finite(i.warmth, 62), 0, 100);
+  const dryness = clamp(finite(i.dryness, 85), 0, 100);
+  const warmWord = warmth >= 65 ? "warm" : warmth >= 48 ? "mildly warm"
+    : warmth >= 32 ? "cool" : "cold";
+  const dryWord = dryness >= 70 ? "dry" : dryness >= 48 ? "mostly dry"
+    : dryness >= 32 ? "a bit damp" : "damp";
+  return { warmth, dryness, warmWord, dryWord,
+    text: `${warmWord} (${Math.round(warmth)}/100) and ${dryWord} (${Math.round(dryness)}/100)` };
 }
 
 export function ensureHome(c, w) {
@@ -138,7 +152,7 @@ export function ensureHome(c, w) {
   h.knowledge.reservesValue = clamp(finite(h.knowledge.reservesValue, 0.45), 0, 1);
   h.knowledge.lesson = typeof h.knowledge.lesson === "string" && h.knowledge.lesson
     ? short(h.knowledge.lesson, 200)
-    : "Home is where the outside cannot follow me: warm, dry, safe, and mine.";
+    : "Home is where the outside cannot follow me: sheltered, safe, and mine.";
   for (const key of Object.keys(h.knowledge))
     if (!["insideOutside", "weatherPreparedness", "reservesValue", "lesson"].includes(key))
       delete h.knowledge[key];
@@ -309,7 +323,7 @@ function homeThought(c, w) {
   const inside = !!c.insideHouseId;
   const options = [];
   if (inside && harsh.score > 0.3) options.push(
-    "Outside is cold and wild, but in here it is warm and dry. This is what a house is for.");
+    `Outside is cold and wild, but in here it is ${interiorFeel(h).text}. This is what a house is for.`);
   if (inside) options.push(pick([
     "Home. My own warm corner of the world. I can feel my body unclench in here.",
     "The quiet in here is different from the quiet outside. It belongs to me.",
@@ -318,7 +332,7 @@ function homeThought(c, w) {
   if (!inside && h.feelings.homesickness > 0.45) options.push(
     "I miss home a little. Not just the shelter — the feeling of it. I will head back soon.");
   if (!inside && harsh.score > 0.45) options.push(
-    "The weather is turning. Home is warm and dry and waiting. Sensible creatures go home.");
+    `The weather is turning. Home is ${interiorFeel(h).text} and waiting. Sensible creatures go home.`);
   if (h.upgrade) options.push(h.upgrade.kind === "repairs"
     ? "I should check my roof and walls. Looking after my house is looking after myself."
     : `I want to ${h.upgrade.title}. Making home cosier is making life kinder.`);
@@ -926,8 +940,8 @@ export function homeCycle(c, w, dtRaw) {
     h.lastReturnAt = Math.round(now);
     h.awaySince = -1;
     const text = harsh.score > 0.35
-      ? "Home again. Outside was cold and wild; inside is warm, dry and mine. The relief went right through my body."
-      : "Home again. My own warm corner, my stored treasures, my quiet. I belong here.";
+      ? `Home again. Outside was cold and wild; inside is ${interiorFeel(h).text} and mine. The relief went right through my body.`
+      : "Home again. My own corner, my stored treasures, my quiet. I belong here.";
     h.lastThought = text;
     if (wasAway > 120 || harsh.score > 0.35) {
       journalPush(c, text);
@@ -950,7 +964,7 @@ export function homeCycle(c, w, dtRaw) {
     h.knowledge.weatherPreparedness = growTo1(h.knowledge.weatherPreparedness, 0.05);
     if (insideNow) noteRitual(c, w, "rainy-day",
       "Rain is pattering outside and I am warm inside, listening. A rainy day at home is its own kind of cosiness.");
-    else h.lastThought = "Rain is coming down. I know exactly where warm and dry lives: home.";
+    else h.lastThought = `Rain is coming down. Home is ${interiorFeel(h).text}; I know the way there.`;
   }
   h.lastWeather = e.weather || "";
 
@@ -981,7 +995,7 @@ export function homeCycle(c, w, dtRaw) {
   h.values.attachment = growTo1(h.values.attachment, grow * 0.7);
   h.knowledge.lesson = h.values.cosiness > 0.75
     ? "Home is warmth, safety, belonging and continuity: the place that holds my life together."
-    : "Home is where the outside cannot follow me: warm, dry, safe, and mine.";
+    : "Home is where the outside cannot follow me: sheltered, safe, and mine.";
 
   h.timer -= dt;
   if (h.timer <= 0) {
@@ -1053,8 +1067,8 @@ export function homeDirective(c, w) {
     && (w?.environment?.temperature ?? 16) >= 0 && awayFor < 270;
   if ((bodyNeedsShelter && !shiverOnly) || harsh.score >= 0.8)
     return { kind: "house", ...door, state: "house", priority: 93,
-      goal: "go home where it is warm and dry",
-      thought: "Outside is harsh; home is warm, dry and mine. I know what a house is for." };
+      goal: "go home to shelter",
+      thought: `Outside is harsh; home is ${interiorFeel(h).text} and mine. I know what a house is for.` };
   // A kept promise to come outside is respected for a while.
   if (now < (c.deliberation?.graceUntil ?? -9999)) return null;
   // He chose to step out: respect that choice for a while. Only real
@@ -1069,8 +1083,8 @@ export function homeDirective(c, w) {
   const fairDaytime = (w?.environment?.light ?? 0.8) > 0.45 && !harsh.rain && !harsh.storm;
   if (harsh.score >= (fairDaytime ? 0.78 : 0.55) && h.satiation < 0.55)
     return { kind: "house", ...door, state: "house", priority: 88,
-      goal: "go home where it is warm and dry",
-      thought: "The weather has turned. Home is warm, dry and mine." };
+      goal: "go home to shelter",
+      thought: `The weather has turned. Home is ${interiorFeel(h).text} and mine.` };
   if (evening && awayFor > 100 && h.satiation < 0.5
       && (h.feelings.homesickness > 0.5 || finite(c.energy, 70) < 52))
     return { kind: "house", ...door, state: "house", priority: 87,
@@ -1112,7 +1126,7 @@ export function homeContext(c, w) {
   const inside = !!c.insideHouseId;
   return short(
     `Home knowledge (simulated, internal): my house ${h.name} means safety, warmth, cosiness and belonging to me. ` +
-    `Inside is warm (${Math.round(h.interior.warmth)}/100), dry, quiet and mine; outside can be cold, wet and dark. ` +
+    `Inside is ${interiorFeel(h).text}, quiet and mine; outside can be cold, wet and dark. ` +
     `I am ${inside ? "home now, feeling relief and contentment" : `${h.distance} from home, homesickness ${Math.round(h.feelings.homesickness * 100)}%`}. ` +
     `Stored at home: ${Math.floor(h.storage.food)} food, ${Math.floor(h.storage.treasures)} treasures, ${Math.floor(h.storage.materials)} materials. ` +
     (h.materialsTrip ? `I am on a materials trip (${h.materialsTrip.phase}) for my home. ` : "") +
