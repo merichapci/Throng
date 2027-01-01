@@ -19,6 +19,19 @@ const short = (s, n = 160) => {
   return t.length <= n ? t : t.slice(0, n - 1).trimEnd() + "…";
 };
 
+// Prolonged-storm survival: sheltering is right for a short storm, but
+// hunger/thirst keep rising indoors. Past the severe thresholds (and
+// only then) a bounded excursion to berries/river outranks shelter,
+// ending once he is fed/watered enough to shelter and repair again
+// (hunger >= 62, thirst <= 45 — the bodyCanGather thresholds), or at
+// the time bound, after which shelter and a retry delay apply.
+const STORM_HUNGER_START = 38;
+const STORM_HUNGER_DONE = 62;
+const STORM_THIRST_START = 68;
+const STORM_THIRST_DONE = 45;
+const STORM_EXCURSION_MAX = 300;
+const STORM_EXCURSION_RETRY = 180;
+
 const UPGRADES = [
   { kind: "insulation", title: "tuck soft moss into the walls so the cold stays outside",
     stat: "insulation", thought: "If I tuck the walls snug, winter and rain will have to stay outside where they belong." },
@@ -172,6 +185,22 @@ export function ensureHome(c, w) {
       travelTime: clamp(finite(t.travelTime, 0), 0, 900),
     } : null;
   }
+  // Storm-survival excursion latch, sanitised like the materials trip
+  // so an old save (no field) or a corrupt one can never wedge him out
+  // in a storm or lock him in hungry/thirsty.
+  if (!isObj(h.stormExcursion)) h.stormExcursion = null;
+  else {
+    const x = h.stormExcursion;
+    const startedAt = finite(x.startedAt, NaN);
+    const until = finite(x.until, NaN);
+    const retryAt = finite(x.retryAt, -9999);
+    h.stormExcursion = Number.isFinite(startedAt) && Number.isFinite(until)
+      && until >= startedAt ? {
+        startedAt: Math.round(startedAt),
+        until: Math.round(Math.min(until, startedAt + STORM_EXCURSION_MAX)),
+        retryAt: Math.round(clamp(retryAt, -9999, startedAt + STORM_EXCURSION_MAX + STORM_EXCURSION_RETRY)),
+      } : null;
+  }
   h.materialsGathered = clamp(finite(h.materialsGathered, 0) | 0, 0, 99999);
   h.materialsTrips = clamp(finite(h.materialsTrips, 0) | 0, 0, 99999);
   h.inside = !!c.insideHouseId;
@@ -181,7 +210,7 @@ export function ensureHome(c, w) {
       "rituals", "upgrade", "upgradesDone", "knowledge", "timer", "satiation",
       "lastExitAt", "insideSince", "wasInside", "awaySince", "lastReturnAt",
       "lastPhase", "lastWeather", "lastThought", "inside", "distance", "lastStoredEatAt",
-      "materialsTrip", "materialsGathered", "materialsTrips"].includes(key))
+      "materialsTrip", "materialsGathered", "materialsTrips", "stormExcursion"].includes(key))
       delete h[key];
   if (!h.upgrade) chooseUpgrade(c, w);
   return h;
@@ -316,6 +345,121 @@ function reachableHomePoint(x, y) {
 }
 function doorstepOf(house) {
   return house ? reachableHomePoint(house.x + 1.05, house.y + 0.55) : null;
+}
+/** Berries he can actually reach (east bank), nearest first — the same
+ * reachability autonomy/world use, so an excursion target is real. */
+function stormFoods(c, w) {
+  return (Array.isArray(w?.foods) ? w.foods : [])
+    .filter(f => f && Number.isFinite(f.x) && Number.isFinite(f.y)
+      && f.x > riverCenterHome(f.y) + 1.2)
+    .sort((a, b) => Math.hypot(a.x - finite(c.x, 0), a.y - finite(c.y, 0))
+      - Math.hypot(b.x - finite(c.x, 0), b.y - finite(c.y, 0)));
+}
+/** Reachable east-bank drinking point nearest his row (never a wade). */
+function stormRiverbankPoint(y) {
+  const want = clamp(finite(y, 12), 0, 22);
+  let best = null, bd = Infinity;
+  for (let ty = 8.8; ty <= 17.2; ty += 0.4) {
+    const x = riverCenterHome(ty) + 1.55;
+    if (x < 1.6 || x > 20.4) continue;
+    const d = Math.abs(ty - want);
+    if (d < bd) { bd = d; best = { x, y: ty }; }
+  }
+  return best || { x: riverCenterHome(12) + 1.55, y: 12 };
+}
+/** The prolonged-storm survival leg he must do now — "food", "drink"
+ * or "" — managing the bounded excursion latch. Severe hunger only
+ * counts when stored food cannot answer it indoors and berries are
+ * reachable; severe thirst has no indoor answer. Once started, the
+ * excursion continues past the start thresholds until both needs are
+ * genuinely met (or food runs out), so one berry/drink that only
+ * half-answers cannot bounce him straight back inside. At the time
+ * bound it ends with a retry delay: shelter, warm up, then try again
+ * if the storm and the need both persist — never an in/out loop. */
+export function stormSurvivalNeed(c, w) {
+  if (!c) return "";
+  const latch = isObj(c.home?.stormExcursion) ? c.home.stormExcursion : null;
+  if (w?.environment?.weather !== "storm") {
+    if (latch) ensureHome(c, w).stormExcursion = null;
+    return "";
+  }
+  const now = finite(w?.simTime, 0);
+  const hunger = finite(c.hunger, 60);
+  const thirst = finite(c.embodiment?.body?.thirst, 0);
+  // Stored food at home — or preserved food in his stores, which the
+  // resources system eats indoors — answers hunger without an excursion.
+  const stored = finite(c.home?.storage?.food, 0)
+    + (finite(c.resources?.inventory?.preservedFood, 0) >= 1 ? 1 : 0);
+  const foods = stormFoods(c, w);
+  const foodDone = hunger >= STORM_HUNGER_DONE || stored >= 1 || !foods.length;
+  const drinkDone = thirst <= STORM_THIRST_DONE;
+  const choose = () => {
+    if (!foodDone && !drinkDone)
+      return hunger < 25 || thirst <= 85 ? "food" : "drink";
+    return !foodDone ? "food" : !drinkDone ? "drink" : "";
+  };
+  const active = latch && finite(latch.until, -9999) > finite(latch.startedAt, 0)
+    && now <= finite(latch.until, -9999);
+  if (active) {
+    if (foodDone && drinkDone) {
+      ensureHome(c, w).stormExcursion = null;
+      return "";
+    }
+    return choose();
+  }
+  if (latch && finite(latch.until, -9999) > finite(latch.startedAt, 0)
+      && now > finite(latch.until, -9999)
+      && now <= finite(latch.until, -9999) + STORM_EXCURSION_RETRY
+      && finite(latch.retryAt, -9999) <= finite(latch.until, -9999)) {
+    // Just timed out: shelter first, retry only after the delay.
+    ensureHome(c, w).stormExcursion = {
+      startedAt: Math.round(finite(latch.startedAt, now)),
+      until: Math.round(finite(latch.until, now)),
+      retryAt: Math.round(now + STORM_EXCURSION_RETRY),
+    };
+    return "";
+  }
+  if (now < finite(latch?.retryAt, -9999)) return "";
+  const foodSevere = hunger < STORM_HUNGER_START && stored < 1 && foods.length > 0;
+  const drinkSevere = thirst > STORM_THIRST_START;
+  if (!foodSevere && !drinkSevere) return "";
+  ensureHome(c, w).stormExcursion = {
+    startedAt: Math.round(now),
+    until: Math.round(now + STORM_EXCURSION_MAX),
+    retryAt: -9999,
+  };
+  return choose();
+}
+/** Step out of shelter for the survival leg, aimed straight at the
+ * berries/riverbank with a directive autonomy will keep re-issuing —
+ * the same exit bookkeeping as a materials trip, so the re-entry
+ * gate, away timers and home feelings all agree he chose to go. */
+function leaveHomeForStormSurvival(c, w, need) {
+  const h = ensureHome(c, w);
+  const house = houseOf(c, w);
+  const door = doorstepOf(house);
+  if (door) { c.x = door.x; c.y = door.y; }
+  c.insideHouseId = null; c.houseStay = 0; c.houseTargetId = null;
+  c.justLeftHomeAt = finite(w?.simTime, 0); c.houseExitedAt = finite(w?.simTime, 0);
+  h.lastExitAt = Math.round(finite(w?.simTime, 0)); h.awaySince = h.lastExitAt;
+  h.wasInside = false; h.inside = false; h.insideSince = -1;
+  const food = need === "food" ? stormFoods(c, w)[0] : null;
+  const target = food ? { x: food.x, y: food.y } : stormRiverbankPoint(c.y);
+  const goal = need === "food"
+    ? "storm survival: eat berries, then shelter at home"
+    : "storm survival: drink from the riverbank, then shelter at home";
+  const thought = need === "food"
+    ? "The storm is still raging, but hunger this deep is its own danger. Berries first, quickly, then straight home."
+    : "The storm is still raging, but thirst this deep is its own danger. A quick drink at the riverbank, then straight home.";
+  c.tx = clamp(target.x, 0.9, 21.1); c.ty = clamp(target.y, 0.9, 21.1);
+  c.state = need === "food" ? "eat" : "wander";
+  c.goal = goal; c.thoughtText = thought; h.lastThought = thought;
+  if (isObj(c.autonomy)) {
+    c.autonomy.directive = { kind: need === "food" ? "forage" : "drink",
+      x: c.tx, y: c.ty, state: c.state, priority: 100, goal, thought,
+      startedAt: Math.round(finite(w?.simTime, 0)) };
+  }
+  return true;
 }
 function materialsSource(c, w, exclude = null) {
   const placed = (Array.isArray(w?.placed) ? w.placed : [])
@@ -578,6 +722,11 @@ export function workOnHome(c, w, dtRaw) {
   if (!near) return false;
   const u = h.upgrade;
   if (h.storage.materials < 0.5) {
+    // In a storm the gather trip is paused for shelter; do not claim
+    // a gathering goal he cannot act on. Indoor work with materials
+    // in paw (below) stays allowed, so a battered house can still be
+    // mended from inside once he is fed and watered.
+    if (w?.environment?.weather === "storm") return false;
     // v160: the intention is wired to action — start the gather trip
     // instead of repeating the thought at the door.
     if (startMaterialsTrip(c, w)) return false;
@@ -622,8 +771,13 @@ export function workOnHome(c, w, dtRaw) {
 export function eatStoredFood(c, w) {
   const h = ensureHome(c, w);
   const now = w?.simTime || 0;
+  // Severe hunger ignores the snack cooldown: stored food is the
+  // indoor answer to a prolonged storm, and a cooldown (or a future
+  // timestamp from a restored save) must never lock him out of it.
   if (!c.insideHouseId || c.state === "sleep" || h.storage.food < 1
-      || finite(c.hunger, 60) > 72 || now - finite(h.lastStoredEatAt, -9999) < 120) return false;
+      || finite(c.hunger, 60) > 72
+      || (finite(c.hunger, 60) >= STORM_HUNGER_START
+        && now - finite(h.lastStoredEatAt, -9999) < 120)) return false;
   h.lastStoredEatAt = now;
   h.storage.food = clamp(h.storage.food - 1, 0, 35);
   c.hunger = clamp(finite(c.hunger, 60) + 34, 0, 100);
@@ -653,8 +807,23 @@ export function homeCycle(c, w, dtRaw) {
   // v160: advance/start the materials trip before home work, so a
   // low store corner sends him out gathering instead of looping.
   const tripActive = materialsTripCycle(c, w, dt);
-  const insideNow = !!c.insideHouseId;
-  const nearNow = insideNow || houseDistance(c, w) < 2.4;
+  let insideNow = !!c.insideHouseId;
+  let nearNow = insideNow || houseDistance(c, w) < 2.4;
+  // Prolonged storm: stored food answers hunger indoors first; if a
+  // severe need still has no indoor answer, he steps out on the
+  // bounded survival excursion instead of sheltering until hunger/
+  // thirst pin at their limits. Sleeping is not interrupted — the
+  // excursion starts when he wakes.
+  let storedEatChecked = false;
+  if (insideNow && c.state !== "sleep") {
+    storedEatChecked = true;
+    eatStoredFood(c, w);
+    const stormNeed = stormSurvivalNeed(c, w);
+    if (stormNeed && leaveHomeForStormSurvival(c, w, stormNeed)) {
+      insideNow = false;
+      nearNow = true;
+    }
+  }
   h.inside = insideNow;
   h.distance = Math.round(Math.min(99, houseDistance(c, w)) * 10) / 10;
 
@@ -705,8 +874,8 @@ export function homeCycle(c, w, dtRaw) {
       c.feelings.fear = clamp((c.feelings.fear || 0) - dt * 1.6, 0, 100);
       c.feelings.gratitude = clamp((c.feelings.gratitude || 0) + dt * 0.35, 0, 100);
     }
-    eatStoredFood(c, w);
-    if (!tripActive) workOnHome(c, w, dt);
+    if (!storedEatChecked) eatStoredFood(c, w);
+    if (!tripActive && !stormSurvivalNeed(c, w)) workOnHome(c, w, dt);
   } else if (!insideNow) {
     const awayLong = h.awaySince >= 0 ? clamp(now - h.awaySince, 0, 86400) : 0;
     h.satiation = clamp(h.satiation - dt * 0.0012, 0, 1);
@@ -718,7 +887,7 @@ export function homeCycle(c, w, dtRaw) {
     h.feelings.homesickness = clamp(h.feelings.homesickness + dt * longingRate, 0, 1);
     h.feelings.longing = clamp(h.feelings.longing + dt * longingRate * 0.8, 0, 1);
     h.feelings.contentment = clamp(h.feelings.contentment - dt * 0.004, 0, 1);
-    if (nearNow && !tripActive) workOnHome(c, w, dt * 0.7);
+    if (nearNow && !tripActive && !stormSurvivalNeed(c, w)) workOnHome(c, w, dt * 0.7);
   }
 
   // --- coming home / leaving home ---
@@ -802,13 +971,17 @@ export const HOUSE_REENTRY_COOLDOWN = 130;
  * the door itself allows, so no order sends him to a refusing door. */
 export function houseEntryGateOpen(c, w) {
   if (!c || c.insideHouseId) return false;
+  // A bounded storm-survival excursion outranks shelter: the door
+  // does not recall him mid-leg. Once fed/watered (or timed out) the
+  // need clears and the storm exception below lets him straight back.
+  if (stormSurvivalNeed(c, w)) return false;
   const now = finite(w?.simTime, 0);
   const lastExit = Math.max(finite(c.justLeftHomeAt, -9999), finite(c.home?.lastExitAt, -9999));
   const sinceOut = now - lastExit;
   if (sinceOut >= 0 && sinceOut < HOUSE_REENTRY_COOLDOWN) {
     if (finite(c.hunger, 60) < 38 && finite(c.home?.storage?.food, 0) >= 1) return true;
     const body = c.embodiment?.body || {};
-    // A storm is itself severe shelter weather (v163): he never has
+    // A storm is itself severe shelter weather (v164): he never has
     // to stand outside getting soaked past 0.85 before the door lets
     // him back in. Repair/land work no longer ejects him into a
     // storm, so this cannot restart an in/out loop from that side.
@@ -827,6 +1000,9 @@ export function houseEntryGateOpen(c, w) {
 export function homeDirective(c, w) {
   const h = ensureHome(c, w);
   if (c.insideHouseId || c.state === "sleep") return null;
+  // Severe hunger/thirst on a storm excursion: no home pull at all
+  // until the leg is done (autonomy issues forage/drink instead).
+  if (stormSurvivalNeed(c, w)) return null;
   const house = houseOf(c, w);
   if (!house) return null;
   const now = w?.simTime || 0;

@@ -486,7 +486,7 @@ function gatherSpot(c, w, exclude = null) {
       || Math.hypot(s.x - exclude.x, s.y - exclude.y) > 2.5)
     || reachable[0] || { x: 18, y: 18 };
 }
-/* Storm/severe shelter beats outdoor work (v163 storm repair loop):
+/* Storm/severe shelter beats outdoor work (v164 storm repair loop):
  * repair gathering used to eject him from inside instantly, whatever
  * the weather or how soaked he was; outside, severe wetness then let
  * him straight back through the 130s re-entry gate, and repair ejected

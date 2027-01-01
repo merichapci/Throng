@@ -4,7 +4,7 @@ import {
   COLS, ROWS, BORDER_TREES, BORDER_ROCKS, POP_CAP, seedWorld, stepWorld, isRiver, riverCenter, clamp, rand, moodOf,
   ensureMind, sanitiseWorld, playerKindness, teachWord, speak, colonyLog, crushAt, recordCaretakerVisit,
   dominantFeeling, MEANINGS, ensureIdentity, worldMemoryScore, chooseCanonicalWorld, isEstablishedWorld,
-  realAgeMs, formatRealAge, lifeStage, simDaysLived, noteBirthday,
+  realAgeMs, formatRealAge, formatAge, lifeStage, simDaysLived, noteBirthday,
 } from "./world.js?v=163";
 import { LESSONS } from "./science.js?v=163";
 import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=163";
@@ -461,7 +461,7 @@ function groundedFactualReply(c, w, message) {
     if (/how old|your age|your name|who are you|birthday|when were you born/.test(lower)) {
       const born = Number.isFinite(c.birthAtWall) && c.birthAtWall > 0
         ? new Date(c.birthAtWall).toLocaleDateString([], { day: "numeric", month: "long", year: "numeric" }) : null;
-      return `I am ${c.name}, ${lifeStage(c)}, and I am ${formatRealAge(realAgeMs(c))} old` +
+      return `I am ${c.name}, ${lifeStage(c)}, and I am ${formatAge(c)} old` +
         (born ? ` — born ${born} in your world` : "") +
         `. My age is real, like yours, caretaker: it keeps rising while the app is closed, ` +
         `never resets and never goes backwards. In my clearing I have lived ` +
@@ -681,7 +681,10 @@ function restoreCloudMeta() {
 }
 let memorialFocusKey = ""; // focus the memorial button once, not every refresh
 let frameErrorShown = false;
-let saveWarnedAt = 0;
+let localSaveWarnedAt = 0;
+let cloudSaveWarnedAt = 0;
+let localSaveFailed = false;
+let cloudSaveFailed = false;
 let talkInFlight = false;
 let talkTargetId = null;
 let panelSuppressed = false; // hide inspect panel while talking / reading a reply
@@ -729,7 +732,7 @@ function caretakerReturned() {
   scheduleTerraReflection("open", 3000);
 }
 
-const GAME_VERSION = "v163";
+const GAME_VERSION = "v164";
 const thoughtVoiceState = createThoughtVoiceState();
 let syncStatusText = "";
 // Live connection indicator: green ONLY when Tommy's cloud AI itself
@@ -803,6 +806,10 @@ function setSyncStatus(text) {
     el.title = text;
     el.setAttribute("aria-label", `Cloud sync status: ${text}`);
   }
+}
+function noteCloudSaveFailed() {
+  cloudSaveFailed = true;
+  if (!localSaveFailed) setSyncStatus("☁ Backup failed — saved on this device");
 }
 function syncTimeLabel(ts) {
   if (!ts) return "";
@@ -988,6 +995,7 @@ async function runCloudUpload() {
     // Payload building/pruning failures must never wedge uploads.
     logCloudFailureOnce(`☁️ Cloud backup could not be prepared (${e?.message || e}); will retry automatically.`);
     cloudFailureCount += 1;
+    noteCloudSaveFailed();
     lastCloudAttemptAt = Date.now();
     cloudBackoffUntil = Date.now() + cloudFailureBackoffMs(e);
     persistCloudMeta();
@@ -1095,6 +1103,7 @@ async function runCloudUploadInner() {
         checkOk = true;
       } catch (e) {
         checkOk = false;
+        noteCloudSaveFailed();
         // Backup-check failure says nothing about the AI pill.
         lastCloudAttemptAt = Date.now();
         cloudFailureCount += 1;
@@ -1170,6 +1179,7 @@ async function runCloudUploadInner() {
         && remoteSavedAt === cloudBaseSavedAt && remoteWorld
         && fingerprintWorld(remoteWorld) === fingerprint) {
       // Verified backup only — not an AI answer, pill unchanged.
+      cloudSaveFailed = false;
       setSyncStatus(`☁ Synced ${syncTimeLabel(lastCloudUploadAt || remoteSavedAt)}`);
       return { retry: false, uploadWorld: uploadWorldRef };
     }
@@ -1225,6 +1235,7 @@ async function runCloudUploadInner() {
       }
       cloudBackoffUntil = Math.max(cloudBackoffUntil, Date.now() + 120000);
       if (verifyRemote) { cloudVerifyRemoteNext = true; cloudVerifyWorld = world; }
+      cloudSaveFailed = true;
       setSyncStatus("☁ Cloud updated — will check again");
       persistCloudMeta();
       return { retry: true, uploadWorld: uploadWorldRef };
@@ -1243,6 +1254,7 @@ async function runCloudUploadInner() {
       toast("Tommy is backed up to the cloud now — the same Tommy everywhere.");
     }
     cloudPromoteWorld = null;
+    cloudSaveFailed = false;
     // Backup landed — not an AI answer, pill unchanged.
     setSyncStatus(`☁ Synced ${syncTimeLabel(lastCloudUploadAt)}`);
     if (cloudFailureCount > 0) toast("Cloud backup is working again.");
@@ -1259,10 +1271,10 @@ async function runCloudUploadInner() {
     if (forceUpload) { cloudForceNext = true; cloudForceWorld = world; }
     if (verifyRemote) { cloudVerifyRemoteNext = true; cloudVerifyWorld = world; }
     logCloudFailureOnce(`☁️ Cloud backup failed (${e?.name || "Error"}: ${e?.message || e}); this device still has the world saved, will retry automatically.`);
-    if (Date.now() - saveWarnedAt > 3600000) {
-      saveWarnedAt = Date.now();
-      setSyncStatus("☁ Offline — saved on this device");
-      toast("Cloud backup is not working right now. This device still has your world saved.");
+    noteCloudSaveFailed();
+    if (Date.now() - cloudSaveWarnedAt > 3600000) {
+      cloudSaveWarnedAt = Date.now();
+      toast(localSaveFailed ? "Cloud backup is not working right now, and this device could not save either. Keep this tab open!" : "Cloud backup is not working right now. This device still has your world saved.");
     }
   } finally {
     persistCloudMeta();
@@ -1518,15 +1530,20 @@ function save(urgentCloud = false, overwriteCloud = false, localOnly = false, ex
   } catch (e) {
     try { write(); }
     catch (e2) {
-      if (Date.now() - saveWarnedAt > 60000) {
-        saveWarnedAt = Date.now();
+      localSaveFailed = true; dirty = true;
+      setSyncStatus("⚠ Not saved — keep this tab open");
+      if (Date.now() - localSaveWarnedAt > 60000) {
+        localSaveWarnedAt = Date.now();
         toast("This device could not save the world (storage full or blocked). Keep this tab open!");
       }
       return false;
     }
   }
-  dirty = false;
-  if (!world.provisionalLocalOnly) setSyncStatus("☁ Saved on this device");
+  dirty = false; localSaveFailed = false;
+  if (!world.provisionalLocalOnly) {
+    if (cloudSaveFailed) setSyncStatus("☁ Backup failed — saved on this device");
+    else if (!/Newer|differs|another tab|damaged|Cloud updated/.test(syncStatusText)) setSyncStatus("☁ Saved on this device");
+  }
   if (localOnly) return false;
   return queueCloudSave(urgentCloud, overwriteCloud, expediteCloud);
 }
@@ -1606,6 +1623,16 @@ function waitForRestoreChoice(malformed = false) {
 }
 
 
+function placedTombstoneKey(o) {
+  return o && Number.isFinite(o.x) && Number.isFinite(o.y)
+    ? `${o.kind || ""}|${Math.round(o.x * 100)}|${Math.round(o.y * 100)}` : null;
+}
+function recordPlacedTombstone(w, o) {
+  const k = placedTombstoneKey(o); if (!k) return;
+  if (!Array.isArray(w.deletedPlaced)) w.deletedPlaced = [];
+  if (!w.deletedPlaced.includes(k)) w.deletedPlaced.push(k);
+  w.deletedPlaced = w.deletedPlaced.slice(-500);
+}
 // DIVERGENT_MERGE_START
 // Winner-takes-all restore used to wipe divergent learning: if this
 // device (or the cloud) had lived a slightly different stretch — a tree
@@ -1662,7 +1689,11 @@ function mergeDivergentLearning(winner, loser) {
     ? `${kind ? o.kind || "" : ""}|${Math.round(o.x * 100)}|${Math.round(o.y * 100)}` : null;
 
   // World: placed trees/rocks, houses, structures, project sites, log.
+  unionStrings(winner, "deletedPlaced", loser.deletedPlaced, 500);
+  unionStrings(winner, "deletedThings", loser.deletedThings, 500);
   unionBy(winner, "placed", loser.placed, 240, coordKey(true), "head");
+  { const dead = new Set(winner.deletedPlaced || []);
+    winner.placed = (winner.placed || []).filter(o => !dead.has(coordKey(true)(o))); }
   { // divergent tabs reuse ids: make placed ids unique again
     const ids = new Set(); let maxId = Number(winner.nextId) || 1;
     for (const o of winner.placed || []) if (Number.isFinite(o.id)) maxId = Math.max(maxId, o.id);
@@ -1686,6 +1717,11 @@ function mergeDivergentLearning(winner, loser) {
   unionBy(winner, "projectSites", loser.projectSites, 12,
     (o) => isObj(o) ? `${o.ownerId}|${o.kind}|${o.name}|${Math.round((o.x || 0) * 100)}|${Math.round((o.y || 0) * 100)}` : null, "head");
   unionStrings(winner, "removedScenery", loser.removedScenery, 500);
+  { const dead = new Set(winner.deletedThings || []);
+    const hk = h => `house|${h.name || ""}|${Math.round((h.x||0)*100)}|${Math.round((h.y||0)*100)}`;
+    winner.houses = (winner.houses||[]).filter(h=>!dead.has(hk(h)));
+    const pk = o => `site|${o.ownerId}|${o.kind}|${o.name}|${Math.round((o.x||0)*100)}|${Math.round((o.y||0)*100)}`;
+    winner.projectSites = (winner.projectSites||[]).filter(o=>!dead.has(pk(o))); }
   if (isObj(loser.technology)) {
     if (!isObj(winner.technology)) winner.technology = clone(loser.technology), merged += 1;
     else {
@@ -1708,6 +1744,11 @@ function mergeDivergentLearning(winner, loser) {
       }
     }
   }
+  { const dead = new Set(winner.deletedThings || []);
+    if (isObj(winner.technology)) {
+      winner.technology.structures = (winner.technology.structures||[]).filter(o=>!dead.has(`structure|${o.id||""}|${o.kind||""}|${Math.round((o.x||0)*100)}|${Math.round((o.y||0)*100)}`));
+      winner.technology.robots = (winner.technology.robots||[]).filter(r=>!dead.has(`robot|${r.id||""}|${r.role||""}|${r.name||""}`));
+    } }
   if (isObj(loser.inventions) && Array.isArray(loser.inventions.library)) {
     if (!isObj(winner.inventions)) winner.inventions = {};
     unionBy(winner.inventions, "library", loser.inventions.library, 30,
@@ -1721,19 +1762,48 @@ function mergeDivergentLearning(winner, loser) {
   }
 
   // Creature: journal, conversations, taught words, vocabulary.
-  unionStrings(wc, "journal", lc.journal, 120);
-  unionBy(wc, "aiConversation", lc.aiConversation, 200,
-    (m) => isObj(m) && typeof m.content === "string" ? `${m.role}|${m.content}` : null);
-  unionBy(wc, "taughtByPlayer", lc.taughtByPlayer, 60,
-    (t) => isObj(t) && t.word && t.meaning ? `${t.word}|${t.meaning}` : null);
-  const taughtWord = (c, meaning) => (Array.isArray(c.taughtByPlayer) ? c.taughtByPlayer : [])
-    .find(t => t && t.meaning === meaning)?.word;
+  // Loser-only journal lines are older divergent memories: place them
+  // BEFORE winner journal so they never masquerade as recent.
+  { const wj = Array.isArray(wc.journal) ? wc.journal.filter(x=>typeof x==="string") : [];
+    const seen = new Set(wj); const older = [];
+    for (const line of (Array.isArray(lc.journal)?lc.journal:[]))
+      if (typeof line==="string" && line && !seen.has(line)) { seen.add(line); older.push(line); merged+=1; }
+    wc.journal = [...older, ...wj].slice(-120); }
+  // Conversations: timestamp-ordered merge; legacy loser entries (no
+  // timestamp) sort before winner entries, never as recent.
+  { const tag = (arr, side) => (Array.isArray(arr)?arr:[]).filter(m=>isObj(m)&&typeof m.content==="string")
+      .map((m,i)=>({m:clone(m), side, i, at: Number.isFinite(m.at)?m.at:0}));
+    const all = [...tag(lc.aiConversation,0), ...tag(wc.aiConversation,1)];
+    const seen = new Set(); const uniq = [];
+    for (const e of all) { const k=`${e.m.role}|${e.m.content}|${e.at||""}`;
+      if (seen.has(k)) continue; seen.add(k); uniq.push(e); }
+    const before = (Array.isArray(wc.aiConversation)?wc.aiConversation:[]).length;
+    uniq.sort((a,b)=> (a.at-b.at) || (a.side-b.side) || (a.i-b.i));
+    wc.aiConversation = uniq.map(e=>e.m).slice(-200);
+    merged += Math.max(0, wc.aiConversation.length - before); }
+  // Taught words: latest taught wins per meaning (timestamp, then
+  // winner on tie for legacy entries), so replacements never revert.
+  { const entries = [];
+    const add = (arr, side) => (Array.isArray(arr)?arr:[]).forEach((t,i)=>{
+      if (isObj(t)&&t.word&&t.meaning) entries.push({t:clone(t),side,i,at:Number.isFinite(t.at)?t.at:0}); });
+    add(lc.taughtByPlayer,0); add(wc.taughtByPlayer,1);
+    const seen=new Set(); const uniq=[];
+    for (const e of entries) { const k=`${e.t.word}|${e.t.meaning}|${e.at||""}`;
+      if(seen.has(k)) continue; seen.add(k); uniq.push(e); }
+    uniq.sort((a,b)=>(a.at-b.at)||(a.side-b.side)||(a.i-b.i));
+    wc.taughtByPlayer = uniq.map(e=>e.t).slice(-60); }
+  const taughtWord = (c, meaning) => { const list=(Array.isArray(c.taughtByPlayer)?c.taughtByPlayer:[])
+      .filter(t=>t&&t.meaning===meaning);
+    return list.length ? list[list.length-1].word : undefined; };
   if (isObj(lc.words)) {
     if (!isObj(wc.words)) wc.words = {};
     for (const [meaning, entry] of Object.entries(lc.words)) {
       if (!isObj(entry) || typeof entry.word !== "string" || !entry.word) continue;
       const current = wc.words[meaning];
-      if (!current || current.word !== entry.word
+      const latestTaught = taughtWord(wc, meaning);
+      if (latestTaught && current && current.word !== latestTaught) {
+        wc.words[meaning] = { ...clone(entry), word: latestTaught }; merged += 1;
+      } else if (!current || current.word !== entry.word
           && taughtWord(lc, meaning) === entry.word && taughtWord(wc, meaning) !== current?.word) {
         wc.words[meaning] = clone(entry); merged += 1;
       } else if (current.word === entry.word
@@ -1742,17 +1812,38 @@ function mergeDivergentLearning(winner, loser) {
       }
     }
   }
+  { // Apply latest taught word even if loser had no words entry.
+    if (!isObj(wc.words)) wc.words = {};
+    for (const t of (wc.taughtByPlayer||[])) {
+      const cur = wc.words[t.meaning];
+      if (cur && cur.word !== t.word) { wc.words[t.meaning] = {...cur, word:t.word}; merged+=1; }
+      else if (!cur) wc.words[t.meaning] = { word:t.word, confidence:0.95, speakers:1 };
+    } }
   if (isObj(loser.language)) {
     if (!isObj(winner.language)) winner.language = {};
     for (const [meaning, entry] of Object.entries(loser.language)) {
       if (!isObj(entry) || typeof entry.word !== "string" || !entry.word) continue;
       const current = winner.language[meaning];
-      if (!current || current.word !== entry.word
+      const latestTaught = taughtWord(wc, meaning);
+      if (latestTaught && current && current.word !== latestTaught) {
+        winner.language[meaning] = { ...clone(entry), word: latestTaught, speakers: 1 }; merged += 1;
+      } else if (!current || current.word !== entry.word
           && taughtWord(lc, meaning) === entry.word && taughtWord(wc, meaning) !== current?.word) {
         winner.language[meaning] = { ...clone(entry), speakers: 1 }; merged += 1;
       }
     }
   }
+  { if (!isObj(winner.language)) winner.language = {};
+    for (const t of (wc.taughtByPlayer||[])) {
+      const cur = winner.language[t.meaning];
+      if (cur && cur.word !== t.word) { winner.language[t.meaning]={...cur,word:t.word,speakers:1}; merged+=1; }
+      else if (!cur) winner.language[t.meaning]={word:t.word,confidence:0.95,speakers:1};
+    } }
+  // Age unification on merge: never younger, birthday never refires.
+  for (const k of ["age","ageFloor","ageFloorWall","lastBirthdayYear"]) {
+    const v=Number(lc[k]); if(Number.isFinite(v)&&v>(Number(wc[k])||0)){wc[k]=v;merged+=1;} }
+  if (sameWorld && Number.isFinite(lc.birthAtWall) && lc.birthAtWall>0
+      && (!Number.isFinite(wc.birthAtWall)||lc.birthAtWall<wc.birthAtWall)) wc.birthAtWall=lc.birthAtWall;
   // TV learning.
   if (isObj(lc.tv)) {
     if (!isObj(wc.tv)) { wc.tv = clone(lc.tv); merged += 1; }
@@ -2100,7 +2191,7 @@ async function syncNow() {
       const tommy = world.creatures.find(c => c.name === "Tommy") || world.creatures[0];
       setSyncStatus(`☁ Synced ${syncTimeLabel(cloud.savedAt)}`);
       toast(tommy
-        ? `Restored your cloud Tommy — ${formatRealAge(realAgeMs(tommy))} old, memories intact.${mergedLocal ? " What he had learned on this device was kept too." : ""}`
+        ? `Restored your cloud Tommy — ${formatAge(tommy)} old, memories intact.${mergedLocal ? " What he had learned on this device was kept too." : ""}`
         : "Restored your world from the cloud.");
     } else {
       const mergedCloud = mergeDivergentLearning(world, cloud.world);
@@ -2411,7 +2502,7 @@ function handleTap(clientX, clientY) {
       if (d < bestD) { bestD = d; best = { type: "egg", index: i, item }; }
     }
     if (!best) { toast("Tap closer to a tree, rock, berry, egg or placed item."); return; }
-    if (best.type === "placed") world.placed.splice(best.index, 1);
+    if (best.type === "placed") { recordPlacedTombstone(world, best.item); world.placed.splice(best.index, 1); }
     else if (best.type === "food") world.foods.splice(best.index, 1);
     else if (best.type === "egg") world.eggs.splice(best.index, 1);
     else {
@@ -2505,12 +2596,12 @@ function ageLabel(c) {
   if (Number.isFinite(c.birthAtWall) && c.birthAtWall > 0) {
     try { born = ` · born ${new Date(c.birthAtWall).toLocaleDateString([], { day: "numeric", month: "short", year: "numeric" })}`; } catch {}
   }
-  return `${lifeStage(c)} · ${formatRealAge(realAgeMs(c))} old${born} · lived ${simDaysLived(c).toFixed(1)} sim-days · no fixed lifespan`;
+  return `${lifeStage(c)} · ${formatAge(c)} old${born} · lived ${simDaysLived(c).toFixed(1)} sim-days · no fixed lifespan`;
 }
 function ageContext(c) {
   const born = Number.isFinite(c.birthAtWall) && c.birthAtWall > 0
     ? new Date(c.birthAtWall).toLocaleDateString([], { day: "numeric", month: "long", year: "numeric" }) : "unknown";
-  return `Age (real, like a human's): I am ${formatRealAge(realAgeMs(c))} old, born ${born}, ` +
+  return `Age (real, like a human's): I am ${formatAge(c)} old, born ${born}, ` +
     `${lifeStage(c)}. It rises while the app is closed and while paused, never resets, never ` +
     `goes backwards, same on every device. Separately, I have lived ${simDaysLived(c).toFixed(1)} sim-days in my clearing.`;
 }
@@ -2886,7 +2977,7 @@ function refreshJournal() {
   const beyond = c ? beyondSummary(c, world) : null;
   const singularity = c ? singularitySummary(c, world) : null;
   const voice = c ? voiceSummary(c, world) : null;
-  const innerHTML = (c ? `<li><strong>🎂 My age:</strong> ${esc(formatRealAge(realAgeMs(c)))} old, ${esc(lifeStage(c))} — real age like a human's, rising even while the app is closed, never resetting. I have lived ${simDaysLived(c).toFixed(1)} sim-days in my clearing.</li>` : "") +
+  const innerHTML = (c ? `<li><strong>🎂 My age:</strong> ${esc(formatAge(c))} old, ${esc(lifeStage(c))} — real age like a human's, rising even while the app is closed, never resetting. I have lived ${simDaysLived(c).toFixed(1)} sim-days in my clearing.</li>` : "") +
     (wm ? `<li><strong>🌍 My world:</strong> ${esc(wm.phase)}, ${esc(wm.weather)} — ${wm.robots.length} robot(s)${wm.robots.length ? " (" + esc(wm.robots.map(r => r.name + " the " + r.role).join(", ")) + ")" : ""}, ${wm.structures.length} structure(s), ${wm.inventions.length} invention(s), ${wm.creations.length} creation(s). I know my clearing and everything in it.</li>` : "") +
     (eco ? `<li><strong>${esc(eco.seasonIcon)} My living world:</strong> ${esc(eco.seasonLabel)} (${esc(eco.monthName)}), ${esc(eco.weather)}, ${eco.temperature}°C — soil ${eco.soilMoisture}/100, river ${eco.riverLevel}/100, ${eco.healthyPatches} healthy berry patches, ${eco.ripeBerries} lots of ripe berries, stored food ${eco.storedFood}. ${eco.repairNeeds.length ? "Needs my repair: " + esc(eco.repairNeeds.map(n => n.label + " (" + n.condition + "/100)").join(", ")) + " — I will fix it myself, house first." : "Nothing badly broken; I mend what weather and wear damage, myself."} Repairs completed: ${eco.repairsDone}.</li>` : "") +
     (learn ? `<li><strong>🧠 Deep learning:</strong> I predict my world and learn from surprise (${num(learn.surprises)} surprises, ${num(learn.consolidations)} sleep consolidations). Weakest ${esc(learn.weakest)}; curriculum ${esc(learn.curriculum.topic)}.${learn.lesson ? " Lesson: " + esc(learn.lesson.text) : ""} Long plan: ${esc(learn.longPlan.steps.join("; "))}.</li>` : "") +
@@ -3122,8 +3213,8 @@ async function sendChatMessageInner(c, rawMessage) {
     try {
       c.aiConversation = (Array.isArray(c.aiConversation) ? c.aiConversation : [])
         .filter(m => m && typeof m === "object" && typeof m.content === "string");
-      c.aiConversation.push({ role: "user", content: message.slice(0, 2000) });
-      c.aiConversation.push({ role: "assistant", content: grounded, grounded: true });
+      c.aiConversation.push({ role: "user", content: message.slice(0, 2000), at: Date.now() });
+      c.aiConversation.push({ role: "assistant", content: grounded, grounded: true, at: Date.now() });
       c.aiConversation = c.aiConversation.slice(-200);
       showSpeechBubble(c, grounded, "reply");
       colonyLog(world, `💬 ${c.name} answered from their own life: “${grounded.slice(0, 110)}”`);
@@ -3210,7 +3301,7 @@ async function sendChatMessageInner(c, rawMessage) {
   const messageWithContext = buildTommyAiMessage(message, context, c.name);
   c.aiConversation = (Array.isArray(c.aiConversation) ? c.aiConversation : [])
     .filter(m => m && typeof m === "object" && typeof m.content === "string");
-  c.aiConversation.push({ role: "user", content: message.slice(0, 2000) });
+  c.aiConversation.push({ role: "user", content: message.slice(0, 2000), at: Date.now() });
   try {
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), TOMMY_AI_TIMEOUT_MS);
@@ -3251,7 +3342,7 @@ async function sendChatMessageInner(c, rawMessage) {
       colonyLog(world, `🛡️ Replaced a hedging AI reply with ${c.name}'s grounded answer.`);
     }
     noteLiveSuccess();
-    c.aiConversation.push({ role: "assistant", content: reply.slice(0, 2000) });
+    c.aiConversation.push({ role: "assistant", content: reply.slice(0, 2000), at: Date.now() });
     c.aiConversation = c.aiConversation.slice(-200);
     showSpeechBubble(c, reply, "reply");
     colonyLog(world, `💬 ${c.name} talked with the caretaker: “${reply.slice(0, 110)}”`);
@@ -3263,7 +3354,7 @@ async function sendChatMessageInner(c, rawMessage) {
       : (error?.message || "Please try again.");
     const fallback = scrubCaretakerNameText(tommyFallbackReply(c, message)).slice(0, 2000);
     // Marked as fallback: excluded from AI history, shown above him too.
-    c.aiConversation.push({ role: "assistant", content: fallback, fallback: true });
+    c.aiConversation.push({ role: "assistant", content: fallback, fallback: true, at: Date.now() });
     c.aiConversation = c.aiConversation.slice(-200);
     showSpeechBubble(c, fallback, "fallback");
     colonyLog(world, `⚠️ ${c.name}'s AI was unreachable (${reason}); they answered locally: “${fallback.slice(0, 110)}”`);

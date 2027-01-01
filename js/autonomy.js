@@ -5,7 +5,7 @@
 // it is not a claim of real consciousness or free will.
 import { recordInnerEpisode } from "./consciousness.js?v=163";
 import { phaseName } from "./embodiment.js?v=163";
-import { ensureHome, homeDirective, homeMaterialsDirective, storeAtHome, houseEntryGateOpen } from "./home.js?v=163";
+import { ensureHome, homeDirective, homeMaterialsDirective, storeAtHome, houseEntryGateOpen, stormSurvivalNeed } from "./home.js?v=163";
 import { tvDirective } from "./tv.js?v=163";
 import { learningAgendaBias, learningActionBias, noteLearningDecision, noteLearningOutcome } from "./learning.js?v=163";
 import { nervousAgendaBias, nervousActionBias } from "./neural.js?v=163";
@@ -683,6 +683,27 @@ function selfCareDirective(c, w) {
   const reachable = (Array.isArray(w.foods) ? w.foods : []).filter(f =>
     f && Number.isFinite(f.x) && Number.isFinite(f.y)
     && !isRiver(f.x, f.y) && f.x > riverCenter(f.y) + 1.2);
+  // Prolonged storm: severe hunger/thirst with no indoor answer is a
+  // bounded survival excursion that outranks shelter (home.js owns
+  // the latch/thresholds). Non-severe needs still shelter first
+  // below, so a short storm behaves exactly as before. The leg ends
+  // fed/watered, then the storm shelter directive brings him home.
+  const stormNeed = stormSurvivalNeed(c, w);
+  if (stormNeed === "food" && reachable.length) {
+    const food = reachable
+      .slice().sort((x, y) =>
+        Math.hypot(x.x - finite(c.x, 0), x.y - finite(c.y, 0))
+        - Math.hypot(y.x - finite(c.x, 0), y.y - finite(c.y, 0)))[0];
+    return { kind: "forage", x: food.x, y: food.y, state: "eat", priority: 100,
+      goal: "storm survival: eat berries, then shelter at home",
+      thought: "The storm is still raging, but hunger this deep is its own danger. Berries first, quickly, then straight home." };
+  }
+  if (stormNeed === "drink") {
+    const bank = riverbankPoint(finite(c.y, 10));
+    return { kind: "drink", x: bank.x, y: bank.y, state: "wander", priority: 100,
+      goal: "storm survival: drink from the riverbank, then shelter at home",
+      thought: "The storm is still raging, but thirst this deep is its own danger. A quick drink at the riverbank, then straight home." };
+  }
   if (finite(c.hunger, 60) < hungerAt && !reachable.length
       && finite(c.home?.storage?.food, 0) >= 1 && !c.insideHouseId) {
     const house = houseOf(c, w);
@@ -691,11 +712,12 @@ function selfCareDirective(c, w) {
       goal: "go home and eat from my stored food",
       thought: "No reachable berries, but past-me stored food at home. Winter-me is grateful." };
   }
-  // Storm shelter wins over foraging, drinking, repair gathering and
-  // every agenda (v163): head home at once instead of standing out
-  // until soaked past the severe threshold. The door gate treats a
-  // storm as severe, and repair/land work will not eject him back
-  // out into it, so sheltering cannot turn into an in/out loop.
+  // Storm shelter wins over ordinary foraging, drinking, repair
+  // gathering and every agenda (v164): head home at once instead of
+  // standing out until soaked past the severe threshold. The one
+  // exception is the severe-need excursion above. The door gate
+  // treats a storm as severe, and repair/land work will not eject
+  // him back out into it, so sheltering cannot turn into a loop.
   if (w.environment?.weather === "storm" && !c.insideHouseId) {
     const house = houseOf(c, w);
     if (house && houseEntryGateOpen(c, w)) return { kind: "house", x: house.x, y: house.y, state: "house",

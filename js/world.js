@@ -249,7 +249,7 @@ export function ensureRealAge(c, now = Date.now()) {
     // He never becomes younger than the old display showed.
     c.birthAtWall = Math.round(now - floor);
     c.realAgeMigrated = true;
-  } else if (now - c.birthAtWall < floor && sinceBirthMs < simAgeMs) {
+  } else if (floor > sinceBirthMs) {
     // Birth in the future (clock skew) or floor ahead of the calendar:
     // keep the effective birth consistent so age keeps rising.
     c.birthAtWall = Math.round(now - floor);
@@ -299,6 +299,16 @@ export function formatRealAge(ms) {
   }
   return pluralUnit(years, "year") + (months ? ` ${pluralUnit(months, "month")}` : "");
 }
+export function formatAge(c, now = Date.now()) {
+  const ms = realAgeMs(c, now);
+  if (ms < 31 * DAY_MS) return formatRealAge(ms);
+  const years = birthdayYears(c, now);
+  const remDays = daysSinceAnniversary(c, years, now);
+  const months = Math.min(11, Math.floor(remDays / (365 / 12)));
+  const monthDays = Math.floor(remDays - months * (365 / 12));
+  if (years < 1) return pluralUnit(months, "month") + (monthDays ? ` ${pluralUnit(monthDays, "day")}` : "");
+  return pluralUnit(years, "year") + (months ? ` ${pluralUnit(months, "month")}` : "");
+}
 export function simDaysLived(c) {
   return Math.max(0, (Number(c?.age) || 0) / 600);
 }
@@ -310,8 +320,9 @@ export function lifeStage(c, now = Date.now()) {
   const simStage = simAge < 90 ? "baby" : simAge < 600 ? "young adult"
     : simAge < 3600 ? "adult" : "experienced";
   const days = realAgeMs(c, now) / DAY_MS;
-  const realStage = days < 90 ? "baby" : days < 365 ? "young adult"
-    : days < 1095 ? "adult" : days < 3650 ? "experienced" : "elder";
+  const years = birthdayYears(c, now);
+  const realStage = days < 90 ? "baby" : years < 1 ? "young adult"
+    : years < 3 ? "adult" : years < 10 ? "experienced" : "elder";
   return (STAGE_RANK[realStage] ?? 0) >= (STAGE_RANK[simStage] ?? 0) ? realStage : simStage;
 }
 /** Full calendar years since birth (anniversaries reached). A
@@ -716,7 +727,17 @@ export function stepWorld(w, dt, particles) {
         const rested=c.energy>=60; // awake ceiling is 62: >86 unreachable (M1)
         // Social only calls him out when there is someone to go to.
         // Alone, low social used to cut every stay to ~14s (the bounce).
-        const urgentOut=(c.hunger<32||(w.creatures.length>1&&c.social<24))&&stay>14;
+        // Prolonged storm with no food anywhere (no reachable berries,
+        // no stores): hunger must not eject him into the storm only
+        // for shelter to recall him at once — that in/out loop is the
+        // one exit home/autonomy cannot prevent. He shelters until
+        // berries regrow, when the storm-survival excursion (home.js)
+        // takes him out to eat; thirst excursions leave from there too.
+        const stormNoFood=env.weather==="storm"&&!reachableFoods(w).length
+          &&(c.home?.storage?.food||0)<1
+          &&(c.resources?.inventory?.preservedFood||0)<1;
+        const urgentOut=((c.hunger<32&&!stormNoFood)
+          ||(w.creatures.length>1&&c.social<24))&&stay>14;
         const winterHome = w.ecosystem?.season === "winter"
           || env.weather === "snow" || env.weather === "storm"
           || (env.temperature ?? 16) < 3;
@@ -729,9 +750,10 @@ export function stepWorld(w, dt, particles) {
         // in/out ~19x/hour; a settled stay and a proper outing
         // keep winter inside-time near the 40-55% target.
         const stayWanted = winterHome ? (nightOut?170:140) : 38;
-        // v163: a storm is shelter weather — no fresh-air, curiosity or
+        // v164: a storm is shelter weather — no fresh-air, curiosity or
         // hard-cap exit into it (that cycled him in/out while repair
-        // also wanted him out). Only urgentOut (real hunger) leaves.
+        // also wanted him out). Only urgentOut (real hunger with food
+        // to reach) or the bounded storm-survival excursion leaves.
         const feelsLikeOut=env.weather!=="storm"&&stay>stayWanted&&(
           (Math.random()<dt*(winterHome?0.012:0.028))
           ||(c.hunger<45&&(c.home?.storage?.food||0)<1&&Math.random()<dt*0.08)
@@ -1329,6 +1351,10 @@ export function sanitiseWorld(w) {
   });
   w.removedScenery = [...new Set(cleanArray(w.removedScenery, 500,
     (x) => typeof x === "string"))];
+  w.deletedPlaced = [...new Set(cleanArray(w.deletedPlaced, 500,
+    (x) => typeof x === "string"))];
+  w.deletedThings = [...new Set(cleanArray(w.deletedThings, 500,
+    (x) => typeof x === "string"))];
 
   for (const key of WORLD_OBJECT_FIELDS)
     if (w[key] !== undefined && !isPlainObject(w[key])) w[key] = {};
@@ -1586,6 +1612,8 @@ export function ensureMind(w) {
   w.foods ||= [];
   w.placed ||= [];
   w.removedScenery = [...new Set((w.removedScenery || []).filter(x => typeof x === "string"))];
+  w.deletedPlaced = [...new Set((w.deletedPlaced || []).filter(x => typeof x === "string"))].slice(-500);
+  w.deletedThings = [...new Set((w.deletedThings || []).filter(x => typeof x === "string"))].slice(-500);
   w.simTime = Number.isFinite(w.simTime) ? w.simTime : 0;
   ensureIdentity(w);
   w.nextId = Number.isFinite(w.nextId) ? w.nextId : Math.max(0,...w.creatures.map(c=>c.id||0),...w.eggs.map(e=>e.id||0))+1;
@@ -2795,7 +2823,7 @@ export function teachWord(w, c, rawWord, meaning) {
   learnWord(w, c, m, word, 0.95);
   if (!Array.isArray(c.taughtByPlayer)) c.taughtByPlayer = [];
   c.taughtByPlayer = c.taughtByPlayer.filter(t => !(t.word === word && t.meaning === m));
-  c.taughtByPlayer.push({ word, meaning: m });
+  c.taughtByPlayer.push({ word, meaning: m, at: Date.now() });
   if (c.taughtByPlayer.length > 60) c.taughtByPlayer = c.taughtByPlayer.slice(-60);
   feel(c, "wonder", 22); feel(c, "pride", 16); feel(c, "gratitude", 26);
   const bond = c.caretakerBond ||= { familiarity:0, bond:0, visits:0, routines:{}, lastReaction:"" };
