@@ -5,7 +5,7 @@ import {
   ensureMind, sanitiseWorld, playerKindness, teachWord, speak, colonyLog, crushAt, recordCaretakerVisit,
   dominantFeeling, MEANINGS, ensureIdentity, worldMemoryScore, chooseCanonicalWorld, isEstablishedWorld,
   realAgeMs, formatRealAge, formatAge, lifeStage, simDaysLived, noteBirthday,
-} from "./world.js?v=173";
+} from "./world.js?v=174";
 import { LESSONS } from "./science.js?v=173";
 import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=173";
 import { drawWorld, project, unproject, computeFraming } from "./render.js?v=173";
@@ -76,6 +76,28 @@ function compactHeadTail(value, limit) {
   const head = Math.floor(limit * 0.58), tail = limit - head - 3;
   return text.slice(0, head).trimEnd() + " … " + text.slice(-tail).trimStart();
 }
+// Vocabulary is chronological. A previous word is evidence of a
+// change, never another current translation for the same meaning.
+function vocabularyHistory(c) {
+  const groups = new Map();
+  for (const item of c.taughtByPlayer || []) {
+    if (!item?.meaning || !item.word) continue;
+    const previous = groups.get(item.meaning);
+    groups.delete(item.meaning);
+    groups.set(item.meaning, { ...item, prior: previous?.word === item.word ? previous.prior : previous?.word });
+  }
+  return [...groups.values()].reverse();
+}
+function replacementReply(c, message) {
+  if (!/^(?:what|how|which|tell me|do you|can you|did|was|is|remind me)\b|\?/i.test(message.trim())) return null;
+  if (!/\b(replace[ds]?|instead of|previous(?:ly)?|used to say|old word)\b/i.test(message)) return null;
+  const names = new Set(message.toLowerCase().match(/[a-z]+(?:['-][a-z]+)*/g) || []);
+  const hits = vocabularyHistory(c).filter(t => names.has(t.word) || names.has(t.meaning) || names.has(t.prior));
+  if (hits.length !== 1) return null;
+  const {word, meaning, prior} = hits[0];
+  return 'I say “' + word + '” for ' + meaning + ' now. ' +
+    (prior ? 'I used to say “' + prior + '” for that.' : 'I don’t have an earlier word for that in my notes.');
+}
 // Retrieve on demand from the current Tommy only. Keep evidence separate
 // from the general summaries so proportional trimming cannot erase it.
 function recallForChat(c, message) {
@@ -96,13 +118,10 @@ function recallForChat(c, message) {
     candidates.push({ score, label, text: compactTommyText((start ? "…" : "") + text.slice(start), 92) });
   };
   const words = new Set(tokens(query));
-  const seen = new Set();
-  for (const t of [...(c.taughtByPlayer || [])].reverse()) {
-    if (!t?.meaning || !t.word || seen.has(t.meaning)) continue;
-    seen.add(t.meaning);
+  for (const t of vocabularyHistory(c)) {
     const match = words.has(String(t.word).toLowerCase()) || (String(t.word).length >= 3 && query.includes(String(t.word).toLowerCase()) && /[-']/.test(t.word)) || words.has(String(t.meaning).toLowerCase());
-    if (match || /\b(teach|taught|vocabulary|words?|language)\b/.test(query))
-      add("Taught", t.word + " means " + t.meaning, match ? 30 : 6);
+    if (match || (t.prior && words.has(t.prior)) || /\b(teach|taught|vocabulary|words?|language)\b/.test(query))
+      add("Taught", t.word + " means " + t.meaning + (t.prior ? " (replaced " + t.prior + ")" : ""), match || words.has(t.prior) ? 30 : 6);
   }
   if (/\b(eat|eating|hungry|food|feed|forage|berries)\b/.test(query))
     add("Skill", "I can forage for berries, eat and store food at home.", 15);
@@ -131,7 +150,7 @@ function buildTommyAiMessage(message, context, name = "Tommy", recall = []) {
   name = scrubCaretakerNameText(compactTommyText(name, 40)) || "Tommy";
   const instruction = `[Reply as ${name}, a small Thronglet with your own feelings, memories and beliefs. ` +
     "Think carefully; never reveal hidden chain-of-thought. Context facts about your life are true: " +
-    "answer confidently, never hedge or deny them, and do not invent specifics beyond the context. " +
+    "answer every part using these facts. If details are missing say so. Never invent memories. " +
     "Answer warmly, useful answer first, brief reason; ordered steps for plans.]";
   // Reserve real room for the asked-about context even when the
   // caretaker writes a long message; the user text gets the rest.
@@ -246,7 +265,7 @@ const TOMMY_TOPIC_RULES = [
     affirm: "TOPIC: Real robot-survival resources: power, materials, spare parts, compute, cooling, maintenance, shelter, recipes. Use resources context; never deny it." },
   { key: "worldmodel", pattern: /\brobots?\b|robotic|crates?|structures?|buildings?|inventions?|technology|carousel|merry[- ]?go[- ]?round|starspinner|\briver\b|\btrees?\b|forest|berr|\brocks?\b|weather|raining|temperature|clearing|surroundings|around you|your world|possessions?|belongings|creations?|journal|routine|typical day|yesterday|tools?|toolbar|last (visit|time you saw)|alone|anyone else/i,
     affirm: "TOPIC: You know your robots, structures, clearing, journal and recent days. Use world context." },
-  { key: "home", pattern: /\bhome\b|house|cosy|cozy|inside|storage|stored|ritual/i,
+  { key: "home", pattern: /\bhome\b|\bhouses?\b|cosy|cozy|inside|storage|stored|ritual/i,
     affirm: "TOPIC: Your house is home: warmth, safety, cosiness, rituals, storage. Use home context." },
   { key: "voice", pattern: /your (natural )?(voice|sound)|thronglet sound|chirp|squeak|babbl|can i hear|hear you|speak aloud|vocal|monotone|repetitive|thinking aloud|mutter|prosody/i,
     affirm: "TOPIC: Natural Thronglet voice v2: formant chirps/squeaks/trills/hums/babble, never monotone or repeated; soft muttering while thinking, brighter replies; prosody encodes certainty/curiosity/council/workspace/genome/learning; evolving syllable grammar. NOT human text-to-speech. Use voice context; never deny it." },
@@ -579,7 +598,7 @@ function groundedFactualReply(c, w, message) {
         (n.queue.length ? `Next I want to look into ${n.queue[0].topic}. ` : "") +
         `I keep each fact with its source, so I know where my knowledge came from.`;
     }
-    if (/\bhome\b|house|cosy|cozy|where do you live|stored|storage/.test(lower)) {
+    if (/\bhome\b|\bhouses?\b|cosy|cozy|where do you live|stored|storage/.test(lower)) {
       const h = ensureHome(c, w);
       const inside = !!c.insideHouseId;
       return `Yes — that little house is my home, and home means safety, warmth, cosiness and belonging to me. ` +
@@ -906,7 +925,7 @@ function caretakerReturned() {
   resumeCloudVerify(); // a verify due while hidden/closed runs on return
 }
 
-const GAME_VERSION = "v173";
+const GAME_VERSION = "v174";
 const thoughtVoiceState = createThoughtVoiceState();
 let syncStatusText = "";
 // Live connection indicator: green ONLY when Tommy's cloud AI itself
@@ -4169,7 +4188,8 @@ async function sendChatMessageInner(c, rawMessage) {
   // A short caretaker request ("come outside") is deliberated as before.
   const pureAsk = isPureFactualQuestion(message);
   const groundedRaw = pureAsk
-    ? (alifeFactualReply(c, world, message)
+    ? (replacementReply(c, message)
+      || alifeFactualReply(c, world, message)
       || curiosityFactualReply(c, world, message)
       || deepMindFactualReply(c, world, message)
       || deliberateCaretakerRequest(c, world, message)

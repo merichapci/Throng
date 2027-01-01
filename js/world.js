@@ -998,8 +998,10 @@ export function stepWorld(w, dt, particles) {
     // Stuck detection: trying to move but barely moving for a few
     // seconds means something is in the way — step aside, drop the
     // target, and choose afresh instead of pushing forever.
-    c._stuck = c._stuck || { x: c.x, y: c.y, t: 0 };
-    c._stuck.t += dt;
+    // First observation is a baseline. A five-second offline tick must get
+    // a chance to move before we measure its progress.
+    if (!c._stuck) c._stuck = { x: c.x, y: c.y, t: 0 };
+    else c._stuck.t += dt;
     if (c._stuck.t >= 3) {
       const moved = Math.hypot(c.x - c._stuck.x, c.y - c._stuck.y);
       c._stuck = { x: c.x, y: c.y, t: 0 };
@@ -1025,6 +1027,7 @@ export function stepWorld(w, dt, particles) {
           sidestep = isRiver(px, py) ? riverbankPoint(py, 1.8) : { x: px, y: py };
         }
         c.tx = sidestep.x; c.ty = sidestep.y;
+        delete c._stuck;
         c.state = "wander";
         c.goal = "find another way around";
         c.thoughtText = "Something was in my way. Never mind — I will walk around it.";
