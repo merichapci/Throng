@@ -7,7 +7,7 @@
 // his own paws and/or directs his builder robot, and journals it with
 // pride. Small life (birds, insects, fish) is ambient world, never
 // companions — the alone experiment is unchanged. No extra cloud calls.
-import { recordInnerEpisode, originalOwnThought } from "./consciousness.js?v=159";
+import { recordInnerEpisode, originalOwnThought } from "./consciousness.js?v=160";
 
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const arr = (v) => (Array.isArray(v) ? v.filter(isObj) : []);
@@ -817,6 +817,7 @@ function interventionCycle(c,w,dt,particles,env,season) {
   const fair=light>0.22 && weather!=="storm";
   const bodyOk=finite(c.hunger,60)>28 && finite(c.energy,60)>24 && finite(c.thirst,60)>22;
   const repairActive=!!m.repair;
+  if (c.home?.materialsTrip && !repairActive) return; // v160 home materials trip first
   if (!L.active) {
     if (!fair||!bodyOk||repairActive||c.state==="sleep"||c.insideHouseId||L.interventionTimer>0) return;
     if (finite(w.simTime)-L.lastInterventionAt<300) return;

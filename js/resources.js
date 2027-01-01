@@ -296,7 +296,8 @@ export function resourcesCycle(c,w,dtRaw){
  const choice=chooseNeed(c,w,r);r.need=choice.kind;r.plan=choice.plan;
  r.timer-=dt;r.craftTimer-=dt;r.journalTimer-=dt;
  const directive=c.autonomy?.directive||{};
- const foodPriority=c.state==="eat"||directive.state==="eat"||directive.kind==="forage"
+ const homeMaterialsTrip=!!c.home?.materialsTrip;
+ const foodPriority=homeMaterialsTrip||c.state==="eat"||directive.state==="eat"||directive.kind==="forage"
   ||/eat|feed myself|stored food|store corner/.test(String(c.goal||"")+" "+String(directive.goal||""))
   ||(finite(c.hunger,60)<58&&((w?.foods||[]).length>0||finite(c.home?.storage?.food,0)>=1||r.inventory.preservedFood>=1||r.inventory.berries>=1));
  if(r.timer<=0&&c.state!=="sleep"&&!c.insideHouseId&&!foodPriority){

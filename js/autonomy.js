@@ -3,19 +3,19 @@
 // initiative — all locally, with no extra cloud calls. The caretaker is
 // a friend and helper, not a controller. This simulates self-direction;
 // it is not a claim of real consciousness or free will.
-import { recordInnerEpisode } from "./consciousness.js?v=159";
-import { phaseName } from "./embodiment.js?v=159";
-import { ensureHome, homeDirective, storeAtHome, houseEntryGateOpen } from "./home.js?v=159";
-import { tvDirective } from "./tv.js?v=159";
-import { learningAgendaBias, learningActionBias, noteLearningDecision, noteLearningOutcome } from "./learning.js?v=159";
-import { nervousAgendaBias, nervousActionBias } from "./neural.js?v=159";
-import { ecosystemAgendaBias } from "./ecosystem.js?v=159";
-import { identityAgendaBias } from "./identity.js?v=159";
-import { selfhoodAgendaBias } from "./selfhood.js?v=159";
-import { soulAgendaBias } from "./soul.js?v=159";
-import { deepMindAgendaBias } from "./deepmind.js?v=159";
-import { curiosityAgendaBias } from "./curiosity.js?v=159";
-import { alifeAgendaBias } from "./alife.js?v=159";
+import { recordInnerEpisode } from "./consciousness.js?v=160";
+import { phaseName } from "./embodiment.js?v=160";
+import { ensureHome, homeDirective, homeMaterialsDirective, storeAtHome, houseEntryGateOpen } from "./home.js?v=160";
+import { tvDirective } from "./tv.js?v=160";
+import { learningAgendaBias, learningActionBias, noteLearningDecision, noteLearningOutcome } from "./learning.js?v=160";
+import { nervousAgendaBias, nervousActionBias } from "./neural.js?v=160";
+import { ecosystemAgendaBias } from "./ecosystem.js?v=160";
+import { identityAgendaBias } from "./identity.js?v=160";
+import { selfhoodAgendaBias } from "./selfhood.js?v=160";
+import { soulAgendaBias } from "./soul.js?v=160";
+import { deepMindAgendaBias } from "./deepmind.js?v=160";
+import { curiosityAgendaBias } from "./curiosity.js?v=160";
+import { alifeAgendaBias } from "./alife.js?v=160";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -1081,6 +1081,15 @@ export function autonomyCycle(c, w, dtRaw) {
       a.selfCareActs++; a.lastSelfCareKey = actKey;
       a.lastSelfCareKind = d.kind; a.lastSelfCareAt = Math.round(now);
     }
+    return a;
+  }
+  // v160: an active home-materials trip outranks agenda/roaming/home
+  // whim (self-care above already had first say), so the intention to
+  // gather actually becomes travel, gathering and storing.
+  const materialsTrip = homeMaterialsDirective(c, w);
+  if (materialsTrip) {
+    const d = setDirective(c, w, materialsTrip);
+    issueMovement(c, w, d);
     return a;
   }
   if (working) { a.directive = setDirective(c, w, { kind: "project", x: a.project.x, y: a.project.y,

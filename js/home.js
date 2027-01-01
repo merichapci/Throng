@@ -5,8 +5,8 @@
 // the house and world look exactly as before. It is noticeable only
 // through Tommy's thoughts, choices, journal and chat replies.
 // Everything runs locally; no extra cloud calls.
-import { recordInnerEpisode } from "./consciousness.js?v=159";
-import { phaseName } from "./embodiment.js?v=159";
+import { recordInnerEpisode } from "./consciousness.js?v=160";
+import { phaseName } from "./embodiment.js?v=160";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -155,13 +155,33 @@ export function ensureHome(c, w) {
   h.lastWeather = typeof h.lastWeather === "string" && h.lastWeather
     ? h.lastWeather : (w?.environment?.weather || "");
   h.lastThought = typeof h.lastThought === "string" ? short(h.lastThought, 200) : "";
+  // v160: a real materials trip for a home upgrade — leave, gather at a
+  // source, carry materials home and store them. Sanitised like the
+  // rest of home state so an old/corrupt save can never wedge him.
+  if (!isObj(h.materialsTrip)) h.materialsTrip = null;
+  else {
+    const t = h.materialsTrip;
+    const phases = ["to-source", "gathering", "return"];
+    h.materialsTrip = phases.includes(t.phase) && Number.isFinite(t.x) && Number.isFinite(t.y) ? {
+      phase: t.phase, x: clamp(t.x, 0.8, 21.2), y: clamp(t.y, 0.8, 21.2),
+      sourceLabel: short(typeof t.sourceLabel === "string" ? t.sourceLabel : "the trees", 40),
+      upgradeKind: UPGRADES.some(u => u.kind === t.upgradeKind) ? t.upgradeKind : (h.upgrade?.kind || ""),
+      startedAt: finite(t.startedAt, Number.isFinite(now) ? Math.round(now) : 0),
+      gatherTimer: clamp(finite(t.gatherTimer, 0), 0, 60),
+      carried: clamp(finite(t.carried, 0), 0, 5),
+      travelTime: clamp(finite(t.travelTime, 0), 0, 900),
+    } : null;
+  }
+  h.materialsGathered = clamp(finite(h.materialsGathered, 0) | 0, 0, 99999);
+  h.materialsTrips = clamp(finite(h.materialsTrips, 0) | 0, 0, 99999);
   h.inside = !!c.insideHouseId;
   h.distance = Math.round(Math.min(99, houseDistance(c, w)) * 10) / 10;
   for (const key of Object.keys(h))
     if (!["v", "houseId", "name", "values", "interior", "storage", "feelings",
       "rituals", "upgrade", "upgradesDone", "knowledge", "timer", "satiation",
       "lastExitAt", "insideSince", "wasInside", "awaySince", "lastReturnAt",
-      "lastPhase", "lastWeather", "lastThought", "inside", "distance", "lastStoredEatAt"].includes(key))
+      "lastPhase", "lastWeather", "lastThought", "inside", "distance", "lastStoredEatAt",
+      "materialsTrip", "materialsGathered", "materialsTrips"].includes(key))
       delete h[key];
   if (!h.upgrade) chooseUpgrade(c, w);
   return h;
@@ -189,6 +209,12 @@ export function pruneHome(c) {
       target: h.upgrade.target, startedAt: h.upgrade.startedAt | 0 };
   }
   h.satiation = Math.round(h.satiation * 1000) / 1000;
+  if (h.materialsTrip) {
+    h.materialsTrip.x = Math.round(h.materialsTrip.x * 100) / 100;
+    h.materialsTrip.y = Math.round(h.materialsTrip.y * 100) / 100;
+    h.materialsTrip.carried = Math.round(h.materialsTrip.carried * 10) / 10;
+    h.materialsTrip.gatherTimer = Math.round(h.materialsTrip.gatherTimer * 10) / 10;
+  }
   return h;
 }
 
@@ -274,6 +300,171 @@ function homeThought(c, w) {
   return pick(options);
 }
 
+
+const riverCenterHome = (y) => y - 8.6 + (Math.floor(y / 2.2) % 2 === 0 ? 0.85 : -0.85);
+function materialsSource(c, w) {
+  const placed = (Array.isArray(w?.placed) ? w.placed : [])
+    .filter(p => p && ["tree", "rock"].includes(p.kind)
+      && Number.isFinite(p.x) && Number.isFinite(p.y));
+  const fallbacks = [
+    { kind: "tree", x: 19.5, y: 6.5 }, { kind: "tree", x: 8.5, y: 19.5 },
+    { kind: "rock", x: 18.5, y: 18.5 }, { kind: "tree", x: 15.5, y: 4.5 },
+  ];
+  const house = houseOf(c, w);
+  const spots = [...placed, ...fallbacks]
+    .filter(p => p.x > riverCenterHome(p.y) + 1.45 && Math.abs(p.x - p.y) < 13
+      && (!house || Math.hypot(p.x - house.x, p.y - house.y) > 2.2))
+    .sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y));
+  const spot = spots[0] || { kind: "tree", x: 18, y: 18 };
+  return { x: clamp(spot.x, 0.9, 21.1), y: clamp(spot.y, 0.9, 21.1),
+    label: spot.kind === "rock" ? "the rocks" : "the trees" };
+}
+function bodyCanGather(c, w) {
+  const body = c.embodiment?.body || {};
+  return c.state !== "sleep" && finite(c.hunger, 60) >= 42
+    && finite(c.energy, 70) >= 34 && !body.shivering
+    && (body.wetness || 0) <= 0.72 && (body.fatigue || 0) <= 82
+    && w?.environment?.weather !== "storm";
+}
+function setMaterialsMovement(c, w, x, y, goal, thought) {
+  c.tx = clamp(x, 0.8, 21.2); c.ty = clamp(y, 0.8, 21.2);
+  if (c.tx <= riverCenterHome(c.ty) + 1.35) c.tx = clamp(riverCenterHome(c.ty) + 1.9, 0.8, 21.2);
+  c.state = "wander"; c.goal = goal; c.thoughtText = thought;
+  if (isObj(c.autonomy)) {
+    const prev = c.autonomy.directive;
+    c.autonomy.directive = { kind: "collect", x: c.tx, y: c.ty, state: "wander",
+      priority: 84, goal, thought,
+      startedAt: prev?.kind === "collect" && Math.hypot((prev.x ?? 0) - c.tx, (prev.y ?? 0) - c.ty) < 0.6
+        ? prev.startedAt : Math.round(finite(w?.simTime, 0)) };
+  }
+}
+/** Start (or resume) the actual gather trip his home-improvement
+ * intention promises. Returns true when a trip is active. */
+export function startMaterialsTrip(c, w) {
+  const h = ensureHome(c, w);
+  if (h.materialsTrip) return true;
+  if (!h.upgrade || h.storage.materials >= 0.5 || !bodyCanGather(c, w)) return false;
+  const near = !!c.insideHouseId || houseDistance(c, w) < 2.6;
+  if (!near) return false;
+  const source = materialsSource(c, w);
+  h.materialsTrip = { phase: "to-source", x: source.x, y: source.y,
+    sourceLabel: source.label, upgradeKind: h.upgrade.kind,
+    startedAt: Math.round(finite(w?.simTime, 0)), gatherTimer: 0,
+    carried: 0, travelTime: 0 };
+  h.materialsTrips++;
+  const thought = `My store corner has no materials left, so I am going to gather some from ${source.label} myself, then bring them home.`;
+  h.lastThought = thought;
+  if (c.insideHouseId) {
+    const house = houseOf(c, w);
+    c.insideHouseId = null; c.houseStay = 0; c.houseTargetId = null;
+    if (house) { c.x = house.x + 1.05; c.y = house.y + 0.55; }
+    c.justLeftHomeAt = finite(w?.simTime, 0); c.houseExitedAt = finite(w?.simTime, 0);
+    h.lastExitAt = Math.round(finite(w?.simTime, 0)); h.awaySince = h.lastExitAt;
+    h.wasInside = false; h.inside = false; h.insideSince = -1;
+  }
+  setMaterialsMovement(c, w, source.x, source.y,
+    `gather materials from ${source.label} for my home`, thought);
+  return true;
+}
+/** Autonomy directive for an active trip (survival still outranks it:
+ * autonomy checks self-care before asking for this). */
+export function homeMaterialsDirective(c, w) {
+  const h = ensureHome(c, w);
+  if (!h.materialsTrip) {
+    if (!startMaterialsTrip(c, w)) return null;
+  }
+  const t = h.materialsTrip;
+  if (!t || c.insideHouseId || c.state === "sleep") return null;
+  const house = houseOf(c, w);
+  if (t.phase === "return" && house) {
+    return { kind: "collect", x: house.x + 1.05, y: house.y + 0.55,
+      state: "wander", priority: 84,
+      goal: "bring the gathered materials home to my store corner",
+      thought: "I gathered materials myself. Now I will store them at home and improve my house." };
+  }
+  return { kind: "collect", x: t.x, y: t.y, state: "wander", priority: 84,
+    goal: `gather materials from ${t.sourceLabel} for my home`,
+    thought: `I am gathering materials from ${t.sourceLabel} so I can improve my home.` };
+}
+/** Advance the trip each tick: travel, gather, return, store. */
+export function materialsTripCycle(c, w, dtRaw) {
+  const h = ensureHome(c, w);
+  const dt = clamp(finite(dtRaw, 0), 0, 30);
+  if (!(dt > 0)) return false;
+  if (!h.materialsTrip) return startMaterialsTrip(c, w);
+  const t = h.materialsTrip;
+  const house = houseOf(c, w);
+  // Body first: pause (never cancel) while he sleeps/eats/shelters.
+  if (c.state === "sleep" || c.state === "eat") return true;
+  if (c.insideHouseId && t.phase !== "return") {
+    // A shelter/food interruption took him back inside; resume by
+    // stepping out again once his body is ready.
+    if (!bodyCanGather(c, w)) return true;
+    const thought = `Back to gathering: I still need materials from ${t.sourceLabel} for my home.`;
+    c.insideHouseId = null; c.houseStay = 0; c.houseTargetId = null;
+    if (house) { c.x = house.x + 1.05; c.y = house.y + 0.55; }
+    c.justLeftHomeAt = finite(w?.simTime, 0); c.houseExitedAt = finite(w?.simTime, 0);
+    h.lastExitAt = Math.round(finite(w?.simTime, 0)); h.awaySince = h.lastExitAt;
+    h.wasInside = false; h.inside = false; h.insideSince = -1;
+    setMaterialsMovement(c, w, t.x, t.y,
+      `gather materials from ${t.sourceLabel} for my home`, thought);
+    return true;
+  }
+  if (t.phase === "to-source" || t.phase === "gathering") {
+    const dist = Math.hypot(finite(c.x, 0) - t.x, finite(c.y, 0) - t.y);
+    if (dist >= 1.35) {
+      t.phase = "to-source"; t.travelTime += dt;
+      if (t.travelTime > 300) {
+        // Source unreachable: choose another rather than looping.
+        const source = materialsSource(c, w);
+        t.x = source.x; t.y = source.y; t.sourceLabel = source.label; t.travelTime = 0;
+      }
+      setMaterialsMovement(c, w, t.x, t.y,
+        `gather materials from ${t.sourceLabel} for my home`,
+        `I need materials to improve my home, so I am heading to ${t.sourceLabel} to gather some.`);
+      return true;
+    }
+    t.phase = "gathering"; t.travelTime = 0; t.gatherTimer += dt;
+    c.goal = `gather materials from ${t.sourceLabel} for my home`;
+    c.thoughtText = `Gathering fallen wood, moss and stone from ${t.sourceLabel} for my home.`;
+    if (t.gatherTimer >= 6) {
+      t.gatherTimer = 0; t.carried = clamp(t.carried + 1, 0, 5);
+      h.materialsGathered++;
+      if (t.carried >= 2) {
+        t.phase = "return";
+        const thought = "I gathered enough materials. Now I will carry them home to my store corner.";
+        h.lastThought = thought;
+        if (house) setMaterialsMovement(c, w, house.x + 1.05, house.y + 0.55,
+          "bring the gathered materials home to my store corner", thought);
+      } else {
+        c.thoughtText = "One bundle gathered. One more, then home.";
+      }
+    }
+    return true;
+  }
+  // Return phase: store on reaching the doorstep (or if already inside).
+  const doorDist = house ? Math.hypot(finite(c.x, 0) - (house.x + 1.05),
+    finite(c.y, 0) - (house.y + 0.55)) : Infinity;
+  if (c.insideHouseId || doorDist < 1.6) {
+    const carried = Math.max(1, t.carried);
+    storeAtHome(c, w, "materials", carried);
+    h.materialsTrip = null;
+    if (isObj(c.autonomy) && c.autonomy.directive?.kind === "collect")
+      c.autonomy.directive = null;
+    const text = `I gathered ${carried} bundle${carried === 1 ? "" : "s"} of materials myself and stored them at home. Now I can improve my house.`;
+    h.lastThought = text; c.thoughtText = text;
+    c.goal = h.upgrade ? `🏠 ${h.upgrade.title}` : "improve my home";
+    journalPush(c, text);
+    recordInnerEpisode(c, w, "home", text, 0.9, 0.75);
+    return true;
+  }
+  t.travelTime += dt;
+  if (house) setMaterialsMovement(c, w, house.x + 1.05, house.y + 0.55,
+    "bring the gathered materials home to my store corner",
+    "Carrying my gathered materials home to the store corner.");
+  return true;
+}
+
 /** Work on his current home upgrade (only at/near home, awake).
  * Upgrades genuinely require and spend stored materials; without them
  * progress pauses until he gathers more. Gains diminish near 100. */
@@ -284,10 +475,15 @@ export function workOnHome(c, w, dtRaw) {
   const near = !!c.insideHouseId || houseDistance(c, w) < 2.4;
   if (!near) return false;
   const u = h.upgrade;
-  if (h.storage.materials < 0.05) {
-    c.goal = `🏠 gather materials so I can ${u.title}`;
-    c.thoughtText = "I want to improve my home, but my store corner has no materials left. I need to gather some first.";
-    h.lastThought = c.thoughtText;
+  if (h.storage.materials < 0.5) {
+    // v160: the intention is wired to action — start the gather trip
+    // instead of repeating the thought at the door.
+    if (startMaterialsTrip(c, w)) return false;
+    if (!h.materialsTrip) {
+      c.goal = `🏠 gather materials so I can ${u.title} when my body is ready`;
+      c.thoughtText = "My store corner needs materials. I will gather some as soon as my body is ready.";
+      h.lastThought = c.thoughtText;
+    }
     return false;
   }
   const spend = Math.min(h.storage.materials, dt * 0.0035);
@@ -351,9 +547,14 @@ export function homeCycle(c, w, dtRaw) {
   const inside = !!c.insideHouseId;
   const near = inside || houseDistance(c, w) < 2.4;
   const now = w?.simTime || 0;
-  h.inside = inside;
-  h.distance = Math.round(Math.min(99, houseDistance(c, w)) * 10) / 10;
   const body = c.embodiment?.body;
+  // v160: advance/start the materials trip before home work, so a
+  // low store corner sends him out gathering instead of looping.
+  const tripActive = materialsTripCycle(c, w, dt);
+  const insideNow = !!c.insideHouseId;
+  const nearNow = insideNow || houseDistance(c, w) < 2.4;
+  h.inside = insideNow;
+  h.distance = Math.round(Math.min(99, houseDistance(c, w)) * 10) / 10;
 
   // --- the interior as he knows it, evolving with weather and upgrades ---
   const i = h.interior;
@@ -376,8 +577,8 @@ export function homeCycle(c, w, dtRaw) {
 
   // --- inside vs outside: the contrast he understands in his body ---
   h.knowledge.insideOutside = growTo1(h.knowledge.insideOutside,
-    dt * (inside && harsh.score > 0.3 ? 0.006 : 0.0009));
-  if (inside && body) {
+    dt * (insideNow && harsh.score > 0.3 ? 0.006 : 0.0009));
+  if (insideNow && body) {
     body.temperature += ((12 + i.warmth * 0.12) - body.temperature) * Math.min(1, dt * 0.08);
     body.wetness = clamp(body.wetness - dt * (0.02 + i.warmth / 4000), 0, 1);
     body.shivering = false;
@@ -403,8 +604,8 @@ export function homeCycle(c, w, dtRaw) {
       c.feelings.gratitude = clamp((c.feelings.gratitude || 0) + dt * 0.35, 0, 100);
     }
     eatStoredFood(c, w);
-    workOnHome(c, w, dt);
-  } else if (!inside) {
+    if (!tripActive) workOnHome(c, w, dt);
+  } else if (!insideNow) {
     const awayLong = h.awaySince >= 0 ? clamp(now - h.awaySince, 0, 86400) : 0;
     h.satiation = clamp(h.satiation - dt * 0.0012, 0, 1);
     // Longing builds slowly and is held back by satiation, so a creature
@@ -415,11 +616,11 @@ export function homeCycle(c, w, dtRaw) {
     h.feelings.homesickness = clamp(h.feelings.homesickness + dt * longingRate, 0, 1);
     h.feelings.longing = clamp(h.feelings.longing + dt * longingRate * 0.8, 0, 1);
     h.feelings.contentment = clamp(h.feelings.contentment - dt * 0.004, 0, 1);
-    if (near) workOnHome(c, w, dt * 0.7);
+    if (nearNow && !tripActive) workOnHome(c, w, dt * 0.7);
   }
 
   // --- coming home / leaving home ---
-  if (inside && !h.wasInside) {
+  if (insideNow && !h.wasInside) {
     const wasAway = h.awaySince >= 0 ? clamp(now - h.awaySince, 0, 86400) : 0;
     h.feelings.relief = clamp(0.45 + harsh.score * 0.5 + Math.min(0.25, wasAway / 2400), 0, 1);
     h.values.attachment = growTo1(h.values.attachment, 0.035);
@@ -436,20 +637,20 @@ export function homeCycle(c, w, dtRaw) {
     }
     if (c.feelings) c.feelings.comfort = clamp((c.feelings.comfort || 0) + 12, 0, 100);
   }
-  if (inside && h.insideSince < 0) h.insideSince = Math.round(now);
-  if (!inside && h.wasInside) {
+  if (insideNow && h.insideSince < 0) h.insideSince = Math.round(now);
+  if (!insideNow && h.wasInside) {
     h.awaySince = Math.round(now);
     h.lastExitAt = Math.round(now);
     h.insideSince = -1;
     h.lastThought = "I closed my door on the warmth and stepped out. Home will wait for me; that is part of its kindness.";
   }
-  h.wasInside = inside;
+  h.wasInside = insideNow;
 
   // --- weather life: anticipating and preparing ---
   const phase = phaseName(e.phase ?? 0.34);
   if (e.weather === "rain" && h.lastWeather !== "rain") {
     h.knowledge.weatherPreparedness = growTo1(h.knowledge.weatherPreparedness, 0.05);
-    if (inside) noteRitual(c, w, "rainy-day",
+    if (insideNow) noteRitual(c, w, "rainy-day",
       "Rain is pattering outside and I am warm inside, listening. A rainy day at home is its own kind of cosiness.");
     else h.lastThought = "Rain is coming down. I know exactly where warm and dry lives: home.";
   }
@@ -457,15 +658,15 @@ export function homeCycle(c, w, dtRaw) {
 
   // --- home rituals by time of day ---
   if (phase !== h.lastPhase) {
-    if ((phase === "dawn" || phase === "daytime") && h.lastPhase === "night" && (inside || near)) {
+    if ((phase === "dawn" || phase === "daytime") && h.lastPhase === "night" && (insideNow || nearNow)) {
       noteRitual(c, w, "morning",
         `Morning at home. I stretched, checked my store corner (${Math.floor(h.storage.food)} food kept by), and felt ready to leave my warm house and see the day.`);
       h.storage.lastCheckedAt = Math.round(now);
     } else if (phase === "dusk" || phase === "evening") {
-      if (inside || near) noteRitual(c, w, "evening",
+      if (insideNow || nearNow) noteRitual(c, w, "evening",
         "Evening at home: tidying my corner, settling into the warmth, remembering the day. Home is how a day should end.");
       else h.lastThought = "Dusk is falling. Home is where the warmth and my bed are. Time to head back.";
-    } else if (phase === "night" && inside) {
+    } else if (phase === "night" && insideNow) {
       noteRitual(c, w, "bedtime",
         "Bedtime at home. Soft place, quiet air, door closed on the dark. I am safe enough to dream.");
     }
@@ -474,9 +675,9 @@ export function homeCycle(c, w, dtRaw) {
 
   // --- values deepen slowly through lived home life, diminishing ---
   const grow = dt * 0.0007;
-  h.values.safety = growTo1(h.values.safety, grow * (inside ? 2 : 0.4));
+  h.values.safety = growTo1(h.values.safety, grow * (insideNow ? 2 : 0.4));
   h.values.warmth = growTo1(h.values.warmth, grow * (harsh.cold || harsh.rain ? 2.2 : 0.5));
-  h.values.cosiness = growTo1(h.values.cosiness, grow * (inside ? 2.4 : 0.4));
+  h.values.cosiness = growTo1(h.values.cosiness, grow * (insideNow ? 2.4 : 0.4));
   h.values.belonging = growTo1(h.values.belonging, grow);
   h.values.continuity = growTo1(h.values.continuity, grow * 0.8);
   h.values.attachment = growTo1(h.values.attachment, grow * 0.7);
@@ -598,7 +799,8 @@ export function homeContext(c, w) {
     `Home knowledge (simulated, internal): my house ${h.name} means safety, warmth, cosiness and belonging to me. ` +
     `Inside is warm (${Math.round(h.interior.warmth)}/100), dry, quiet and mine; outside can be cold, wet and dark. ` +
     `I am ${inside ? "home now, feeling relief and contentment" : `${h.distance} from home, homesickness ${Math.round(h.feelings.homesickness * 100)}%`}. ` +
-    `Stored at home: ${Math.floor(h.storage.food)} food, ${Math.floor(h.storage.treasures)} treasures. ` +
+    `Stored at home: ${Math.floor(h.storage.food)} food, ${Math.floor(h.storage.treasures)} treasures, ${Math.floor(h.storage.materials)} materials. ` +
+    (h.materialsTrip ? `I am on a materials trip (${h.materialsTrip.phase}) for my home. ` : "") +
     (h.upgrade ? `I am improving home myself: ${h.upgrade.title} (${Math.round(h.upgrade.progress)}/${h.upgrade.target}). ` : "") +
     `Lesson: ${h.knowledge.lesson}`, 230);
 }
