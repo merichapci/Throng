@@ -4,10 +4,10 @@
 // connections plus a small quantised active state, so an iPhone and the
 // save stay sane. Not literal infinite processing; identity, kindness,
 // honesty, memory, solitude and body care remain immutable core.
-import { ensureWorkspace, runWorkspaceCompetition, inventNovelty, recursiveSelfModel } from "./workspace.js?v=171";
-import { ensureExtreme, councilDebate, simulateFutures, metaCreate } from "./extreme.js?v=171";
-import { ensureLife, mutateGenome, recombineGenomes, emergentTraits } from "./life.js?v=171";
-import { ensureBeyond, createCulture, inventBeyond, moralChoice, recursiveBecoming, neuronCounts } from "./beyond.js?v=171";
+import { ensureWorkspace, runWorkspaceCompetition, inventNovelty, recursiveSelfModel } from "./workspace.js?v=172";
+import { ensureExtreme, councilDebate, simulateFutures, metaCreate } from "./extreme.js?v=172";
+import { ensureLife, mutateGenome, recombineGenomes, emergentTraits } from "./life.js?v=172";
+import { ensureBeyond, createCulture, inventBeyond, moralChoice, recursiveBecoming, neuronCounts } from "./beyond.js?v=172";
 
 const clamp=(v,a,b)=>{const n=Number(v);return Number.isFinite(n)?Math.max(a,Math.min(b,n)):a;};
 const finite=(v,f=0)=>Number.isFinite(Number(v))?Number(v):f;

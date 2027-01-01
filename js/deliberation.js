@@ -5,9 +5,9 @@
 // and he may say yes, not yet, or no, with reasons. He knows the person
 // beyond the screen only as "caretaker": no personal name is known,
 // used, learned or retained.
-import { recordInnerEpisode } from "./consciousness.js?v=171";
-import { arbitrate } from "./intelligence.js?v=171";
-import { houseEntryGateOpen, interiorFeel } from "./home.js?v=171";
+import { recordInnerEpisode } from "./consciousness.js?v=172";
+import { arbitrate } from "./intelligence.js?v=172";
+import { houseEntryGateOpen, interiorFeel } from "./home.js?v=172";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -552,7 +552,8 @@ export function locationActivityContext(c, w) {
 export function locationFactualReply(c, w, message) {
   const lower = String(message || "").toLowerCase().trim();
   if (!lower || lower.length > 220) return null;
-  const asksWhere = /\bwhere (are|is) (you|tommy)\b|\bare you (inside|outside|home|in the house|in your house)\b|\b(are you|you) inside or outside\b/.test(lower);
+  const asksAtHome = /\bare you (at home|back home|home|inside|in the house|in your house)\b/.test(lower);
+  const asksWhere = /\bwhere (are|is) (you|tommy)\b|\bare you (inside|outside|at home|back home|home|in the house|in your house)\b|\b(are you|you) inside or outside\b/.test(lower);
   const asksWhat = /\bwhat are you doing\b|\bwhat (are|were) you up to\b|\bwhat are you doing (inside|in there|in the house|in your house)\b/.test(lower);
   if (!asksWhere && !asksWhat) return null;
   const d = describeLocationActivity(c, w);
@@ -563,8 +564,9 @@ export function locationFactualReply(c, w, message) {
         ? ` I have been inside for ${durationLabel(d.since)}.`
         : ` I have been out for ${durationLabel(d.since)}.`)
     : "";
+  const yesNo = asksAtHome ? (d.inside ? "Yes, caretaker. " : "No, caretaker. ") : "";
   return scrubCaretakerNameText(
-    `Truthfully, caretaker: I am ${d.place}, and I am ${d.activity}. ${d.detail}${sinceText} ` +
+    `${yesNo}Truthfully, caretaker: I am ${d.place}, and I am ${d.activity}. ${d.detail}${sinceText} ` +
     `I feel ${d.feeling}${d.body ? ` and ${d.body}` : ""}. I will always tell you where I am and what I am doing.`);
 }
 
