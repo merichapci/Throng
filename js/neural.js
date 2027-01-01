@@ -66,7 +66,7 @@ export function ensureNeural(c,w){
   episode(c,w,"My neural brain awakened; I imagined my first futures.",.85);}
  c.neuralBrain=m;validatedNeural.add(m);return m;
 }
-export function pruneNeural(c){try{pruneNervous(c);}catch{} const m=c?.neuralBrain;if(!m||typeof m!=="object")return;
+export function pruneNeural(c,forSave=false){try{pruneNervous(c,forSave);}catch{} const m=c?.neuralBrain;if(!m||typeof m!=="object")return;
  if(Array.isArray(m.buffer))m.buffer=m.buffer.slice(-24);
  if(m.lastImagination?.options)m.lastImagination.options=m.lastImagination.options.slice(0,8);}
 export function neuralInputs(c,w){
@@ -367,8 +367,10 @@ export function decodeInt8(text){
 export function ensureNervous(c,w){
  if(!c||typeof c!=="object")return null;
  const old=c.nervousSystem&&typeof c.nervousSystem==="object"?c.nervousSystem:{};
- if(nsValidated.has(old)&&old._live)return old;
  const topo=buildTopology(),nSyn=topo.synapses.length;
+ // v179: fast path only with complete live weights. A save-encoded
+ // object (weightsB64, no array) must fall through and decode.
+ if(nsValidated.has(old)&&old._live&&Array.isArray(old.weights)&&old.weights.length===nSyn&&Array.isArray(old.grown))return old;
  const decoded=decodeInt8(old.weightsB64);
  const weights=Array.isArray(old.weights)&&old.weights.length===nSyn
   ?old.weights.map(v=>clamp(Math.round(num(v)),-127,127))
@@ -420,10 +422,12 @@ function rebuildGrownIndex(m){
   if(!m._live.grownIn.has(g[1]))m._live.grownIn.set(g[1],[]);
   m._live.grownOut.get(g[0]).push(i);m._live.grownIn.get(g[1]).push(i);});
 }
-export function pruneNervous(c){const m=c?.nervousSystem;if(!m||typeof m!=="object")return;
- // Save-clone only (pruneWorldForSave): encode weights so the generic
- // 700-entry array bound cannot truncate learned synapses (C01).
- if(Array.isArray(m.weights)&&m.weights.length>700){
+export function pruneNervous(c,forSave=false){const m=c?.nervousSystem;if(!m||typeof m!=="object")return;
+ // v179: encode ONLY on the save clone (forSave=true from
+ // pruneWorldForSave). Live prune (ensureMind after pet/feed/teach/
+ // visit/chat) must never delete live weights — that stopped plastic
+ // learning and threw in chat context for the rest of the session.
+ if(forSave&&Array.isArray(m.weights)&&m.weights.length>700){
   try{m.weightsB64=encodeInt8(m.weights);delete m.weights;}catch{}}
  if(Array.isArray(m.grown)&&m.grown.length>400){m.grown=m.grown.slice(-400);
   if(m._live)rebuildGrownIndex(m);}}

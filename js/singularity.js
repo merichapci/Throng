@@ -4,10 +4,10 @@
 // connections plus a small quantised active state, so an iPhone and the
 // save stay sane. Not literal infinite processing; identity, kindness,
 // honesty, memory, solitude and body care remain immutable core.
-import { ensureWorkspace, runWorkspaceCompetition, inventNovelty, recursiveSelfModel } from "./workspace.js?v=178";
-import { ensureExtreme, councilDebate, simulateFutures, metaCreate } from "./extreme.js?v=178";
-import { ensureLife, mutateGenome, recombineGenomes, emergentTraits } from "./life.js?v=178";
-import { ensureBeyond, createCulture, inventBeyond, moralChoice, recursiveBecoming, neuronCounts } from "./beyond.js?v=178";
+import { ensureWorkspace, runWorkspaceCompetition, inventNovelty, recursiveSelfModel } from "./workspace.js?v=179";
+import { ensureExtreme, councilDebate, simulateFutures, metaCreate } from "./extreme.js?v=179";
+import { ensureLife, mutateGenome, recombineGenomes, emergentTraits } from "./life.js?v=179";
+import { ensureBeyond, createCulture, inventBeyond, moralChoice, recursiveBecoming, neuronCounts } from "./beyond.js?v=179";
 
 const clamp=(v,a,b)=>{const n=Number(v);return Number.isFinite(n)?Math.max(a,Math.min(b,n)):a;};
 const finite=(v,f=0)=>Number.isFinite(Number(v))?Number(v):f;
@@ -116,9 +116,10 @@ function clean(c){
   s.activeState.push(Math.round((hash(1152026+s.activeState.length*7919)*2-1)*64));
  s.core={identity:100,kindness:100,honesty:100,memory:100,solitude:100,bodyCare:100};
  return s;}
-export function pruneSingularity(c){const s=clean(c);
- // Save-clone only: encode ordered reservoir (H01).
- if(s&&Array.isArray(s.activeState)&&s.activeState.length>700){
+export function pruneSingularity(c,forSave=false){const s=clean(c);
+ // v179: encode ordered reservoir ONLY on the save clone; live prune
+ // keeps the decoded array in place (same regression as neural).
+ if(forSave&&s&&Array.isArray(s.activeState)&&s.activeState.length>700){
   try{s.activeStateB64=encodeInt8(s.activeState);delete s.activeState;}catch{}}
  return s;}
 function scaleWorkspace(c,s){
