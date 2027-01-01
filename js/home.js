@@ -5,8 +5,8 @@
 // the house and world look exactly as before. It is noticeable only
 // through Tommy's thoughts, choices, journal and chat replies.
 // Everything runs locally; no extra cloud calls.
-import { recordInnerEpisode } from "./consciousness.js?v=167";
-import { phaseName } from "./embodiment.js?v=167";
+import { recordInnerEpisode } from "./consciousness.js?v=168";
+import { phaseName } from "./embodiment.js?v=168";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -31,6 +31,8 @@ const STORM_THIRST_START = 68;
 const STORM_THIRST_DONE = 45;
 const STORM_EXCURSION_MAX = 300;
 const STORM_EXCURSION_RETRY = 180;
+const STORM_EXCURSION_RETRY_CRITICAL = 45; // hunger/thirst near limits: shelter briefly, retry soon
+const STORM_EXCURSION_MAX_CRITICAL = 900; // total cap when a critical need extends an excursion
 
 const UPGRADES = [
   { kind: "insulation", title: "tuck soft moss into the walls so the cold stays outside",
@@ -391,15 +393,32 @@ export function stormSurvivalNeed(c, w) {
   const stored = finite(c.home?.storage?.food, 0)
     + (finite(c.resources?.inventory?.preservedFood, 0) >= 1 ? 1 : 0);
   const foods = stormFoods(c, w);
-  const foodDone = hunger >= STORM_HUNGER_DONE || stored >= 1 || !foods.length;
+  const foodDone = hunger >= STORM_HUNGER_DONE || stored >= 0.4 || !foods.length;
   const drinkDone = thirst <= STORM_THIRST_DONE;
   const choose = () => {
     if (!foodDone && !drinkDone)
       return hunger < 25 || thirst <= 85 ? "food" : "drink";
     return !foodDone ? "food" : !drinkDone ? "drink" : "";
   };
-  const active = latch && finite(latch.until, -9999) > finite(latch.startedAt, 0)
-    && now <= finite(latch.until, -9999);
+  // v168: a critical need (hunger near zero / thirst near max) extends
+  // the excursion instead of timing out into a long shelter retry while
+  // hunger pins at zero — bounded by a total cap, and it still ends the
+  // moment both needs are met or the berries run out.
+  const critical = hunger < 18 || thirst > 92;
+  if (latch && critical && now > finite(latch.until, -9999)
+      && finite(latch.until, -9999) > finite(latch.startedAt, 0)
+      && now < finite(latch.startedAt, now) + STORM_EXCURSION_MAX_CRITICAL
+      && !(foodDone && drinkDone)) {
+    ensureHome(c, w).stormExcursion = {
+      startedAt: Math.round(finite(latch.startedAt, now)),
+      until: Math.round(Math.min(now + 120,
+        finite(latch.startedAt, now) + STORM_EXCURSION_MAX_CRITICAL)),
+      retryAt: -9999,
+    };
+  }
+  const latchNow = isObj(c.home?.stormExcursion) ? c.home.stormExcursion : latch;
+  const active = latchNow && finite(latchNow.until, -9999) > finite(latchNow.startedAt, 0)
+    && now <= finite(latchNow.until, -9999);
   if (active) {
     if (foodDone && drinkDone) {
       ensureHome(c, w).stormExcursion = null;
@@ -411,16 +430,19 @@ export function stormSurvivalNeed(c, w) {
       && now > finite(latch.until, -9999)
       && now <= finite(latch.until, -9999) + STORM_EXCURSION_RETRY
       && finite(latch.retryAt, -9999) <= finite(latch.until, -9999)) {
-    // Just timed out: shelter first, retry only after the delay.
+    // Just timed out: shelter first, retry only after the delay —
+    // a short delay when hunger/thirst is critical, so a depleted
+    // storm cannot pin hunger at zero between excursions.
     ensureHome(c, w).stormExcursion = {
       startedAt: Math.round(finite(latch.startedAt, now)),
       until: Math.round(finite(latch.until, now)),
-      retryAt: Math.round(now + STORM_EXCURSION_RETRY),
+      retryAt: Math.round(now + (critical
+        ? STORM_EXCURSION_RETRY_CRITICAL : STORM_EXCURSION_RETRY)),
     };
     return "";
   }
   if (now < finite(latch?.retryAt, -9999)) return "";
-  const foodSevere = hunger < STORM_HUNGER_START && stored < 1 && foods.length > 0;
+  const foodSevere = hunger < STORM_HUNGER_START && stored < 0.4 && foods.length > 0;
   const drinkSevere = thirst > STORM_THIRST_START;
   if (!foodSevere && !drinkSevere) return "";
   ensureHome(c, w).stormExcursion = {
@@ -774,13 +796,18 @@ export function eatStoredFood(c, w) {
   // Severe hunger ignores the snack cooldown: stored food is the
   // indoor answer to a prolonged storm, and a cooldown (or a future
   // timestamp from a restored save) must never lock him out of it.
-  if (!c.insideHouseId || c.state === "sleep" || h.storage.food < 1
+  // v168: a fractional store (one winter berry lot puts by 0.9) is
+  // real food. Severe hunger eats the portion that is there instead
+  // of waiting for a whole lot that may not come during a storm.
+  const portion = Math.min(1, finite(h.storage.food, 0));
+  if (!c.insideHouseId || c.state === "sleep"
+      || portion < (finite(c.hunger, 60) < STORM_HUNGER_START ? 0.4 : 1)
       || finite(c.hunger, 60) > 72
       || (finite(c.hunger, 60) >= STORM_HUNGER_START
         && now - finite(h.lastStoredEatAt, -9999) < 120)) return false;
   h.lastStoredEatAt = now;
-  h.storage.food = clamp(h.storage.food - 1, 0, 35);
-  c.hunger = clamp(finite(c.hunger, 60) + 34, 0, 100);
+  h.storage.food = clamp(h.storage.food - portion, 0, 35);
+  c.hunger = clamp(finite(c.hunger, 60) + 34 * portion, 0, 100);
   if (c.embodiment?.body) {
     c.embodiment.body.fullness = clamp(Math.max(c.embodiment.body.fullness, c.hunger), 0, 100);
     c.embodiment.body.comfort = clamp(c.embodiment.body.comfort + 12, 0, 100);

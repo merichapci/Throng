@@ -3,19 +3,19 @@
 // initiative — all locally, with no extra cloud calls. The caretaker is
 // a friend and helper, not a controller. This simulates self-direction;
 // it is not a claim of real consciousness or free will.
-import { recordInnerEpisode } from "./consciousness.js?v=167";
-import { phaseName } from "./embodiment.js?v=167";
-import { ensureHome, homeDirective, homeMaterialsDirective, storeAtHome, houseEntryGateOpen, stormSurvivalNeed } from "./home.js?v=167";
-import { tvDirective } from "./tv.js?v=167";
-import { learningAgendaBias, learningActionBias, noteLearningDecision, noteLearningOutcome } from "./learning.js?v=167";
-import { nervousAgendaBias, nervousActionBias } from "./neural.js?v=167";
-import { ecosystemAgendaBias } from "./ecosystem.js?v=167";
-import { identityAgendaBias } from "./identity.js?v=167";
-import { selfhoodAgendaBias } from "./selfhood.js?v=167";
-import { soulAgendaBias } from "./soul.js?v=167";
-import { deepMindAgendaBias } from "./deepmind.js?v=167";
-import { curiosityAgendaBias } from "./curiosity.js?v=167";
-import { alifeAgendaBias } from "./alife.js?v=167";
+import { recordInnerEpisode } from "./consciousness.js?v=168";
+import { phaseName } from "./embodiment.js?v=168";
+import { ensureHome, homeDirective, homeMaterialsDirective, storeAtHome, houseEntryGateOpen, stormSurvivalNeed } from "./home.js?v=168";
+import { tvDirective } from "./tv.js?v=168";
+import { learningAgendaBias, learningActionBias, noteLearningDecision, noteLearningOutcome } from "./learning.js?v=168";
+import { nervousAgendaBias, nervousActionBias } from "./neural.js?v=168";
+import { ecosystemAgendaBias } from "./ecosystem.js?v=168";
+import { identityAgendaBias } from "./identity.js?v=168";
+import { selfhoodAgendaBias } from "./selfhood.js?v=168";
+import { soulAgendaBias } from "./soul.js?v=168";
+import { deepMindAgendaBias } from "./deepmind.js?v=168";
+import { curiosityAgendaBias } from "./curiosity.js?v=168";
+import { alifeAgendaBias } from "./alife.js?v=168";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;

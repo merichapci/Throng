@@ -1,8 +1,8 @@
 // Isometric renderer: checkered-green diamond clearing, royal-blue
 // zigzag river down the left, grey-blue rocks, round pixel trees.
-import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=167";
-import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=167";
-import { seasonForDate } from "./ecosystem.js?v=167";
+import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=168";
+import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=168";
+import { seasonForDate } from "./ecosystem.js?v=168";
 const seasonOf = (w) => w?.ecosystem?.season || w?.environment?.season || seasonForDate().name;
 
 export function computeFraming(wpx,hpx,cols=22,rows=22){

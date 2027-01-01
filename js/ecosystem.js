@@ -7,7 +7,7 @@
 // his own paws and/or directs his builder robot, and journals it with
 // pride. Small life (birds, insects, fish) is ambient world, never
 // companions — the alone experiment is unchanged. No extra cloud calls.
-import { recordInnerEpisode, originalOwnThought } from "./consciousness.js?v=167";
+import { recordInnerEpisode, originalOwnThought } from "./consciousness.js?v=168";
 
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const arr = (v) => (Array.isArray(v) ? v.filter(isObj) : []);
@@ -1179,7 +1179,12 @@ export function ecosystemCycle(w, dtRaw, particles = null, now = Date.now()) {
       + dt * patch.tended/100*0.018
       - dt * (e.frost > 55 ? 0.03*(1-patch.shelter/180) : 0)
       - dt * (e.drought > 75 ? 0.018 : 0) - dt*patch.pests/100*0.012, 0, 100);
-    patch.depletion = clamp(patch.depletion - dt * 0.045 * season.growth*(0.65+L.resilience/130), 0, 100);
+    // v168: storm rain soaks the soil — patches recover and fruit
+    // faster while it pours, so a prolonged storm's food supply can
+    // keep up with the excursions it forces (winter scarcity remains:
+    // the seasonal berry factor still applies underneath).
+    const rainBoost = weather==="storm" ? 5 : weather==="rain" ? 2.5 : 1;
+    patch.depletion = clamp(patch.depletion - dt * 0.045 * season.growth*(0.65+L.resilience/130) * Math.min(2, rainBoost), 0, 100);
     patch.seedBank = clamp(patch.seedBank + dt*(patch.fruit>1?e.smallLife.birds*0.035:0)
       + dt*eff("seedStore")*0.004 - dt*(season.name==="spring"?0.012:0.002),0,100);
     if (patch.health <= 2) {
@@ -1192,10 +1197,14 @@ export function ecosystemCycle(w, dtRaw, particles = null, now = Date.now()) {
       logPush(w, "🌱 A berry patch died back to seed and is starting again.");
       continue;
     }
+    // Rain also lifts the cap: in winter the unboosted cap sits below
+    // one whole lot, so a patch could never fruit again however long
+    // the storm soaked it — supply died exactly when he needed it.
     const fruitCap = (patch.growth / 100) * (patch.health / 100) * 5 * season.berry
-      * clamp(0.45+patch.pollination/85,0.45,1.55);
+      * clamp(0.45+patch.pollination/85,0.45,1.55)
+      * (weather==="storm" ? 2.4 : weather==="rain" ? 1.6 : 1);
     patch.fruit = clamp(patch.fruit
-      + dt * 0.012 * season.berry * soilFactor * stress * (patch.growth / 60)
+      + dt * 0.012 * season.berry * rainBoost * soilFactor * stress * (patch.growth / 60)
         * clamp(0.35+patch.pollination/70,0.35,1.7)
       - dt * (patch.fruit > fruitCap ? 0.01 : 0), 0, Math.max(0.4, fruitCap + 0.6));
     patch.lastFoodIds = foods.filter(f => f.patchId === patch.id).map(f => f.id);
@@ -1207,7 +1216,7 @@ export function ecosystemCycle(w, dtRaw, particles = null, now = Date.now()) {
   for (const patch of e.patches) {
     const standing = w.foods.filter(f => f.patchId === patch.id).length;
     if (patch.fruit >= 1 && standing < 2 && w.foods.length < foodCap
-        && Math.random() < dt * 0.25) {
+        && Math.random() < dt * (weather==="storm" ? 0.8 : 0.25)) {
       patch.fruit -= 1;
       let fx = clamp(patch.x + (Math.random() - 0.5) * 1.1, 1, 21);
       const fy = clamp(patch.y + (Math.random() - 0.5) * 1.1, 1, 21);
