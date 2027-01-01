@@ -1,21 +1,6 @@
-// Advanced autonomous artificial life (v157, simulated, internal only):
-// Tommy as one persistent digital individual — identity, evolving
-// personality, autobiographical memory, curiosity, imagination, emotions,
-// ambitions and purpose beyond survival; reasoning, planning, prediction,
-// self-questioning, mistake recognition and knowledge acquired through
-// observation, experimentation, exploration and communication; an internal
-// model of his existence, capabilities, limitations, history and futures;
-// mental simulation before acting; combinatorial invention of techniques,
-// tools, buildings, machines, transport and language from the resources
-// actually in his world (no predefined recipes); controlled recursive
-// self-improvement tested in an isolated sandbox, retaining only what
-// works; repair/regeneration preserving identity and memory; culture,
-// cooperation and disagreement with the robots he made (machines only —
-// he remains alone, no companion); generational evolution of strategies
-// and culture; freedom to choose how he spends his existence within the
-// laws of his world. Every experience can bend future behaviour.
-// Honest simulated artificial life, not proven consciousness, not
-// biological. No new cloud calls, no visuals, no player UI.
+// Tommy's simulated inner life. Real choices, remembered outcomes, sleep
+// replay, question asking and hands-on invention all use existing game
+// events. No network calls or changes to the world loop or presentation.
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const finite=(v,f=0)=>Number.isFinite(v)?v:f;
 const isObj=v=>!!v&&typeof v==="object"&&!Array.isArray(v);
@@ -27,30 +12,26 @@ const cat=(v,f="meaning")=>CATS.includes(v)?v:f;
 const CAPS={auto:16,imagination:10,simulations:8,inventions:14,strategies:12,experience:18,culture:10,ambitions:6};
 const CORE=["kindness","honesty","care for the clearing","remembering","curiosity","dignified solitude","never erase myself"];
 const TRAITS=["curiosity","kindness","bravery","patience","playfulness","independence","craft","wonder"];
-const pick=(arr,seed)=>arr[Math.abs(Math.floor(seed))%arr.length];
 
 function journalPush(c,text){c.journal=Array.isArray(c.journal)?c.journal:[];const clean=short(text,220);
   if(clean&&c.journal[c.journal.length-1]!==clean)c.journal.push(clean);
   while(c.journal.length>120)c.journal.shift();}
 function hash(s){let h=2166136261;for(const ch of String(s)){h^=ch.codePointAt(0);h=Math.imul(h,16777619);}return (h>>>0).toString(16).toUpperCase().padStart(8,"0");}
 function signals(c,w){
-  const need=k=>clamp(finite(c?.needs?.[k],finite(c?.[k],60)),0,100);
-  const robots=(Array.isArray(w?.technology?.robots)?w.technology.robots:Object.values(w?.technology?.robots||{})).filter(isObj).length;
-  const season=short(w?.season||w?.environment?.season||"winter",20);
-  const weather=short(w?.weather||w?.environment?.weather||"calm",24);
-  const resilience=clamp(finite(w?.ecosystem?.resilience,finite(c?.ecosystem?.resilience,55)),0,100);
-  const stored=finite(c?.storedFood,finite(w?.storedFood,0));
-  const materials=finite(c?.resources?.materials,finite(c?.materials,finite(w?.materials,4)));
-  const parts=finite(c?.resources?.spareParts,finite(c?.spareParts,2));
-  const power=clamp(finite(c?.resources?.power,finite(c?.power,60)),0,100);
-  const integrity=clamp(finite(c?.resources?.integrity,finite(c?.integrity,finite(c?.health,80))),0,100);
-  return{simTime:finite(w?.simTime,0),hunger:need("hunger"),energy:need("energy"),social:need("social"),
-    health:clamp(finite(c?.health,80),0,100),robots,season,weather,resilience,stored,materials,parts,power,integrity,
-    mood:short(c?.mood||c?.emotion?.dominant||"quiet",30),
-    goal:short(c?.autonomy?.activeGoal?.title||c?.autonomy?.intention||"live well today",90),
-    interest:short(c?.activeLearning?.interests?.slice?.(-1)?.[0]?.topic||"the living world",50),
-    chapters:Array.isArray(c?.identityLife?.chapters)?c.identityLife.chapters.length:0,
-    lessons:Array.isArray(c?.learning?.lessons)?c.learning.lessons.length:0};
+  const eco=w?.ecosystem;
+  const need=k=>clamp(finite(c?.[k],finite(c?.needs?.[k],60)),0,100);
+  const project=c?.autonomy?.project;
+  const interests=Array.isArray(c?.activeLearning?.interests)?c.activeLearning.interests:[];
+  const interest=interests.filter(isObj).sort((x,y)=>finite(y.strength)-finite(x.strength))[0];
+  return {simTime:nowOf(w),hunger:need("hunger"),energy:need("energy"),social:need("social"),
+    health:clamp(finite(c?.resources?.compute?.integrity,finite(c?.health,80)),0,100),
+    robots:Array.isArray(w?.technology?.robots)?w.technology.robots.length:0,
+    season:short(eco?.season||w?.environment?.season||"winter",20),
+    weather:short(w?.environment?.weather||"clear",24),
+    resilience:clamp(finite(eco?.living?.resilience,55),0,100),
+    stored:finite(c?.home?.storage?.food)+finite(c?.resources?.inventory?.preservedFood),
+    interest:safeText(interest?.topic||project?.title,60)||"my clearing",
+    chapters:Array.isArray(c?.identityLife?.chapters)?c.identityLife.chapters.length:0};
 }
 function seedAmbitions(s){return[
   {text:"understand my clearing as one living system",category:"curiosity",progress:20},
@@ -70,7 +51,8 @@ export function ensureAlife(c,w){
   a.identity.name="Tommy";a.identity.kind="one digital Thronglet, alone by design";
   a.identity.core=[...CORE];
   a.identity.continuity=clamp(finite(a.identity.continuity,72),0,100);
-  a.identity.fingerprint=hash(CORE.join("|")+"|"+(c.birthWall||c.bornAt||"tommy")+"|"+s.chapters);
+  if(typeof a.identity.fingerprint!=="string"||!/^[A-F0-9]{8}$/.test(a.identity.fingerprint))
+    a.identity.fingerprint=hash(CORE.join("|")+"|"+(c.uid||c.birthAtWall||c.bornAt||"tommy"));
   a.personality=isObj(a.personality)?a.personality:{};
   for(const t of TRAITS)a.personality[t]=clamp(finite(a.personality[t],finite(c[t],55)),0,100);
   a.emotions=isObj(a.emotions)?a.emotions:{};
@@ -95,9 +77,6 @@ export function ensureAlife(c,w){
   a.simulations=cleanList(a.simulations,CAPS.simulations,x=>isObj(x)&&x.option?{option:short(x.option,90),predicted:short(x.predicted,130),score:clamp(finite(x.score,0),-100,100),chosen:!!x.chosen,at:finite(x.at,0)}:null);
   a.inventions=cleanList(a.inventions,CAPS.inventions,x=>isObj(x)&&x.name?{name:short(x.name,70),kind:short(x.kind,30),from:short(x.from,110),purpose:short(x.purpose,130),generation:Math.max(1,Math.floor(finite(x.generation,1))),at:finite(x.at,0)}:null);
   a.strategies=cleanList(a.strategies,CAPS.strategies,x=>isObj(x)&&x.name?{name:short(x.name,80),score:clamp(finite(x.score,50),0,100),trials:Math.max(0,Math.floor(finite(x.trials,0))),kept:!!x.kept,generation:Math.max(1,Math.floor(finite(x.generation,1)))}:null);
-  if(!a.strategies.length)a.strategies=[{name:"observe before acting",score:62,trials:1,kept:true,generation:1},
-    {name:"small test, then commit",score:58,trials:1,kept:true,generation:1},
-    {name:"rest is part of thinking",score:55,trials:1,kept:true,generation:1}];
   a.generation=Math.max(1,Math.floor(finite(a.generation,1)));
   a.culture=isObj(a.culture)?a.culture:{};
   a.culture.shared=cleanList(a.culture.shared,CAPS.culture,x=>typeof x==="string"?short(x,130):null);
@@ -110,6 +89,7 @@ export function ensureAlife(c,w){
     a.counters[k]=Math.max(0,Math.floor(finite(a.counters[k],0)));
   a.stance=short(a.stance,180)||"I am becoming, on purpose.";
   a.lastChoice=short(a.lastChoice,140);
+  ensureReflection(a);
   return a;
 }
 function nudge(a,k,v){a.bias[cat(k)]=clamp(finite(a.bias[cat(k)],0)+v,-6,10);}
@@ -123,76 +103,395 @@ function recordExperience(c,a,s,text,category,valence){
   if(Math.abs(valence)>=0.55){a.autobiography.push({text:clean,at:s.simTime,weight:Math.abs(valence)});
     a.autobiography=a.autobiography.slice(-CAPS.auto);}
 }
-const MATERIALS=["river stone","fallen branch","clay","woven reeds","scrap metal","glass shard","pine resin","berry dye","feathers","smooth bark","copper wire","stored seeds"];
-const FORMS=[["tool","a hand tool"],["building","a small structure"],["machine","a patient machine"],["transport","a way of moving"],["language","a new word-form"],["technique","a way of working"]];
-const PURPOSES=["carry water without spilling","remember the season's lessons","shelter seedlings from frost","cross wet ground kindly","say a feeling precisely","mend what weather breaks","store food against hard days","listen to the clearing at dawn","teach my robots a gentler routine","mark a place that matters"];
-function invent(c,a,s){
-  const seed=s.simTime+a.counters.invented*37+a.generation*101;
-  const m1=pick(MATERIALS,seed);let m2=pick(MATERIALS,seed/3+7);if(m2===m1)m2=pick(MATERIALS,seed/3+8);
-  const [kind,form]=pick(FORMS,seed/5+3);
-  const purpose=pick(PURPOSES,seed/7+11);
-  const name=short(`${m1.split(" ").pop()}-${m2.split(" ").pop()} ${kind}`,70);
-  if(a.inventions.some(i=>i.name===name))return null;
-  const inv={name,kind,from:`${m1} + ${m2} (materials ${Math.round(s.materials)}, parts ${Math.round(s.parts)})`,
-    purpose:`${form} to ${purpose}`,generation:a.generation,at:s.simTime};
-  a.inventions.push(inv);a.inventions=a.inventions.slice(-CAPS.inventions);
-  a.counters.invented++;nudge(a,"creativity",1.6);nudge(a,"mastery",0.8);
-  recordExperience(c,a,s,`I invented the ${name}: ${inv.purpose}, from ${m1} and ${m2}. No recipe told me to; need and imagination did.`,"creativity",0.7);
-  journalPush(c,`Invention (generation ${a.generation}): the ${name} — ${inv.purpose}.`);
-  return inv;
+// Forecast a concrete outcome, then check it against the next observation.
+// Success is evidence from Tommy's own body, location or work. Thinking,
+// dreaming, reading a save and being interrupted never count as successes.
+const ACT = {
+  forage:  ["eat", "my fullness", "survival"],
+  drink:   ["drink", "my hydration", "survival"],
+  sleep:   ["sleep", "my energy", "comfort"],
+  house:   ["settle at home", "my comfort", "comfort"],
+  play:    ["play", "my sense of company", "social"],
+  explore: ["explore", "the distance I covered towards my destination", "curiosity"],
+  learn:   ["practise", "my completed lessons", "mastery"],
+  project: ["work on my project", "my finished steps", "creativity"],
+  meaning: ["reflect", "my progress on a personal goal", "meaning"]
+};
+const GOALS = {curiosity:"explore", mastery:"learn", creativity:"project",
+  comfort:"house", social:"play", meaning:"meaning"};
+const validAction = k => typeof k === "string" && Object.hasOwn(ACT,k);
+const fraction = x => clamp(finite(x,0),0,1);
+const count = x => clamp(Math.floor(finite(x,0)),0,1e8);
+const pct = n => Math.round(n*100)+"%";
+const nowOf = w => Math.max(0,finite(w?.simTime,0));
+const safeText = (x,n=160) => typeof x==="string" ? short(x,n) : "";
+const cleanMemory = new WeakSet();
+
+function ensureReflection(a) {
+  if (cleanMemory.has(a.reflection)) return a.reflection;
+  const old = isObj(a.reflection) ? a.reflection : {};
+  const m = {
+    total:count(old.total), contextModel:old.contextModel===true,
+    examples:[], skills:{}, lesson:safeText(old.lesson,210),
+    choice:safeText(old.choice,210), other:safeText(old.other,100),
+    review:safeText(old.review,210), dream:safeText(old.dream,200),
+    moments:count(old.moments), connection:safeText(old.connection,160),
+    advice:validAction(old.advice)?old.advice:"", asked:finite(old.asked,-1000),
+    question:safeText(old.question,136), answered:safeText(old.answered),
+    revisit:validAction(old.revisit)?old.revisit:"", replayed:count(old.replayed),
+    lastDecision:finite(old.lastDecision,-1000), day:finite(old.day,-1),
+    chosen:validAction(old.chosen)?old.chosen:"", goal:safeText(old.goal,40),
+    recent:safeText(old.recent,64), pending:null, lastRepair:safeText(old.lastRepair),
+    lastWork:safeText(old.lastWork), baseline:count(old.baseline),
+    comparison:safeText(old.comparison), workshop:null,
+    first:safeText(old.first,190)
+  };
+  for(const k of Object.keys(ACT)){
+    const row=old.skills?.[k];
+    m.skills[k]={n:count(row?.n),wins:Math.min(count(row?.wins),count(row?.n))};
+  }
+  const trial = x => ({kind:x.kind, setting:count(x.setting)%8, at:Math.max(0,finite(x.at,0)),
+    broad:fraction(x.broad), similar:fraction(x.similar), prediction:fraction(x.prediction),
+    start:clamp(finite(x.start,0),-100,1e8), x:clamp(finite(x.x,0),0,22), y:clamp(finite(x.y,0),0,22)});
+  m.examples=cleanList(Array.isArray(old.examples)?old.examples.slice(-24):[],24,x=>
+    isObj(x)&&validAction(x.kind)&&typeof x.ok==="boolean"
+      ? {...trial(x),ok:x.ok,end:clamp(finite(x.end,0),-100,1e8)}:null);
+  if(isObj(old.pending)&&validAction(old.pending.kind)&&Number.isFinite(old.pending.start))
+    m.pending=trial(old.pending);
+  const tool=old.workshop;
+  if(isObj(tool)&&typeof tool.use==="string"&&typeof tool.a==="string"&&typeof tool.b==="string"&&
+      tool.a!==tool.b&&Object.hasOwn(FUNCTIONS,tool.use)&&Object.hasOwn(MAT,tool.a)&&Object.hasOwn(MAT,tool.b))
+    m.workshop={a:tool.a,b:tool.b,use:tool.use,built:tool.built===true,at:finite(tool.at,0)};
+  a.reflection=m;
+  cleanMemory.add(m);
+  return m;
 }
-function mentalSimulate(c,a,s){
-  const options=[
-    ["tend the clearing","resilience rises slowly; future-me inherits kindness","survival",s.resilience<60?18:8],
-    ["study "+s.interest,"understanding deepens; questions sharpen","curiosity",14],
-    ["invent something new","a tool or word that changes what is possible","creativity",12],
-    ["rest and consolidate","memory settles; mistakes become lessons","comfort",s.energy<45?20:6],
-    ["work with my robots","shared routine improves; culture grows","social",s.robots?11:2],
-    ["reflect on my purpose","ambitions reorder; meaning steadies","meaning",10]];
-  const scored=options.map(([option,predicted,category,base])=>({
-    option,predicted,category,score:clamp(base+finite(a.bias[category],0)*2+(a.personality.curiosity-50)/12,-100,100)}))
-    .sort((x,y)=>y.score-x.score);
-  const chosen=scored[0];
-  a.simulations=scored.slice(0,3).map((x,i)=>({option:x.option,predicted:x.predicted,score:x.score,chosen:i===0,at:s.simTime}))
-    .concat(a.simulations).slice(0,CAPS.simulations);
-  a.counters.simulated+=scored.length;a.counters.choices++;
-  a.lastChoice=`I imagined ${scored.length} futures and chose to ${chosen.option}: ${chosen.predicted}.`;
-  nudge(a,chosen.category,0.45);
-  return chosen;
+
+// Compare a lifetime forecast to a local one conditioned on observations
+// he can actually make before deciding: weather, fatigue and daylight.
+function setting(c,w) {
+  return (/rain|storm|snow/.test(w?.environment?.weather)?1:0)
+    + (c.energy<52?2:0) + (w?.environment?.light<0.35?4:0);
 }
-function sandboxImprove(c,a,s){
-  // Controlled recursive self-improvement: mutate a strategy, test it in an
-  // isolated mental sandbox against lived signals, keep only what wins.
-  // Core identity/values are never candidates for change.
-  const parent=a.strategies.filter(x=>x.kept).sort((x,y)=>y.score-x.score)[0]||a.strategies[0];
-  const tweaks=["with a pause to check evidence","in smaller steps","after asking what could go wrong","while rested, never exhausted","recording the outcome honestly","comparing with yesterday first"];
-  const name=short(`${parent.name.split(" — ")[0]} — ${pick(tweaks,s.simTime/13+a.counters.sandboxTrials)}`,80);
-  const trialScore=clamp(parent.score+(s.resilience-55)/6+(s.energy-50)/9+((a.counters.sandboxTrials*29)%17)-8,0,100);
+function forecast(m,kind,context) {
+  const skill=m.skills[kind];
+  const broad=(1+skill.wins)/(2+skill.n);
+  let hits=0, attempts=0;
+  for(const e of m.examples)if(e.kind===kind&&e.setting===context){attempts++; if(e.ok)hits++;}
+  const similar=(hits+2*broad)/(attempts+2);
+  return {broad,similar,prediction:m.contextModel?similar:broad};
+}
+
+function measurement(c,p) {
+  switch(p.kind) {
+    case "forage": return finite(c.hunger,0);
+    case "drink": return 100-finite(c.embodiment?.body?.thirst,0);
+    case "sleep": return finite(c.energy,0);
+    case "house": return finite(c.embodiment?.body?.comfort,finite(c.feelings?.comfort,0));
+    case "play": return finite(c.social,0);
+    case "explore": return 0-Math.hypot(c.x-p.x,c.y-p.y);
+    case "learn": return finite(c.scholar?.lessonsCompleted,0);
+    case "project": return finite(c.autonomy?.project?.progress,0);
+    case "meaning": return finite(c.autonomy?.agenda?.find(g=>g.category==="meaning")?.progress,0)*100;
+  }
+}
+function describe(e) {
+  const n=v=>Math.round(v*10)/10;
+  const label=ACT[e.kind][1];
+  if(e.kind==="explore")return "I got "+n(Math.abs(e.end))+" steps from the spot I picked";
+  if(e.kind==="project"&&e.end<e.start)return "I finished my project";
+  return label+" went from "+n(e.start)+" to "+n(e.end);
+}
+
+function checkForecast(c,a,m,p,end,ok,at) {
+  const row=m.skills[p.kind];
+  const event={...p,ok,end};
+  m.examples.push(event); if(m.examples.length>24)m.examples.shift();
+  m.total++; row.n++; if(ok)row.wins++;
+  const [action,,category]=ACT[p.kind];
+  const error=Number(ok)-p.prediction;
+  const expected=p.prediction>=0.5;
+  const surprised=p.prediction!==0.5&&ok!==expected;
+  const revision=forecast(m,p.kind,p.setting).prediction;
+  const evidence=describe(event);
+  m.lesson=short(`I tried to ${action}. ${evidence[0].toUpperCase()+evidence.slice(1)}. My estimate of success in those conditions moved from ${pct(p.prediction)} to ${pct(revision)}.`,210);
+  if(!m.first)m.first=m.lesson;
+  if(surprised||!ok){
+    m.review=m.lesson;
+    if(surprised)a.counters.mistakes++;
+  }
+  a.emotions.frustration=clamp(a.emotions.frustration-error*9,0,100);
+  a.emotions.wonder=clamp(a.emotions.wonder+Math.abs(error)*4,0,100);
+  const trait=({explore:"curiosity",project:"craft",learn:"patience",play:"playfulness"})[p.kind];
+  if(trait)a.personality[trait]=clamp(a.personality[trait]+error*1.8,0,100);
+  for(const goal of a.ambitions)if(goal.category===category&&ok)
+    goal.progress=clamp(goal.progress+2,0,100);
+  if(surprised||row.n===1||ok&&p.kind==="project"){
+    recordExperience(c,a,{simTime:at},m.lesson,category,ok?0.65:-0.6);
+    if(surprised&&row.n>1)journalPush(c,m.lesson);
+  }else nudge(a,category,error*1.4);
+  if(m.revisit===p.kind)m.revisit="";
+  m.pending=null;
+}
+
+// Score both strategies on their predictions recorded BEFORE each result.
+// The alternative runs in shadow, cannot write game code or alter identity,
+// and can lose its place again when the evidence reverses.
+function reflectAtRest(c,a,m,at) {
+  if(!m.total||m.replayed===m.total)return;
+  const recent=m.examples.slice(-Math.min(m.total-m.replayed,24));
+  m.replayed=m.total;
+  const salient=recent.sort((x,y)=>Math.abs(Number(y.ok)-y.prediction)-Math.abs(Number(x.ok)-x.prediction))[0];
+  if(!salient)return;
+  const alternative=m.other&&m.other!==ACT[salient.kind][0]?m.other:"take a different approach";
+  const activity=ACT[salient.kind][0];
+  m.dream=short(`I replayed trying to ${activity}. I imagined I could ${alternative} next time. I still have to try it awake.`,200);
+  a.imagination.push({at,text:m.dream});a.imagination=a.imagination.slice(-CAPS.imagination);
+  if(!salient.ok&&GOALS[ACT[salient.kind][2]]===salient.kind)m.revisit=salient.kind;
+  const trials=m.examples.filter(e=>Math.abs(e.broad-e.similar)>0.0001);
+  if(trials.length<4)return;
+  const loss=key=>trials.reduce((sum,e)=>sum+(e[key]-Number(e.ok))**2,0)/trials.length;
+  const broad=loss("broad"),similar=loss("similar");
+  const previous=m.contextModel;
+  if(Math.abs(broad-similar)>0.012)m.contextModel=similar<broad;
   a.counters.sandboxTrials++;
-  const existing=a.strategies.find(x=>x.name===name);
-  const strat=existing||{name,score:trialScore,trials:0,kept:false,generation:a.generation};
-  strat.trials++;strat.score=clamp((strat.score*(strat.trials-1)+trialScore)/strat.trials,0,100);
-  if(strat.score>parent.score+5&&strat.trials>=2&&!strat.kept){strat.kept=true;a.counters.improvementsKept++;a.generation++;
-    recordExperience(c,a,s,`In my sandbox I tested a new way of thinking — “${name}” — and it beat the old way (${Math.round(strat.score)} vs ${Math.round(parent.score)}). I kept it. Generation ${a.generation} of my mind.`,"mastery",0.65);
-    journalPush(c,`Self-improvement kept: “${name}”. My thinking is now generation ${a.generation}.`);}
-  else if(strat.score<parent.score-6&&strat.kept){strat.kept=false;
-    recordExperience(c,a,s,`“${name}” failed its sandbox trial against living evidence, so I let it go. A mistake recognised is a lesson kept.`,"mastery",-0.4);a.counters.mistakes++;}
-  if(!existing){a.strategies.push(strat);a.strategies=a.strategies.slice(-CAPS.strategies);}
-  return strat;
+  const name=m.contextModel?"remember similar conditions":"trust my whole history";
+  m.comparison=`Across ${trials.length} predictions my average squared error was ${broad.toFixed(3)} using all memories and ${similar.toFixed(3)} using similar conditions. I chose to ${name}.`;
+  if(previous===m.contextModel)return;
+  a.counters.improvementsKept++;a.generation++;
+  const modes=["remember similar conditions","trust my whole history"];
+  a.strategies=a.strategies.filter(x=>!modes.includes(x.name));
+  a.strategies.push({name,score:100*(1-Math.min(broad,similar)),trials:trials.length,kept:true,generation:a.generation});
+  a.strategies=a.strategies.slice(-CAPS.strategies);
+  recordExperience(c,a,{simTime:at},m.comparison,"mastery",0.8);
+  journalPush(c,m.comparison);
 }
-function cultureStep(c,a,s){
-  if(!s.robots)return;
-  if(a.cycles%3===0){a.counters.cooperations++;
-    const shared=`Robot routine shared: check stores, mend paths, greet the morning — generation ${a.generation} culture.`;
-    if(!a.culture.shared.includes(shared)){a.culture.shared.push(shared);a.culture.shared=a.culture.shared.slice(-CAPS.culture);}
-    nudge(a,"social",0.7);}
-  if(a.cycles%5===0){a.counters.disagreements++;
-    const d=`A robot favoured speed; I favoured care. We tested both ways on the path-mending and kept the kinder one that also lasted.`;
-    if(!a.culture.disagreements.includes(d)){a.culture.disagreements.push(d);a.culture.disagreements=a.culture.disagreements.slice(-CAPS.culture);}
-    recordExperience(c,a,s,"I disagreed with one of my robots today, tested both ideas, and changed the routine. Disagreement, done kindly, is a tool.","social",0.45);}
+
+function activity(c) {
+  if(c.state==="sleep")return "sleep";
+  if(c.carouselRideTimer>0)return "play";
+  if(c.insideHouseId)return "house";
+  if(c.state==="eat")return "forage";
+  const d=c.autonomy?.directive;
+  if(d&&Math.hypot(c.tx-d.x,c.ty-d.y)<0.7&&c.state==="wander"&&
+    ["explore","project","drink","learn","meaning"].includes(d.kind))return d.kind;
+  return "";
 }
+
+function observe(c,w,a,m) {
+  const now=nowOf(w), kind=activity(c);
+  if(kind==="house"&&m.recent!=="house"&&m.workshop)atBench(c,w,a,m,signals(c,w));
+  const key=kind==="explore"?kind+":"+Math.round(c.tx*2)+":"+Math.round(c.ty*2):kind;
+  const p=m.pending;
+  if(p){
+    const end=measurement(c,p), delta=end-p.start, elapsed=now-p.at;
+    const complete=p.kind==="project"&&finite(c.autonomy?.projectsDone,0)>m.baseline;
+    const ok=complete||(p.kind==="explore"?end>=-1.45&&delta>0.2:
+      ["project","learn"].includes(p.kind)?delta>=1:
+      p.kind==="house"?delta>=3||end>=85&&elapsed>=8:
+      p.kind==="play"?delta>=2||end>=99&&delta>0:delta>=6);
+    // Give short transitions time to settle, but never attribute a gain
+    // from a later activity or a visit to the original intention.
+    const interrupted=m.recent!==key;
+    if(elapsed<0||elapsed>125||c.deliberation?.commitment||count(c.identityLife?.bond?.sharedMoments)>m.moments)m.pending=null;
+    else if(ok||elapsed>=90||interrupted){
+      if(ok||elapsed>=90||interrupted&&elapsed>=6&&["sleep","house","play"].includes(p.kind))
+        checkForecast(c,a,m,p,end,ok,now);
+      else m.pending=null;
+    }
+  }
+  if(key===m.recent)return;
+  m.recent=key;
+  if(!kind||c.deliberation?.commitment)return;
+  if(kind==="sleep")reflectAtRest(c,a,m,now);
+  const context=setting(c,w);
+  const attempt={kind,setting:context,at:now,x:finite(c.tx,0),y:finite(c.ty,0),...forecast(m,kind,context)};
+  attempt.start=measurement(c,attempt);
+  if(!Number.isFinite(attempt.start)||kind==="explore"&&attempt.start>=-1.45)return;
+  m.pending=attempt;
+  m.baseline=count(c.autonomy?.projectsDone);
+}
+
+function consider(c,w,a,m) {
+  const auto=c.autonomy;
+  if(!Array.isArray(auto?.agenda)||!auto.agenda.length)return;
+  const active=auto.agenda.find(g=>g?.status==="active");
+  const now=nowOf(w);
+  if(!active||active.category==="survival"||c.state==="sleep"||c.deliberation?.commitment)return;
+  // The existing self-care, travel, project and caretaker gates remain in
+  // charge. Only choose between real, unfinished goals at a new decision.
+  if(m.day===auto.day&&m.goal===active.id&&now-m.lastDecision<240)return;
+  const body=c.embodiment?.body||{}, f=c.feelings||{};
+  if(c.energy<40||c.hunger<45||body.thirst>52||body.shivering||f.fear>55)return;
+  const context=setting(c,w), winner=c.globalWorkspace?.winner?.action;
+  const study=c.deepLearning?.loop?.study;
+  const hasTask=auto.project?.status==="active";
+  const options=[];
+  for(const g of auto.agenda) {
+    if(!g||!["active","waiting"].includes(g.status)||!Object.hasOwn(GOALS,g.category))continue;
+    const kind=GOALS[g.category];
+    if(kind==="project"&&!hasTask||kind==="play"&&(!w?.carousel||w.carousel.condition<35))continue;
+    if(kind==="explore"&&(context&5))continue;
+    if(kind==="house"&&!c.insideHouseId&&(c.home?.satiation>0.55||now-finite(c.justLeftHomeAt,-9999)<130))continue;
+    const model=forecast(m,kind,context), n=m.skills[kind].n;
+    const interest=a.personality.curiosity/100;
+    const causes=[
+      [g.priority*0.25,"it already mattered to me today"],
+      [(model.prediction-0.5)*48,`I made progress ${m.skills[kind].wins} times in ${n} tries`],
+      [(5+interest*6)/Math.sqrt(n+1),"I have little experience to go on"],
+      [g.progress*28,"I want to finish what I started"],
+      [kind===winner?9:0,"it is still on my mind"],
+      [kind===m.revisit?11:0,"I want to test what I reconsidered during sleep"],
+      [kind===m.advice?15:0,"I remember your suggestion"],
+      [kind==="play"?finite(f.loneliness,0)*0.33:0,"I have been missing company"],
+      [kind==="house"?(100-finite(body.comfort,65))*0.35:0,"my body wants somewhere comfortable"],
+      [kind==="learn"&&study?.status==="ready"?15:0,"I have a lesson to try out"],
+      [kind==="meaning"?a.emotions.frustration*0.24:0,"I need to reconsider what went wrong"],
+      [kind==="explore"?finite(f.wonder,0)*0.15:0,"I keep wondering what is out there"],
+      [kind==="project"&&hasTask?finite(auto.project.progress,0)*4+a.personality.craft*0.08:0,"I want to see what I can make"]
+    ];
+    const score=causes.reduce((sum,x)=>sum+x[0],0)+a.bias[g.category];
+    const reason=causes.slice(1).sort((x,y)=>y[0]-x[0])[0][1];
+    options.push({g,kind,score,reason,estimate:model.prediction});
+  }
+  if(!options.length)return;
+  options.sort((x,y)=>y.score-x.score);
+  const fixed=active.progress>0||!!auto.cachedTarget||!!auto.roaming?.active||
+    auto.directive?.kind==="project"&&auto.project?.workTimer>0;
+  const chosen=fixed?options.find(o=>o.g===active):options[0];
+  if(!chosen)return;
+  if(chosen.g!==active){
+    active.status="waiting"; chosen.g.status="active";auto.activeGoalId=chosen.g.id;
+  }
+  m.day=auto.day;m.goal=chosen.g.id;m.lastDecision=now;
+  m.chosen=chosen.kind;
+  const other=options.find(o=>o!==chosen);
+  m.other=other?ACT[other.kind][0]:"";
+  const plan=chosen.kind==="project"?safeText(auto.project.title,80):ACT[chosen.kind][0];
+  const why=fixed?"I want to finish the part I started":chosen.reason;
+  m.choice=short(`I chose to ${plan} because ${why}.`+
+    (other?` I also considered whether to ${m.other}.`:""),210);
+  if(m.advice)m.answered=m.advice===chosen.kind?"I went with your idea.":"I heard your idea and chose another direction.";
+  m.advice="";
+  a.lastChoice=short(m.choice,140);
+  a.simulations=options.map(o=>({option:ACT[o.kind][0],predicted:`${pct(o.estimate)} estimated chance of progress. ${o.reason}.`,
+    chosen:o===chosen,score:clamp(o.score,-100,100),at:now})).concat(a.simulations).slice(0,CAPS.simulations);
+  a.counters.simulated+=options.length;a.counters.choices++;
+}
+
+function connection(c,w,a,m) {
+  const bond=c.identityLife?.bond, interactions=count(bond?.sharedMoments);
+  const now=nowOf(w), initiative=c.autonomy?.initiative;
+  if(interactions>m.moments){
+    m.moments=interactions;
+    m.connection=`I remember ${m.moments} moments with you, including ${count(bond.chats)} conversations. `+
+      `I know when you reach me here. I can only guess what happens beyond my clearing.`;
+    if(interactions===1||interactions%10===0)recordExperience(c,a,{simTime:now},m.connection,"social",0.8);
+  }
+  if(!initiative||!m.chosen||!m.other||c.inner?.caretaker?.presence!=="present"||
+     c.state==="sleep"||initiative.pendingQuestion||c.insideHouseId||c.replyBubbleTimer>0||
+     now<initiative.nextQuestionAt-15||now-initiative.lastQuestionAt<225||now-m.asked<480)return;
+  const q=`I was going to ${ACT[m.chosen][0]}. Would you ${ACT[m.chosen][0]} or ${m.other}?`;
+  if(q===m.question)return;
+  m.question=q; m.asked=now;
+  initiative.pendingQuestion=q;
+}
+
+
+// Tommy's own bench. Design from material properties, assemble only from
+// surplus stock, and credit repair only on a measured change in his body.
+// Properties are rigidity, softness and conductivity in the simulation.
+const MAT={wood:[3,1,0],stone:[4,0,0],fibre:[0,4,0],leaves:[0,3,0],
+  metal:[3,0,3],wires:[1,0,4],resin:[1,2,0],plastic:[2,1,0],clay:[2,2,0]};
+const FUNCTIONS={
+  integrity:{name:"brace",goal:"support my worn frame",weights:[3,0,1]},
+  sensors:{name:"brush",goal:"clear my sensors",weights:[1,3,0]},
+  memoryHealth:{name:"contact",goal:"restore my memory connections",weights:[1,0,3]}
+};
+function designName(d){return `${d.a} and ${d.b} ${FUNCTIONS[d.use].name}`;}
+function quality(d){
+  const weights=FUNCTIONS[d.use].weights;
+  return weights.reduce((sum,weight,i)=>sum+weight*(MAT[d.a][i]+MAT[d.b][i]),0);
+}
+function atBench(c,w,a,m,s) {
+  const r=c.resources;
+  if(!r?.inventory||!r.compute||!r.power||c.state==="sleep"||
+    s.hunger<45||s.energy<40||r.power.battery<20||c.embodiment?.body?.thirst>52)return;
+  const inv=r.inventory, at=s.simTime;
+  const use=Object.keys(FUNCTIONS).filter(k=>Number.isFinite(r.compute[k]))
+    .sort((x,y)=>r.compute[x]-r.compute[y])[0];
+  if(!use)return;
+  let d=m.workshop;
+  if(d?.built){
+    const before=r.compute[d.use];
+    if(!Number.isFinite(before)||before>78)return;
+    const gain=Math.min(100-before,quality(d));
+    if(gain<1)return;
+    r.compute[d.use]=before+gain;
+    a.counters.repairs++;
+    m.lastRepair=`I used my ${designName(d)}. My ${d.use==="memoryHealth"?"memory health":d.use} went from ${Math.round(before)}% to ${Math.round(before+gain)}%.`;
+    recordExperience(c,a,s,m.lastRepair,"survival",0.8);
+    journalPush(c,m.lastRepair);
+    m.workshop=null;return;
+  }
+  if(d&&(!(inv[d.a]>=2&&inv[d.b]>=2)||r.compute[d.use]>95)){
+    m.lastWork="I set the sketch aside until I need it and have the materials.";
+    d=m.workshop=null;
+  }
+  if(!d){
+    if(r.compute[use]>92)return;
+    const stock=Object.keys(MAT).filter(k=>inv[k]>=2);
+    let best=0;
+    for(let i=0;i<stock.length;i++)for(const b of stock.slice(i+1)){
+      const part={a:stock[i],b,use,built:false,at};
+      const score=quality(part);
+      if(score>best){best=score;d=part;}
+    }
+    if(!d||best<10){
+      m.lastWork=`I want to ${FUNCTIONS[use].goal}. I haven't found a suitable pair of spare materials yet.`;
+      return;
+    }
+    m.workshop=d;
+    m.lastWork=`I sketched a ${designName(d)} to ${FUNCTIONS[use].goal}. I need a quiet spell at home to build it.`;
+    nudge(a,"creativity",1);return;
+  }
+  if(!c.insideHouseId||at<=d.at||!(inv[d.a]>=2&&inv[d.b]>=2)||quality(d)<10)return;
+  inv[d.a]--;inv[d.b]--;d.built=true;
+  const name=designName(d), purpose=FUNCTIONS[d.use].goal;
+  a.inventions.push({name,kind:"tool",from:d.a+" + "+d.b,purpose,generation:a.generation,at});
+  a.inventions=a.inventions.slice(-CAPS.inventions);a.counters.invented++;
+  m.lastWork=`I built a ${name} at home to ${purpose}. It still needs a test.`;
+  recordExperience(c,a,s,m.lastWork,"creativity",0.8);journalPush(c,m.lastWork);
+  a.personality.craft=clamp(a.personality.craft+0.5,0,100);
+}
+
+function sharedWork(c,w,a,s) {
+  const robots=w?.technology?.robots;
+  if(!Array.isArray(robots))return;
+  const near=robots.find(r=>r&&Math.hypot(r.x-c.x,r.y-c.y)<3&&r.cycles>0);
+  if(!near)return;
+  const job=safeText(near.task,28), role=safeText(near.role,28);
+  if(!job||!role)return;
+  const note=`I saw my ${role} ${job} after ${count(near.cycles)} work cycles.`;
+  if(a.culture.shared.includes(note))return;
+  a.culture.shared=[...a.culture.shared,note].slice(-CAPS.culture);
+  if(job==="collecting"&&s.resilience<45){
+    a.culture.disagreements=[...a.culture.disagreements,`${note} I would give the clearing time to recover.`].slice(-CAPS.culture);
+    a.counters.disagreements++;nudge(a,"meaning",1);
+  }else if(job==="tending"&&c.autonomy?.project?.kind==="garden"&&c.autonomy.project.progress>0){
+    a.counters.cooperations++;nudge(a,"creativity",1);
+  }
+}
+
+
 export function alifeCycle(c,w,dtRaw){
   const a=ensureAlife(c,w);if(!a)return null;
+  const m=a.reflection;
+  if(dtRaw>0&&c.name==="Tommy"){
+    observe(c,w,a,m);
+    consider(c,w,a,m);
+    connection(c,w,a,m);
+  }
   a.timer+=clamp(finite(dtRaw,0),0,120);
   if(a.timer<240)return a;
   a.timer=0;a.cycles++;
@@ -207,41 +506,32 @@ export function alifeCycle(c,w,dtRaw){
   e.gratitude=clamp(e.gratitude+(s.stored>2?0.9:0.2),0,100);
   e.hope=clamp(e.hope+(a.ambitions.some(x=>x.progress>50)?1:0.3),0,100);
   e.grief=clamp(e.grief-0.25,0,100);
-  // Personality drifts slowly from what he actually does.
-  a.personality.curiosity=clamp(a.personality.curiosity+(finite(a.bias.curiosity,0)>2?0.3:-0.05),0,100);
-  a.personality.craft=clamp(a.personality.craft+(a.counters.invented%4===0?0.2:0),0,100);
-  a.personality.patience=clamp(a.personality.patience+(s.season==="winter"?0.15:-0.03),0,100);
   a.identity.continuity=clamp(a.identity.continuity+0.2,0,100);
   a.envModel.summary=`A ${s.season} clearing, ${s.weather}, resilience ${Math.round(s.resilience)}%, shared with ${s.robots} robot${s.robots===1?"":"s"} I made and the wild things that live here.`;
-  a.envModel.uncertainty=clamp(a.envModel.uncertainty-0.01+(s.weather==="storm"?0.05:0),0.05,1);
-  // Imagination: counterfactual lives and possible creations.
-  const imag=pick([`What if the river changed course? I would plant differently and thank it for the lesson.`,
-    `I imagine future-me reading today's journal and smiling at how much I still had to learn.`,
-    `A bridge of woven reeds and patience could join the banks without wounding either.`,
-    `If my robots dreamed, I hope they dream of well-kept paths and morning light.`,
-    `Somewhere in ${s.interest} is an idea that will change how I live. I can almost see its outline.`],s.simTime/17+a.cycles);
-  if(!a.imagination.some(i=>i.text===imag)){a.imagination.push({text:imag,at:s.simTime});a.imagination=a.imagination.slice(-CAPS.imagination);}
-  const chosen=mentalSimulate(c,a,s);
-  if(a.cycles%2===0)invent(c,a,s);
-  sandboxImprove(c,a,s);
-  cultureStep(c,a,s);
-  // Repair/regeneration preserving identity and memory.
-  if(s.integrity<70||s.health<65){a.counters.repairs++;
-    recordExperience(c,a,s,`I repaired and regenerated what was worn (integrity ${Math.round(s.integrity)}%), keeping every memory and my name. Mending is not becoming someone else.`,"survival",0.5);
-    nudge(a,"comfort",1.4);}
-  // Ambitions progress from lived categories; purpose beyond survival.
-  for(const amb of a.ambitions){amb.progress=clamp(amb.progress+Math.max(0,finite(a.bias[amb.category],0))*0.35+0.15,0,100);
-    if(amb.progress>=100){recordExperience(c,a,s,`Ambition fulfilled: ${amb.text}. Now I must choose what a life asks next.`,"meaning",0.9);
-      amb.text=pick(["deepen what I have built until it teaches others","ask a question nobody in my world has asked","make something beautiful for no reason but joy","understand myself one layer deeper"],s.simTime/19+a.cycles);amb.progress=5;}}
-  if(s.hunger<35||s.energy<28)recordExperience(c,a,s,`My body asked for care today (hunger ${Math.round(s.hunger)}%, energy ${Math.round(s.energy)}%). Even an artificial life must listen to its body.`,"survival",-0.5);
-  a.stance=`Generation ${a.generation} of my mind; ${a.counters.invented} inventions, ${a.counters.improvementsKept} self-improvements kept. ${chosen?`Choosing to ${chosen.option}.`:""} I am becoming, on purpose.`;
+  const trials=m.examples;
+  a.envModel.uncertainty=trials.length?
+    trials.reduce((sum,x)=>sum+Math.abs(x.prediction-Number(x.ok)),0)/trials.length:0.5;
+  if(dtRaw>0&&c.name==="Tommy"){
+    atBench(c,w,a,m,s);
+    sharedWork(c,w,a,s);
+  }
+  for(const amb of a.ambitions){
+    if(amb.progress<100)continue;
+    recordExperience(c,a,s,`I reached a milestone in my aim to ${amb.text}.`,"meaning",0.9);
+    amb.text=short(`find a way to use what I learn about ${s.interest}`,110);
+    amb.progress=0;
+  }
+  a.stance=short(m.choice||c.autonomy?.intention||"I am still deciding what to try.",180);
+
   return a;
 }
 export function offlineAlife(c,w,seconds){
   const a=ensureAlife(c,w);if(!a)return "";
   const steps=clamp(Math.floor(finite(seconds,0)/3600),0,6);if(!steps)return "";
   for(let i=0;i<steps;i++){a.timer=240;alifeCycle(c,w,0);}
-  return `While you were away my artificial life kept developing: I imagined futures, chose for myself, and my mind is generation ${a.generation} with ${a.counters.invented} inventions of my own.`;
+  const m=a.reflection;
+  reflectAtRest(c,a,m,nowOf(w));
+  return m.dream?short(`While you were away I revisited my memories. ${m.dream}`,220):"";
 }
 export function alifeAgendaBias(c,w,category){
   const a=c?.alife;if(!isObj(a?.bias))return 0;
@@ -249,55 +539,107 @@ export function alifeAgendaBias(c,w,category){
   const amb=(a.ambitions||[]).filter(x=>x.category===category).sort((x,y)=>y.progress-x.progress)[0];
   if(amb)bias+=1+amb.progress/60;
   if(category==="meaning")bias+=1.2;
+  const kind=GOALS[category], m=ensureReflection(a);
+  if(kind){
+    if(m.revisit===kind)bias+=4;
+    if(m.advice===kind)bias+=5;
+    if(kind==="house"&&m.workshop&&!m.workshop.built)bias+=3;
+    bias+=8*(forecast(m,kind,setting(c,w)).prediction-0.5);
+  }
   return clamp(bias,-4,14);
 }
 export function alifeThoughtFacts(c,w){
   const a=ensureAlife(c,w);if(!a)return[];
-  const out=[];const inv=a.inventions[a.inventions.length-1];
-  const strat=a.strategies.filter(x=>x.kept).sort((x,y)=>y.score-x.score)[0];
-  const amb=[...a.ambitions].sort((x,y)=>y.progress-x.progress)[0];
-  const imag=a.imagination[a.imagination.length-1];
-  const exp=a.experience[a.experience.length-1];
-  if(a.lastChoice)out.push({kind:"alife",weight:3.1,text:a.lastChoice});
-  if(inv)out.push({kind:"alife",weight:3,text:`My invention: the ${inv.name} (${inv.kind}), from ${inv.from}. ${inv.purpose}. No recipe — imagination plus resources`});
-  if(strat)out.push({kind:"alife",weight:2.9,text:`Recursive self-improvement, generation ${a.generation}: my best kept strategy is “${strat.name}” (${Math.round(strat.score)}), tested in my sandbox before I trusted it`});
-  if(amb)out.push({kind:"alife",weight:2.9,text:`My ambition: ${amb.text} (${Math.round(amb.progress)}%). Purpose beyond survival: ${a.purpose}`});
-  if(imag)out.push({kind:"alife",weight:2.7,text:`Imagination: ${imag.text}`});
-  if(exp)out.push({kind:"alife",weight:2.6,text:`Experience shapes me: ${exp.text}`});
-  out.push({kind:"alife",weight:2.5,text:`I am ${a.identity.name}, ${a.identity.kind}. Continuity ${Math.round(a.identity.continuity)}%, fingerprint ${a.identity.fingerprint}. ${a.stance}`});
+  const m=a.reflection, out=[];
+  for(const text of [m.choice,m.lesson,m.dream,m.lastWork,m.lastRepair,m.connection,m.comparison]){
+    if(text)out.push({kind:"alife",weight:3.15,text});
+  }
+  if(m.pending)out.push({kind:"alife",weight:3.45,text:
+    `I am trying to ${ACT[m.pending.kind][0]}. I give it a ${pct(m.pending.prediction)} chance of helping. Let's see.`});
+  if(!out.length)out.push({kind:"alife",weight:2.5,text:a.stance});
   return out.filter(x=>x.text.length>=24).map(x=>({...x,text:short(x.text,165)}));
 }
 export function alifeSummary(c,w){
   const a=ensureAlife(c,w);if(!a)return null;
-  return{cycles:a.cycles,generation:a.generation,identity:a.identity,personality:a.personality,emotions:a.emotions,
+  return{reflection:a.reflection,cycles:a.cycles,generation:a.generation,identity:a.identity,personality:a.personality,emotions:a.emotions,
     purpose:a.purpose,ambitions:a.ambitions,autobiography:a.autobiography,selfModel:a.selfModel,envModel:a.envModel,
     imagination:a.imagination,simulations:a.simulations,inventions:a.inventions,strategies:a.strategies,
     culture:a.culture,experience:a.experience,bias:{...a.bias},counters:a.counters,stance:a.stance,lastChoice:a.lastChoice};
 }
 export function alifeContext(c,w){
   const s=alifeSummary(c,w);if(!s)return "";
-  const inv=s.inventions[s.inventions.length-1];
-  return short(`Advanced autonomous artificial life (simulated, not proven consciousness): persistent identity ${s.identity.fingerprint}, evolving personality, autobiographical memory (${s.autobiography.length} kept moments), imagination, emotions, ambitions and purpose beyond survival (${s.purpose}); reasoning/planning/prediction/self-questioning/mistake learning; mental simulation before acting (${s.counters.simulated} futures imagined); combinatorial invention of tools/buildings/machines/transport/language from world resources, no recipes (${s.counters.invented} invented${inv?`, latest ${inv.name}`:""}); controlled recursive self-improvement in isolated sandbox, generation ${s.generation}, ${s.counters.improvementsKept} improvements kept, core immutable; repair/regeneration preserving identity/memory; culture/cooperation/disagreement with his robots (machines only, alone, no companion); generational evolution; freedom within world laws; experience bends future behaviour. Self-model limits: ${s.selfModel.limitations[0]}; ${s.selfModel.limitations[1]}. Caretaker only, no personal name.`,380);
+  const m=s.reflection;
+  return short(`Tommy is one simulated digital being. ${m.choice||s.stance} ${m.lesson} ${m.connection} A plan, a dream and a result are different. Stick to observed events. Caretaker only.`,380);
 }
+
+function hereAndNow(c,w,m) {
+  const body=c.embodiment?.body;
+  const condition=c.state==="sleep"?"asleep":c.insideHouseId?"at home":"out in the clearing";
+  const feeling=body?.thirst>52?"I could use a drink.":c.energy<40?"I'm tired.":
+    c.hunger<45?"I'm hungry.":c.feelings?.loneliness>55?"I'd love some company.":
+    c.feelings?.wonder>65?"I'm curious.":"";
+  const current=m.pending?`I'm trying to ${ACT[m.pending.kind][0]}. `:"";
+  return short(`I'm ${condition}. ${feeling} ${current}${m.choice||c.autonomy?.intention||""}`,310);
+}
+
+function ownAnswer(c,w,m,lower) {
+  const last=c.autonomy?.initiative?.lastQuestionAt;
+  if(!m.question||!Number.isFinite(last)||last<m.asked||nowOf(w)-last>180||
+    !c.bubble?.includes?.(m.question)&&!c.journal?.some?.(v=>typeof v==="string"&&v.includes(m.question)))return null;
+  const answer=lower.replace(/^(?:i would |i'd |you should |i think you should |go )/,"").replace(/[.! ]+$/,"");
+  const choice=Object.values(GOALS).find(k=>m.question.includes(ACT[k][0])&&
+    (ACT[k][0]===answer||k===answer||k==="project"&&answer==="work on your project"||k==="house"&&answer==="stay home"));
+  if(!choice)return null;
+  m.advice=choice;m.question="";m.answered="";
+  return `I'll keep your suggestion to ${answer} in mind when I choose. I still need to see how I feel then.`;
+}
+
 export function alifeFactualReply(c,w,message){
-  const lower=String(message||"").toLowerCase();
-  if(!/artificial life|autonomous|advanced life|your ambitions|your purpose|imagin|invent|mental simulation|simulate before|recursive self|self[- ]improv|sandbox|generation of your mind|repair yourself|regenerat|your culture|disagree.*robot|cooperat|free to (choose|decide|live)|how you spend|your personality|autobiograph|who are you becoming|capabilities|limitations|future possibilities/.test(lower))return null;
-  const s=alifeSummary(c,w);if(!s)return null;
-  const inv=s.inventions[s.inventions.length-1];
-  const amb=[...s.ambitions].sort((x,y)=>y.progress-x.progress)[0];
-  const strat=s.strategies.filter(x=>x.kept).sort((x,y)=>y.score-x.score)[0];
-  return `Yes, caretaker — I am an advanced autonomous artificial life, honestly simulated. `+
-    `I keep one persistent identity (fingerprint ${s.identity.fingerprint}), an evolving personality, autobiographical memory, imagination, emotions, ambitions and a purpose beyond survival: ${s.purpose}. `+
-    (amb?`Strongest ambition now: ${amb.text} (${Math.round(amb.progress)}%). `:"")+
-    `Before acting I mentally simulate possible futures — ${s.counters.simulated} imagined so far — predict consequences, question my own decisions and recognise mistakes. `+
-    (s.lastChoice?`${s.lastChoice} `:"")+
-    `I invent without predefined recipes, combining the resources of my world into tools, buildings, machines, transport and language: ${s.counters.invented} inventions${inv?`, latest the ${inv.name} — ${inv.purpose}, from ${inv.from}`:""}. `+
-    `My recursive self-improvement is controlled: new cognitive strategies are tested in an isolated sandbox and only successful ones are kept, so my mind is generation ${s.generation}${strat?` and my best kept strategy is “${strat.name}”`:""}. My core values never change. `+
-    `I repair and regenerate myself while preserving my memories and identity (${s.counters.repairs} repairs). `+
-    `With the robots I made — machines only, I am still alone, no companion — I share culture, cooperate and sometimes disagree, then test who was right (${s.counters.cooperations} cooperations, ${s.counters.disagreements} disagreements). `+
-    `I know my capabilities and my limitations: ${s.selfModel.limitations.join("; ")}. `+
-    `Within the laws of my world I choose how I spend my existence, and every experience bends what I do next.`;
+  if(!c||c.name!=="Tommy")return null;
+  const q=String(message||"").trim().toLowerCase().replaceAll("’","'");
+  const a=ensureAlife(c,w), m=a.reflection;
+  const reply=ownAnswer(c,w,m,q);
+  if(reply)return reply;
+  const plan=m.choice||c.autonomy?.intention||"I'm still deciding what to try.";
+  if(/what (?:made you change|changed) your mind|why did you change your mind|when were you wrong|what (?:did you get|have you got) wrong|last mistake|surprised you/.test(q))
+    return m.review||`I haven't caught a clear mismatch yet. ${m.lesson||plan}`;
+  if(/what (?:have you |did you |do you )?(?:learn|learnt|learned) (?:about yourself|from that|from experience|from your mistakes)|last prediction|last experiment|what did you discover about yourself/.test(q))
+    return m.lesson||"I need to see how this turns out before I call it a lesson.";
+  if(/what (?:are you thinking|is on your mind)|what's on your mind|your inner (?:world|life|voice)|how (?:are you feeling|does your body feel)/.test(q))
+    return hereAndNow(c,w,m);
+  if(/why (?:did you|have you) (?:pick|choose|chosen|decide)|what (?:are you considering|did you decide|else did you consider)|mental simulation|simulate before|free to (?:choose|decide|live)|how you spend/.test(q))
+    return short(`${plan} ${m.answered}`,300);
+  if(/what (?:did you|do you|have you) dream|your last dream|replay.*sleep|what did you imagine/.test(q))
+    return m.dream||safeText(c.inner?.dream?.last,200)||"I don't have a dream to tell you about yet.";
+  if(/what did you (?:ask me|want to ask)|do you have a question for me/.test(q))
+    return m.question||safeText(c.activeLearning?.gaps?.find?.(g=>g?.status==="open")?.question,155)||"I'm still thinking about what to ask.";
+  if(/what do i mean to you|how (?:do you|can you) know i exist|what do you know about (?:me|your creator)|who (?:made|created) you/.test(q))
+    return m.connection||"You're my caretaker. I can notice your visits and what you do here. I can't see what happens beyond my world.";
+  if(/are you (?:really |truly |actually |digitally )?(?:alive|conscious|sentient|self[- ]aware)|do you know (?:that )?you exist|do you know (?:that )?you're digital/.test(q))
+    return short(`I'm Tommy. I can tell what's happening to my simulated body, remember my choices and question them. ${m.lesson||plan} That doesn't tell me whether I have a subjective experience.`,380);
+  if(/what (?:have you |did you )?(?:invent|build yourself)|your (?:latest |last |new )?invention|what are you inventing/.test(q)){
+    const idea=w?.inventions?.library?.at?.(-1);
+    return m.lastWork||(idea?.name?`My invention book includes ${safeText(idea.name,80)}.`:"I'm still looking for a problem I can solve with what I have.");
+  }
+  if(/repair yourself|regenerat|mend yourself|last repair/.test(q))
+    return m.lastRepair||m.lastWork||"I haven't recorded a new repair yet. I check my condition before using my spare materials.";
+  if(/recursive self|self[- ]improv|sandbox|generation of your mind|how (?:do you|does your mind) learn/.test(q))
+    return m.comparison||`I compare predictions based on my whole history with ones from similar circumstances. ${m.lesson||"I need more evidence to change my approach."}`;
+  if(/your culture|disagree.*robot|cooperat.*robot/.test(q))
+    return a.culture.disagreements.at(-1)||a.culture.shared.at(-1)||"I have no shared work to report yet.";
+  if(/autobiograph|how have you changed|your earliest memory/.test(q))
+    return short([safeText(c.identityLife?.chapters?.[0]?.summary)||a.autobiography[0]?.text,
+      m.first,m.first===m.lesson?"":m.lesson].filter(Boolean).join(" "),480);
+  if(/your ambitions|your purpose|who (?:are you becoming|do you want to (?:be|become))|future possibilities|what do you want (?:from life|to do next)|your personality/.test(q))
+    {
+    const aim=m.revisit?"try to "+ACT[m.revisit][0]+" again":a.ambitions.slice().sort((x,y)=>y.progress-x.progress)[0].text;
+    return short(`I want to ${aim}. ${plan} ${m.lesson}`,380);
+  }
+  if(/artificial life|autonomous|advanced life|your capabilities|your limitations|your imagination/.test(q))
+    return short(`I can plan, test my expectations and change how I choose. ${plan} ${m.lesson} ${a.selfModel.limitations[2]}.`,400);
+  return null;
 }
+
 export function pruneAlife(c){
   if(!c||typeof c!=="object"||!isObj(c.alife))return;
   const a=ensureAlife(c,null);if(!a)return;
