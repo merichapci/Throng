@@ -7,8 +7,8 @@
 // followed. No API keys, no Cloudflare/KV calls, no messaging or posting,
 // no visuals or player UI. He stays alone in his world; this is a small
 // library window, not a door out.
-import { recordInnerEpisode } from "./consciousness.js?v=182";
-import { noteStudyApplication } from "./learning.js?v=182";
+import { recordInnerEpisode } from "./consciousness.js?v=183";
+import { noteStudyApplication } from "./learning.js?v=183";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -196,8 +196,11 @@ export function pruneInternet(c) {
       evidenceAvailable: f.evidenceAvailable === true
         || f.source === "Wikipedia" || f.source === "Google Books"
         || f.source === "Terra + Wikipedia",
-      uncertainty: Number.isFinite(Number(f.uncertainty))
-        ? Math.round(clamp(Number(f.uncertainty), 0, 1) * 100) / 100 : null,
+      // v183: unknown uncertainty stays unknown (null). Number(null)
+      // is 0, which used to turn missing into false certainty.
+      uncertainty: (typeof f.uncertainty === "number"
+          && Number.isFinite(f.uncertainty))
+        ? Math.round(clamp(f.uncertainty, 0, 1) * 100) / 100 : null,
       confidence: Math.round(clamp(finite(f.confidence, 0.7), 0, 1) * 100) / 100,
       learnedAt: Math.floor(finite(f.learnedAt, 0)),
       connections: (Array.isArray(f.connections) ? f.connections : [])
