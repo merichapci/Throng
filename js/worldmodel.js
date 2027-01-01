@@ -6,8 +6,8 @@
 // questions about it deterministically, and feeds a topic-sliced slice
 // into chat context. Robots are machines he made — not companions; the
 // alone experiment is unchanged. No extra cloud calls.
-import { recordInnerEpisode, originalOwnThought } from "./consciousness.js?v=165";
-import { ecosystemSummary } from "./ecosystem.js?v=165";
+import { recordInnerEpisode, originalOwnThought } from "./consciousness.js?v=166";
+import { ecosystemSummary } from "./ecosystem.js?v=166";
 
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const arr = (v) => (Array.isArray(v) ? v.filter(isObj) : []);

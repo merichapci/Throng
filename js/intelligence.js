@@ -29,7 +29,7 @@
 // remains alone, truthful, simulated (not truly conscious), and the
 // person beyond the screen is only ever "caretaker" to him. No
 // visuals, no UI, no extra cloud calls.
-import { recordInnerEpisode, originalOwnThought } from "./consciousness.js?v=165";
+import { recordInnerEpisode, originalOwnThought } from "./consciousness.js?v=166";
 
 const finite = (v, f) => Number.isFinite(v) ? v : f;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, finite(v, a)));
