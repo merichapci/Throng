@@ -5,44 +5,44 @@ import {
   ensureMind, sanitiseWorld, playerKindness, teachWord, speak, colonyLog, crushAt, recordCaretakerVisit,
   dominantFeeling, MEANINGS, ensureIdentity, worldMemoryScore, chooseCanonicalWorld, isEstablishedWorld,
   realAgeMs, formatRealAge, formatAge, lifeStage, simDaysLived, noteBirthday,
-} from "./world.js?v=169";
-import { LESSONS } from "./science.js?v=169";
-import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=169";
-import { drawWorld, project, unproject, computeFraming } from "./render.js?v=169";
-import { portraitSVG } from "./sprite.js?v=169";
-import { getPoliticalSummary } from "./politics.js?v=169";
-import { recordEmotionExperience } from "./emotion.js?v=169";
-import { consciousnessContext, offlineConsciousness, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=169";
-import { embodimentContext, embodimentSummary, pruneEmbodiment, phaseName, syncRealWorld, startRealWorldSync, realWorldSummary, realWorldFactualReply } from "./embodiment.js?v=169";
-import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=169";
-import { homeContext, pruneHome, ensureHome } from "./home.js?v=169";
-import { tvContext, offlineTv, pruneTv, tvFallbackReply } from "./tv.js?v=169";
-import { rsiContext, offlineRsi, pruneRsi, rsiSummary } from "./rsi.js?v=169";
-import { internetContext, offlineInternet, pruneInternet, noteChatTopic, internetSummary } from "./internet.js?v=169";
-import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply, mindcodeSummary } from "./mindcode.js?v=169";
-import { fourthWallContext, fourthWallSummary, metaFactualReply, noteGameVersion, noteSessionStart, notePause, offlineFourthWall, pruneFourthWall } from "./fourthwall.js?v=169";
-import { locationActivityContext, locationFactualReply, deliberateCaretakerRequest, deliberationContext, replyContradictsLocation, scrubCaretakerNameText, scrubIntroducedName, caretakerNameReply, pruneDeliberation } from "./deliberation.js?v=169";
-import { intelligenceContext, intelligenceSummary, intelligenceFactualReply, offlineIntelligence, pruneIntelligence } from "./intelligence.js?v=169";
-import { worldModelContext, worldModelSummary, worldFactualReply } from "./worldmodel.js?v=169";
-import { ecosystemContext, ecosystemSummary, ecosystemFactualReply, offlineEcosystem, pruneEcosystem, seasonForDate } from "./ecosystem.js?v=169";
-import { identityContext, identityFactualReply, offlineIdentity, pruneIdentity } from "./identity.js?v=169";
-import { selfhoodContext, selfhoodFactualReply, offlineSelfhood, pruneSelfhood } from "./selfhood.js?v=169";
-import { soulContext, soulFactualReply, offlineSoul, pruneSoul } from "./soul.js?v=169";
-import { deepMindContext, deepMindFactualReply, offlineDeepMind, pruneDeepMind } from "./deepmind.js?v=169";
-import { curiosityContext, curiosityFactualReply, offlineCuriosity, pruneCuriosity } from "./curiosity.js?v=169";
-import { alifeContext, alifeFactualReply, offlineAlife, pruneAlife } from "./alife.js?v=169";
-import { ensureHeartbeat, noteAppActive, heartbeatContext, heartbeatFactualReply, pruneHeartbeat, normalizeWorldLog, repairHeartbeatRestore, isHeartbeatAdvance, mergeHeartbeatAdvance } from "./heartbeat.js?v=169";
-import { learningContext, learningSummary, learningFactualReply, offlineLearning, pruneLearning, verifyReply, terraContextParts, terraReflectionDue, noteTerraAttempt, noteTerraFailure, buildTerraReflectionPrompt, applyTerraReflection, localTerraReflection } from "./learning.js?v=169";
-import { neuralContext, neuralSummary, neuralFactualReply, offlineNeural, pruneNeural, nervousContext, nervousFactualReply } from "./neural.js?v=169";
-import { conceptsContext, conceptsSummary, conceptsFactualReply, offlineConcepts, pruneConcepts } from "./concepts.js?v=169";
-import { recurrentContext, recurrentSummary, recurrentFactualReply, offlineRecurrent, pruneRecurrent, observeLanguage } from "./recurrent.js?v=169";
-import { resourcesContext, resourcesSummary, resourcesFactualReply, offlineResources, pruneResources } from "./resources.js?v=169";
-import { extremeContext, extremeSummary, extremeFactualReply, offlineExtreme, pruneExtreme } from "./extreme.js?v=169";
-import { lifeContext, lifeSummary, lifeFactualReply, offlineLife, pruneLife } from "./life.js?v=169";
-import { workspaceContext, workspaceSummary, workspaceFactualReply, offlineWorkspace, pruneWorkspace } from "./workspace.js?v=169";
-import { beyondContext, beyondSummary, beyondFactualReply, offlineBeyond, pruneBeyond } from "./beyond.js?v=169";
-import { singularityContext, singularitySummary, singularityFactualReply, offlineSingularity, pruneSingularity, ensureSingularity } from "./singularity.js?v=169";
-import { ensureVoice, pruneVoice, setVoiceEnabled, unlockVoice, stopVoice, vocalise, voiceSummary, voiceContext, voiceFactualReply, noteVoiceInteraction, createThoughtVoiceState, clearThoughtVoiceQueue, queueThoughtVoice, serviceThoughtBubbleVoice } from "./voice.js?v=169";
+} from "./world.js?v=170";
+import { LESSONS } from "./science.js?v=170";
+import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=170";
+import { drawWorld, project, unproject, computeFraming } from "./render.js?v=170";
+import { portraitSVG } from "./sprite.js?v=170";
+import { getPoliticalSummary } from "./politics.js?v=170";
+import { recordEmotionExperience } from "./emotion.js?v=170";
+import { consciousnessContext, offlineConsciousness, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=170";
+import { embodimentContext, embodimentSummary, pruneEmbodiment, phaseName, syncRealWorld, startRealWorldSync, realWorldSummary, realWorldFactualReply } from "./embodiment.js?v=170";
+import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=170";
+import { homeContext, pruneHome, ensureHome } from "./home.js?v=170";
+import { tvContext, offlineTv, pruneTv, tvFallbackReply } from "./tv.js?v=170";
+import { rsiContext, offlineRsi, pruneRsi, rsiSummary } from "./rsi.js?v=170";
+import { internetContext, offlineInternet, pruneInternet, noteChatTopic, internetSummary } from "./internet.js?v=170";
+import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply, mindcodeSummary } from "./mindcode.js?v=170";
+import { fourthWallContext, fourthWallSummary, metaFactualReply, noteGameVersion, noteSessionStart, notePause, offlineFourthWall, pruneFourthWall } from "./fourthwall.js?v=170";
+import { locationActivityContext, locationFactualReply, deliberateCaretakerRequest, deliberationContext, replyContradictsLocation, scrubCaretakerNameText, scrubIntroducedName, caretakerNameReply, pruneDeliberation } from "./deliberation.js?v=170";
+import { intelligenceContext, intelligenceSummary, intelligenceFactualReply, offlineIntelligence, pruneIntelligence } from "./intelligence.js?v=170";
+import { worldModelContext, worldModelSummary, worldFactualReply } from "./worldmodel.js?v=170";
+import { ecosystemContext, ecosystemSummary, ecosystemFactualReply, offlineEcosystem, pruneEcosystem, seasonForDate } from "./ecosystem.js?v=170";
+import { identityContext, identityFactualReply, offlineIdentity, pruneIdentity } from "./identity.js?v=170";
+import { selfhoodContext, selfhoodFactualReply, offlineSelfhood, pruneSelfhood } from "./selfhood.js?v=170";
+import { soulContext, soulFactualReply, offlineSoul, pruneSoul } from "./soul.js?v=170";
+import { deepMindContext, deepMindFactualReply, offlineDeepMind, pruneDeepMind } from "./deepmind.js?v=170";
+import { curiosityContext, curiosityFactualReply, offlineCuriosity, pruneCuriosity } from "./curiosity.js?v=170";
+import { alifeContext, alifeFactualReply, offlineAlife, pruneAlife } from "./alife.js?v=170";
+import { ensureHeartbeat, noteAppActive, heartbeatContext, heartbeatFactualReply, pruneHeartbeat, normalizeWorldLog, repairHeartbeatRestore, isHeartbeatAdvance, mergeHeartbeatAdvance } from "./heartbeat.js?v=170";
+import { learningContext, learningSummary, learningFactualReply, offlineLearning, pruneLearning, verifyReply, terraContextParts, terraReflectionDue, noteTerraAttempt, noteTerraFailure, buildTerraReflectionPrompt, applyTerraReflection, localTerraReflection } from "./learning.js?v=170";
+import { neuralContext, neuralSummary, neuralFactualReply, offlineNeural, pruneNeural, nervousContext, nervousFactualReply } from "./neural.js?v=170";
+import { conceptsContext, conceptsSummary, conceptsFactualReply, offlineConcepts, pruneConcepts } from "./concepts.js?v=170";
+import { recurrentContext, recurrentSummary, recurrentFactualReply, offlineRecurrent, pruneRecurrent, observeLanguage } from "./recurrent.js?v=170";
+import { resourcesContext, resourcesSummary, resourcesFactualReply, offlineResources, pruneResources } from "./resources.js?v=170";
+import { extremeContext, extremeSummary, extremeFactualReply, offlineExtreme, pruneExtreme } from "./extreme.js?v=170";
+import { lifeContext, lifeSummary, lifeFactualReply, offlineLife, pruneLife } from "./life.js?v=170";
+import { workspaceContext, workspaceSummary, workspaceFactualReply, offlineWorkspace, pruneWorkspace } from "./workspace.js?v=170";
+import { beyondContext, beyondSummary, beyondFactualReply, offlineBeyond, pruneBeyond } from "./beyond.js?v=170";
+import { singularityContext, singularitySummary, singularityFactualReply, offlineSingularity, pruneSingularity, ensureSingularity } from "./singularity.js?v=170";
+import { ensureVoice, pruneVoice, setVoiceEnabled, unlockVoice, stopVoice, vocalise, voiceSummary, voiceContext, voiceFactualReply, noteVoiceInteraction, createThoughtVoiceState, clearThoughtVoiceQueue, queueThoughtVoice, serviceThoughtBubbleVoice } from "./voice.js?v=170";
 
 const SAVE_KEY = "throng-one-world-v1";
 const TOMMY_AI_URL = "https://tommy-ai.meric-hapci.workers.dev/";
@@ -614,9 +614,17 @@ let cloudBackoffUntil = 0; // quota/failure backoff: no retry storms
 let cloudLastFingerprint = ""; // skip uploads when the world is unchanged
 let cloudUploadPromise = null; // sync waits for an in-flight upload
 let cloudPromoteWorld = null; // provisional world promoted only on upload success
+let cloudRepairNext = false; // one bounded conflict-repair upload (v170)
+let cloudRepairWorld = null; // repair is scoped to one world, never inherited
+let cloudRepairForce = false; // repair of an explicit force upload stays force
+let cloudPendingRepair = false; // repair requested behind an in-flight upload
+let cloudVerifyRecord = null; // persisted post-upload verify record (v170)
+let cloudVerifyTimer = 0;
+let cloudVerifyInFlight = false;
 let lastExpediteAt = 0;
 let lastCloudFailureLogAt = 0; // offline repeats must not spam the log
 const CLOUD_META_KEY = "throng-cloud-meta-v1";
+const CLOUD_VERIFY_KEY = "throng-cloud-verify-v1"; // pending verify survives closing
 function plausibleSavedAt(value, now = Date.now()) {
   const n = Number(value);
   return Number.isFinite(n) && n > 946684800000 && n <= now + 300000 ? n : 0;
@@ -658,6 +666,8 @@ function clearCloudIntent() {
   cloudForceNext = false; cloudForceWorld = null;
   cloudVerifyRemoteNext = false; cloudVerifyWorld = null;
   cloudPendingForce = false; cloudPendingVerify = false;
+  cloudRepairNext = false; cloudRepairWorld = null; cloudRepairForce = false;
+  cloudPendingRepair = false;
 }
 function persistCloudMeta() {
   try {
@@ -730,9 +740,10 @@ function caretakerReturned() {
     dirty = true;
   }
   scheduleTerraReflection("open", 3000);
+  resumeCloudVerify(); // a verify due while hidden/closed runs on return
 }
 
-const GAME_VERSION = "v169";
+const GAME_VERSION = "v170";
 const thoughtVoiceState = createThoughtVoiceState();
 let syncStatusText = "";
 // Live connection indicator: green ONLY when Tommy's cloud AI itself
@@ -855,6 +866,286 @@ function cloudUploadDecision({ force, checkOk, remoteSavedAt, baseSavedAt }) {
   if (!checkOk) return "skip-check-failed";
   if ((Number(remoteSavedAt) || 0) > (Number(baseSavedAt) || 0)) return "refuse-newer";
   return "upload";
+}
+
+// v170 simultaneous cloud uploads. KV has no atomic compare-and-swap
+// and is only eventually consistent (~60s), so two uploads based on
+// the same cloud copy can both pass the v169 conditional check and
+// the last put silently wins. That cannot be made transactional
+// without a Durable Object/D1; instead every upload now carries an
+// uploadId the Worker echoes in the stored envelope, and the client
+// verifies the canonical copy immediately and again after ~70s
+// (past the consistency window). The pending verify is persisted, so
+// closing the app does not lose it. If a divergent same-base copy
+// overwrote ours, its learning is merged into the live world, the
+// base is moved to that copy, and exactly one repair upload (which
+// bypasses the normal cadence/backoff, and only that once) puts the
+// union back. The other copy then sees a descendant of itself
+// (baseSavedAt == its savedAt) and stops, so repairs converge
+// instead of ping-ponging. Reads are cheap; a re-upload happens only
+// on a real conflict. An old Worker that does not echo the envelope
+// is still handled by the legacy savedAt/fingerprint rules below.
+// CLOUD_VERIFY_CLASSIFY_START
+const CLOUD_VERIFY_DELAY_MS = 70000; // past KV eventual consistency (~60s)
+function validUploadId(value) {
+  return typeof value === "string" && /^[A-Za-z0-9_-]{8,80}$/.test(value) ? value : "";
+}
+function makeUploadId() {
+  try {
+    if (typeof crypto !== "undefined" && crypto.randomUUID)
+      return crypto.randomUUID().replace(/-/g, "");
+  } catch { /* fall through to the manual id */ }
+  return `u${Date.now().toString(36)}${Math.random().toString(36).slice(2, 14)}`;
+}
+function validatePendingVerifyRecord(raw) {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
+  const uploadId = validUploadId(raw.uploadId);
+  const savedAt = plausibleSavedAt(raw.savedAt);
+  if (!uploadId || !savedAt) return null;
+  const stage = ["immediate", "delayed", "repair-pending", "post-repair"].includes(raw.stage)
+    ? raw.stage : "immediate";
+  return {
+    uploadId, savedAt, stage,
+    baseSavedAt: plausibleSavedAt(raw.baseSavedAt),
+    fingerprint: typeof raw.fingerprint === "string" ? raw.fingerprint.slice(0, 80) : "",
+    worldId: typeof raw.worldId === "string" ? raw.worldId.slice(0, 80) : "",
+    force: raw.force === true,
+    repairUsed: raw.repairUsed === true,
+    heartbeatBeats: Math.max(0, Math.floor(Number(raw.heartbeatBeats) || 0)),
+    createdAt: plausibleSavedAt(raw.createdAt) || savedAt,
+    delayedDueAt: plausibleSavedAt(raw.delayedDueAt) || savedAt + CLOUD_VERIFY_DELAY_MS,
+    attempts: Math.min(20, Math.max(0, Math.floor(Number(raw.attempts) || 0))),
+  };
+}
+// Classify the canonical copy against our upload. remote is null for
+// an empty cloud, else {savedAt, uploadId, baseSavedAt, worldId,
+// fingerprint, heartbeatBeats, heartbeatLastBeatAt}.
+function classifyCloudVerify(record, remote) {
+  if (!record) return "unknown";
+  if (!remote) return "empty";
+  if (record.worldId && remote.worldId && remote.worldId !== record.worldId)
+    return "different-life";
+  const savedAt = Number(remote.savedAt) || 0;
+  const baseSavedAt = Number(remote.baseSavedAt) || 0;
+  const heartbeatAdvance = (Number(remote.heartbeatBeats) || 0) > record.heartbeatBeats
+    && savedAt > record.baseSavedAt
+    && Math.abs((Number(remote.heartbeatLastBeatAt) || 0) - savedAt) <= 120000;
+  if (remote.uploadId && remote.uploadId === record.uploadId) {
+    // Our envelope, possibly advanced by the heartbeat (which keeps
+    // the envelope): that descendant still contains our upload.
+    return heartbeatAdvance && savedAt > record.savedAt
+      ? "heartbeat-descendant" : "ours";
+  }
+  // Based directly on our upload, or on something newer than it: a
+  // descendant lineage, never something to fight with a repair.
+  if (baseSavedAt === record.savedAt || baseSavedAt > record.savedAt)
+    return "descendant";
+  // A heartbeat that read a copy other than ours (its envelope is
+  // preserved, so ours would have matched above; a descendant's
+  // envelope was handled above too) and wrote after us clobbered
+  // our upload with that copy plus heartbeat life.
+  if (heartbeatAdvance) return "heartbeat-divergent";
+  if (baseSavedAt && baseSavedAt === record.baseSavedAt) return "divergent";
+  if (savedAt && savedAt <= record.baseSavedAt) return "stale";
+  if (!remote.uploadId && !baseSavedAt) {
+    // Legacy copy (old Worker/client, no envelope): same stamp and
+    // fingerprint is ours; a different copy landing inside the
+    // simultaneous window is a same-base overwrite; anything much
+    // later is a newer life to sync from, not to repair over.
+    if (savedAt === record.savedAt && record.fingerprint
+        && remote.fingerprint === record.fingerprint) return "ours";
+    if (savedAt > record.baseSavedAt && savedAt <= record.savedAt + 180000)
+      return "divergent";
+    return "newer-unknown";
+  }
+  if (baseSavedAt && baseSavedAt < record.baseSavedAt)
+    return savedAt <= record.savedAt + 180000 ? "divergent" : "newer-unknown";
+  return "unknown";
+}
+// CLOUD_VERIFY_CLASSIFY_END
+function persistPendingVerify() {
+  try {
+    if (cloudVerifyRecord)
+      localStorage.setItem(CLOUD_VERIFY_KEY, JSON.stringify(cloudVerifyRecord));
+    else {
+      // Only remove our own slot: another tab may have persisted its
+      // own pending verify under the same key meanwhile.
+      const stored = validatePendingVerifyRecord(
+        JSON.parse(localStorage.getItem(CLOUD_VERIFY_KEY) || "null"));
+      if (!stored) localStorage.removeItem(CLOUD_VERIFY_KEY);
+    }
+  } catch { /* verify persistence is best-effort; in-memory still runs */ }
+}
+function clearPendingVerify(record = cloudVerifyRecord) {
+  if (cloudVerifyTimer) clearTimeout(cloudVerifyTimer);
+  cloudVerifyTimer = 0;
+  const uploadId = record?.uploadId || "";
+  if (cloudVerifyRecord?.uploadId === uploadId) cloudVerifyRecord = null;
+  try {
+    const stored = validatePendingVerifyRecord(
+      JSON.parse(localStorage.getItem(CLOUD_VERIFY_KEY) || "null"));
+    if (stored && stored.uploadId === uploadId)
+      localStorage.removeItem(CLOUD_VERIFY_KEY);
+  } catch { /* best-effort */ }
+}
+function restorePendingVerify() {
+  try {
+    cloudVerifyRecord = validatePendingVerifyRecord(
+      JSON.parse(localStorage.getItem(CLOUD_VERIFY_KEY) || "null"));
+  } catch { cloudVerifyRecord = null; }
+  return cloudVerifyRecord;
+}
+function scheduleCloudVerify(delayMs) {
+  if (!cloudVerifyRecord) return;
+  if (cloudVerifyTimer) clearTimeout(cloudVerifyTimer);
+  const wait = Math.min(3600000, Math.max(0, Number.isFinite(delayMs) ? delayMs : 0));
+  cloudVerifyTimer = setTimeout(() => {
+    cloudVerifyTimer = 0;
+    runCloudVerify();
+  }, wait);
+}
+function armPendingVerify(record) {
+  cloudVerifyRecord = validatePendingVerifyRecord(record);
+  persistPendingVerify();
+  scheduleCloudVerify(0); // immediate verify; delayed one follows in runCloudVerify
+}
+// After load/reopen (or returning to the tab): a persisted verify
+// whose world is still the live world runs now; the delayed stage
+// still waits for its due time inside runCloudVerify.
+function resumeCloudVerify() {
+  if (!cloudVerifyRecord || !world) return;
+  if (cloudVerifyRecord.worldId && world.worldId
+      && cloudVerifyRecord.worldId !== world.worldId) {
+    clearPendingVerify(); // a replaced life's verify is moot
+    return;
+  }
+  scheduleCloudVerify(0);
+}
+function startCloudRepairUpload(record) {
+  cloudSyncAllowed = true;
+  cancelCloudUploadTimer(); // the repair carries the latest live world
+  cloudRepairNext = true;
+  cloudRepairWorld = world;
+  cloudRepairForce = record.force === true;
+  if (cloudSyncInFlight) { cloudPendingRepair = true; return; }
+  runCloudUpload();
+}
+async function runCloudVerify() {
+  const record = cloudVerifyRecord;
+  if (!record || !world || cloudVerifyInFlight) return;
+  if (world.provisionalLocalOnly || localStaleTab) return; // other copy/tab owns sync
+  if (record.worldId && world.worldId && record.worldId !== world.worldId) {
+    clearPendingVerify(record);
+    return;
+  }
+  if (cloudSyncInFlight || syncInFlight) { scheduleCloudVerify(5000); return; }
+  cloudVerifyInFlight = true;
+  try {
+    const cloud = await fetchCloudMemory();
+    if (cloudVerifyRecord?.uploadId !== record.uploadId) return; // superseded
+    if (!cloud.ok) {
+      // Read failure is not a conflict: bounded backoff, persisted,
+      // no quota storm. After the cap the normal backup/Sync paths
+      // remain; a stale record must not retry forever.
+      record.attempts += 1;
+      if (record.attempts > 8) { clearPendingVerify(record); return; }
+      persistPendingVerify();
+      scheduleCloudVerify(Math.min(2700000, 60000 * Math.pow(2, record.attempts - 1)));
+      return;
+    }
+    const remoteWorld = cloud.world;
+    const remote = remoteWorld ? {
+      savedAt: cloud.savedAt,
+      uploadId: cloud.uploadId || "",
+      baseSavedAt: cloud.baseSavedAt || 0,
+      worldId: remoteWorld.worldId || "",
+      fingerprint: fingerprintWorld(remoteWorld),
+      heartbeatBeats: Math.max(0, Math.floor(Number(remoteWorld.cloudHeartbeat?.beats) || 0)),
+      heartbeatLastBeatAt: plausibleSavedAt(remoteWorld.cloudHeartbeat?.lastBeatAt),
+    } : null;
+    const verdict = classifyCloudVerify(record, remote);
+    // A verify that only ran after the delayed due time (app was
+    // closed) is already past the consistency window: one such
+    // check settles both stages.
+    const effectiveStage = record.stage === "immediate"
+        && Date.now() >= record.delayedDueAt ? "delayed" : record.stage;
+    if (verdict === "ours" || verdict === "descendant"
+        || verdict === "heartbeat-descendant") {
+      if (verdict === "heartbeat-descendant" && remoteWorld) {
+        mergeHeartbeatAdvance(world, remoteWorld);
+        cloudBaseSavedAt = Math.max(cloudBaseSavedAt, cloud.savedAt);
+        persistCloudMeta();
+        dirty = true;
+      }
+      if (effectiveStage === "immediate") {
+        record.stage = "delayed";
+        record.attempts = 0;
+        persistPendingVerify();
+        scheduleCloudVerify(Math.max(0, record.delayedDueAt - Date.now()));
+      } else {
+        clearPendingVerify(record);
+      }
+      return;
+    }
+    if ((verdict === "unknown" || verdict === "newer-unknown" || verdict === "stale")
+        && effectiveStage === "immediate") {
+      // Eventual consistency can still be showing the old copy (or
+      // an unclassifiable one): wait for the delayed check.
+      record.stage = "delayed";
+      persistPendingVerify();
+      scheduleCloudVerify(Math.max(1000, record.delayedDueAt - Date.now()));
+      return;
+    }
+    const repairable = verdict === "divergent" || verdict === "heartbeat-divergent"
+      || verdict === "empty" || verdict === "stale"
+      || (verdict === "different-life" && record.force);
+    if (!repairable || (record.repairUsed && record.stage !== "repair-pending")) {
+      // Newer/different canonical life, or the one repair was already
+      // spent and it was overwritten again: keep any divergent
+      // learning locally, stop uploading, and let Sync choose the
+      // canonical copy. Never loop repairs against another writer.
+      if (remoteWorld && verdict !== "different-life") {
+        const kept = mergeDivergentLearning(world, remoteWorld);
+        if (verdict === "heartbeat-divergent") mergeHeartbeatAdvance(world, remoteWorld);
+        if (kept) colonyLog(world,
+          `☁️ Kept ${kept} thing${kept === 1 ? "" : "s"} Tommy had learned or made in the cloud copy that this device had not seen.`);
+        cloudBaseSavedAt = Math.max(cloudBaseSavedAt, cloud.savedAt);
+        persistCloudMeta();
+        dirty = true;
+        await save(false, false, true);
+      }
+      cloudSyncAllowed = false;
+      setSyncStatus(verdict === "different-life"
+        ? "☁ Cloud copy differs — tap Sync" : "☁ Newer cloud copy — tap Sync");
+      clearPendingVerify(record);
+      return;
+    }
+    // Divergent same-base copy overwrote ours (or the cloud copy is
+    // gone/stale past the consistency window): merge its learning
+    // into the live world, move the base to it, and spend the one
+    // bounded repair upload. Stage is persisted first, so closing
+    // the app mid-repair resumes the same single repair on reopen.
+    let kept = 0;
+    if (remoteWorld && verdict !== "different-life") {
+      kept = mergeDivergentLearning(world, remoteWorld);
+      if (verdict === "heartbeat-divergent") mergeHeartbeatAdvance(world, remoteWorld);
+    }
+    if (kept) colonyLog(world,
+      `☁️ A simultaneous cloud copy had overwritten Tommy's backup; kept ${kept} thing${kept === 1 ? "" : "s"} from it and merged both copies.`);
+    cloudBaseSavedAt = remoteWorld ? cloud.savedAt : 0;
+    persistCloudMeta();
+    dirty = true;
+    await save(false, false, true); // merged union is safe on this device first
+    if (cloudVerifyRecord?.uploadId !== record.uploadId) return; // superseded
+    record.repairUsed = true;
+    record.stage = "repair-pending";
+    record.attempts = 0;
+    persistPendingVerify();
+    setSyncStatus("☁ Cloud copies merged — backing up");
+    startCloudRepairUpload(record);
+  } finally {
+    cloudVerifyInFlight = false;
+  }
 }
 
 // Returns true when the request was accepted (scheduled, expedited, or
@@ -1013,7 +1304,14 @@ async function runCloudUpload() {
     finishUpload();
     cloudUploadPromise = null;
   }
-  if (cloudPending) {
+  if (cloudPendingRepair && cloudRepairWorld === world) {
+    // The one conflict repair goes now, ahead of normal cadence.
+    cloudPendingRepair = false;
+    cloudPending = false; cloudPendingWorld = null;
+    cloudPendingUrgent = false; cloudPendingExpedite = false;
+    cloudPendingForce = false; cloudPendingVerify = false;
+    runCloudUpload();
+  } else if (cloudPending) {
     const pendingWorld = cloudPendingWorld;
     const pendingUrgent = cloudPendingUrgent;
     const pendingExpedite = cloudPendingExpedite;
@@ -1032,10 +1330,19 @@ async function runCloudUpload() {
 }
 
 async function runCloudUploadInner() {
-  const forceUpload = cloudForceNext && cloudForceWorld === world;
-  const verifyRemote = cloudVerifyRemoteNext && cloudVerifyWorld === world;
+  const repairUpload = cloudRepairNext && cloudRepairWorld === world;
+  const forceUpload = (cloudForceNext && cloudForceWorld === world)
+    || (repairUpload && cloudRepairForce);
+  const verifyRemote = (cloudVerifyRemoteNext && cloudVerifyWorld === world)
+    || repairUpload;
   cloudForceNext = false; cloudForceWorld = null;
   cloudVerifyRemoteNext = false; cloudVerifyWorld = null;
+  cloudRepairNext = false; cloudRepairWorld = null; cloudRepairForce = false;
+  const rearmRepair = () => {
+    if (!repairUpload) return;
+    cloudRepairNext = true; cloudRepairWorld = world;
+    cloudRepairForce = forceUpload;
+  };
   // Tag this upload with its world: if the world is replaced (reset/sync)
   // while it runs, its completion must not touch the new world's state.
   const uploadWorldRef = world;
@@ -1064,7 +1371,7 @@ async function runCloudUploadInner() {
   }
   let worldJson = JSON.stringify(uploadWorld);
   let fingerprint = fingerprintWorld(uploadWorld);
-  if (!forceUpload && !verifyRemote && fingerprint === cloudLastFingerprint) return { retry: false, uploadWorld: uploadWorldRef };
+  if (!forceUpload && !verifyRemote && !repairUpload && fingerprint === cloudLastFingerprint) return { retry: false, uploadWorld: uploadWorldRef };
   try {
     let checkOk = forceUpload;
     let remoteSavedAt = 0;
@@ -1152,9 +1459,21 @@ async function runCloudUploadInner() {
         force: forceUpload, checkOk, remoteSavedAt, baseSavedAt: cloudBaseSavedAt,
       });
     if (decision === "skip-check-failed") {
+      rearmRepair();
       if (forceUpload) { cloudForceNext = true; cloudForceWorld = world; }
       if (verifyRemote) { cloudVerifyRemoteNext = true; cloudVerifyWorld = world; }
       return { retry, uploadWorld: uploadWorldRef };
+    }
+    if (decision === "refuse-newer" && repairUpload) {
+      // Canonical moved again during the one repair: classify it in
+      // the verify pass (merge locally / tap Sync), never re-repair.
+      if (cloudVerifyRecord) {
+        cloudVerifyRecord.stage = "post-repair";
+        persistPendingVerify();
+        scheduleCloudVerify(0);
+      }
+      setSyncStatus("☁ Cloud updated — will check again");
+      return { retry: false, uploadWorld: uploadWorldRef };
     }
     if (decision === "refuse-newer") {
       cloudSyncAllowed = false;
@@ -1163,7 +1482,7 @@ async function runCloudUploadInner() {
       toast("A newer copy of this world exists in the cloud. Tap Sync to continue from it — this tab will not overwrite it.");
       return { retry: false, uploadWorld: uploadWorldRef };
     }
-    if (!forceUpload && remoteWorld && !tombstoneWins && !heartbeatMerged) {
+    if (!forceUpload && !repairUpload && remoteWorld && !tombstoneWins && !heartbeatMerged) {
       // Timestamp alone must never authorise overwriting a richer or
       // different established remote life (old/corrupt savedAt included).
       const remoteScore = worldMemoryScore(remoteWorld);
@@ -1184,6 +1503,7 @@ async function runCloudUploadInner() {
         && fingerprintWorld(remoteWorld) === fingerprint) {
       // Verified backup only — not an AI answer, pill unchanged.
       cloudSaveFailed = false;
+      if (repairUpload) clearPendingVerify();
       setSyncStatus(`☁ Synced ${syncTimeLabel(lastCloudUploadAt || remoteSavedAt)}`);
       return { retry: false, uploadWorld: uploadWorldRef };
     }
@@ -1195,8 +1515,13 @@ async function runCloudUploadInner() {
     // refuses instead of letting the last writer silently win.
     // Explicit force (new life/promotion) is the only bypass. An old
     // Worker ignores these fields and keeps its savedAt guard.
+    // v170: uploadId is echoed in the stored envelope so the
+    // post-upload verify can tell our copy from a simultaneous
+    // same-base overwrite (see runCloudVerify).
+    const uploadId = makeUploadId();
+    const uploadBaseSavedAt = cloudBaseSavedAt;
     const body = JSON.stringify({ action: "save-memory", savedAt, world: uploadWorld,
-      baseSavedAt: cloudBaseSavedAt, force: forceUpload });
+      baseSavedAt: uploadBaseSavedAt, force: forceUpload, uploadId });
     let unchangedResult = null;
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 20000);
@@ -1236,9 +1561,23 @@ async function runCloudUploadInner() {
       // (which merges heartbeat or refuses newer); a tombstone stops.
       const reason = String(unchangedResult.reason || "newer-exists");
       lastCloudAttemptAt = Date.now();
+      if (repairUpload && reason !== "tombstone" && reason !== "existing-malformed") {
+        // The one repair was refused because canonical moved again:
+        // classify the new canonical copy, do not upload again.
+        if (cloudVerifyRecord) {
+          cloudVerifyRecord.stage = "post-repair";
+          persistPendingVerify();
+          scheduleCloudVerify(0);
+        }
+        cloudSaveFailed = true;
+        setSyncStatus("☁ Cloud updated — will check again");
+        persistCloudMeta();
+        return { retry: false, uploadWorld: uploadWorldRef };
+      }
       if (reason === "tombstone" || reason === "existing-malformed") {
         cloudSyncAllowed = false;
         cloudPromoteWorld = null;
+        if (repairUpload) clearPendingVerify();
         setSyncStatus("☁ Cloud copy differs — tap Sync");
         toast("The cloud copy differs from this device. Tap Sync to continue from it — nothing was overwritten.");
         persistCloudMeta();
@@ -1256,6 +1595,18 @@ async function runCloudUploadInner() {
     cloudLastFingerprint = fingerprint;
     cloudBackoffUntil = 0;
     persistCloudMeta();
+    // v170: verify this upload is still canonical, immediately and
+    // again after the KV consistency window. Persisted, so closing
+    // the app first does not lose the check. A repair upload arms
+    // its verify with repairUsed set: it gets no second repair.
+    armPendingVerify({
+      uploadId, savedAt, baseSavedAt: uploadBaseSavedAt, fingerprint,
+      worldId: uploadWorld.worldId || "", force: forceUpload,
+      repairUsed: repairUpload,
+      heartbeatBeats: Math.max(0, Math.floor(Number(uploadWorld.cloudHeartbeat?.beats) || 0)),
+      createdAt: Date.now(), delayedDueAt: Date.now() + CLOUD_VERIFY_DELAY_MS,
+      stage: "immediate", attempts: 0,
+    });
     // Provisional promotion only lands once the cloud write succeeded.
     if (cloudPromoteWorld === world && world.provisionalLocalOnly) {
       delete world.provisionalLocalOnly;
@@ -1279,6 +1630,7 @@ async function runCloudUploadInner() {
     lastCloudAttemptAt = Date.now();
     cloudBackoffUntil = Date.now() + cloudFailureBackoffMs(e);
     retry = true;
+    rearmRepair();
     if (forceUpload) { cloudForceNext = true; cloudForceWorld = world; }
     if (verifyRemote) { cloudVerifyRemoteNext = true; cloudVerifyWorld = world; }
     logCloudFailureOnce(`☁️ Cloud backup failed (${e?.name || "Error"}: ${e?.message || e}); ${localSaveFailed ? "this device could not save either — keep this tab open" : "this device still has the world saved"}, will retry automatically.`);
@@ -1798,7 +2150,7 @@ async function fetchCloudMemory(timeoutMs = 8000) {
         return { ok: false, malformed: true, world: null, savedAt: 0,
           error: new Error("cloud memory response had no memory field") };
       }
-      return { ok: true, world: null, savedAt: 0 }; // checked: cloud is empty
+      return { ok: true, world: null, savedAt: 0, uploadId: "", baseSavedAt: 0 }; // checked: cloud is empty
     }
     if (cloud && typeof cloud === "object" && cloud.world) normalizeWorldLog(cloud.world);
     if (typeof cloud === "object" && sanitiseWorld(cloud.world)) {
@@ -1807,7 +2159,9 @@ async function fetchCloudMemory(timeoutMs = 8000) {
       if (ensured) repairHeartbeatRestore(ensured);
       if (ensured) {
         // Memory restore is not an AI answer: pill unchanged.
-        return { ok: true, world: ensured, savedAt: plausibleSavedAt(cloud.savedAt) };
+        return { ok: true, world: ensured, savedAt: plausibleSavedAt(cloud.savedAt),
+          uploadId: validUploadId(cloud.uploadId),
+          baseSavedAt: plausibleSavedAt(cloud.baseSavedAt) };
       }
     }
     // Something is stored but it is not a readable world: malformed cloud,
@@ -2227,6 +2581,7 @@ function mergeDivergentLearning(winner, loser) {
 
 async function load() {
   restoreCloudMeta(); // backup cadence survives reloads
+  restorePendingVerify(); // v170: an unfinished upload verify survives closing
   let awayNote = "";
   let restoredFromCloud = false;
   let localState = "missing"; // valid | missing | corrupt
@@ -3827,6 +4182,7 @@ async function sendChatMessageInner(c, rawMessage) {
 
 async function init() {
   const awayNote = await load();
+  resumeCloudVerify(); // settle any upload verify left by a closed session
   syncRealWorld(world);
   startRealWorldSync(world, () => { refreshBadge(); });
   $("pop-face").innerHTML = portraitSVG(0, false);

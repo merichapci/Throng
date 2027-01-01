@@ -1,7 +1,7 @@
 // Deeper learning brain + Terra thinking loop (simulated, internal only).
-import { noteTerraOwnThought } from "./consciousness.js?v=169";
-import { deepMindTerraPromptPart, applyDeepMindTerraAdvice } from "./deepmind.js?v=169";
-import { curiosityTerraPromptPart, applyCuriosityTerraAdvice } from "./curiosity.js?v=169";
+import { noteTerraOwnThought } from "./consciousness.js?v=170";
+import { deepMindTerraPromptPart, applyDeepMindTerraAdvice } from "./deepmind.js?v=170";
+import { curiosityTerraPromptPart, applyCuriosityTerraAdvice } from "./curiosity.js?v=170";
 // One joined loop: predict -> choose -> act -> observe outcome ->
 // assign credit -> update causal/episodic memory -> consolidate or
 // forget -> replan across days -> study with a purpose -> apply it.
