@@ -4,10 +4,10 @@
 // connections plus a small quantised active state, so an iPhone and the
 // save stay sane. Not literal infinite processing; identity, kindness,
 // honesty, memory, solitude and body care remain immutable core.
-import { ensureWorkspace, runWorkspaceCompetition, inventNovelty, recursiveSelfModel } from "./workspace.js?v=177";
-import { ensureExtreme, councilDebate, simulateFutures, metaCreate } from "./extreme.js?v=177";
-import { ensureLife, mutateGenome, recombineGenomes, emergentTraits } from "./life.js?v=177";
-import { ensureBeyond, createCulture, inventBeyond, moralChoice, recursiveBecoming, neuronCounts } from "./beyond.js?v=177";
+import { ensureWorkspace, runWorkspaceCompetition, inventNovelty, recursiveSelfModel } from "./workspace.js?v=178";
+import { ensureExtreme, councilDebate, simulateFutures, metaCreate } from "./extreme.js?v=178";
+import { ensureLife, mutateGenome, recombineGenomes, emergentTraits } from "./life.js?v=178";
+import { ensureBeyond, createCulture, inventBeyond, moralChoice, recursiveBecoming, neuronCounts } from "./beyond.js?v=178";
 
 const clamp=(v,a,b)=>{const n=Number(v);return Number.isFinite(n)?Math.max(a,Math.min(b,n)):a;};
 const finite=(v,f=0)=>Number.isFinite(Number(v))?Number(v):f;
@@ -17,6 +17,17 @@ const fmt=n=>Math.round(finite(n)).toLocaleString("en-GB");
 function journal(c,text){if(!Array.isArray(c.journal))c.journal=[];
  if(c.journal[c.journal.length-1]!==text){c.journal.push(text);c.journalAt=Array.isArray(c.journalAt)?c.journalAt:[];while(c.journalAt.length<c.journal.length-1)c.journalAt.unshift(0);if(c.journalAt.length>c.journal.length-1)c.journalAt=c.journalAt.slice(c.journalAt.length-(c.journal.length-1));c.journalAt.push(Date.now());}
  if(c.journal.length>120){const _jn=c.journal.length-120;c.journal.splice(0,_jn);if(Array.isArray(c.journalAt))c.journalAt.splice(0,_jn);}}
+// v178 (audit H01): ordered 1,024-entry reservoir was capped to the
+// last 700 by the generic save bound, shifting/regenerating state.
+// Persist base64 int8 in the save clone; decode in clean().
+function encodeInt8(values){let bin="";const arr=Array.from(values||[]);
+ for(let i=0;i<arr.length;i+=8192)
+  bin+=String.fromCharCode(...arr.slice(i,i+8192).map(v=>clamp(Math.round(finite(v)),-127,127)+128));
+ return btoa(bin);}
+function decodeInt8(text){if(typeof text!=="string"||!text||text.length>20000)return null;
+ try{const bin=atob(text);const out=new Array(bin.length);
+  for(let i=0;i<bin.length;i++)out[i]=clamp(bin.charCodeAt(i)-128,-127,127);
+  return out;}catch{return null;}}
 function hash(n){let x=(n>>>0)||1;x^=x<<13;x^=x>>>17;x^=x<<5;return (x>>>0)/4294967296;}
 function rng(seed){let s=seed>>>0||1;return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296;};}
 export const SINGULARITY_RESERVOIR=524288;
@@ -94,13 +105,22 @@ function clean(c){
  s.growthRate=clamp(finite(s.growthRate,1),0.1,100);
  s.integration=clamp(finite(s.integration,0),0,100);
  s.coherence=clamp(finite(s.coherence,0),0,100);
+ if((!Array.isArray(s.activeState)||s.activeState.length<s.activeUnits)
+    &&typeof s.activeStateB64==="string"){
+  const decoded=decodeInt8(s.activeStateB64);
+  if(decoded&&decoded.length>=Math.min(s.activeUnits,16))s.activeState=decoded;}
+ delete s.activeStateB64; // live form is the array; save clone re-encodes
  if(!Array.isArray(s.activeState))s.activeState=[];
  s.activeState=s.activeState.slice(0,s.activeUnits).map(v=>clamp(Math.round(finite(v)),-127,127));
  while(s.activeState.length<s.activeUnits)
   s.activeState.push(Math.round((hash(1152026+s.activeState.length*7919)*2-1)*64));
  s.core={identity:100,kindness:100,honesty:100,memory:100,solitude:100,bodyCare:100};
  return s;}
-export function pruneSingularity(c){return clean(c);}
+export function pruneSingularity(c){const s=clean(c);
+ // Save-clone only: encode ordered reservoir (H01).
+ if(s&&Array.isArray(s.activeState)&&s.activeState.length>700){
+  try{s.activeStateB64=encodeInt8(s.activeState);delete s.activeState;}catch{}}
+ return s;}
 function scaleWorkspace(c,s){
  const g=ensureWorkspace(c,null);
  g.scaling.level=Math.max(finite(g.scaling.level,1),12);

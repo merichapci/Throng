@@ -346,14 +346,35 @@ function buildTopology(){
  return nsTopology;
 }
 const nsValidated=new WeakSet();
+// v178 (audit C01): 5,776 int8 weights as a plain array were capped to
+// the last 700 by the generic save bound (and rejected >2,000 by the
+// Worker), so learned weights regenerated from seed on every restore.
+// Persist them base64-encoded (offset +128) in the save clone instead;
+// decode on ensure. Old saves with a truncated weights array still load
+// (seed fallback, as before) and encode properly from then on.
+export function encodeInt8(values){
+ let bin="";const arr=Array.from(values||[]);
+ for(let i=0;i<arr.length;i+=8192)
+  bin+=String.fromCharCode(...arr.slice(i,i+8192).map(v=>clamp(Math.round(num(v)),-127,127)+128));
+ return btoa(bin);
+}
+export function decodeInt8(text){
+ if(typeof text!=="string"||!text||text.length>20000)return null;
+ try{const bin=atob(text);const out=new Array(bin.length);
+  for(let i=0;i<bin.length;i++)out[i]=clamp(bin.charCodeAt(i)-128,-127,127);
+  return out;}catch{return null;}
+}
 export function ensureNervous(c,w){
  if(!c||typeof c!=="object")return null;
  const old=c.nervousSystem&&typeof c.nervousSystem==="object"?c.nervousSystem:{};
  if(nsValidated.has(old)&&old._live)return old;
  const topo=buildTopology(),nSyn=topo.synapses.length;
+ const decoded=decodeInt8(old.weightsB64);
  const weights=Array.isArray(old.weights)&&old.weights.length===nSyn
   ?old.weights.map(v=>clamp(Math.round(num(v)),-127,127))
+  :decoded&&decoded.length===nSyn?decoded
   :topo.synapses.map(s=>s.seed);
+ delete old.weightsB64; // live form is the array; save clone re-encodes
  const active={};
  for(const n of NERVOUS_NETWORKS)
   active[n.key]=clamp(Math.floor(num(old.active?.[n.key],Math.round(n.size*0.82))),8,n.size);
@@ -400,6 +421,10 @@ function rebuildGrownIndex(m){
   m._live.grownOut.get(g[0]).push(i);m._live.grownIn.get(g[1]).push(i);});
 }
 export function pruneNervous(c){const m=c?.nervousSystem;if(!m||typeof m!=="object")return;
+ // Save-clone only (pruneWorldForSave): encode weights so the generic
+ // 700-entry array bound cannot truncate learned synapses (C01).
+ if(Array.isArray(m.weights)&&m.weights.length>700){
+  try{m.weightsB64=encodeInt8(m.weights);delete m.weights;}catch{}}
  if(Array.isArray(m.grown)&&m.grown.length>400){m.grown=m.grown.slice(-400);
   if(m._live)rebuildGrownIndex(m);}}
 function nervousChannels(c,w){

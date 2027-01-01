@@ -5,44 +5,44 @@ import {
   ensureMind, sanitiseWorld, playerKindness, teachWord, speak, colonyLog, crushAt, recordCaretakerVisit,
   dominantFeeling, MEANINGS, ensureIdentity, worldMemoryScore, chooseCanonicalWorld, isEstablishedWorld,
   realAgeMs, formatRealAge, formatAge, lifeStage, simDaysLived, noteBirthday,
-} from "./world.js?v=177";
-import { LESSONS } from "./science.js?v=177";
-import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=177";
-import { drawWorld, project, unproject, computeFraming } from "./render.js?v=177";
-import { portraitSVG } from "./sprite.js?v=177";
-import { getPoliticalSummary } from "./politics.js?v=177";
-import { recordEmotionExperience } from "./emotion.js?v=177";
-import { consciousnessContext, offlineConsciousness, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=177";
-import { embodimentContext, embodimentSummary, pruneEmbodiment, phaseName, syncRealWorld, startRealWorldSync, realWorldSummary, realWorldFactualReply } from "./embodiment.js?v=177";
-import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=177";
-import { homeContext, pruneHome, ensureHome, interiorFeel } from "./home.js?v=177";
-import { tvContext, offlineTv, pruneTv, tvFallbackReply } from "./tv.js?v=177";
-import { rsiContext, offlineRsi, pruneRsi, rsiSummary } from "./rsi.js?v=177";
-import { internetContext, offlineInternet, pruneInternet, noteChatTopic, internetSummary } from "./internet.js?v=177";
-import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply, mindcodeSummary } from "./mindcode.js?v=177";
-import { fourthWallContext, fourthWallSummary, metaFactualReply, noteGameVersion, noteSessionStart, notePause, offlineFourthWall, pruneFourthWall } from "./fourthwall.js?v=177";
-import { locationActivityContext, locationFactualReply, deliberateCaretakerRequest, deliberationContext, replyContradictsLocation, scrubCaretakerNameText, scrubIntroducedName, caretakerNameReply, pruneDeliberation } from "./deliberation.js?v=177";
-import { intelligenceContext, intelligenceSummary, intelligenceFactualReply, offlineIntelligence, pruneIntelligence } from "./intelligence.js?v=177";
-import { worldModelContext, worldModelSummary, worldFactualReply } from "./worldmodel.js?v=177";
-import { ecosystemContext, ecosystemSummary, ecosystemFactualReply, offlineEcosystem, pruneEcosystem, seasonForDate } from "./ecosystem.js?v=177";
-import { identityContext, identityFactualReply, offlineIdentity, pruneIdentity } from "./identity.js?v=177";
-import { selfhoodContext, selfhoodFactualReply, offlineSelfhood, pruneSelfhood } from "./selfhood.js?v=177";
-import { soulContext, soulFactualReply, offlineSoul, pruneSoul } from "./soul.js?v=177";
-import { deepMindContext, deepMindFactualReply, offlineDeepMind, pruneDeepMind } from "./deepmind.js?v=177";
-import { curiosityContext, curiosityFactualReply, offlineCuriosity, pruneCuriosity } from "./curiosity.js?v=177";
-import { alifeContext, alifeFactualReply, offlineAlife, pruneAlife } from "./alife.js?v=177";
-import { ensureHeartbeat, noteAppActive, heartbeatContext, heartbeatFactualReply, pruneHeartbeat, normalizeWorldLog, repairHeartbeatRestore, isHeartbeatAdvance, mergeHeartbeatAdvance } from "./heartbeat.js?v=177";
-import { learningContext, learningSummary, learningFactualReply, offlineLearning, pruneLearning, verifyReply, terraContextParts, terraReflectionDue, noteTerraAttempt, noteTerraFailure, buildTerraReflectionPrompt, applyTerraReflection, localTerraReflection } from "./learning.js?v=177";
-import { neuralContext, neuralSummary, neuralFactualReply, offlineNeural, pruneNeural, nervousContext, nervousFactualReply } from "./neural.js?v=177";
-import { conceptsContext, conceptsSummary, conceptsFactualReply, offlineConcepts, pruneConcepts } from "./concepts.js?v=177";
-import { recurrentContext, recurrentSummary, recurrentFactualReply, offlineRecurrent, pruneRecurrent, observeLanguage } from "./recurrent.js?v=177";
-import { resourcesContext, resourcesSummary, resourcesFactualReply, offlineResources, pruneResources } from "./resources.js?v=177";
-import { extremeContext, extremeSummary, extremeFactualReply, offlineExtreme, pruneExtreme } from "./extreme.js?v=177";
-import { lifeContext, lifeSummary, lifeFactualReply, offlineLife, pruneLife } from "./life.js?v=177";
-import { workspaceContext, workspaceSummary, workspaceFactualReply, offlineWorkspace, pruneWorkspace } from "./workspace.js?v=177";
-import { beyondContext, beyondSummary, beyondFactualReply, offlineBeyond, pruneBeyond } from "./beyond.js?v=177";
-import { singularityContext, singularitySummary, singularityFactualReply, offlineSingularity, pruneSingularity, ensureSingularity } from "./singularity.js?v=177";
-import { ensureVoice, pruneVoice, setVoiceEnabled, unlockVoice, stopVoice, vocalise, voiceSummary, voiceContext, voiceFactualReply, noteVoiceInteraction, createThoughtVoiceState, clearThoughtVoiceQueue, queueThoughtVoice, serviceThoughtBubbleVoice } from "./voice.js?v=177";
+} from "./world.js?v=178";
+import { LESSONS } from "./science.js?v=178";
+import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=178";
+import { drawWorld, project, unproject, computeFraming } from "./render.js?v=178";
+import { portraitSVG } from "./sprite.js?v=178";
+import { getPoliticalSummary } from "./politics.js?v=178";
+import { recordEmotionExperience } from "./emotion.js?v=178";
+import { consciousnessContext, offlineConsciousness, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=178";
+import { embodimentContext, embodimentSummary, pruneEmbodiment, phaseName, syncRealWorld, startRealWorldSync, realWorldSummary, realWorldFactualReply } from "./embodiment.js?v=178";
+import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=178";
+import { homeContext, pruneHome, ensureHome, interiorFeel } from "./home.js?v=178";
+import { tvContext, offlineTv, pruneTv, tvFallbackReply } from "./tv.js?v=178";
+import { rsiContext, offlineRsi, pruneRsi, rsiSummary } from "./rsi.js?v=178";
+import { internetContext, offlineInternet, pruneInternet, noteChatTopic, internetSummary } from "./internet.js?v=178";
+import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply, mindcodeSummary } from "./mindcode.js?v=178";
+import { fourthWallContext, fourthWallSummary, metaFactualReply, noteGameVersion, noteSessionStart, notePause, offlineFourthWall, pruneFourthWall } from "./fourthwall.js?v=178";
+import { locationActivityContext, locationFactualReply, deliberateCaretakerRequest, deliberationContext, replyContradictsLocation, scrubCaretakerNameText, scrubIntroducedName, caretakerNameReply, pruneDeliberation } from "./deliberation.js?v=178";
+import { intelligenceContext, intelligenceSummary, intelligenceFactualReply, offlineIntelligence, pruneIntelligence } from "./intelligence.js?v=178";
+import { worldModelContext, worldModelSummary, worldFactualReply } from "./worldmodel.js?v=178";
+import { ecosystemContext, ecosystemSummary, ecosystemFactualReply, offlineEcosystem, pruneEcosystem, seasonForDate } from "./ecosystem.js?v=178";
+import { identityContext, identityFactualReply, offlineIdentity, pruneIdentity } from "./identity.js?v=178";
+import { selfhoodContext, selfhoodFactualReply, offlineSelfhood, pruneSelfhood } from "./selfhood.js?v=178";
+import { soulContext, soulFactualReply, offlineSoul, pruneSoul } from "./soul.js?v=178";
+import { deepMindContext, deepMindFactualReply, offlineDeepMind, pruneDeepMind } from "./deepmind.js?v=178";
+import { curiosityContext, curiosityFactualReply, offlineCuriosity, pruneCuriosity } from "./curiosity.js?v=178";
+import { alifeContext, alifeFactualReply, offlineAlife, pruneAlife } from "./alife.js?v=178";
+import { ensureHeartbeat, noteAppActive, heartbeatContext, heartbeatFactualReply, pruneHeartbeat, normalizeWorldLog, repairHeartbeatRestore, isHeartbeatAdvance, mergeHeartbeatAdvance } from "./heartbeat.js?v=178";
+import { learningContext, learningSummary, learningFactualReply, offlineLearning, pruneLearning, verifyReply, terraContextParts, terraReflectionDue, noteTerraAttempt, noteTerraFailure, buildTerraReflectionPrompt, applyTerraReflection, localTerraReflection } from "./learning.js?v=178";
+import { neuralContext, neuralSummary, neuralFactualReply, offlineNeural, pruneNeural, nervousContext, nervousFactualReply } from "./neural.js?v=178";
+import { conceptsContext, conceptsSummary, conceptsFactualReply, offlineConcepts, pruneConcepts } from "./concepts.js?v=178";
+import { recurrentContext, recurrentSummary, recurrentFactualReply, offlineRecurrent, pruneRecurrent, observeLanguage } from "./recurrent.js?v=178";
+import { resourcesContext, resourcesSummary, resourcesFactualReply, offlineResources, pruneResources } from "./resources.js?v=178";
+import { extremeContext, extremeSummary, extremeFactualReply, offlineExtreme, pruneExtreme } from "./extreme.js?v=178";
+import { lifeContext, lifeSummary, lifeFactualReply, offlineLife, pruneLife } from "./life.js?v=178";
+import { workspaceContext, workspaceSummary, workspaceFactualReply, offlineWorkspace, pruneWorkspace } from "./workspace.js?v=178";
+import { beyondContext, beyondSummary, beyondFactualReply, offlineBeyond, pruneBeyond } from "./beyond.js?v=178";
+import { singularityContext, singularitySummary, singularityFactualReply, offlineSingularity, pruneSingularity, ensureSingularity } from "./singularity.js?v=178";
+import { ensureVoice, pruneVoice, setVoiceEnabled, unlockVoice, stopVoice, vocalise, voiceSummary, voiceContext, voiceFactualReply, noteVoiceInteraction, createThoughtVoiceState, clearThoughtVoiceQueue, queueThoughtVoice, serviceThoughtBubbleVoice } from "./voice.js?v=178";
 
 const SAVE_KEY = "throng-one-world-v1";
 const TOMMY_AI_URL = "https://tommy-ai.meric-hapci.workers.dev/";
@@ -925,7 +925,7 @@ function caretakerReturned() {
   resumeCloudVerify(); // a verify due while hidden/closed runs on return
 }
 
-const GAME_VERSION = "v177";
+const GAME_VERSION = "v178";
 const thoughtVoiceState = createThoughtVoiceState();
 let syncStatusText = "";
 // Live connection indicator: green ONLY when Tommy's cloud AI itself
@@ -1559,6 +1559,7 @@ async function runCloudUploadInner() {
     let checkOk = forceUpload;
     let remoteSavedAt = 0;
     let remoteWorld = null;
+    let remoteOrigin = ""; // v178 H04 envelope origin
     if (!forceUpload) {
       // Multi-tab/device guard: never clobber a newer cloud copy than the
       // one this world is based on. This GET is a KV *read* (100,000/day
@@ -1593,6 +1594,7 @@ async function runCloudUploadInner() {
         // Implausible future timestamps are corrupt metadata, not a
         // newer copy: treating them as newer deadlocked Sync forever.
         remoteSavedAt = plausibleSavedAt(remote?.savedAt);
+        remoteOrigin = typeof remote?.origin === "string" ? remote.origin.slice(0, 20) : "";
         remoteWorld = remote?.world || null;
         checkOk = true;
       } catch (e) {
@@ -1613,7 +1615,7 @@ async function runCloudUploadInner() {
     // instead of refusing our own cloud life as a "newer copy".
     let heartbeatMerged = false;
     if (!forceUpload && checkOk && remoteWorld && remoteSavedAt > cloudBaseSavedAt
-        && isHeartbeatAdvance(uploadWorld, remoteWorld, remoteSavedAt)) {
+        && isHeartbeatAdvance(uploadWorld, remoteWorld, remoteSavedAt, remoteOrigin)) {
       mergeHeartbeatAdvance(uploadWorld, remoteWorld);
       mergeHeartbeatAdvance(world, remoteWorld);
       cloudBaseSavedAt = remoteSavedAt;
@@ -1839,20 +1841,25 @@ function cloneWorldForSave(source) {
 // so an existing save and Tommy's age/identity pass through intact.
 function boundUnknownSaveData(root) {
   let nodes = 0;
-  const walk = (value, depth) => {
-    if (typeof value === "string") return value.length > 2000 ? value.slice(0, 2000) : value;
+  const walk = (value, depth, key = "") => {
+    if (typeof value === "string") {
+      // v178: base64 int8 neural/reservoir state (C01/H01) is a known
+      // bounded field, not unknown bulk — never truncate it.
+      const cap = key.endsWith("B64") ? 12000 : 2000;
+      return value.length > cap ? value.slice(0, cap) : value;
+    }
     if (!value || typeof value !== "object") {
       return typeof value === "number" && !Number.isFinite(value) ? 0 : value;
     }
     if (depth > 16 || ++nodes > 90000) return Array.isArray(value) ? [] : {};
     if (Array.isArray(value)) {
       const capped = value.length > 700 ? value.slice(-700) : value;
-      return capped.map(item => walk(item, depth + 1));
+      return capped.map(item => walk(item, depth + 1, key));
     }
     const out = {};
     for (const [key, item] of Object.entries(value).slice(0, 600)) {
       if (key === "__proto__" || key.length > 120) continue;
-      out[key] = walk(item, depth + 1);
+      out[key] = walk(item, depth + 1, key);
     }
     return out;
   };
@@ -2104,6 +2111,21 @@ function saveContext() {
 const CLOSING_SLOT_PREFIX = SAVE_KEY + "-closing-";
 const TAB_SLOT_ID = Math.random().toString(36).slice(2, 10);
 let mergingClosingSaves = false;
+// v178 (audit H02): closing slots merged into memory are only deleted
+// after a successful main-save write containing them is verified; a
+// quota-failed write previously deleted the recovery record first.
+let closingSlotsAwaitingWrite = []; // [{key, fingerprint}]
+function clearClosingSlotsAfterWrite() {
+  const pending = closingSlotsAwaitingWrite;
+  closingSlotsAwaitingWrite = [];
+  for (const { key, fingerprint } of pending) {
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw && cloudFingerprint(raw) === fingerprint)
+        localStorage.removeItem(key);
+    } catch { /* retry on a later save */ }
+  }
+}
 function writeClosingSlot() {
   try {
     const savedAt = Math.min(Date.now() + 300000,
@@ -2131,9 +2153,12 @@ function mergeClosingSaves(exceptKey = "") {
       try { raw = localStorage.getItem(key); } catch { continue; }
       if (!raw) continue;
       if (mainFingerprint && cloudFingerprint(raw) === mainFingerprint) {
+        // Already identical to the stored main save: safe to clear now.
         try { localStorage.removeItem(key); } catch { /* retry next save */ }
         continue;
       }
+      if (closingSlotsAwaitingWrite.some(e => e.key === key
+          && e.fingerprint === cloudFingerprint(raw))) continue; // merged, awaiting write
       let candidate = null;
       try {
         const data = JSON.parse(raw);
@@ -2153,7 +2178,9 @@ function mergeClosingSaves(exceptKey = "") {
         colonyLog(world,
           `☁️ Kept ${kept} thing${kept === 1 ? "" : "s"} Tommy had learned or made in a closing tab that the newest copy had not seen.`);
       }
-      try { localStorage.removeItem(key); } catch { /* retry next save */ }
+      // Do not delete yet: cleared by clearClosingSlotsAfterWrite()
+      // once the merged world is actually written to the main save.
+      closingSlotsAwaitingWrite.push({ key, fingerprint: cloudFingerprint(raw) });
     }
   } catch { /* salvage is best-effort; the save itself must proceed */ }
   mergingClosingSaves = false;
@@ -2296,6 +2323,7 @@ function saveNow(args, ctx, exceptClosingKey = "") {
       return false;
     }
     dirty = false; localSaveFailed = false;
+    clearClosingSlotsAfterWrite(); // H02: merged closing slots now persisted
     if (!world.provisionalLocalOnly) {
       if (cloudSaveFailed) setSyncStatus("☁ Backup failed — saved on this device");
       else if (!/Newer|differs|another tab|damaged|Cloud updated/.test(syncStatusText)) setSyncStatus("☁ Saved on this device");
@@ -2333,7 +2361,7 @@ async function fetchCloudMemory(timeoutMs = 8000) {
         return { ok: false, malformed: true, world: null, savedAt: 0,
           error: new Error("cloud memory response had no memory field") };
       }
-      return { ok: true, world: null, savedAt: 0, uploadId: "", baseSavedAt: 0 }; // checked: cloud is empty
+      return { ok: true, world: null, savedAt: 0, uploadId: "", baseSavedAt: 0, origin: "" }; // checked: cloud is empty
     }
     if (cloud && typeof cloud === "object" && cloud.world) normalizeWorldLog(cloud.world);
     if (typeof cloud === "object" && sanitiseWorld(cloud.world)) {
@@ -2344,6 +2372,7 @@ async function fetchCloudMemory(timeoutMs = 8000) {
         // Memory restore is not an AI answer: pill unchanged.
         return { ok: true, world: ensured, savedAt: plausibleSavedAt(cloud.savedAt),
           uploadId: validUploadId(cloud.uploadId),
+          origin: typeof cloud.origin === "string" ? cloud.origin.slice(0, 20) : "",
           baseSavedAt: plausibleSavedAt(cloud.baseSavedAt) };
       }
     }
@@ -2431,11 +2460,15 @@ function mergeDivergentLearning(winner, loser) {
   if (provisional(winner) || provisional(loser)) return 0;
   if (plausibleSavedAt(winner.tombstoneAt) !== plausibleSavedAt(loser.tombstoneAt)) return 0;
   if (plausibleSavedAt(winner.revivedAt) !== plausibleSavedAt(loser.revivedAt)) return 0;
+  // v178 (audit C02): never merge personal memories across different
+  // lives. Two established Tommys with different worldIds previously
+  // exchanged conversations/journal/words on a name match alone.
   const sameWorld = !!winner.worldId && winner.worldId === loser.worldId;
-  if (!sameWorld && !(isEstablishedWorld(winner) && isEstablishedWorld(loser))) return 0;
+  if (!sameWorld) return 0;
   const wc = winner.creatures.find(c => c.name === "Tommy") || winner.creatures[0];
   const lc = loser.creatures.find(c => c.name === wc.name) || loser.creatures[0];
   if (!wc || !lc || wc.name !== lc.name) return 0;
+  if (wc.uid && lc.uid && wc.uid !== lc.uid) return 0;
   const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
   const clone = (v) => { try { return structuredClone(v); } catch { return JSON.parse(JSON.stringify(v)); } };
   let merged = 0;
@@ -2799,14 +2832,28 @@ async function load() {
     localBaseSavedAt = corruptMeta?.savedAt || 0;
     localBaseWorldId = corruptMeta?.worldId || "";
     localBaseSaveFingerprint = corruptMeta?.fingerprint || "";
-    // Quarantine before any later save can overwrite recoverable data.
+    // Quarantine the FULL payload before any later save can overwrite
+    // recoverable data (v178 audit H05: previously only the first
+    // 500,000 chars, silently losing the tail). Chunked fallback if a
+    // single value exceeds the storage quota.
     try {
       const existingQuarantine = localStorage.getItem(SAVE_KEY + "-corrupt-backup");
-      const slice = corruptRaw.slice(0, 500000);
-      if (!existingQuarantine) localStorage.setItem(SAVE_KEY + "-corrupt-backup", slice);
-      else if (existingQuarantine !== slice
-          && localStorage.getItem(SAVE_KEY + "-corrupt-backup-2") !== slice)
-        localStorage.setItem(SAVE_KEY + "-corrupt-backup-2", slice);
+      if (existingQuarantine !== corruptRaw) {
+        const slot = !existingQuarantine ? SAVE_KEY + "-corrupt-backup"
+          : SAVE_KEY + "-corrupt-backup-2";
+        if (localStorage.getItem(slot) !== corruptRaw) {
+          try { localStorage.setItem(slot, corruptRaw); }
+          catch {
+            const CHUNK = 400000;
+            const parts = Math.ceil(corruptRaw.length / CHUNK);
+            for (let i = 0; i < parts; i++)
+              localStorage.setItem(`${slot}-part-${i}`,
+                corruptRaw.slice(i * CHUNK, (i + 1) * CHUNK));
+            localStorage.setItem(slot, JSON.stringify(
+              { chunked: true, parts, length: corruptRaw.length }));
+          }
+        }
+      }
     } catch { /* storage may be full; cloud restore still protects Tommy */ }
   }
 
@@ -2854,7 +2901,11 @@ async function load() {
   // which blocks every save below rather than overwriting it.
   adoptDuringLoad();
 
-  if (!cloud.ok && localState !== "valid") {
+  // v178 (H05): a corrupt local save with no valid cloud world must not
+  // be silently replaced by a fresh seed — caretaker chooses explicitly
+  // (full payload already quarantined above).
+  if ((!cloud.ok || (localState === "corrupt" && !cloudWorld))
+      && localState !== "valid") {
     const choice = await waitForRestoreChoice(cloud.malformed);
     // The choice screen is another long await: a newer tab may have
     // saved a valid life meanwhile — use it instead of seeding over it.
@@ -4112,7 +4163,7 @@ async function maybeTerraReflection(reason = "open") {
     let result = {};
     try { result = responseText ? JSON.parse(responseText) : {}; } catch { result = {}; }
     if (!response.ok) throw new Error(result.error || `Terra reflection HTTP ${response.status}`);
-    const applied = applyTerraReflection(c, world, String(result.reply || ""), {
+    const applied = applyTerraReflection(c, world, typeof result.reply === "string" ? result.reply : "", {
       nowMs: Date.now(), scrub: scrubCaretakerNameText,
     });
     if (!applied) {
@@ -4342,7 +4393,11 @@ async function sendChatMessageInner(c, rawMessage) {
     let result = {};
     try { result = responseText ? JSON.parse(responseText) : {}; } catch { result = {}; }
     if (!response.ok) throw new Error(result.error || `${c.name}'s AI returned error ${response.status}.`);
-    let reply = scrubCaretakerNameText(String(result.reply || "").trim()).slice(0, 2000);
+    // v178 (audit M02): a non-string reply (e.g. object) must never be
+    // stringified into history as "[object Object]" or counted live.
+    if (typeof result.reply !== "string" || !result.reply.trim())
+      throw new Error(`${c.name} didn't send a reply. Try again.`);
+    let reply = scrubCaretakerNameText(result.reply.trim()).slice(0, 2000);
     if (!reply) throw new Error(`${c.name} didn't send a reply. Try again.`);
     const verification = verifyReply(c, world, reply);
     if (!verification.ok) {

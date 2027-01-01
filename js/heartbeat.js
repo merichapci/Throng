@@ -82,7 +82,7 @@ export function repairHeartbeatRestore(w) {
  * descendant: same identity, last beat is the save stamp, and beats
  * advanced beyond the local copy. The open app may then merge the
  * heartbeat counters/log and upload over it instead of fighting it. */
-export function isHeartbeatAdvance(local, remote, remoteSavedAt) {
+export function isHeartbeatAdvance(local, remote, remoteSavedAt, origin) {
   if (!local || !remote || typeof remote !== "object") return false;
   if (!local.worldId || remote.worldId !== local.worldId) return false;
   if (remote.memorial || local.memorial) return false;
@@ -90,7 +90,25 @@ export function isHeartbeatAdvance(local, remote, remoteSavedAt) {
   if (!rh || typeof rh !== "object") return false;
   const lastBeatAt = num(rh.lastBeatAt);
   if (!lastBeatAt || Math.abs(lastBeatAt - num(remoteSavedAt)) > 120000) return false;
-  return num(rh.beats) > num(lh.beats);
+  if (!(num(rh.beats) > num(lh.beats))) return false;
+  // v178 (audit H04): a gameplay save landing within 120s of a beat was
+  // classified heartbeat-only and its new conversations were omitted by
+  // the limited merge. Explicit envelope origin (Worker v178+) decides;
+  // legacy envelopes without origin only qualify when the remote holds
+  // no conversation/journal entries the local copy has not seen.
+  if (origin === "heartbeat") return true;
+  if (origin) return false; // explicit app/other origin: never heartbeat-only
+  const lc = Array.isArray(local.creatures) ? local.creatures[0] : null;
+  const rc = Array.isArray(remote.creatures) ? remote.creatures[0] : null;
+  if (!lc || !rc) return false;
+  const seenChat = new Set((Array.isArray(lc.aiConversation) ? lc.aiConversation : [])
+    .map(m => `${m?.role}|${m?.at || 0}|${m?.content || ""}`));
+  for (const m of Array.isArray(rc.aiConversation) ? rc.aiConversation : [])
+    if (!seenChat.has(`${m?.role}|${m?.at || 0}|${m?.content || ""}`)) return false;
+  const seenJournal = new Set(Array.isArray(lc.journal) ? lc.journal : []);
+  for (const line of Array.isArray(rc.journal) ? rc.journal : [])
+    if (!seenJournal.has(line)) return false;
+  return true;
 }
 export function mergeHeartbeatAdvance(uploadWorld, remote) {
   if (!uploadWorld || !remote) return uploadWorld;

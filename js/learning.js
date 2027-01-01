@@ -1,7 +1,7 @@
 // Deeper learning brain + Terra thinking loop (simulated, internal only).
-import { noteTerraOwnThought } from "./consciousness.js?v=177";
-import { deepMindTerraPromptPart, applyDeepMindTerraAdvice } from "./deepmind.js?v=177";
-import { curiosityTerraPromptPart, applyCuriosityTerraAdvice } from "./curiosity.js?v=177";
+import { noteTerraOwnThought } from "./consciousness.js?v=178";
+import { deepMindTerraPromptPart, applyDeepMindTerraAdvice } from "./deepmind.js?v=178";
+import { curiosityTerraPromptPart, applyCuriosityTerraAdvice } from "./curiosity.js?v=178";
 // One joined loop: predict -> choose -> act -> observe outcome ->
 // assign credit -> update causal/episodic memory -> consolidate or
 // forget -> replan across days -> study with a purpose -> apply it.
@@ -190,7 +190,7 @@ function metrics(c,w){
 }
 
 
-// ---- Open-ended causal discovery (v177) -------------------------------
+// ---- Open-ended causal discovery (v178) -------------------------------
 // Tommy invents his OWN cause-effect theories from lived experience:
 // he tracks which conditions (weather, season, light, body state, stores,
 // indoors, house/berry state) preceded good or bad outcomes for each
@@ -255,7 +255,7 @@ function noteTheories(m,c,w,action,reward,now){
  for(const t of m.theories){
   if(t.status==="refuted"||t.action!==action||feats[t.feature]!==t.value)continue;
   if(Math.abs(reward)<.12)continue; // inconclusive, no verdict
-  // v177: a deliberate test is spaced out; incidental matching
+  // v178: a deliberate test is spaced out; incidental matching
   // outcomes minutes apart do not inflate the count, and a
   // confirmed theory stops counting new "tests" altogether.
   if(now-num(t.lastTestAt)<120)continue;

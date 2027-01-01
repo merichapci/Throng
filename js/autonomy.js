@@ -3,19 +3,19 @@
 // initiative — all locally, with no extra cloud calls. The caretaker is
 // a friend and helper, not a controller. This simulates self-direction;
 // it is not a claim of real consciousness or free will.
-import { recordInnerEpisode } from "./consciousness.js?v=177";
-import { phaseName } from "./embodiment.js?v=177";
-import { ensureHome, homeDirective, homeMaterialsDirective, storeAtHome, houseEntryGateOpen, stormSurvivalNeed } from "./home.js?v=177";
-import { tvDirective } from "./tv.js?v=177";
-import { learningAgendaBias, learningActionBias, noteLearningDecision, noteLearningOutcome } from "./learning.js?v=177";
-import { nervousAgendaBias, nervousActionBias } from "./neural.js?v=177";
-import { ecosystemAgendaBias } from "./ecosystem.js?v=177";
-import { identityAgendaBias } from "./identity.js?v=177";
-import { selfhoodAgendaBias } from "./selfhood.js?v=177";
-import { soulAgendaBias } from "./soul.js?v=177";
-import { deepMindAgendaBias } from "./deepmind.js?v=177";
-import { curiosityAgendaBias } from "./curiosity.js?v=177";
-import { alifeAgendaBias } from "./alife.js?v=177";
+import { recordInnerEpisode } from "./consciousness.js?v=178";
+import { phaseName } from "./embodiment.js?v=178";
+import { ensureHome, homeDirective, homeMaterialsDirective, storeAtHome, houseEntryGateOpen, stormSurvivalNeed } from "./home.js?v=178";
+import { tvDirective } from "./tv.js?v=178";
+import { learningAgendaBias, learningActionBias, noteLearningDecision, noteLearningOutcome } from "./learning.js?v=178";
+import { nervousAgendaBias, nervousActionBias } from "./neural.js?v=178";
+import { ecosystemAgendaBias } from "./ecosystem.js?v=178";
+import { identityAgendaBias } from "./identity.js?v=178";
+import { selfhoodAgendaBias } from "./selfhood.js?v=178";
+import { soulAgendaBias } from "./soul.js?v=178";
+import { deepMindAgendaBias } from "./deepmind.js?v=178";
+import { curiosityAgendaBias } from "./curiosity.js?v=178";
+import { alifeAgendaBias } from "./alife.js?v=178";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -679,7 +679,7 @@ function selfCareDirective(c, w) {
   const body = c.embodiment?.body || {};
   const skill = a.skills.selfCare || 0;
   // Competence means acting earlier, before needs become critical.
-  const hungerAt = 64 + Math.min(8, skill * 2); // v177: eat earlier, before hunger can crash
+  const hungerAt = 64 + Math.min(8, skill * 2); // v178: eat earlier, before hunger can crash
   const reachable = (Array.isArray(w.foods) ? w.foods : []).filter(f =>
     f && Number.isFinite(f.x) && Number.isFinite(f.y)
     && !isRiver(f.x, f.y) && f.x > riverCenter(f.y) + 1.2);
