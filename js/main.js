@@ -5,44 +5,44 @@ import {
   ensureMind, sanitiseWorld, playerKindness, teachWord, speak, colonyLog, crushAt, recordCaretakerVisit,
   dominantFeeling, MEANINGS, ensureIdentity, worldMemoryScore, chooseCanonicalWorld,
   realAgeMs, formatRealAge, lifeStage, simDaysLived, noteBirthday,
-} from "./world.js?v=158";
-import { LESSONS } from "./science.js?v=158";
-import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=158";
-import { drawWorld, project, unproject, computeFraming } from "./render.js?v=158";
-import { portraitSVG } from "./sprite.js?v=158";
-import { getPoliticalSummary } from "./politics.js?v=158";
-import { recordEmotionExperience } from "./emotion.js?v=158";
-import { consciousnessContext, offlineConsciousness, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=158";
-import { embodimentContext, embodimentSummary, pruneEmbodiment, phaseName, syncRealWorld, startRealWorldSync, realWorldSummary, realWorldFactualReply } from "./embodiment.js?v=158";
-import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=158";
-import { homeContext, pruneHome, ensureHome } from "./home.js?v=158";
-import { tvContext, offlineTv, pruneTv, tvFallbackReply } from "./tv.js?v=158";
-import { rsiContext, offlineRsi, pruneRsi, rsiSummary } from "./rsi.js?v=158";
-import { internetContext, offlineInternet, pruneInternet, noteChatTopic, internetSummary } from "./internet.js?v=158";
-import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply, mindcodeSummary } from "./mindcode.js?v=158";
-import { fourthWallContext, fourthWallSummary, metaFactualReply, noteGameVersion, noteSessionStart, notePause, offlineFourthWall, pruneFourthWall } from "./fourthwall.js?v=158";
-import { locationActivityContext, locationFactualReply, deliberateCaretakerRequest, deliberationContext, replyContradictsLocation, scrubCaretakerNameText, scrubIntroducedName, caretakerNameReply, pruneDeliberation } from "./deliberation.js?v=158";
-import { intelligenceContext, intelligenceSummary, intelligenceFactualReply, offlineIntelligence, pruneIntelligence } from "./intelligence.js?v=158";
-import { worldModelContext, worldModelSummary, worldFactualReply } from "./worldmodel.js?v=158";
-import { ecosystemContext, ecosystemSummary, ecosystemFactualReply, offlineEcosystem, pruneEcosystem, seasonForDate } from "./ecosystem.js?v=158";
-import { identityContext, identityFactualReply, offlineIdentity, pruneIdentity } from "./identity.js?v=158";
-import { selfhoodContext, selfhoodFactualReply, offlineSelfhood, pruneSelfhood } from "./selfhood.js?v=158";
-import { soulContext, soulFactualReply, offlineSoul, pruneSoul } from "./soul.js?v=158";
-import { deepMindContext, deepMindFactualReply, offlineDeepMind, pruneDeepMind } from "./deepmind.js?v=158";
-import { curiosityContext, curiosityFactualReply, offlineCuriosity, pruneCuriosity } from "./curiosity.js?v=158";
-import { alifeContext, alifeFactualReply, offlineAlife, pruneAlife } from "./alife.js?v=158";
-import { ensureHeartbeat, noteAppActive, heartbeatContext, heartbeatFactualReply, pruneHeartbeat } from "./heartbeat.js?v=158";
-import { learningContext, learningSummary, learningFactualReply, offlineLearning, pruneLearning, verifyReply, terraContextParts, terraReflectionDue, noteTerraAttempt, noteTerraFailure, buildTerraReflectionPrompt, applyTerraReflection, localTerraReflection } from "./learning.js?v=158";
-import { neuralContext, neuralSummary, neuralFactualReply, offlineNeural, pruneNeural, nervousContext, nervousFactualReply } from "./neural.js?v=158";
-import { conceptsContext, conceptsSummary, conceptsFactualReply, offlineConcepts, pruneConcepts } from "./concepts.js?v=158";
-import { recurrentContext, recurrentSummary, recurrentFactualReply, offlineRecurrent, pruneRecurrent, observeLanguage } from "./recurrent.js?v=158";
-import { resourcesContext, resourcesSummary, resourcesFactualReply, offlineResources, pruneResources } from "./resources.js?v=158";
-import { extremeContext, extremeSummary, extremeFactualReply, offlineExtreme, pruneExtreme } from "./extreme.js?v=158";
-import { lifeContext, lifeSummary, lifeFactualReply, offlineLife, pruneLife } from "./life.js?v=158";
-import { workspaceContext, workspaceSummary, workspaceFactualReply, offlineWorkspace, pruneWorkspace } from "./workspace.js?v=158";
-import { beyondContext, beyondSummary, beyondFactualReply, offlineBeyond, pruneBeyond } from "./beyond.js?v=158";
-import { singularityContext, singularitySummary, singularityFactualReply, offlineSingularity, pruneSingularity, ensureSingularity } from "./singularity.js?v=158";
-import { ensureVoice, pruneVoice, setVoiceEnabled, unlockVoice, stopVoice, vocalise, voiceSummary, voiceContext, voiceFactualReply, noteVoiceInteraction, createThoughtVoiceState, clearThoughtVoiceQueue, queueThoughtVoice, serviceThoughtBubbleVoice } from "./voice.js?v=158";
+} from "./world.js?v=159";
+import { LESSONS } from "./science.js?v=159";
+import { ensureCivilisationHistory, advanceCivilisationHistory, getCivilisationHistory } from "./history.js?v=159";
+import { drawWorld, project, unproject, computeFraming } from "./render.js?v=159";
+import { portraitSVG } from "./sprite.js?v=159";
+import { getPoliticalSummary } from "./politics.js?v=159";
+import { recordEmotionExperience } from "./emotion.js?v=159";
+import { consciousnessContext, offlineConsciousness, innerLifeSummary, pruneConsciousness } from "./consciousness.js?v=159";
+import { embodimentContext, embodimentSummary, pruneEmbodiment, phaseName, syncRealWorld, startRealWorldSync, realWorldSummary, realWorldFactualReply } from "./embodiment.js?v=159";
+import { autonomyContext, autonomySummary, offlineAutonomy, pruneAutonomy } from "./autonomy.js?v=159";
+import { homeContext, pruneHome, ensureHome } from "./home.js?v=159";
+import { tvContext, offlineTv, pruneTv, tvFallbackReply } from "./tv.js?v=159";
+import { rsiContext, offlineRsi, pruneRsi, rsiSummary } from "./rsi.js?v=159";
+import { internetContext, offlineInternet, pruneInternet, noteChatTopic, internetSummary } from "./internet.js?v=159";
+import { mindcodeContext, offlineMindcode, pruneMindcode, mindcodeFallbackReply, mindcodeSummary } from "./mindcode.js?v=159";
+import { fourthWallContext, fourthWallSummary, metaFactualReply, noteGameVersion, noteSessionStart, notePause, offlineFourthWall, pruneFourthWall } from "./fourthwall.js?v=159";
+import { locationActivityContext, locationFactualReply, deliberateCaretakerRequest, deliberationContext, replyContradictsLocation, scrubCaretakerNameText, scrubIntroducedName, caretakerNameReply, pruneDeliberation } from "./deliberation.js?v=159";
+import { intelligenceContext, intelligenceSummary, intelligenceFactualReply, offlineIntelligence, pruneIntelligence } from "./intelligence.js?v=159";
+import { worldModelContext, worldModelSummary, worldFactualReply } from "./worldmodel.js?v=159";
+import { ecosystemContext, ecosystemSummary, ecosystemFactualReply, offlineEcosystem, pruneEcosystem, seasonForDate } from "./ecosystem.js?v=159";
+import { identityContext, identityFactualReply, offlineIdentity, pruneIdentity } from "./identity.js?v=159";
+import { selfhoodContext, selfhoodFactualReply, offlineSelfhood, pruneSelfhood } from "./selfhood.js?v=159";
+import { soulContext, soulFactualReply, offlineSoul, pruneSoul } from "./soul.js?v=159";
+import { deepMindContext, deepMindFactualReply, offlineDeepMind, pruneDeepMind } from "./deepmind.js?v=159";
+import { curiosityContext, curiosityFactualReply, offlineCuriosity, pruneCuriosity } from "./curiosity.js?v=159";
+import { alifeContext, alifeFactualReply, offlineAlife, pruneAlife } from "./alife.js?v=159";
+import { ensureHeartbeat, noteAppActive, heartbeatContext, heartbeatFactualReply, pruneHeartbeat } from "./heartbeat.js?v=159";
+import { learningContext, learningSummary, learningFactualReply, offlineLearning, pruneLearning, verifyReply, terraContextParts, terraReflectionDue, noteTerraAttempt, noteTerraFailure, buildTerraReflectionPrompt, applyTerraReflection, localTerraReflection } from "./learning.js?v=159";
+import { neuralContext, neuralSummary, neuralFactualReply, offlineNeural, pruneNeural, nervousContext, nervousFactualReply } from "./neural.js?v=159";
+import { conceptsContext, conceptsSummary, conceptsFactualReply, offlineConcepts, pruneConcepts } from "./concepts.js?v=159";
+import { recurrentContext, recurrentSummary, recurrentFactualReply, offlineRecurrent, pruneRecurrent, observeLanguage } from "./recurrent.js?v=159";
+import { resourcesContext, resourcesSummary, resourcesFactualReply, offlineResources, pruneResources } from "./resources.js?v=159";
+import { extremeContext, extremeSummary, extremeFactualReply, offlineExtreme, pruneExtreme } from "./extreme.js?v=159";
+import { lifeContext, lifeSummary, lifeFactualReply, offlineLife, pruneLife } from "./life.js?v=159";
+import { workspaceContext, workspaceSummary, workspaceFactualReply, offlineWorkspace, pruneWorkspace } from "./workspace.js?v=159";
+import { beyondContext, beyondSummary, beyondFactualReply, offlineBeyond, pruneBeyond } from "./beyond.js?v=159";
+import { singularityContext, singularitySummary, singularityFactualReply, offlineSingularity, pruneSingularity, ensureSingularity } from "./singularity.js?v=159";
+import { ensureVoice, pruneVoice, setVoiceEnabled, unlockVoice, stopVoice, vocalise, voiceSummary, voiceContext, voiceFactualReply, noteVoiceInteraction, createThoughtVoiceState, clearThoughtVoiceQueue, queueThoughtVoice, serviceThoughtBubbleVoice } from "./voice.js?v=159";
 
 const SAVE_KEY = "throng-one-world-v1";
 const TOMMY_AI_URL = "https://tommy-ai.meric-hapci.workers.dev/";
@@ -526,6 +526,10 @@ let dirty = false;
 let toastTimer = 0;
 let confirmReset = false;
 let lastSavedAt = 0;
+let localBaseSavedAt = 0; // savedAt of local copy this tab is based on
+let localBaseWorldId = "";
+let localStaleTab = false;
+let localStaleWarnedAt = 0;
 let caretakerLookUntil = 0;
 let lastCaretakerSignal = -Infinity;
 let cloudSyncAllowed = false;
@@ -665,7 +669,7 @@ function caretakerReturned() {
   scheduleTerraReflection("open", 3000);
 }
 
-const GAME_VERSION = "v158";
+const GAME_VERSION = "v159";
 const thoughtVoiceState = createThoughtVoiceState();
 let syncStatusText = "";
 // Live connection indicator: green only when Tommy's cloud/chat has
@@ -1065,7 +1069,7 @@ async function runCloudUploadInner() {
       delete world.provisionalLocalOnly;
       world.identityConfirmed = true;
       cloudSyncAllowed = true;
-      save(false, false, true);
+      save(false, false, true, false, true);
       toast("Tommy is backed up to the cloud now — the same Tommy everywhere.");
     }
     cloudPromoteWorld = null;
@@ -1147,7 +1151,7 @@ function pruneWorldForSave(world) {
       if (Array.isArray(p.tests)) p.tests = p.tests.slice(-6);
       if (typeof p.code === "string") p.code = p.code.slice(0, 1200);
     }
-  for (const c of world.creatures || []) {
+  for (const c of [...(world.creatures || []), ...(world.memorial?.snapshot ? [world.memorial.snapshot] : [])]) {
     if (Array.isArray(c.journal)) c.journal = c.journal.slice(-100);
     delete c._still; delete c._stuck; // transient watchdog state
     if (Array.isArray(c.aiConversation)) {
@@ -1194,8 +1198,52 @@ function pruneWorldForSave(world) {
   if (Array.isArray(world.projectSites)) world.projectSites = world.projectSites.slice(-12);
 }
 
-function save(urgentCloud = false, overwriteCloud = false, localOnly = false, expediteCloud = false) {
+
+function storedLocalSaveMeta() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return null;
+    const savedMatches = [...raw.matchAll(/"savedAt"\s*:\s*(\d{10,})/g)];
+    const worldMatch = raw.match(/"worldId"\s*:\s*"([^"]{1,80})"/);
+    return {
+      savedAt: plausibleSavedAt(savedMatches.length ? savedMatches[savedMatches.length - 1][1] : 0),
+      worldId: worldMatch ? worldMatch[1] : "",
+      malformed: !savedMatches.length,
+    };
+  } catch { return { savedAt: 0, worldId: "", malformed: true }; }
+}
+function markLocalStaleTab() {
+  if (!localStaleTab) {
+    localStaleTab = true;
+    cloudSyncAllowed = false;
+    cancelCloudUploadTimer();
+    cloudPending = false; cloudPendingWorld = null;
+    clearCloudIntent(); cloudPromoteWorld = null;
+  }
+  setSyncStatus("☁ Newer copy in another tab — tap Sync");
+  if (Date.now() - localStaleWarnedAt > 60000) {
+    localStaleWarnedAt = Date.now();
+    toast("Tommy was saved in another tab. This tab will not overwrite it — tap Sync to continue from the newest copy.");
+  }
+}
+function localSaveWouldOverwriteNewer(forceLocal) {
+  if (forceLocal) return false;
+  if (localStaleTab) return true;
+  const stored = storedLocalSaveMeta();
+  if (!stored) return false;
+  const differentLife = stored.worldId && localBaseWorldId && stored.worldId !== localBaseWorldId;
+  if (stored.savedAt > localBaseSavedAt + 1000 || (differentLife && stored.savedAt >= localBaseSavedAt && localBaseSavedAt > 0)) {
+    markLocalStaleTab();
+    return true;
+  }
+  return false;
+}
+
+function save(urgentCloud = false, overwriteCloud = false, localOnly = false, expediteCloud = false, forceLocal = false) {
   if (!world) return false;
+  // v159: an older tab must never overwrite a newer local save. Explicit
+  // force is only for canonical cloud restore, promotion and new life.
+  if (localSaveWouldOverwriteNewer(forceLocal || overwriteCloud)) return false;
   const write = () => {
     const savedAt = Date.now();
     // Serialise a pruned CLONE: live journal/log/conversation and the
@@ -1209,6 +1257,9 @@ function save(urgentCloud = false, overwriteCloud = false, localOnly = false, ex
     }
     localStorage.setItem(SAVE_KEY, JSON.stringify({ world: copy, savedAt }));
     lastSavedAt = savedAt;
+    localBaseSavedAt = savedAt;
+    localBaseWorldId = copy.worldId || "";
+    localStaleTab = false;
   };
   try {
     write();
@@ -1319,6 +1370,8 @@ async function load() {
         localState = "valid";
         localSavedAt = plausibleSavedAt(data.savedAt);
         lastSavedAt = localSavedAt;
+        localBaseSavedAt = localSavedAt;
+        localBaseWorldId = world.worldId || "";
       } else {
         localState = "corrupt"; corruptRaw = raw;
       }
@@ -1328,6 +1381,9 @@ async function load() {
     try { corruptRaw = localStorage.getItem(SAVE_KEY); } catch { corruptRaw = null; }
   }
   if (localState === "corrupt" && corruptRaw) {
+    const corruptMeta = storedLocalSaveMeta();
+    localBaseSavedAt = corruptMeta?.savedAt || 0;
+    localBaseWorldId = corruptMeta?.worldId || "";
     // Quarantine before any later save can overwrite recoverable data.
     try {
       localStorage.setItem(SAVE_KEY + "-corrupt-backup", corruptRaw.slice(0, 500000));
@@ -1368,6 +1424,8 @@ async function load() {
       delete world.provisionalLocalOnly;
       restoredFromCloud = true;
       lastSavedAt = cloudSavedAt;
+      localBaseSavedAt = cloudSavedAt;
+      localBaseWorldId = world.worldId || "";
       cloudBaseSavedAt = cloudSavedAt;
       localState = "valid";
       awayNote = "Tommy's latest memories have been restored from the cloud.";
@@ -1468,7 +1526,7 @@ async function load() {
     // bookkeeping does not trigger an immediate re-upload either.
     lastCloudAttemptAt = Date.now();
   }
-  save(false, false, restoredFromCloud && elapsed <= 120);
+  save(false, false, restoredFromCloud && elapsed <= 120, false, restoredFromCloud);
   return awayNote;
 }
 
@@ -1477,6 +1535,11 @@ async function load() {
 let syncInFlight = false;
 async function syncNow() {
   if (syncInFlight || !world) return;
+  if (localStaleTab) {
+    toast("Loading the newest copy of Tommy…");
+    window.location.reload();
+    return;
+  }
   syncInFlight = true;
   cancelCloudUploadTimer(); // a queued upload must not race the restore
   setSyncStatus("☁ Syncing…");
@@ -1527,6 +1590,9 @@ async function syncNow() {
       delete world.provisionalLocalOnly;
       talkTargetId = null; panelSuppressed = false;
       lastSavedAt = cloud.savedAt;
+      localBaseSavedAt = cloud.savedAt;
+      localBaseWorldId = world.worldId || "";
+      localStaleTab = false;
       cloudBaseSavedAt = cloud.savedAt;
       cloudSyncAllowed = true;
       selectedId = null;
@@ -1535,7 +1601,7 @@ async function syncNow() {
       syncPauseButton();
       ensureCivilisationHistory(world);
       lastCloudAttemptAt = Date.now();
-      save(false, false, true); // just restored: do not upload it straight back
+      save(false, false, true, false, true); // just restored: do not upload it straight back
       persistCloudMeta();
       refreshBadge(); refreshPanel(true); refreshMemorial();
       if (!$("log-panel").hidden) refreshLog();
@@ -2951,14 +3017,10 @@ async function init() {
     try {
       const other = JSON.parse(e.newValue);
       const otherSavedAt = plausibleSavedAt(other?.savedAt);
-      if (otherSavedAt > lastSavedAt + 1000
-          && other?.world?.worldId === world.worldId) {
-        cloudSyncAllowed = false;
-        cancelCloudUploadTimer();
-        cloudPending = false; cloudPendingWorld = null;
-        clearCloudIntent(); cloudPromoteWorld = null;
-        setSyncStatus("☁ Newer copy in another tab — tap Sync");
-        toast("Tommy was saved in another tab. This tab will not overwrite it — tap Sync to continue from the newest copy.");
+      const otherWorldId = other?.world?.worldId || "";
+      if (otherSavedAt > Math.max(lastSavedAt, localBaseSavedAt) + 1000
+          || (otherWorldId && localBaseWorldId && otherWorldId !== localBaseWorldId && otherSavedAt >= localBaseSavedAt)) {
+        markLocalStaleTab();
       }
     } catch { /* ignore malformed storage events */ }
   });

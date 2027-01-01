@@ -3,19 +3,19 @@
 // initiative — all locally, with no extra cloud calls. The caretaker is
 // a friend and helper, not a controller. This simulates self-direction;
 // it is not a claim of real consciousness or free will.
-import { recordInnerEpisode } from "./consciousness.js?v=158";
-import { phaseName } from "./embodiment.js?v=158";
-import { ensureHome, homeDirective, storeAtHome, houseEntryGateOpen } from "./home.js?v=158";
-import { tvDirective } from "./tv.js?v=158";
-import { learningAgendaBias, learningActionBias, noteLearningDecision, noteLearningOutcome } from "./learning.js?v=158";
-import { nervousAgendaBias, nervousActionBias } from "./neural.js?v=158";
-import { ecosystemAgendaBias } from "./ecosystem.js?v=158";
-import { identityAgendaBias } from "./identity.js?v=158";
-import { selfhoodAgendaBias } from "./selfhood.js?v=158";
-import { soulAgendaBias } from "./soul.js?v=158";
-import { deepMindAgendaBias } from "./deepmind.js?v=158";
-import { curiosityAgendaBias } from "./curiosity.js?v=158";
-import { alifeAgendaBias } from "./alife.js?v=158";
+import { recordInnerEpisode } from "./consciousness.js?v=159";
+import { phaseName } from "./embodiment.js?v=159";
+import { ensureHome, homeDirective, storeAtHome, houseEntryGateOpen } from "./home.js?v=159";
+import { tvDirective } from "./tv.js?v=159";
+import { learningAgendaBias, learningActionBias, noteLearningDecision, noteLearningOutcome } from "./learning.js?v=159";
+import { nervousAgendaBias, nervousActionBias } from "./neural.js?v=159";
+import { ecosystemAgendaBias } from "./ecosystem.js?v=159";
+import { identityAgendaBias } from "./identity.js?v=159";
+import { selfhoodAgendaBias } from "./selfhood.js?v=159";
+import { soulAgendaBias } from "./soul.js?v=159";
+import { deepMindAgendaBias } from "./deepmind.js?v=159";
+import { curiosityAgendaBias } from "./curiosity.js?v=159";
+import { alifeAgendaBias } from "./alife.js?v=159";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;

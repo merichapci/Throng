@@ -7,7 +7,7 @@
 // his own paws and/or directs his builder robot, and journals it with
 // pride. Small life (birds, insects, fish) is ambient world, never
 // companions — the alone experiment is unchanged. No extra cloud calls.
-import { recordInnerEpisode, originalOwnThought } from "./consciousness.js?v=158";
+import { recordInnerEpisode, originalOwnThought } from "./consciousness.js?v=159";
 
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const arr = (v) => (Array.isArray(v) ? v.filter(isObj) : []);
@@ -431,6 +431,13 @@ function spendMaterials(c, w, amount) {
   }
   return amount - left;
 }
+
+function foodPriority(c,w){
+  const d=c?.autonomy?.directive||{};
+  return c?.state==="eat"||d.state==="eat"||d.kind==="forage"
+    ||/eat|feed myself|stored food|store corner/.test(String(c?.goal||"")+" "+String(d.goal||""))
+    ||(finite(c?.hunger,60)<58&&(((w?.foods||[]).length>0)||finite(c?.home?.storage?.food,0)>=1));
+}
 function gatherSpot(c, w) {
   const rocks = arr(w.placed).filter(p => p.kind === "rock");
   const trees = arr(w.placed).filter(p => p.kind === "tree");
@@ -706,6 +713,7 @@ function repairCycle(c, w, dt, particles) {
   const materialsNeeded = Math.max(0.4, (92 - target.condition) / 45);
   const gathering = materialsAvailable(c, w) < Math.min(1.2, materialsNeeded);
   m.repair.gathering = gathering;
+  if (gathering && foodPriority(c, w)) return; // eating first, gathering after
   // Gathering while indoors: step OUT first — movement loop cannot
   // move an inside creature, so this used to stall forever (F6).
   if (gathering && c.insideHouseId) {
@@ -822,6 +830,7 @@ function interventionCycle(c,w,dt,particles,env,season) {
   const active=L.active, def=LIVING_INTERVENTIONS[active.kind];
   const gathering=materialsAvailable(c,w)<0.7 && finite(c.resources?.inventory?.wood)<1;
   active.gathering=gathering;
+  if (gathering && foodPriority(c,w)) return; // eating first, gathering after
   if (gathering && c.insideHouseId) {
     const house=arr(w.houses).find(h=>h.id===c.insideHouseId)||arr(w.houses)[0];
     c.insideHouseId=null;c.houseStay=0; if(house){c.x=house.x+1.05;c.y=house.y+0.55;}

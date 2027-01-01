@@ -295,7 +295,11 @@ export function resourcesCycle(c,w,dtRaw){
  maintain(c,w,r,dt);
  const choice=chooseNeed(c,w,r);r.need=choice.kind;r.plan=choice.plan;
  r.timer-=dt;r.craftTimer-=dt;r.journalTimer-=dt;
- if(r.timer<=0&&c.state!=="sleep"&&!c.insideHouseId){
+ const directive=c.autonomy?.directive||{};
+ const foodPriority=c.state==="eat"||directive.state==="eat"||directive.kind==="forage"
+  ||/eat|feed myself|stored food|store corner/.test(String(c.goal||"")+" "+String(directive.goal||""))
+  ||(finite(c.hunger,60)<58&&((w?.foods||[]).length>0||finite(c.home?.storage?.food,0)>=1||r.inventory.preservedFood>=1||r.inventory.berries>=1));
+ if(r.timer<=0&&c.state!=="sleep"&&!c.insideHouseId&&!foodPriority){
   const source=r.sources.find(s=>s.kind===r.need);
   if(source&&source.amount>=1&&(r.inventory[r.need]||0)<RESOURCE_DEFS[r.need].cap-1){
    const nearSource=Math.hypot(finite(c.x,11)-source.x,finite(c.y,11)-source.y)<2.2;

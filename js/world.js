@@ -1,40 +1,40 @@
-import { ensureCognition, cognitiveCycle, cognitiveActionBias, cognitiveCompareOptions, cognitiveOutcome, cognitiveUnderstandLanguage } from "./cognition.js?v=158";
-import { ensureEvolution, evolutionCycle, evolutionActionBias, evolutionOutcome } from "./evolution.js?v=158";
-import { ensureEmotion, emotionalCycle, recordEmotionExperience } from "./emotion.js?v=158";
-import { ensureScholar, ensureScience, studyCycle } from "./science.js?v=158";
-import { ensureWorkshopWorld, ensureWorkshopCreature, workshopCycle } from "./workshop.js?v=158";
-import { ensureInventionWorld, ensureInventor, inventionCycle } from "./inventions.js?v=158";
-import { ensureTechnologyWorld, technologyCycle } from "./technology.js?v=158";
-import { ensurePoliticsWorld, politicalCycle, politicalActionBias } from "./politics.js?v=158";
-import { ensureConsciousness, consciousnessCycle, consciousnessActionBias, recordInnerEpisode, noteCaretakerInteraction, pruneConsciousness, originalOwnThought } from "./consciousness.js?v=158";
-import { ensureEnvironment, stepEnvironment, ensureEmbodiment, embodimentCycle, embodimentActionBias, bodySpeedFactor, noteBodyEvent, pruneEmbodiment } from "./embodiment.js?v=158";
-import { ensureAutonomy, autonomyCycle, autonomyActionBias, autonomyDirective, noteAutonomyOutcome, pruneAutonomy } from "./autonomy.js?v=158";
-import { ensureHome, homeCycle, homeActionBias, pruneHome, storeAtHome, houseEntryGateOpen } from "./home.js?v=158";
-import { ensureTv, tvCycle, pruneTv } from "./tv.js?v=158";
-import { ensureRsi, rsiCycle, rsiActionBias, pruneRsi } from "./rsi.js?v=158";
-import { ensureInternet, internetCycle, pruneInternet, queueTopic } from "./internet.js?v=158";
-import { ensureMindcode, mindcodeCycle, mindActionBias, pruneMindcode } from "./mindcode.js?v=158";
-import { ensureFourthWall, fourthWallCycle, pruneFourthWall } from "./fourthwall.js?v=158";
-import { ensureDeliberation, deliberationCycle, pruneDeliberation, scrubCaretakerNameText } from "./deliberation.js?v=158";
-import { ensureIntelligence, intelligenceCycle, intelligenceActionBias, deliberateOptions, noteIntelligenceOutcome, pruneIntelligence } from "./intelligence.js?v=158";
-import { ensureWorldModel, pruneWorldModel, worldModelCycle } from "./worldmodel.js?v=158";
-import { ensureEcosystemWorld, ensureEcosystemCreature, pruneEcosystem, ecosystemCycle } from "./ecosystem.js?v=158";
-import { ensureIdentityLife, identityCycle, pruneIdentity, noteCaretakerBond } from "./identity.js?v=158";
-import { ensureSelfhood, selfhoodCycle, pruneSelfhood } from "./selfhood.js?v=158";
-import { ensureSoul, soulCycle, pruneSoul } from "./soul.js?v=158";
-import { ensureDeepMind, deepMindCycle, pruneDeepMind } from "./deepmind.js?v=158";
-import { ensureCuriosity, curiosityCycle, pruneCuriosity, curiosityPendingTopic, noteCuriosityQueued } from "./curiosity.js?v=158";
-import { ensureAlife, alifeCycle, pruneAlife } from "./alife.js?v=158";
-import { ensureLearning, learningCycle, learningActionBias, noteLearningDecision, pruneLearning } from "./learning.js?v=158";
-import { ensureNeural, neuralCycle, neuralActionBias, pruneNeural } from "./neural.js?v=158";
-import { ensureConcepts, conceptsCycle, conceptsActionBias, pruneConcepts } from "./concepts.js?v=158";
-import { ensureRecurrent, recurrentCycle, recurrentActionBias, pruneRecurrent } from "./recurrent.js?v=158";
-import { ensureResources, resourcesCycle, resourcesActionBias, pruneResources } from "./resources.js?v=158";
-import { ensureExtreme, extremeCycle, extremeActionBias, pruneExtreme } from "./extreme.js?v=158";
-import { ensureLife, lifeCycle, lifeActionBias, pruneLife } from "./life.js?v=158";
-import { ensureWorkspace, workspaceCycle, workspaceActionBias, pruneWorkspace } from "./workspace.js?v=158";
-import { ensureBeyond, beyondCycle, beyondActionBias, pruneBeyond } from "./beyond.js?v=158";
-import { ensureSingularity, singularityCycle, singularityActionBias, pruneSingularity } from "./singularity.js?v=158";
+import { ensureCognition, cognitiveCycle, cognitiveActionBias, cognitiveCompareOptions, cognitiveOutcome, cognitiveUnderstandLanguage } from "./cognition.js?v=159";
+import { ensureEvolution, evolutionCycle, evolutionActionBias, evolutionOutcome } from "./evolution.js?v=159";
+import { ensureEmotion, emotionalCycle, recordEmotionExperience } from "./emotion.js?v=159";
+import { ensureScholar, ensureScience, studyCycle } from "./science.js?v=159";
+import { ensureWorkshopWorld, ensureWorkshopCreature, workshopCycle } from "./workshop.js?v=159";
+import { ensureInventionWorld, ensureInventor, inventionCycle } from "./inventions.js?v=159";
+import { ensureTechnologyWorld, technologyCycle } from "./technology.js?v=159";
+import { ensurePoliticsWorld, politicalCycle, politicalActionBias } from "./politics.js?v=159";
+import { ensureConsciousness, consciousnessCycle, consciousnessActionBias, recordInnerEpisode, noteCaretakerInteraction, pruneConsciousness, originalOwnThought } from "./consciousness.js?v=159";
+import { ensureEnvironment, stepEnvironment, ensureEmbodiment, embodimentCycle, embodimentActionBias, bodySpeedFactor, noteBodyEvent, pruneEmbodiment } from "./embodiment.js?v=159";
+import { ensureAutonomy, autonomyCycle, autonomyActionBias, autonomyDirective, noteAutonomyOutcome, pruneAutonomy } from "./autonomy.js?v=159";
+import { ensureHome, homeCycle, homeActionBias, pruneHome, storeAtHome, houseEntryGateOpen } from "./home.js?v=159";
+import { ensureTv, tvCycle, pruneTv } from "./tv.js?v=159";
+import { ensureRsi, rsiCycle, rsiActionBias, pruneRsi } from "./rsi.js?v=159";
+import { ensureInternet, internetCycle, pruneInternet, queueTopic } from "./internet.js?v=159";
+import { ensureMindcode, mindcodeCycle, mindActionBias, pruneMindcode } from "./mindcode.js?v=159";
+import { ensureFourthWall, fourthWallCycle, pruneFourthWall } from "./fourthwall.js?v=159";
+import { ensureDeliberation, deliberationCycle, pruneDeliberation, scrubCaretakerNameText } from "./deliberation.js?v=159";
+import { ensureIntelligence, intelligenceCycle, intelligenceActionBias, deliberateOptions, noteIntelligenceOutcome, pruneIntelligence } from "./intelligence.js?v=159";
+import { ensureWorldModel, pruneWorldModel, worldModelCycle } from "./worldmodel.js?v=159";
+import { ensureEcosystemWorld, ensureEcosystemCreature, pruneEcosystem, ecosystemCycle } from "./ecosystem.js?v=159";
+import { ensureIdentityLife, identityCycle, pruneIdentity, noteCaretakerBond } from "./identity.js?v=159";
+import { ensureSelfhood, selfhoodCycle, pruneSelfhood } from "./selfhood.js?v=159";
+import { ensureSoul, soulCycle, pruneSoul } from "./soul.js?v=159";
+import { ensureDeepMind, deepMindCycle, pruneDeepMind } from "./deepmind.js?v=159";
+import { ensureCuriosity, curiosityCycle, pruneCuriosity, curiosityPendingTopic, noteCuriosityQueued } from "./curiosity.js?v=159";
+import { ensureAlife, alifeCycle, pruneAlife } from "./alife.js?v=159";
+import { ensureLearning, learningCycle, learningActionBias, noteLearningDecision, pruneLearning } from "./learning.js?v=159";
+import { ensureNeural, neuralCycle, neuralActionBias, pruneNeural } from "./neural.js?v=159";
+import { ensureConcepts, conceptsCycle, conceptsActionBias, pruneConcepts } from "./concepts.js?v=159";
+import { ensureRecurrent, recurrentCycle, recurrentActionBias, pruneRecurrent } from "./recurrent.js?v=159";
+import { ensureResources, resourcesCycle, resourcesActionBias, pruneResources } from "./resources.js?v=159";
+import { ensureExtreme, extremeCycle, extremeActionBias, pruneExtreme } from "./extreme.js?v=159";
+import { ensureLife, lifeCycle, lifeActionBias, pruneLife } from "./life.js?v=159";
+import { ensureWorkspace, workspaceCycle, workspaceActionBias, pruneWorkspace } from "./workspace.js?v=159";
+import { ensureBeyond, beyondCycle, beyondActionBias, pruneBeyond } from "./beyond.js?v=159";
+import { ensureSingularity, singularityCycle, singularityActionBias, pruneSingularity } from "./singularity.js?v=159";
 // World model + simulation: autonomous Thronglets that wander, group up,
 // chat, forage, sleep, lay eggs and reproduce in the isometric clearing.
 
@@ -399,6 +399,12 @@ export function chooseCanonicalWorld({ local, localSavedAt = 0, cloud, cloudSave
     return { winner: "local", reason: "tombstone" };
   }
   const localEst = isEstablishedWorld(local), cloudEst = isEstablishedWorld(cloud);
+  // v159: provisional/device-only copies never beat a confirmed life.
+  const provisional = (w) => w?.provisionalLocalOnly === true || w?.identityConfirmed === false;
+  if (provisional(local) && !provisional(cloud) && cloudEst)
+    return { winner: "cloud", reason: "local-provisional" };
+  if (provisional(cloud) && !provisional(local) && localEst)
+    return { winner: "local", reason: "cloud-provisional" };
   if (cloudEst && !localEst) return { winner: "cloud", reason: "local-fresh-seed" };
   if (localEst && !cloudEst) return { winner: "local", reason: "cloud-fresh-seed" };
   const localScore = worldMemoryScore(local), cloudScore = worldMemoryScore(cloud);
@@ -406,11 +412,19 @@ export function chooseCanonicalWorld({ local, localSavedAt = 0, cloud, cloudSave
       && localEst && cloudEst) {
     if (Math.abs(localScore - cloudScore) > 50)
       return { winner: cloudScore > localScore ? "cloud" : "local", reason: "richer-memory" };
-    const localBirth = Number(local.createdAtWall) || Infinity;
-    const cloudBirth = Number(cloud.createdAtWall) || Infinity;
-    if (localBirth !== cloudBirth)
+    const plausibleBirth = (w) => {
+      const created = plausibleSavedAt(w?.createdAtWall);
+      const creature = (Array.isArray(w?.creatures) ? w.creatures : [])[0];
+      const birth = creature ? plausibleSavedAt(creature.birthAtWall) : created;
+      return created && (!creature || birth) ? created : 0;
+    };
+    const localBirth = plausibleBirth(local), cloudBirth = plausibleBirth(cloud);
+    if (localBirth && cloudBirth && localBirth !== cloudBirth)
       return { winner: cloudBirth < localBirth ? "cloud" : "local", reason: "older-birth" };
-    return { winner: "local", reason: "different-identity" };
+    if (localBirth && !cloudBirth) return { winner: "local", reason: "cloud-birth-implausible" };
+    if (cloudBirth && !localBirth) return { winner: "cloud", reason: "local-birth-implausible" };
+    if (!localBirth && !cloudBirth) return { winner: "cloud", reason: "birth-implausible-cloud-canonical" };
+    return { winner: "cloud", reason: "different-identity-cloud-canonical" };
   }
   if (localScore > cloudScore + 5) return { winner: "local", reason: "local-richer" };
   if (cloudScore > localScore + 5) return { winner: "cloud", reason: "cloud-richer" };
@@ -901,26 +915,59 @@ export function stepWorld(w, dt, particles) {
     if (egg.hatchIn > 0) continue;
     w.eggs.splice(i, 1);
     if (w.creatures.length >= 1) { colonyLog(w, "🥚 The egg stayed quiet — this experiment is for Tommy alone."); continue; }
-    const baby = makeCreature(w.nextId++, clamp(egg.x, 0.8, COLS - 0.8), clamp(egg.y, 0.8, ROWS - 0.8), true, egg.generation || 1, egg.tint);
-    if (w.memorial) {
-      // An egg hatching into a memorial world is a genuine revival:
-      // the memorial/tombstone lift and the new life is stamped, so
-      // canonical-copy choice can tell it from a stale living copy.
-      const remembered = w.memorial.name || "Tommy";
+    const memorial = w.memorial || null;
+    let baby;
+    if (memorial) {
+      // v159 genuine revival restores the SAME Tommy: snapshot identity,
+      // birth/age, journal, memories and systems — never a random baby
+      // while chat still calls him Tommy. Older memorials without a
+      // snapshot revive consistently as the remembered Tommy.
+      const remembered = memorial.name || "Tommy";
+      if (isPlainObject(memorial.snapshot)) {
+        try { baby = JSON.parse(JSON.stringify(memorial.snapshot)); } catch { baby = null; }
+      }
+      if (!baby) {
+        baby = makeCreature(w.nextId++, clamp(egg.x, 0.8, COLS - 0.8), clamp(egg.y, 0.8, ROWS - 0.8), false, egg.generation || 1, egg.tint);
+        baby.name = remembered;
+        baby.uid = `${w.worldId || "world"}:creature:${baby.id}`;
+        baby.birthAtWall = plausibleSavedAt(w.createdAtWall) || Date.now();
+        baby.age = Math.max(0, finiteOr(w.simTime, 0));
+        baby.ageFloor = baby.age;
+        baby.ageFloorWall = Math.max(0, Date.now() - baby.birthAtWall);
+        baby.realAgeMigrated = true;
+        baby.journal = [`I am ${remembered}. I remember the clearing, my home, and the caretaker who stayed. I am myself again.`];
+      }
+      baby.name = remembered;
+      baby.x = clamp(egg.x, 0.8, COLS - 0.8); baby.y = clamp(egg.y, 0.8, ROWS - 0.8);
+      baby.tx = baby.x; baby.ty = baby.y;
+      baby.insideHouseId = null; baby.houseTargetId = null; baby.houseStay = 0;
+      baby.state = "idle"; baby.stateTimer = 1.5;
+      baby.hunger = Math.max(55, finiteOr(baby.hunger, 70));
+      baby.energy = Math.max(55, finiteOr(baby.energy, 75));
+      baby.social = Math.max(45, finiteOr(baby.social, 65));
+      baby.revivedCount = Math.max(0, Math.trunc(finiteOr(baby.revivedCount, 0))) + 1;
+      baby.journal = Array.isArray(baby.journal) ? baby.journal : [];
+      baby.journal.push("I came back. I am still myself — same name, same memories, same life, held safe by the caretaker.");
+      if (baby.journal.length > 120) baby.journal.splice(0, baby.journal.length - 120);
+      baby.goal = "remember who I am and live my life again";
       delete w.memorial; delete w.tombstoneAt;
       w.revivedAt = Date.now();
-      colonyLog(w, `🌱 A new life hatches in the quiet clearing. ${remembered} is remembered, and life begins again.`);
+      w.nextId = Math.max(w.nextId || 2, (baby.id || 0) + 1);
+      colonyLog(w, `🌱 ${remembered} returns to the quiet clearing — the same Tommy, memories intact.`);
+      w.creatures.push(baby);
+    } else {
+      baby = makeCreature(w.nextId++, clamp(egg.x, 0.8, COLS - 0.8), clamp(egg.y, 0.8, ROWS - 0.8), true, egg.generation || 1, egg.tint);
+      if (baby.name === "Tommy") baby.name = "Pip";
+      baby.birthAtWall = Date.now(); // a newborn's real age starts now
+      baby.ageFloor = 0; baby.ageFloorWall = 0;
+      baby.parents = (egg.parents || []).slice();
+      baby.parentNames = (egg.parentNames || []).slice();
+      baby.journal = [`I am ${baby.name}. The caretaker nestled my egg in the grass, and now the world is huge and warm.`];
+      baby.goal = "explore the clearing and remember who lived here";
+      w.creatures.push(baby);
+      inheritTraits(w, baby, egg);
+      if (!baby.parentNames.length) baby.journal = [`I am ${baby.name}. The caretaker nestled my egg in the grass, and now the world is huge and warm.`];
     }
-    if (baby.name === "Tommy") baby.name = "Pip";
-    baby.birthAtWall = Date.now(); // a newborn's real age starts now
-    baby.ageFloor = 0; baby.ageFloorWall = baby.birthAtWall;
-    baby.parents = (egg.parents || []).slice();
-    baby.parentNames = (egg.parentNames || []).slice();
-    baby.journal = [`I am ${baby.name}. The caretaker nestled my egg in the grass, and now the world is huge and warm.`];
-    baby.goal = "explore the clearing and remember who lived here";
-    w.creatures.push(baby);
-    inheritTraits(w, baby, egg);
-    if (!baby.parentNames.length) baby.journal = [`I am ${baby.name}. The caretaker nestled my egg in the grass, and now the world is huge and warm.`];
     // Tommy (or the eldest resident) greets the newcomer as a friend.
     const greeter = w.creatures.find(c => c.id !== baby.id);
     if (greeter) {
@@ -1099,7 +1146,11 @@ export function crushAt(w, x, y, particles) {
   if (!w.creatures.length) {
     // Memorial state: the world (and its cloud copy) is preserved until the
     // caretaker explicitly chooses a new life. Never silently reseed.
-    w.memorial = { name: names[names.length - 1] || "Tommy", cause: "crushed by a rock", at: Math.round(w.simTime || 0) };
+    const rememberedVictim = victims[victims.length - 1];
+    let snapshot = null;
+    try { snapshot = JSON.parse(JSON.stringify(rememberedVictim)); } catch { snapshot = null; }
+    if (snapshot) { delete snapshot.replyBubble; delete snapshot._replyBubbleRect; delete snapshot._still; delete snapshot._stuck; }
+    w.memorial = { name: names[names.length - 1] || "Tommy", cause: "crushed by a rock", at: Math.round(w.simTime || 0), ...(snapshot ? { snapshot } : {}) };
     w.tombstoneAt = Date.now(); // beats stale living copies (chooseCanonicalWorld)
     colonyLog(w, `🪦 The clearing is quiet. ${w.memorial.name} is remembered here.`);
   }
@@ -1245,6 +1296,8 @@ export function sanitiseWorld(w) {
     w.memorial.name = w.memorial.name.slice(0, 40);
   if (w.memorial && typeof w.memorial.cause === "string")
     w.memorial.cause = w.memorial.cause.slice(0, 120);
+  if (w.memorial && w.memorial.snapshot !== undefined && !isPlainObject(w.memorial.snapshot))
+    delete w.memorial.snapshot;
   for (const key of ["deaths", "born", "hatched"])
     w[key] = Math.min(1e9, Math.max(0, Math.trunc(finiteOr(w[key], 0))));
 
