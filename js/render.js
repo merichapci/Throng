@@ -1,19 +1,17 @@
 // Isometric renderer: checkered-green diamond clearing, royal-blue
 // zigzag river down the left, grey-blue rocks, round pixel trees.
-import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=187";
-import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=187";
-import { seasonForDate } from "./ecosystem.js?v=187";
+import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=188";
+import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=188";
+import { seasonForDate } from "./ecosystem.js?v=188";
 const seasonOf = (w) => w?.ecosystem?.season || w?.environment?.season || seasonForDate().name;
 
 export function computeFraming(wpx,hpx,cols=22,rows=22){
   const sum=cols+rows,portrait=hpx>wpx;
   const ratio=Math.max(.5,Math.min(.85,(hpx/wpx)*.42));
-  const tw=Math.min((hpx*.9*2)/(sum*ratio),((wpx*2)/sum)*(portrait?1.85:1.06));
+  const tw=Math.min((hpx*.9*2)/(sum*ratio),((wpx*2)/sum)*(portrait?1:1.06));
   const th=tw*ratio;
-  // v141: lift only the portrait world camera so the land apex sits
-  // at ~20% height, just below the population/search controls.
-  // Tile scale, stage sizing, buttons and pills are unchanged.
-  const oy=portrait?hpx-(sum*th)/2-2-hpx*.074:hpx/2-(sum*th)/4+hpx*.01;
+  // Fit both side tips and centre the shorter portrait diamond.
+  const oy=hpx/2-(sum*th)/4+(portrait?0:hpx*.01);
   return {w:wpx,h:hpx,tw,th,ox:wpx/2,oy,topTip:oy-th/2,bottomTip:oy+(sum*th)/2};
 }
 export function project(v, x, y) {

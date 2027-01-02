@@ -1,3 +1,4 @@
+import { offlineCuriosity } from "./curiosity.js?v=188";
 // Growth lab (v187, simulated, internal only): demonstrable long-term
 // intelligence tracking + independent experimentation/problem-solving.
 //
@@ -425,19 +426,9 @@ export function offlineGrowth(c,w,seconds){
  takeBenchmark(c,w);
  if(bodyGate(c))return "";
  designExperiment(c,w,g);
- // v187: a long absence advances every experiment phase that fell
- // due (bounded), instead of recording a single observation. Phase
- // end times are replayed in order up to the current sim time.
- const simNow=Math.round(finite(w?.simTime,0));
- let observed=0;
- for(let i=0;i<24;i++){
-  const exp=g.experiments.find(e=>e.status==="running");if(!exp)break;
-  const dueAt=exp.phaseStartedAt+exp.phaseLength;
-  if(dueAt>simNow)break;
-  if(!runExperiment(c,w,g,dueAt))break;
-  observed++;
-  if(!g.experiments.some(e=>e.status==="running"))designExperiment(c,w,g);
- }
+ // A catch-up call has one real sample. Start the next phase from now.
+ const observed=runExperiment(c,w,g);
+ if(observed&&!g.experiments.some(e=>e.status==="running"))designExperiment(c,w,g);
  solveProblems(c,w,g);
  const active=g.experiments.find(e=>e.status==="running");
  if(observed)return `While you were away my growth lab measured ${observed} experiment phase${observed===1?"":"s"}${active?`: ${short(active.prediction,80)}`:""}.`;
@@ -505,3 +496,10 @@ export function pruneGrowth(c){
  g.benchmarks=g.benchmarks.slice(-CAPS.benchmarks);
  g.methods=g.methods.slice(-CAPS.methods);
 }
+
+export function offlineDiscovery(c, w, seconds) {
+  const growth = offlineGrowth(c, w, seconds);
+  const curiosity = offlineCuriosity(c, w, seconds);
+  return [growth, curiosity].filter(Boolean).join(" ");
+}
+

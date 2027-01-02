@@ -10,7 +10,7 @@
 // online from lived outcomes and by sequence replay in sleep. Weights
 // persist int8-quantised; float masters live non-enumerably so small
 // gradient steps are not erased by quantisation.
-import { neuralInputs, NEURAL_ACTIONS } from "./neural.js?v=187";
+import { neuralInputs, NEURAL_ACTIONS } from "./neural.js?v=188";
 
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,Number.isFinite(+v)?+v:a));
 const num=(v,f=0)=>Number.isFinite(+v)?+v:f;

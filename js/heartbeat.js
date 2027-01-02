@@ -24,7 +24,8 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const riverCenter = (y) => y - 8.6 + (Math.floor(y / 2.2) % 2 === 0 ? 0.85 : -0.85);
 const inRiverOrWest = (x, y) => x <= riverCenter(y) + 1.3;
 
-const DEV_COUNTERS = ["cycles", "decisions", "research", "neuralUpdates",
+const DEV_COUNTERS = ["growthObservations", "growthConcluded", "growthBenchmarks",
+  "cycles", "decisions", "research", "neuralUpdates",
   "reservoirUpdates", "reflections", "lastCycleAt", "lastResearchAt",
   "terraResearch", "terraAttempts", "lastTerraAt", "terraToday"];
 export function ensureDevelopment(raw) {
@@ -108,6 +109,8 @@ export function repairHeartbeatRestore(w) {
 export function isHeartbeatAdvance(local, remote, remoteSavedAt, origin) {
   if (!local || !remote || typeof remote !== "object") return false;
   if (!local.worldId || remote.worldId !== local.worldId) return false;
+  const uid = local.creatures?.[0]?.uid, other = remote.creatures?.[0]?.uid;
+  if (uid && other && uid !== other) return false;
   if (remote.memorial || local.memorial) return false;
   const rh = remote.cloudHeartbeat, lh = local.cloudHeartbeat || {};
   if (!rh || typeof rh !== "object") return false;
@@ -134,6 +137,52 @@ export function isHeartbeatAdvance(local, remote, remoteSavedAt, origin) {
   return true;
 }
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
+// Repeated experiments share a topic ID. Match the run as well, and keep
+// phase, strategy and observations together so samples aren't counted twice.
+export function mergeGrowthLab(lc, rc) {
+  if (!isObj(rc?.growthLab) || !lc || (lc.uid && rc.uid && lc.uid !== rc.uid)) return;
+  const r = JSON.parse(JSON.stringify(rc.growthLab));
+  if (!isObj(lc.growthLab)) { lc.growthLab = r; return; }
+  const g = lc.growthLab;
+  function combine(field, limit, key, compare, time) {
+    const records = new Map();
+    for (const lab of [g, r]) {
+      if (!Array.isArray(lab[field])) continue;
+      for (const item of lab[field]) {
+        if (!isObj(item)) continue;
+        const id = key(item), old = records.get(id);
+        if (!old || compare(item, old) > 0) records.set(id, item);
+      }
+    }
+    g[field] = [...records.values()].sort((a,b) => time(a)-time(b)).slice(-limit);
+  }
+  const run = x => JSON.stringify([x.id, x.startedAt]);
+  const start = x => num(x.startedAt);
+  const rank = x => x.status === "concluded" ? 2 : x.status === "running" ? 1 : 0;
+  combine("experiments", 10, run, (a,b) =>
+    rank(a)-rank(b) || num(a.observations?.length)-num(b.observations?.length)
+    || num(a.phaseStartedAt)-num(b.phaseStartedAt), start);
+  // Only one intervention can steer the next phase. Preserve the other
+  // branch's samples as an interrupted trial, never as a conclusion.
+  const active = g.experiments.filter(e => e.status === "running");
+  for (const e of active.slice(0,-1)) {
+    e.status = "abandoned";
+    e.endedAt = start(active.at(-1));
+    e.conclusion = "Interrupted by a newer parallel trial during sync.";
+  }
+  combine("problems", 10, run, (a,b) =>
+    Number(a.status === "solved")-Number(b.status === "solved")
+    || num(a.switches)-num(b.switches) || num(a.reviewAt)-num(b.reviewAt)
+    || num(a.best)-num(b.best), start);
+  combine("benchmarks", 36, x => x.atWall, () => 0, x => num(x.atWall));
+  combine("methods", 12, x => JSON.stringify([x.name,x.at]),
+    (a,b) => num(a.confidence)-num(b.confidence), x => num(x.at));
+  if (num(r.cycles) > num(g.cycles) && r.stance) g.stance = r.stance;
+  for (const k of ["cycles","concluded","solved"]) g[k] = Math.max(num(g[k]), num(r[k]));
+  g.concluded = Math.max(g.concluded, g.experiments.filter(e => e.status === "concluded").length);
+  g.solved = Math.max(g.solved, g.problems.filter(p => p.status === "solved").length);
+}
+
 function decodeInt8(text) {
   if (typeof text !== "string" || !text || text.length > 20000) return null;
   try {
@@ -165,6 +214,7 @@ export function mergeBackgroundCognition(local, remote) {
   const rc = Array.isArray(remote?.creatures) ? remote.creatures[0] : null;
   if (!isObj(lc) || !isObj(rc)) return local;
   if (lc.uid && rc.uid && lc.uid !== rc.uid) return local;
+  mergeGrowthLab(lc, rc);
   const union = (target, key, source, cap, keyFn) => {
     if (!isObj(target) || !Array.isArray(source)) return;
     if (!Array.isArray(target[key])) target[key] = [];
