@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { offlineDiscovery } from '../js/growth.js?v=189';
-import { mergeGrowthLab, ensureDevelopment } from '../js/heartbeat.js?v=189';
-import { project, computeFraming } from '../js/render.js?v=189';
+import { offlineDiscovery } from '../js/growth.js?v=190';
+import { mergeGrowthLab, ensureDevelopment } from '../js/heartbeat.js?v=190';
+import { project, computeFraming } from '../js/render.js?v=190';
 
 const c = {uid:'A', hunger:100,energy:100,activeLearning:{timer:123}};
 const world = {simTime:0};
@@ -35,7 +35,7 @@ for(const [w,h] of [[390,844],[320,568],[844,390]]) {
 }
 console.log("Discovery, sync and framing checks passed");
 
-import { growthAgendaBias, growthStrategyPlan, offlineGrowth, ensureGrowth, growthTrend } from '../js/growth.js?v=189';
+import { growthAgendaBias, growthStrategyPlan, offlineGrowth, ensureGrowth, growthTrend } from '../js/growth.js?v=190';
 const start = {simTime:1};
 const seed = {uid:'trial',energy:100,hunger:100,home:{storage:{food:0}}};
 offlineGrowth(seed,start,0);

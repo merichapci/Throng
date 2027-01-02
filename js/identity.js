@@ -1,3 +1,4 @@
+import { SIZE } from "./clearing.js?v=190";
 // Unique identity (simulated): Tommy's own life story, culture of one,
 // caretaker bond, irreversible choices and legacy. Everything here is
 // formed from his actual lived state — episodes, lessons, ecosystem
@@ -66,7 +67,7 @@ export function ensureIdentityLife(c, w) {
   id.words = list(id.words, CAPS.words, e => cleanEntry(e, { word: 30, meaning: 120, origin: 120 }));
   id.art = list(id.art, CAPS.art, e => cleanEntry(e, { title: 80, medium: 40, motif: 130 }));
   id.beliefs = list(id.beliefs, CAPS.beliefs, e => { const b = cleanEntry(e, { text: 150, basis: 130 }); if (b) b.confidence = clamp(finite(e.confidence, 0.5), 0.05, 0.97); return b; });
-  id.legacy = list(id.legacy, CAPS.legacy, e => { const l = cleanEntry(e, { text: 160, kind: 30, effect: 140 }); if (l) { l.x = clamp(finite(e.x, c.x || 11), 0, 22); l.y = clamp(finite(e.y, c.y || 11), 0, 22); } return l; });
+  id.legacy = list(id.legacy, CAPS.legacy, e => { const l = cleanEntry(e, { text: 160, kind: 30, effect: 140 }); if (l) { l.x = clamp(finite(e.x, c.x || 11), 0, SIZE); l.y = clamp(finite(e.y, c.y || 11), 0, SIZE); } return l; });
   if (!isObj(id.bond)) id.bond = {};
   const b = id.bond;
   b.trust = clamp(finite(b.trust, 18), 0, 100);

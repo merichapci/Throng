@@ -1,3 +1,4 @@
+import { SIZE } from "./clearing.js?v=190";
 // Truthful where/what, human request deliberation, and caretaker-only
 // naming (simulated, internal). Tommy always knows and honestly says
 // where he is and what he is doing. Caretaker requests are weighed —
@@ -5,9 +6,9 @@
 // and he may say yes, not yet, or no, with reasons. He knows the person
 // beyond the screen only as "caretaker": no personal name is known,
 // used, learned or retained.
-import { recordInnerEpisode } from "./consciousness.js?v=189";
-import { arbitrate } from "./intelligence.js?v=189";
-import { houseEntryGateOpen, interiorFeel } from "./home.js?v=189";
+import { recordInnerEpisode } from "./consciousness.js?v=190";
+import { arbitrate } from "./intelligence.js?v=190";
+import { houseEntryGateOpen, interiorFeel } from "./home.js?v=190";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -669,9 +670,9 @@ function nearestReachableFood(c, w) {
 }
 function bankPoint(c) {
   let best = null, bd = Infinity;
-  for (let ty = 8.8; ty <= 17.2; ty += 0.4) {
+  for (let ty = 8.8; ty <= SIZE-1.2; ty += 0.4) {
     const x = riverCenter(ty) + 1.8;
-    if (x < 1.6 || x > 20.4) continue;
+    if (x < 1.6 || x > SIZE-1.6) continue;
     const d = Math.abs(ty - c.y);
     if (d < bd) { bd = d; best = { x, y: ty }; }
   }

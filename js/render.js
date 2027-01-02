@@ -1,16 +1,17 @@
+import { WIDTH, insideClearing } from "./clearing.js?v=190";
 // Isometric renderer: checkered-green diamond clearing, royal-blue
 // zigzag river down the left, grey-blue rocks, round pixel trees.
-import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=189";
-import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=189";
-import { seasonForDate } from "./ecosystem.js?v=189";
+import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=190";
+import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=190";
+import { seasonForDate } from "./ecosystem.js?v=190";
 const seasonOf = (w) => w?.ecosystem?.season || w?.environment?.season || seasonForDate().name;
 
-export function computeFraming(wpx,hpx,cols=22,rows=22){
+export function computeFraming(wpx,hpx,cols=COLS,rows=ROWS){
   const sum=cols+rows,portrait=hpx>wpx;
   const ratio=Math.max(.5,Math.min(.85,(hpx/wpx)*.42));
-  const tw=Math.min((hpx*.9*2)/(sum*ratio),((wpx*2)/sum)*(portrait?1:1.06));
+  const tw=Math.min((hpx*.9*2)/(sum*ratio),wpx/WIDTH);
   const th=tw*ratio;
-  // Fit both side tips and centre the shorter portrait diamond.
+  // Keep the tile aspect ratio and fit the extended clearing.
   const oy=hpx/2-(sum*th)/4+(portrait?0:hpx*.01);
   return {w:wpx,h:hpx,tw,th,ox:wpx/2,oy,topTip:oy-th/2,bottomTip:oy+(sum*th)/2};
 }
@@ -501,6 +502,7 @@ export function drawWorld(ctx, v, w, particles, time, selectedId, caretakerLooki
   // Grass diamond tiles (checkered muted greens with blotches) + river
   for (let y = 0; y < ROWS; y++) {
     for (let x = 0; x < COLS; x++) {
+      if (!insideClearing(x+.5,y+.5,.5)) continue;
       const { sx, sy } = project(v, x + 0.5, y + 0.5);
       const blotch = hash(Math.floor(x / 4) * 13 + Math.floor(y / 4) * 7);
       let fill;
@@ -544,9 +546,9 @@ export function drawWorld(ctx, v, w, particles, time, selectedId, caretakerLooki
     ctx.fillRect(sx - 3 + ((time * 14 + y * 23) % 16) * 0.2, sy - 1, 5, 1.6);
   }
   ctx.restore();
-  for (let i = 0; i < 130; i++) {
+  for (let i = 0; i < 260; i++) {
     const gx = hash(i * 1.37) * COLS, gy = hash(i * 2.91) * ROWS;
-    if (isRiver(gx, gy)) continue;
+    if (!insideClearing(gx,gy,.6) || isRiver(gx, gy)) continue;
     const { sx, sy } = project(v, gx, gy);
     if (i % 9 === 0) {
       ctx.fillStyle = i % 18 === 0 ? "#ffd7e8" : "#fff3a6";
@@ -705,7 +707,7 @@ export function drawWorld(ctx, v, w, particles, time, selectedId, caretakerLooki
       ctx.fillStyle = "rgba(255,240,170,0.85)";
       for (let i = 0; i < Math.round(small.insects * 10); i++) {
         const gx = 4 + hash(i * 7.1) * 16, gy = 4 + hash(i * 9.4) * 16;
-        if (isRiver(gx, gy)) continue;
+        if (!insideClearing(gx,gy,.6) || isRiver(gx, gy)) continue;
         const p = project(v, gx + Math.sin(time * 1.7 + i * 3) * 0.35,
           gy + Math.cos(time * 1.3 + i * 2) * 0.35);
         ctx.beginPath(); ctx.arc(p.sx, p.sy - 8 * unit0, 1.3, 0, Math.PI * 2); ctx.fill();
@@ -714,7 +716,7 @@ export function drawWorld(ctx, v, w, particles, time, selectedId, caretakerLooki
     if ((small.fish ?? 0) > 0.4) {
       ctx.fillStyle = "rgba(190,225,255,0.8)";
       for (let i = 0; i < Math.round(small.fish * 5); i++) {
-        const fy = 8 + ((hash(i * 11.3) * 9 + time * 0.14) % 9);
+        const fy = 10 + ((hash(i * 11.3) * (ROWS-11) + time * 0.14) % (ROWS-11));
         const p = project(v, riverCenter(fy) + Math.sin(time * 2 + i * 4) * 0.35, fy);
         ctx.beginPath(); ctx.ellipse(p.sx, p.sy, 3.2 * unit0, 1.4 * unit0, 0.4, 0, Math.PI * 2); ctx.fill();
       }

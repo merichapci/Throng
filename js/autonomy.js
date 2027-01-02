@@ -1,22 +1,23 @@
+import { SIZE } from "./clearing.js?v=190";
 // Autonomy (simulated): Tommy sets his own agenda, plans, looks after
 // himself, explores, starts projects, learns from outcomes and takes
 // initiative — all locally, with no extra cloud calls. The caretaker is
 // a friend and helper, not a controller. This simulates self-direction;
 // it is not a claim of real consciousness or free will.
-import { recordInnerEpisode } from "./consciousness.js?v=189";
-import { phaseName } from "./embodiment.js?v=189";
-import { ensureHome, homeDirective, homeMaterialsDirective, storeAtHome, houseEntryGateOpen, stormSurvivalNeed } from "./home.js?v=189";
-import { tvDirective } from "./tv.js?v=189";
-import { learningAgendaBias, learningActionBias, noteLearningDecision, noteLearningOutcome } from "./learning.js?v=189";
-import { nervousAgendaBias, nervousActionBias } from "./neural.js?v=189";
-import { ecosystemAgendaBias } from "./ecosystem.js?v=189";
-import { identityAgendaBias } from "./identity.js?v=189";
-import { selfhoodAgendaBias } from "./selfhood.js?v=189";
-import { soulAgendaBias } from "./soul.js?v=189";
-import { deepMindAgendaBias } from "./deepmind.js?v=189";
-import { curiosityAgendaBias } from "./curiosity.js?v=189";
-import { alifeAgendaBias } from "./alife.js?v=189";
-import { growthAgendaBias } from "./growth.js?v=189";
+import { recordInnerEpisode } from "./consciousness.js?v=190";
+import { phaseName } from "./embodiment.js?v=190";
+import { ensureHome, homeDirective, homeMaterialsDirective, storeAtHome, houseEntryGateOpen, stormSurvivalNeed } from "./home.js?v=190";
+import { tvDirective } from "./tv.js?v=190";
+import { learningAgendaBias, learningActionBias, noteLearningDecision, noteLearningOutcome } from "./learning.js?v=190";
+import { nervousAgendaBias, nervousActionBias } from "./neural.js?v=190";
+import { ecosystemAgendaBias } from "./ecosystem.js?v=190";
+import { identityAgendaBias } from "./identity.js?v=190";
+import { selfhoodAgendaBias } from "./selfhood.js?v=190";
+import { soulAgendaBias } from "./soul.js?v=190";
+import { deepMindAgendaBias } from "./deepmind.js?v=190";
+import { curiosityAgendaBias } from "./curiosity.js?v=190";
+import { alifeAgendaBias } from "./alife.js?v=190";
+import { growthAgendaBias } from "./growth.js?v=190";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -51,28 +52,28 @@ function colonyPush(w, text) {
 }
 const cellKey = (x, y) => `${Math.floor(x / 3)}:${Math.floor(y / 3)}`;
 const riverCenter = (y) => y - 8.6 + (Math.floor(y / 2.2) % 2 === 0 ? 0.85 : -0.85);
-const isRiver = (x, y) => Math.abs(x - riverCenter(y)) < 1.05 && y > -0.5 && y < 22.5;
+const isRiver = (x, y) => Math.abs(x - riverCenter(y)) < 1.05 && y > -0.5 && y < SIZE+0.5;
 /** Reachable east-bank point (see world.riverbankPoint): at small y the
  * river centre is off-clearing, so a same-row bank target clamped
  * outside drinking range and parked Tommy thirsty forever. */
 function riverbankPoint(y, offset = 1.55) {
-  const want = clamp(finite(y, 12), 0, 22);
+  const want = clamp(finite(y, 12), 0, SIZE);
   let best = null, bd = Infinity;
-  for (let ty = 8.8; ty <= 17.2; ty += 0.4) {
+  for (let ty = 8.8; ty <= SIZE-1.2; ty += 0.4) {
     const x = riverCenter(ty) + offset;
-    if (x < 1.6 || x > 20.4 || isRiver(x, ty)) continue;
+    if (x < 1.6 || x > SIZE-1.6 || isRiver(x, ty)) continue;
     const d = Math.abs(ty - want);
     if (d < bd) { bd = d; best = { x, y: ty }; }
   }
   return best || { x: riverCenter(12) + offset, y: 12 };
 }
 function safePoint(x, y) {
-  x = clamp(x, 0.9, 21.1); y = clamp(y, 0.9, 21.1);
-  if (isRiver(x, y) || x <= riverCenter(y) + 1.4) x = clamp(riverCenter(y) + 2.1, 0.9, 21.1);
+  x = clamp(x, 0.9, SIZE-0.9); y = clamp(y, 0.9, SIZE-0.9);
+  if (isRiver(x, y) || x <= riverCenter(y) + 1.4) x = clamp(riverCenter(y) + 2.1, 0.9, SIZE-0.9);
   // Portrait corners crop off-screen: keep chosen targets in the
   // visible diamond band — widened for the roaming drive so edges
   // and far corners are genuinely reachable targets.
-  if (Math.abs(x - y) > 13.5) { const mid = (x + y) / 2; x = mid + Math.sign(x - y) * 6.75; y = mid - Math.sign(x - y) * 6.75; x = clamp(x, 0.9, 21.1); y = clamp(y, 0.9, 21.1); }
+  if (Math.abs(x - y) > 13.5) { const mid = (x + y) / 2; x = mid + Math.sign(x - y) * 6.75; y = mid - Math.sign(x - y) * 6.75; x = clamp(x, 0.9, SIZE-0.9); y = clamp(y, 0.9, SIZE-0.9); }
   return { x, y };
 }
 const quadrantOf = (x, y) => (x >= 11 ? 1 : 0) + (y >= 11 ? 2 : 0);
@@ -117,7 +118,7 @@ function chooseProject(c, w, avoidKind = "") {
     ? { x: house.x + (Math.random() * 3 - 1.5), y: house.y + 1.8 + Math.random() * 1.6 }
     : type.kind === "research"
       ? riverbankPoint(c.y + Math.random() * 6 - 3, 2.4)
-      : { x: 6 + Math.random() * 13, y: 3 + Math.random() * 16 };
+      : { x: 6 + Math.random() * (SIZE-9), y: 3 + Math.random() * (SIZE-6) };
   const site = safePoint(base.x, base.y);
   const project = {
     kind: type.kind, icon: type.icon, title: type.title, siteName: type.site,
@@ -245,7 +246,7 @@ function cleanProject(project, w) {
 function cleanDirective(d) {
   if (!isObj(d) || !DIRECTIVE_KINDS.includes(d.kind)
       || !Number.isFinite(d.x) || !Number.isFinite(d.y)) return null;
-  const out = { kind: d.kind, x: clamp(d.x, 0, 22), y: clamp(d.y, 0, 22),
+  const out = { kind: d.kind, x: clamp(d.x, 0, SIZE), y: clamp(d.y, 0, SIZE),
     state: typeof d.state === "string" ? short(d.state, 24) : "wander",
     priority: clamp(finite(d.priority, 60), 0, 120),
     goal: short(typeof d.goal === "string" ? d.goal : "follow my plan", 140),
@@ -330,7 +331,7 @@ export function ensureAutonomy(c, w) {
   a.routines.counts = routineCounts;
   a.routines.favouriteSpots = (Array.isArray(a.routines.favouriteSpots) ? a.routines.favouriteSpots : [])
     .filter(x => isObj(x) && Number.isFinite(x.x) && Number.isFinite(x.y))
-    .map(x => ({ x: clamp(x.x, 0, 22), y: clamp(x.y, 0, 22),
+    .map(x => ({ x: clamp(x.x, 0, SIZE), y: clamp(x.y, 0, SIZE),
       visits: clamp(finite(x.visits, 0) | 0, 0, 9999) })).slice(0, 5);
   for (const key of Object.keys(a.routines))
     if (!["morning", "evening", "counts", "favouriteSpots"].includes(key)) delete a.routines[key];
@@ -351,7 +352,7 @@ export function ensureAutonomy(c, w) {
     .map(m => { const type = PROJECT_TYPES.find(x => x.kind === m.kind);
       return { kind: m.kind, icon: type.icon,
         title: typeof m.title === "string" && m.title ? short(m.title, 100) : type.title,
-        x: clamp(m.x, 0, 22), y: clamp(m.y, 0, 22),
+        x: clamp(m.x, 0, SIZE), y: clamp(m.y, 0, SIZE),
         target: clamp(finite(m.target, 5), 1, 20), at: finite(m.at, 0) | 0 }; })
     .slice(-CAPS.creations);
   a.awayEvents = strList(a.awayEvents, CAPS.away, 160);
@@ -360,7 +361,7 @@ export function ensureAutonomy(c, w) {
       && Number.isFinite(a.cachedTarget.x) && Number.isFinite(a.cachedTarget.y))
     ? { goalId: short(a.cachedTarget.goalId, 40),
         kind: DIRECTIVE_KINDS.includes(a.cachedTarget.kind) ? a.cachedTarget.kind : "explore",
-        x: clamp(a.cachedTarget.x, 0, 22), y: clamp(a.cachedTarget.y, 0, 22),
+        x: clamp(a.cachedTarget.x, 0, SIZE), y: clamp(a.cachedTarget.y, 0, SIZE),
         cell: typeof a.cachedTarget.cell === "string" && /^-?\d+:-?\d+$/.test(a.cachedTarget.cell)
           ? a.cachedTarget.cell : cellKey(a.cachedTarget.x, a.cachedTarget.y),
         at: finite(a.cachedTarget.at, 0) | 0 }
@@ -386,7 +387,7 @@ export function ensureAutonomy(c, w) {
   roam.lastExpeditionAt = finite(roam.lastExpeditionAt, -9999);
   roam.nextExpeditionAt = finite(roam.nextExpeditionAt, finite(w?.simTime, 0) + 180);
   roam.active = (isObj(roam.active) && Number.isFinite(roam.active.x) && Number.isFinite(roam.active.y))
-    ? { x: clamp(roam.active.x, 0, 22), y: clamp(roam.active.y, 0, 22),
+    ? { x: clamp(roam.active.x, 0, SIZE), y: clamp(roam.active.y, 0, SIZE),
         quadrant: clamp(finite(roam.active.quadrant, 0) | 0, 0, 3),
         until: finite(roam.active.until, 0) }
     : null;
@@ -475,7 +476,7 @@ function setDirective(c, w, directive) {
   // Store the reachable point he is actually sent to, so at-target
   // checks (agenda progress, anti-idle exemption) measure the real leg.
   const point = ["sleep", "forage", "drink", "collect"].includes(directive.kind)
-    ? { x: clamp(directive.x, 0.9, 21.1), y: clamp(directive.y, 0.9, 21.1) }
+    ? { x: clamp(directive.x, 0.9, SIZE-0.9), y: clamp(directive.y, 0.9, SIZE-0.9) }
     : safePoint(directive.x, directive.y);
   directive = { ...directive, ...point };
   const same = a.directive && a.directive.kind === directive.kind
@@ -492,7 +493,7 @@ function issueMovement(c, w, d) {
   if (busy && !(d.priority >= 90)) return false;
   if (!Number.isFinite(d.x) || !Number.isFinite(d.y)) return false;
   let target = ["forage", "drink", "collect"].includes(d.kind)
-    ? { x: clamp(d.x, 0.9, 21.1), y: clamp(d.y, 0.9, 21.1) }
+    ? { x: clamp(d.x, 0.9, SIZE-0.9), y: clamp(d.y, 0.9, SIZE-0.9) }
     : safePoint(d.x, d.y);
   if (d.kind === "house" && !houseEntryGateOpen(c, w)) return false;
   if (d.kind === "house") {
@@ -647,7 +648,7 @@ function exploreTarget(c, w, farQuadrant = -1) {
   const now = finite(w?.simTime, 0);
   const qTime = c.autonomy.roaming?.quadrantTime || [0, 0, 0, 0];
   const qTotal = Math.max(1, qTime.reduce((a, b) => a + b, 0));
-  for (let y = 1.6; y <= 20.6; y += 2.7) for (let x = 1.6; x <= 20.6; x += 2.7) {
+  for (let y = 1.6; y <= SIZE-1.4; y += 2.7) for (let x = 1.6; x <= SIZE-1.4; x += 2.7) {
     const point = safePoint(x + (Math.random() * 1.8 - 0.9), y + (Math.random() * 1.8 - 0.9));
     const key = cellKey(point.x, point.y);
     const known = c.autonomy.curiosityMap[key];

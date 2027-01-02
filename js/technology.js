@@ -1,3 +1,4 @@
+import { SIZE } from "./clearing.js?v=190";
 // Working technology turns completed inventions into persistent world effects.
 const BLUEPRINTS = {
  "stone-tools": {structures:[["workshop",5.5,5.5]],effects:{gatheringBonus:0.18}},
@@ -28,8 +29,8 @@ export function ensureTechnologyWorld(w){
  const seenStruct=new Set();
  t.structures=t.structures.filter(s=>{const id=String(s.id||s.kind||"");
   if(!id||seenStruct.has(id))return false;seenStruct.add(id);return true;});
- for(const s of t.structures){s.x=Math.max(1,Math.min(21,Number.isFinite(s.x)?s.x:12));
-  s.y=Math.max(1,Math.min(21,Number.isFinite(s.y)?s.y:10));
+ for(const s of t.structures){s.x=Math.max(1,Math.min(SIZE-1,Number.isFinite(s.x)?s.x:12));
+  s.y=Math.max(1,Math.min(SIZE-1,Number.isFinite(s.y)?s.y:10));
   if(typeof s.kind!=="string")s.kind="structure";}
  const seenRole=new Set();
  t.robots=(Array.isArray(t.robots)?t.robots:[]).filter(isObj)
@@ -219,7 +220,7 @@ export function technologyCycle(w,dt){
   }
   const dx=robot.tx-robot.x,dy=robot.ty-robot.y,d=Math.hypot(dx,dy);
   if(d>0.05){const move=Math.min(d,dt*0.8);robot.x+=dx/d*move;robot.y+=dy/d*move;}
-  robot.x=Math.max(1,Math.min(21,robot.x));robot.y=Math.max(1,Math.min(21,robot.y));
+  robot.x=Math.max(1,Math.min(SIZE-1,robot.x));robot.y=Math.max(1,Math.min(SIZE-1,robot.y));
  }
  if(t.robots.length)t.automationTicks+=dt*0.02;
  return t;

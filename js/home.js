@@ -1,3 +1,4 @@
+import { SIZE } from "./clearing.js?v=190";
 // Home knowledge (simulated, internal only): Tommy understands what a
 // home means — safety, warmth, cosiness, belonging, rituals, storage and
 // improving his own house — the way a person understands having a home.
@@ -5,8 +6,8 @@
 // the house and world look exactly as before. It is noticeable only
 // through Tommy's thoughts, choices, journal and chat replies.
 // Everything runs locally; no extra cloud calls.
-import { recordInnerEpisode } from "./consciousness.js?v=189";
-import { phaseName } from "./embodiment.js?v=189";
+import { recordInnerEpisode } from "./consciousness.js?v=190";
+import { phaseName } from "./embodiment.js?v=190";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -192,7 +193,7 @@ export function ensureHome(c, w) {
     const t = h.materialsTrip;
     const phases = ["to-source", "gathering", "return"];
     h.materialsTrip = phases.includes(t.phase) && Number.isFinite(t.x) && Number.isFinite(t.y) ? {
-      phase: t.phase, x: clamp(t.x, 0.8, 21.2), y: clamp(t.y, 0.8, 21.2),
+      phase: t.phase, x: clamp(t.x, 0.8, SIZE-0.8), y: clamp(t.y, 0.8, SIZE-0.8),
       sourceLabel: short(typeof t.sourceLabel === "string" ? t.sourceLabel : "the trees", 40),
       upgradeKind: UPGRADES.some(u => u.kind === t.upgradeKind) ? t.upgradeKind : (h.upgrade?.kind || ""),
       startedAt: finite(t.startedAt, Number.isFinite(now) ? Math.round(now) : 0),
@@ -351,12 +352,12 @@ const riverCenterHome = (y) => y - 8.6 + (Math.floor(y / 2.2) % 2 === 0 ? 0.85 :
  * diamond band, so the stored trip target is the target he is actually
  * sent to (a transformed target could leave him parked beside it). */
 function reachableHomePoint(x, y) {
-  let px = clamp(finite(x, 11), 0.9, 21.1), py = clamp(finite(y, 11), 0.9, 21.1);
+  let px = clamp(finite(x, 11), 0.9, SIZE-0.9), py = clamp(finite(y, 11), 0.9, SIZE-0.9);
   if (Math.abs(px - py) > 13) {
     const mid = (px + py) / 2, sign = Math.sign(px - py);
-    px = clamp(mid + sign * 6.5, 0.9, 21.1); py = clamp(mid - sign * 6.5, 0.9, 21.1);
+    px = clamp(mid + sign * 6.5, 0.9, SIZE-0.9); py = clamp(mid - sign * 6.5, 0.9, SIZE-0.9);
   }
-  if (px <= riverCenterHome(py) + 1.45) px = clamp(riverCenterHome(py) + 1.9, 0.9, 21.1);
+  if (px <= riverCenterHome(py) + 1.45) px = clamp(riverCenterHome(py) + 1.9, 0.9, SIZE-0.9);
   return { x: px, y: py };
 }
 function doorstepOf(house) {
@@ -373,11 +374,11 @@ function stormFoods(c, w) {
 }
 /** Reachable east-bank drinking point nearest his row (never a wade). */
 function stormRiverbankPoint(y) {
-  const want = clamp(finite(y, 12), 0, 22);
+  const want = clamp(finite(y, 12), 0, SIZE);
   let best = null, bd = Infinity;
-  for (let ty = 8.8; ty <= 17.2; ty += 0.4) {
+  for (let ty = 8.8; ty <= SIZE-1.2; ty += 0.4) {
     const x = riverCenterHome(ty) + 1.55;
-    if (x < 1.6 || x > 20.4) continue;
+    if (x < 1.6 || x > SIZE-1.6) continue;
     const d = Math.abs(ty - want);
     if (d < bd) { bd = d; best = { x, y: ty }; }
   }
@@ -487,7 +488,7 @@ function leaveHomeForStormSurvival(c, w, need) {
   const thought = need === "food"
     ? "The storm is still raging, but hunger this deep is its own danger. Berries first, quickly, then straight home."
     : "The storm is still raging, but thirst this deep is its own danger. A quick drink at the riverbank, then straight home.";
-  c.tx = clamp(target.x, 0.9, 21.1); c.ty = clamp(target.y, 0.9, 21.1);
+  c.tx = clamp(target.x, 0.9, SIZE-0.9); c.ty = clamp(target.y, 0.9, SIZE-0.9);
   c.state = need === "food" ? "eat" : "wander";
   c.goal = goal; c.thoughtText = thought; h.lastThought = thought;
   if (isObj(c.autonomy)) {

@@ -1,3 +1,4 @@
+import { SIZE } from "./clearing.js?v=190";
 // Tommy's simulated inner life. Real choices, remembered outcomes, sleep
 // replay, question asking and hands-on invention all use existing game
 // events. No network calls or changes to the world loop or presentation.
@@ -152,7 +153,7 @@ function ensureReflection(a) {
   }
   const trial = x => ({kind:x.kind, setting:count(x.setting)%8, at:Math.max(0,finite(x.at,0)),
     broad:fraction(x.broad), similar:fraction(x.similar), prediction:fraction(x.prediction),
-    start:clamp(finite(x.start,0),-100,1e8), x:clamp(finite(x.x,0),0,22), y:clamp(finite(x.y,0),0,22)});
+    start:clamp(finite(x.start,0),-100,1e8), x:clamp(finite(x.x,0),0,SIZE), y:clamp(finite(x.y,0),0,SIZE)});
   m.examples=cleanList(Array.isArray(old.examples)?old.examples.slice(-24):[],24,x=>
     isObj(x)&&validAction(x.kind)&&typeof x.ok==="boolean"
       ? {...trial(x),ok:x.ok,end:clamp(finite(x.end,0),-100,1e8)}:null);

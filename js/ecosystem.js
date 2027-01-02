@@ -1,3 +1,4 @@
+import { SIZE } from "./clearing.js?v=190";
 // Living world intelligence (v149, building on v98): seasons tied to the real calendar, ecology with
 // cause-and-effect, weather consequences, wear — and Tommy repairing his
 // own world himself. Plants grow, fruit, are eaten, deplete and regrow;
@@ -7,7 +8,7 @@
 // his own paws and/or directs his builder robot, and journals it with
 // pride. Small life (birds, insects, fish) is ambient world, never
 // companions — the alone experiment is unchanged. No extra cloud calls.
-import { recordInnerEpisode, originalOwnThought } from "./consciousness.js?v=189";
+import { recordInnerEpisode, originalOwnThought } from "./consciousness.js?v=190";
 
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const arr = (v) => (Array.isArray(v) ? v.filter(isObj) : []);
@@ -19,7 +20,7 @@ const short = (v, n = 160) => {
 };
 const plural = (n, one, many) => `${Math.round(finite(n))} ${Math.round(finite(n)) === 1 ? one : (many || one + "s")}`;
 const riverCenter = (y) => y - 8.6 + (Math.floor(y / 2.2) % 2 === 0 ? 0.85 : -0.85);
-const isRiver = (x, y) => Math.abs(x - riverCenter(y)) < 1.05 && y > -0.5 && y < 22.5;
+const isRiver = (x, y) => Math.abs(x - riverCenter(y)) < 1.05 && y > -0.5 && y < SIZE+0.5;
 function journalPush(c, text) {
   c.journal = Array.isArray(c.journal) ? c.journal : [];
   const line = short(text, 220);
@@ -237,14 +238,21 @@ export function ensureEcosystemWorld(w, now = Date.now()) {
       age: 600 + i * 120, depletion: 0, lastForagedAt: -9999, seedTimer: 0,
     }));
   }
+  // Stable IDs make the extension safe to revisit after a restore.
+  const south = [[24,15],[28,18],[31,22],[22,24],[26,26],[32,27],[27,31],[32,33]];
+  for(const [i,[x,y]] of south.entries()) {
+    const id="south-"+i;
+    if(!e.patches.some(p=>p?.id===id) && e.patches.length<24)
+      e.patches.push({id,x,y,growth:55+i*4,fruit:i%3,health:88,age:600,lastForagedAt:-9999});
+  }
   e.patches = arr(e.patches).slice(0, 24).map((p, i) => {
     // A patch in the river or on its unreachable west bank can never
     // be foraged: move it to the reachable east bank.
-    let px = clamp(finite(p.x, 10), 1, 21);
-    const py = clamp(finite(p.y, 10), 1, 21);
+    let px = clamp(finite(p.x, 10), 1, SIZE-1);
+    const py = clamp(finite(p.y, 10), 1, SIZE-1);
     if (isRiver(px, py) || px <= riverCenter(py) + 1.35)
-      px = clamp(riverCenter(py) + 2.2, 1.6, 20.4);
-    if (isRiver(px, py)) px = clamp(px + 1.2, 1.6, 20.4);
+      px = clamp(riverCenter(py) + 2.2, 1.6, SIZE-1.6);
+    if (isRiver(px, py)) px = clamp(px + 1.2, 1.6, SIZE-1.6);
     return {
     id: String(p.id || `patch-${i + 1}`),
     x: px, y: py,
@@ -328,7 +336,7 @@ export function ensureEcosystemCreature(c, w) {
     m.repair = {
       targetId: String(m.repair.targetId || ""), kind: String(m.repair.kind || ""),
       label: short(m.repair.label || "something", 60),
-      x: clamp(finite(m.repair.x, c.x), 0.6, 21.4), y: clamp(finite(m.repair.y, c.y), 0.6, 21.4),
+      x: clamp(finite(m.repair.x, c.x), 0.6, SIZE-0.6), y: clamp(finite(m.repair.y, c.y), 0.6, SIZE-0.6),
       startedAt: finite(m.repair.startedAt, 0),
       gathering: !!m.repair.gathering,
       // Trip state must survive this sanitiser (it runs every tick):
@@ -336,9 +344,9 @@ export function ensureEcosystemCreature(c, w) {
       // timeout / chosen gather spot could never take effect.
       travelTime: clamp(finite(m.repair.travelTime, 0), 0, 900),
       gatherX: Number.isFinite(Number(m.repair.gatherX)) && m.repair.gatherX !== null
-        ? clamp(m.repair.gatherX, 0.6, 21.4) : null,
+        ? clamp(m.repair.gatherX, 0.6, SIZE-0.6) : null,
       gatherY: Number.isFinite(Number(m.repair.gatherY)) && m.repair.gatherY !== null
-        ? clamp(m.repair.gatherY, 0.6, 21.4) : null,
+        ? clamp(m.repair.gatherY, 0.6, SIZE-0.6) : null,
       shelterThoughtAt: finite(m.repair.shelterThoughtAt, -9999),
     };
     if (!m.repair.targetId) m.repair = null;
@@ -880,7 +888,7 @@ function repairCycle(c, w, dt, particles) {
   // Reassert movement + autonomy directive every tick so other systems
   // do not wander him away from his repair.
   if (!c.insideHouseId || gathering) {
-    c.tx = clamp(dest.x, 0.8, 21.2); c.ty = clamp(dest.y, 0.8, 21.2);
+    c.tx = clamp(dest.x, 0.8, SIZE-0.8); c.ty = clamp(dest.y, 0.8, SIZE-0.8);
     if (isRiver(c.tx, c.ty)) c.tx = riverCenter(c.ty) + 1.8;
     if (!atDest && c.state !== "sleep" && !(c.state === "eat" && finite(c.hunger, 60) < 30)) c.state = "wander";
   }
@@ -1010,7 +1018,7 @@ function interventionCycle(c,w,dt,particles,env,season) {
   const dest=gathering?gatherSpot(c,w):{x:active.x,y:active.y};
   const atDest=Math.hypot(c.x-dest.x,c.y-dest.y)<1.35;
   if (!c.insideHouseId) {
-    c.tx=clamp(dest.x,0.8,21.2);c.ty=clamp(dest.y,0.8,21.2);
+    c.tx=clamp(dest.x,0.8,SIZE-0.8);c.ty=clamp(dest.y,0.8,SIZE-0.8);
     if (isRiver(c.tx,c.ty)) c.tx=riverCenter(c.ty)+1.8;
     if (!atDest && c.state!=="sleep") c.state="wander";
   }
@@ -1218,10 +1226,10 @@ export function ecosystemCycle(w, dtRaw, particles = null, now = Date.now()) {
     if (patch.fruit >= 1 && standing < 2 && w.foods.length < foodCap
         && Math.random() < dt * (weather==="storm" ? 0.8 : 0.25)) {
       patch.fruit -= 1;
-      let fx = clamp(patch.x + (Math.random() - 0.5) * 1.1, 1, 21);
-      const fy = clamp(patch.y + (Math.random() - 0.5) * 1.1, 1, 21);
+      let fx = clamp(patch.x + (Math.random() - 0.5) * 1.1, 1, SIZE-1);
+      const fy = clamp(patch.y + (Math.random() - 0.5) * 1.1, 1, SIZE-1);
       if (isRiver(fx, fy) || fx <= riverCenter(fy) + 1.2)
-        fx = clamp(riverCenter(fy) + 1.9, 1.6, 20.4);
+        fx = clamp(riverCenter(fy) + 1.9, 1.6, SIZE-1.6);
       w.foods.push({ id: w.nextId++, patchId: patch.id, x: fx, y: fy });
     }
   }
@@ -1332,7 +1340,7 @@ export function ecosystemCycle(w, dtRaw, particles = null, now = Date.now()) {
     e.pathTimer = 2;
     for (const c of arr(w.creatures)) {
       if (c.insideHouseId || c.state === "sleep") continue;
-      const key = `${clamp(Math.floor(finite(c.x)), 0, 21)}:${clamp(Math.floor(finite(c.y)), 0, 21)}`;
+      const key = `${clamp(Math.floor(finite(c.x)), 0, SIZE-1)}:${clamp(Math.floor(finite(c.y)), 0, SIZE-1)}`;
       e.paths[key] = clamp(finite(e.paths[key]) + 0.03, 0, 1);
     }
     for (const key of Object.keys(e.paths)) {
