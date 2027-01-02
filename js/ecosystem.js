@@ -1,4 +1,4 @@
-import { SIZE } from "./clearing.js?v=191";
+import { SIZE, bridgeBuilt } from "./clearing.js?v=192";
 // Living world intelligence (v149, building on v98): seasons tied to the real calendar, ecology with
 // cause-and-effect, weather consequences, wear — and Tommy repairing his
 // own world himself. Plants grow, fruit, are eaten, deplete and regrow;
@@ -8,7 +8,7 @@ import { SIZE } from "./clearing.js?v=191";
 // his own paws and/or directs his builder robot, and journals it with
 // pride. Small life (birds, insects, fish) is ambient world, never
 // companions — the alone experiment is unchanged. No extra cloud calls.
-import { recordInnerEpisode, originalOwnThought } from "./consciousness.js?v=191";
+import { recordInnerEpisode, originalOwnThought } from "./consciousness.js?v=192";
 
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const arr = (v) => (Array.isArray(v) ? v.filter(isObj) : []);
@@ -245,12 +245,21 @@ export function ensureEcosystemWorld(w, now = Date.now()) {
     if(!e.patches.some(p=>p?.id===id) && e.patches.length<24)
       e.patches.push({id,x,y,growth:55+i*4,fruit:i%3,health:88,age:600,lastForagedAt:-9999});
   }
-  e.patches = arr(e.patches).slice(0, 24).map((p, i) => {
+  // West-bank patches only once his bridge makes them reachable.
+  if (bridgeBuilt(w)) {
+    const west = [[6,16],[4,20],[8,24],[12,28]];
+    for (const [i,[x,y]] of west.entries()) {
+      const id = "west-" + i;
+      if (!e.patches.some(p=>p?.id===id) && e.patches.length < 28)
+        e.patches.push({id,x,y,growth:55+i*4,fruit:1+(i%3),health:88,age:600,lastForagedAt:-9999});
+    }
+  }
+  e.patches = arr(e.patches).slice(0, 28).map((p, i) => {
     // A patch in the river or on its unreachable west bank can never
     // be foraged: move it to the reachable east bank.
     let px = clamp(finite(p.x, 10), 1, SIZE-1);
     const py = clamp(finite(p.y, 10), 1, SIZE-1);
-    if (isRiver(px, py) || px <= riverCenter(py) + 1.35)
+    if (isRiver(px, py) || (!bridgeBuilt(w) && px <= riverCenter(py) + 1.35))
       px = clamp(riverCenter(py) + 2.2, 1.6, SIZE-1.6);
     if (isRiver(px, py)) px = clamp(px + 1.2, 1.6, SIZE-1.6);
     return {
@@ -454,7 +463,7 @@ function foodPriority(c,w){
   // Only reachable food counts: berries in the river or on the west
   // bank can never be eaten, so they must not block work forever.
   const reachableFood=arr(w?.foods).some(f=>Number.isFinite(f.x)&&Number.isFinite(f.y)
-    &&!isRiver(f.x,f.y)&&f.x>riverCenter(f.y)+1.35);
+    &&!isRiver(f.x,f.y)&&(bridgeBuilt(w)||f.x>riverCenter(f.y)+1.35));
   return c?.state==="eat"||d.state==="eat"||d.kind==="forage"
     ||/eat|feed myself|stored food|store corner/.test(String(c?.goal||"")+" "+String(d.goal||""))
     ||(finite(c?.hunger,60)<58&&(reachableFood||finite(c?.home?.storage?.food,0)>=1));
@@ -486,7 +495,7 @@ function gatherSpot(c, w, exclude = null) {
   const trees = arr(w.placed).filter(p => p.kind === "tree");
   const spots = [...rocks, ...trees,
     { x: 19.5, y: 6.5 }, { x: 8.5, y: 19.5 }, { x: 18.5, y: 18.5 }];
-  const reachable = spots.filter(s => !isRiver(finite(s.x), finite(s.y)) && finite(s.x) > riverCenter(finite(s.y)) + 1.35 && Math.abs(finite(s.x)-finite(s.y)) < 12)
+  const reachable = spots.filter(s => !isRiver(finite(s.x), finite(s.y)) && (bridgeBuilt(w) || finite(s.x) > riverCenter(finite(s.y)) + 1.35) && Math.abs(finite(s.x)-finite(s.y)) < 21.2)
     .sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y));
   // A timed-out spot is not re-chosen: the next reachable spot gets
   // its turn instead of the same unreachable target looping forever.

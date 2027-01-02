@@ -1,5 +1,5 @@
-import { SIZE } from "./clearing.js?v=191";
-import { monthlyCheckpoints } from "./growth.js?v=191";
+import { SIZE, bridgeBuilt, onBridge, ensureBridge } from "./clearing.js?v=192";
+import { monthlyCheckpoints } from "./growth.js?v=192";
 // Cloud heartbeat (v152) + background development (v180) + Terra background research (v181, audit fixes v182): Tommy truly
 // lives and develops while the browser is closed. The Worker cron
 // chooses actions, credits learning, trains neural/reservoir state,
@@ -96,7 +96,12 @@ export function repairHeartbeatRestore(w) {
       c[key] = clamp(Number.isFinite(c[key]) ? c[key] : 60, 0, 100);
     c.x = clamp(Number.isFinite(c.x) ? c.x : 14, 1.2, SIZE-1.2);
     c.y = clamp(Number.isFinite(c.y) ? c.y : 11, 1.2, SIZE-1.2);
-    if (!c.insideHouseId && inRiverOrWest(c.x, c.y)) {
+    ensureBridge(w);
+    // v192: west bank is a real place once his bridge is built, and
+    // standing on the bridge itself is safe — only repair a position
+    // in open river, or west with no bridge to have got there.
+    if (!c.insideHouseId && inRiverOrWest(c.x, c.y)
+        && !(bridgeBuilt(w) && (onBridge(c.x, c.y) || c.x < riverCenter(c.y) - 1.3))) {
       c.x = clamp(riverCenter(c.y) + 1.55, 1.2, SIZE-1.2);
       if (inRiverOrWest(c.x, c.y)) { c.y = 12; c.x = clamp(riverCenter(12) + 1.55, 1.2, SIZE-1.2); }
       c.tx = c.x; c.ty = c.y;

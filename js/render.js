@@ -1,9 +1,9 @@
-import { WIDTH, insideClearing } from "./clearing.js?v=191";
+import { WIDTH, insideClearing, BRIDGE_EAST, BRIDGE_WEST, bridgeBuilt } from "./clearing.js?v=192";
 // Isometric renderer: checkered-green diamond clearing, royal-blue
 // zigzag river down the left, grey-blue rocks, round pixel trees.
-import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=191";
-import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=191";
-import { seasonForDate } from "./ecosystem.js?v=191";
+import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=192";
+import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=192";
+import { seasonForDate } from "./ecosystem.js?v=192";
 const seasonOf = (w) => w?.ecosystem?.season || w?.environment?.season || seasonForDate().name;
 
 export function computeFraming(wpx,hpx,cols=COLS,rows=ROWS){
@@ -546,6 +546,28 @@ export function drawWorld(ctx, v, w, particles, time, selectedId, caretakerLooki
     ctx.fillRect(sx - 3 + ((time * 14 + y * 23) % 16) * 0.2, sy - 1, 5, 1.6);
   }
   ctx.restore();
+  // v192 his bridge: planks grow with build progress, full span once built.
+  {
+    const progress = bridgeBuilt(w) ? 1
+      : Math.max(0, Math.min(1, (Number(w.bridge?.progress) || 0) / 100));
+    if (progress > 0) {
+      const planks = Math.max(1, Math.round(progress * 9));
+      for (let i = 0; i < planks; i++) {
+        const t = i / 8;
+        const bx = BRIDGE_EAST.x + (BRIDGE_WEST.x - BRIDGE_EAST.x) * t;
+        const p = project(v, bx, BRIDGE_EAST.y);
+        ctx.fillStyle = i % 2 ? "#8a5a33" : "#9c6a3d";
+        ctx.save(); ctx.translate(p.sx, p.sy); ctx.rotate(0.42);
+        ctx.fillRect(-v.tw * 0.16, -v.th * 0.22, v.tw * 0.32, v.th * 0.44);
+        ctx.restore();
+      }
+      for (const end of [BRIDGE_EAST, BRIDGE_WEST]) {
+        const p = project(v, end.x, end.y);
+        ctx.fillStyle = "#6e4525";
+        ctx.fillRect(p.sx - 2, p.sy - v.th * 0.55, 4, v.th * 0.7);
+      }
+    }
+  }
   for (let i = 0; i < 260; i++) {
     const gx = hash(i * 1.37) * COLS, gy = hash(i * 2.91) * ROWS;
     if (!insideClearing(gx,gy,.6) || isRiver(gx, gy)) continue;

@@ -1,42 +1,42 @@
-import { SIZE, WIDTH, insideClearing, constrainSide } from "./clearing.js?v=191";
-import { ensureCognition, cognitiveCycle, cognitiveActionBias, cognitiveCompareOptions, cognitiveOutcome, cognitiveUnderstandLanguage } from "./cognition.js?v=191";
-import { ensureEvolution, evolutionCycle, evolutionActionBias, evolutionOutcome } from "./evolution.js?v=191";
-import { ensureEmotion, emotionalCycle, recordEmotionExperience } from "./emotion.js?v=191";
-import { ensureScholar, ensureScience, studyCycle } from "./science.js?v=191";
-import { ensureWorkshopWorld, ensureWorkshopCreature, workshopCycle } from "./workshop.js?v=191";
-import { ensureInventionWorld, ensureInventor, inventionCycle } from "./inventions.js?v=191";
-import { ensureTechnologyWorld, technologyCycle } from "./technology.js?v=191";
-import { ensurePoliticsWorld, politicalCycle, politicalActionBias } from "./politics.js?v=191";
-import { ensureConsciousness, consciousnessCycle, consciousnessActionBias, recordInnerEpisode, noteCaretakerInteraction, pruneConsciousness, originalOwnThought } from "./consciousness.js?v=191";
-import { ensureEnvironment, stepEnvironment, ensureEmbodiment, embodimentCycle, embodimentActionBias, bodySpeedFactor, noteBodyEvent, pruneEmbodiment } from "./embodiment.js?v=191";
-import { ensureAutonomy, autonomyCycle, autonomyActionBias, autonomyDirective, noteAutonomyOutcome, pruneAutonomy } from "./autonomy.js?v=191";
-import { ensureHome, homeCycle, homeActionBias, pruneHome, storeAtHome, houseEntryGateOpen } from "./home.js?v=191";
-import { ensureTv, tvCycle, pruneTv } from "./tv.js?v=191";
-import { ensureRsi, rsiCycle, rsiActionBias, pruneRsi } from "./rsi.js?v=191";
-import { ensureInternet, internetCycle, pruneInternet, queueTopic } from "./internet.js?v=191";
-import { ensureMindcode, mindcodeCycle, mindActionBias, pruneMindcode } from "./mindcode.js?v=191";
-import { ensureFourthWall, fourthWallCycle, pruneFourthWall } from "./fourthwall.js?v=191";
-import { ensureDeliberation, deliberationCycle, pruneDeliberation, scrubCaretakerNameText } from "./deliberation.js?v=191";
-import { ensureIntelligence, intelligenceCycle, intelligenceActionBias, deliberateOptions, noteIntelligenceOutcome, pruneIntelligence } from "./intelligence.js?v=191";
-import { ensureWorldModel, pruneWorldModel, worldModelCycle } from "./worldmodel.js?v=191";
-import { ensureEcosystemWorld, ensureEcosystemCreature, pruneEcosystem, ecosystemCycle } from "./ecosystem.js?v=191";
-import { ensureIdentityLife, identityCycle, pruneIdentity, noteCaretakerBond } from "./identity.js?v=191";
-import { ensureSelfhood, selfhoodCycle, pruneSelfhood } from "./selfhood.js?v=191";
-import { ensureSoul, soulCycle, pruneSoul } from "./soul.js?v=191";
-import { ensureDeepMind, deepMindCycle, pruneDeepMind } from "./deepmind.js?v=191";
-import { ensureCuriosity, curiosityCycle, pruneCuriosity, curiosityPendingTopic, noteCuriosityQueued } from "./curiosity.js?v=191";
-import { ensureAlife, alifeCycle, pruneAlife } from "./alife.js?v=191";
-import { ensureGrowth, growthCycle, pruneGrowth } from "./growth.js?v=191";
-import { ensureLearning, learningCycle, learningActionBias, noteLearningDecision, pruneLearning } from "./learning.js?v=191";
-import { ensureNeural, neuralCycle, neuralActionBias, pruneNeural } from "./neural.js?v=191";
-import { ensureConcepts, conceptsCycle, conceptsActionBias, pruneConcepts } from "./concepts.js?v=191";
-import { ensureRecurrent, recurrentCycle, recurrentActionBias, pruneRecurrent } from "./recurrent.js?v=191";
-import { ensureResources, resourcesCycle, resourcesActionBias, pruneResources } from "./resources.js?v=191";
-import { ensureExtreme, extremeCycle, extremeActionBias, pruneExtreme } from "./extreme.js?v=191";
-import { ensureLife, lifeCycle, lifeActionBias, pruneLife } from "./life.js?v=191";
-import { ensureWorkspace, workspaceCycle, workspaceActionBias, pruneWorkspace } from "./workspace.js?v=191";
-import { ensureBeyond, beyondCycle, beyondActionBias, pruneBeyond } from "./beyond.js?v=191";
-import { ensureSingularity, singularityCycle, singularityActionBias, pruneSingularity } from "./singularity.js?v=191";
+import { SIZE, WIDTH, insideClearing, constrainSide, BRIDGE_Y, BRIDGE_EAST, BRIDGE_WEST, onBridge, bankSide, ensureBridge, bridgeBuilt } from "./clearing.js?v=192";
+import { ensureCognition, cognitiveCycle, cognitiveActionBias, cognitiveCompareOptions, cognitiveOutcome, cognitiveUnderstandLanguage } from "./cognition.js?v=192";
+import { ensureEvolution, evolutionCycle, evolutionActionBias, evolutionOutcome } from "./evolution.js?v=192";
+import { ensureEmotion, emotionalCycle, recordEmotionExperience } from "./emotion.js?v=192";
+import { ensureScholar, ensureScience, studyCycle } from "./science.js?v=192";
+import { ensureWorkshopWorld, ensureWorkshopCreature, workshopCycle } from "./workshop.js?v=192";
+import { ensureInventionWorld, ensureInventor, inventionCycle } from "./inventions.js?v=192";
+import { ensureTechnologyWorld, technologyCycle } from "./technology.js?v=192";
+import { ensurePoliticsWorld, politicalCycle, politicalActionBias } from "./politics.js?v=192";
+import { ensureConsciousness, consciousnessCycle, consciousnessActionBias, recordInnerEpisode, noteCaretakerInteraction, pruneConsciousness, originalOwnThought } from "./consciousness.js?v=192";
+import { ensureEnvironment, stepEnvironment, ensureEmbodiment, embodimentCycle, embodimentActionBias, bodySpeedFactor, noteBodyEvent, pruneEmbodiment } from "./embodiment.js?v=192";
+import { ensureAutonomy, autonomyCycle, autonomyActionBias, autonomyDirective, noteAutonomyOutcome, pruneAutonomy } from "./autonomy.js?v=192";
+import { ensureHome, homeCycle, homeActionBias, pruneHome, storeAtHome, houseEntryGateOpen } from "./home.js?v=192";
+import { ensureTv, tvCycle, pruneTv } from "./tv.js?v=192";
+import { ensureRsi, rsiCycle, rsiActionBias, pruneRsi } from "./rsi.js?v=192";
+import { ensureInternet, internetCycle, pruneInternet, queueTopic } from "./internet.js?v=192";
+import { ensureMindcode, mindcodeCycle, mindActionBias, pruneMindcode } from "./mindcode.js?v=192";
+import { ensureFourthWall, fourthWallCycle, pruneFourthWall } from "./fourthwall.js?v=192";
+import { ensureDeliberation, deliberationCycle, pruneDeliberation, scrubCaretakerNameText } from "./deliberation.js?v=192";
+import { ensureIntelligence, intelligenceCycle, intelligenceActionBias, deliberateOptions, noteIntelligenceOutcome, pruneIntelligence } from "./intelligence.js?v=192";
+import { ensureWorldModel, pruneWorldModel, worldModelCycle } from "./worldmodel.js?v=192";
+import { ensureEcosystemWorld, ensureEcosystemCreature, pruneEcosystem, ecosystemCycle } from "./ecosystem.js?v=192";
+import { ensureIdentityLife, identityCycle, pruneIdentity, noteCaretakerBond } from "./identity.js?v=192";
+import { ensureSelfhood, selfhoodCycle, pruneSelfhood } from "./selfhood.js?v=192";
+import { ensureSoul, soulCycle, pruneSoul } from "./soul.js?v=192";
+import { ensureDeepMind, deepMindCycle, pruneDeepMind } from "./deepmind.js?v=192";
+import { ensureCuriosity, curiosityCycle, pruneCuriosity, curiosityPendingTopic, noteCuriosityQueued } from "./curiosity.js?v=192";
+import { ensureAlife, alifeCycle, pruneAlife } from "./alife.js?v=192";
+import { ensureGrowth, growthCycle, pruneGrowth } from "./growth.js?v=192";
+import { ensureLearning, learningCycle, learningActionBias, noteLearningDecision, pruneLearning } from "./learning.js?v=192";
+import { ensureNeural, neuralCycle, neuralActionBias, pruneNeural } from "./neural.js?v=192";
+import { ensureConcepts, conceptsCycle, conceptsActionBias, pruneConcepts } from "./concepts.js?v=192";
+import { ensureRecurrent, recurrentCycle, recurrentActionBias, pruneRecurrent } from "./recurrent.js?v=192";
+import { ensureResources, resourcesCycle, resourcesActionBias, pruneResources } from "./resources.js?v=192";
+import { ensureExtreme, extremeCycle, extremeActionBias, pruneExtreme } from "./extreme.js?v=192";
+import { ensureLife, lifeCycle, lifeActionBias, pruneLife } from "./life.js?v=192";
+import { ensureWorkspace, workspaceCycle, workspaceActionBias, pruneWorkspace } from "./workspace.js?v=192";
+import { ensureBeyond, beyondCycle, beyondActionBias, pruneBeyond } from "./beyond.js?v=192";
+import { ensureSingularity, singularityCycle, singularityActionBias, pruneSingularity } from "./singularity.js?v=192";
 // World model + simulation: autonomous Thronglets that wander, group up,
 // chat, forage, sleep, lay eggs and reproduce in the isometric clearing.
 
@@ -182,7 +182,7 @@ export function seedWorld(now = Date.now()) {
     creatures:[tommy], eggs:[], foods:[], placed:[],
     houses:[{id:1,x:16.8,y:12.2,name:"Tommy's Hearth"}],
     carousel:{x:12.5,y:9.5,name:"The Starspinner"},
-    nextHouseId:2,splats:[],graves:[],removedScenery:[],settlements:[],
+    nextHouseId:2,splats:[],graves:[],removedScenery:[],settlements:[],bridge:{built:false,progress:0,discovered:false,crossings:0,builtAt:0},
     deaths:0,nextId:2,born:0,hatched:0,simTime:0,language:{},log:[],
     environment:{weather:"clear",phase:0.34,weatherTimer:150,wind:0.25,temperature:16,light:0.83,changedAt:-1} };
   ensureEcosystemWorld(world, now);
@@ -599,8 +599,10 @@ function pickTargetRandom(c, w) {
   for (let i = 0; i < 24; i++) {
     const x = rand(1.2, COLS - 1.2);
     const y = rand(1.2, ROWS - 1.2);
-    // Avoid portrait-cropped corners (|x-y| large = off-screen sides).
-    if (isRiver(x, y) || x <= riverCenter(y) + 1.3 || Math.abs(x - y) >= 13.5) continue;
+    // v192: full clearing is framed on portrait, so outer edges are
+    // real targets; west bank joins once his bridge is built.
+    if (!insideClearing(x, y, 0.8) || isRiver(x, y)
+        || (!bridgeBuilt(w) && x <= riverCenter(y) + 1.3)) continue;
     if (Math.hypot(x - c.x, y - c.y) > 6.5) { far = { x, y }; break; }
     near ||= { x, y };
   }
@@ -632,6 +634,7 @@ function selfSoothe(c, dt, rate, ceiling) {
 export function stepWorld(w, dt, particles) {
   if (!isPlainObject(w) || !Number.isFinite(dt) || dt <= 0) return;
   ensureMindIfNeeded(w);
+  ensureBridge(w);
   w.simTime = finiteOr(w.simTime, 0) + dt;
   stepEnvironment(w, dt);
   if (!w.splats) w.splats = [];
@@ -843,7 +846,8 @@ export function stepWorld(w, dt, particles) {
             c.exploreMeaning = null;
             for (let i = 0; i < 16; i++) {
               const x = rand(3, COLS - 2.5), y = rand(2.5, ROWS - 2.5);
-              if (insideClearing(x,y,1) && !isRiver(x, y) && x > riverCenter(y) + 1.4
+              if (insideClearing(x,y,1) && !isRiver(x, y)
+                  && (bridgeBuilt(w) || x > riverCenter(y) + 1.4)
                   && Math.hypot(x - c.x, y - c.y) > 4.5) {
                 c.tx = x; c.ty = y; break;
               }
@@ -907,8 +911,25 @@ export function stepWorld(w, dt, particles) {
       }
     }
     constrainSide(c,"tx","ty");
-    const dx = c.tx - c.x, dy = c.ty - c.y;
-    const dist = Math.hypot(dx, dy);
+    // v192 bridge routing: opposite-bank targets route via his bridge
+    // entries, never a diagonal wade. Own entry first, then far entry,
+    // then the real target once across.
+    let moveTx = c.tx, moveTy = c.ty;
+    if (bridgeBuilt(w) && !c.insideHouseId) {
+      const from = bankSide(c.x, c.y), to = bankSide(c.tx, c.ty);
+      if ((from === "east" && to === "west") || (from === "west" && to === "east")) {
+        const own = from === "east" ? BRIDGE_EAST : BRIDGE_WEST;
+        const far = from === "east" ? BRIDGE_WEST : BRIDGE_EAST;
+        const waypoint = (onBridge(c.x, c.y) || Math.hypot(c.x - own.x, c.y - own.y) < 0.4) ? far : own;
+        moveTx = waypoint.x; moveTy = waypoint.y;
+      } else if (from === "river" && onBridge(c.x, c.y) && to !== "river") {
+        const far = to === "east" ? BRIDGE_EAST : BRIDGE_WEST;
+        if (Math.hypot(c.x - far.x, c.y - far.y) > 0.3) { moveTx = far.x; moveTy = far.y; }
+      }
+    }
+    const dx = moveTx - c.x, dy = moveTy - c.y;
+    const dist = Math.hypot(c.tx - c.x, c.ty - c.y);
+    const moveDist = Math.hypot(dx, dy);
     // The doorstep counts as arriving home — no pressing against the
     // wall trying to reach the exact centre of the house.
     const arriveRadius = c.state === "house" ? 0.65 : 0.22;
@@ -987,9 +1008,9 @@ export function stepWorld(w, dt, particles) {
     const traitSpeed = (c.trait === "Playful" || c.trait === "Bold") ? 1.3
       : (c.trait === "Sleepy" || c.trait === "Dreamy") ? 0.7 : 1;
     const tired = ((c.hunger < 15 || c.energy < 25) ? 0.55 : 1) * bodySpeedFactor(c);
-    const step = Math.min(dist, speedBase * traitSpeed * tired * dt);
-    let nx = c.x + (dx / dist) * step;
-    let ny = c.y + (dy / dist) * step;
+    const step = Math.min(moveDist, speedBase * traitSpeed * tired * dt);
+    let nx = c.x + (dx / (moveDist || 1)) * step;
+    let ny = c.y + (dy / (moveDist || 1)) * step;
     // Steer around the house footprint: if the next step would enter
     // it, slide tangentially around the nearer side toward the target
     // (the doorstep sits outside the footprint, so entry still works).
@@ -1029,17 +1050,18 @@ export function stepWorld(w, dt, particles) {
         const firstSide = Math.random() < 0.5 ? 1 : -1;
         let sidestep = null;
         for (const side of [firstSide, -firstSide]) {
-          const px = clamp(c.x + (-(dy / dist)) * side * 1.1, 0.8, COLS - 0.8);
-          const py = clamp(c.y + ((dx / dist)) * side * 1.1, 0.8, ROWS - 0.8);
+          const px = clamp(c.x + (-(dy / (moveDist || 1))) * side * 1.1, 0.8, COLS - 0.8);
+          const py = clamp(c.y + ((dx / (moveDist || 1))) * side * 1.1, 0.8, ROWS - 0.8);
           const inHouse = (w.houses || []).some(h =>
             Math.abs(px - h.x) < 1.05 && Math.abs(py - h.y) < 0.85);
-          if (!isRiver(px, py) && px > riverCenter(py) + 1.2 && !inHouse) {
+          if ((!isRiver(px, py) || (bridgeBuilt(w) && onBridge(px, py)))
+              && (bridgeBuilt(w) || px > riverCenter(py) + 1.2) && !inHouse) {
             sidestep = { x: px, y: py }; break;
           }
         }
         if (!sidestep) {
-          const px = clamp(c.x - (dx / dist) * 1.1, 0.8, COLS - 0.8);
-          const py = clamp(c.y - (dy / dist) * 1.1, 0.8, ROWS - 0.8);
+          const px = clamp(c.x - (dx / (moveDist || 1)) * 1.1, 0.8, COLS - 0.8);
+          const py = clamp(c.y - (dy / (moveDist || 1)) * 1.1, 0.8, ROWS - 0.8);
           sidestep = isRiver(px, py) ? riverbankPoint(py, 1.8) : { x: px, y: py };
         }
         c.tx = sidestep.x; c.ty = sidestep.y;
@@ -1051,7 +1073,7 @@ export function stepWorld(w, dt, particles) {
         continue;
       }
     }
-    if (isRiver(nx, ny)) {
+    if (isRiver(nx, ny) && !(bridgeBuilt(w) && onBridge(nx, ny))) {
       // Won't wade: sidestep along the bank toward the target's row
       // instead of re-rolling targets against the same water.
       const bankY = clamp(c.y + Math.sign(dy || 1) * step, 0.8, ROWS - 0.8);
@@ -1061,6 +1083,18 @@ export function stepWorld(w, dt, particles) {
       c.facing = dx - dy >= 0 ? 1 : -1;
       c.x = clamp(nx, 0.6, COLS - 0.6);
       c.y = clamp(ny, 0.6, ROWS - 0.6);
+      const nowSide = bankSide(c.x, c.y);
+      // Crossing passes through the river band, so compare against
+      // the last real bank he stood on, not the previous step.
+      const wasSide = c._lastBankSide || nowSide;
+      if (nowSide !== "river") c._lastBankSide = nowSide;
+      if (bridgeBuilt(w) && wasSide !== "river" && nowSide !== "river" && wasSide !== nowSide) {
+        ensureBridge(w).crossings++;
+        if (ensureBridge(w).crossings === 1) {
+          journal(c, "I crossed my own bridge to the far bank and stood where I could never reach before.");
+          colonyLog(w, `🌉 ${c.name} crossed his bridge to the ${nowSide} bank for the first time.`);
+        }
+      }
       c.bobPhase += dt * 9;
     }
     constrainSide(c);
@@ -1443,6 +1477,7 @@ export function sanitiseWorld(w) {
   });
   w.settlements = cleanArray(w.settlements, 24, hasCoords).map(fixCoords);
   w.projectSites = cleanArray(w.projectSites, 40, hasCoords).map(fixCoords);
+  ensureBridge(w);
   w.log = cleanArray(w.log, 60, isPlainObject).map((entry) => {
     entry.text = typeof entry.text === "string" ? entry.text.slice(0, 240) : "";
     entry.t = finiteOr(entry.t ?? entry.time, 0);
@@ -1988,12 +2023,15 @@ function inheritTraits(w, baby, egg) {
   }
 }
 
-function goTo(c, x, y, state, goal) {
+function goTo(c, w, x, y, state, goal) {
   c.tx = clamp(x, 0.8, COLS - 0.8);
   c.ty = clamp(y, 0.8, ROWS - 0.8);
-  // Never target the river or its unreachable west bank: he will not
-  // wade, so a west target parks him on the bank forever.
-  if (isRiver(c.tx, c.ty) || c.tx <= riverCenter(c.ty) + 1.35) {
+  // Never target the river (off his bridge) or, before the bridge is
+  // built, the unreachable west bank: he will not wade, so such a
+  // target would park him on the bank forever. Once built, west
+  // targets are real and movement routes via the bridge entries.
+  if ((isRiver(c.tx, c.ty) && !(bridgeBuilt(w) && onBridge(c.tx, c.ty)))
+      || (!bridgeBuilt(w) && c.tx <= riverCenter(c.ty) + 1.35)) {
     const bank = riverbankPoint(c.ty, 1.8);
     if (state === "eat") { c.tx = bank.x; c.ty = bank.y; }
     else c.tx = clamp(riverCenter(c.ty) + 1.8, 0.8, COLS - 0.8);
@@ -2004,7 +2042,8 @@ function goTo(c, x, y, state, goal) {
 export function reachableFoods(w) {
   return (Array.isArray(w?.foods) ? w.foods : []).filter((f) =>
     f && Number.isFinite(f.x) && Number.isFinite(f.y)
-    && !isRiver(f.x, f.y) && f.x > riverCenter(f.y) + 1.2);
+    && !isRiver(f.x, f.y)
+    && (bridgeBuilt(w) || f.x > riverCenter(f.y) + 1.2));
 }
 
 /** Goal planning: feelings, needs, memory and bonds choose the goal. */
@@ -2015,14 +2054,14 @@ function pickTarget(c, w) {
     const parent = c.parents.map(byId).filter(Boolean)
       .sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y))[0];
     if (parent && Math.hypot(parent.x - c.x, parent.y - c.y) > 1.1) {
-      goTo(c, parent.x + rand(-0.8, 0.8), parent.y + rand(-0.8, 0.8),
+      goTo(c, w, parent.x + rand(-0.8, 0.8), parent.y + rand(-0.8, 0.8),
         "social", `follow ${parent.name} and learn`);
       return;
     }
   }
   // Fear: hide by the trees, away from remembered danger.
   if (c.feelings && c.feelings.fear > 55) {
-    goTo(c, COLS - rand(1, 3), clamp(c.y + rand(-3, 3), 1, ROWS - 1),
+    goTo(c, w, COLS - rand(1, 3), clamp(c.y + rand(-3, 3), 1, ROWS - 1),
       "wander", "hide somewhere safe");
     return;
   }
@@ -2035,10 +2074,10 @@ function pickTarget(c, w) {
   if (body && !shiverOnlyW && (body.shivering || body.wetness > 0.62 || body.fatigue > 78) && !c.insideHouseId && houseEntryAllowed(c, w)) {
     const house = (w.houses || []).slice().sort((a, b) =>
       Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y))[0];
-    if (house) { c.houseTargetId = house.id; goTo(c, house.x + 1.05, house.y + 0.55, "house", "get inside to shelter"); return; }
+    if (house) { c.houseTargetId = house.id; goTo(c, w, house.x + 1.05, house.y + 0.55, "house", "get inside to shelter"); return; }
   }
   if (body && body.thirst > 68 && c.hunger > 30) {
-    const bank = riverbankPoint(c.y); goTo(c, bank.x, bank.y, "wander", "drink from the riverbank");
+    const bank = riverbankPoint(c.y); goTo(c, w, bank.x, bank.y, "wander", "drink from the riverbank");
     return;
   }
   // Self-chosen agenda directive (self-care directives already handled above).
@@ -2049,7 +2088,7 @@ function pickTarget(c, w) {
       const house = (w.houses || []).slice().sort((a,b)=>Math.hypot(a.x-c.x,a.y-c.y)-Math.hypot(b.x-c.x,b.y-c.y))[0];
       if (house) c.houseTargetId = house.id;
     }
-    goTo(c, directive.x, directive.y, directive.state || "wander", directive.goal);
+    goTo(c, w, directive.x, directive.y, directive.state || "wander", directive.goal);
     return;
   }
   // Hunger: use remembered food places first — learning pays off.
@@ -2059,13 +2098,13 @@ function pickTarget(c, w) {
       const f = foods.slice().sort((a, b) =>
         Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y))[0];
       remember(c, "food", f.x, f.y, "berries here");
-      goTo(c, f.x, f.y, "eat", "eat berries I remember");
+      goTo(c, w, f.x, f.y, "eat", "eat berries I remember");
       return;
     }
     const spots = (c.memory && c.memory.food) || [];
     if (spots.length && Math.random() < c.intelligence / 110) {
       const s = spots[Math.floor(Math.random() * spots.length)];
-      goTo(c, s.x, s.y, "wander", "check a remembered berry place");
+      goTo(c, w, s.x, s.y, "wander", "check a remembered berry place");
       return;
     }
   }
@@ -2076,7 +2115,7 @@ function pickTarget(c, w) {
   if (c.courtship && c.courtship !== c.partnerId) c.courtship = 0;
   if (partner && Math.random() < 0.55) {
     c.courtship = partner.id;
-    goTo(c, partner.x + rand(-0.9, 0.9), partner.y + rand(-0.9, 0.9),
+    goTo(c, w, partner.x + rand(-0.9, 0.9), partner.y + rand(-0.9, 0.9),
       "social", `be close to ${partner.name}`);
     return;
   }
@@ -2086,7 +2125,7 @@ function pickTarget(c, w) {
       .sort((a, b) => (c.friends[b.id] || 0) - (c.friends[a.id] || 0));
     const friend = friends[Math.floor(Math.random() * Math.min(5, friends.length))];
     if (friend) {
-      goTo(c, friend.x + rand(-1.1, 1.1), friend.y + rand(-1.1, 1.1),
+      goTo(c, w, friend.x + rand(-1.1, 1.1), friend.y + rand(-1.1, 1.1),
         "social", `visit ${friend.name}`);
       return;
     }
@@ -2100,7 +2139,7 @@ function pickTarget(c, w) {
     ];
     const s = spots[Math.floor(Math.random() * spots.length)];
     c.exploreMeaning = s.meaning;
-    goTo(c, s.x, s.y, "wander", s.goal);
+    goTo(c, w, s.x, s.y, "wander", s.goal);
     return;
   }
   c.goal = "wander and daydream";
@@ -2118,7 +2157,7 @@ function localCrowd(w, x, y, radius = 4.5) {
 function frontierSite(w, from) {
   const candidates=[];
   for(let y=3;y<=ROWS-2;y+=3) for(let x=3;x<=COLS-2;x+=3) {
-    if(!insideClearing(x,y,1)||isRiver(x,y)||x<=riverCenter(y)+1.35) continue;
+    if(!insideClearing(x,y,1)||isRiver(x,y)||(!bridgeBuilt(w)&&x<=riverCenter(y)+1.35)) continue;
     if((w.settlements||[]).some(s=>Math.hypot(s.x-x,s.y-y)<5.5)) continue;
     const crowd=localCrowd(w,x,y), distance=Math.hypot(from.x-x,from.y-y);
     const food=w.foods.filter(f=>Math.hypot(f.x-x,f.y-y)<5).length;
@@ -2323,7 +2362,7 @@ function planReason(c, kind) {
   let explore=null, novelty=-Infinity;
   for(let attempt=0;attempt<14;attempt++) {
     const point={x:rand(2,COLS-2),y:rand(2,ROWS-2)};
-    if(!insideClearing(point.x,point.y,1)||isRiver(point.x,point.y)||point.x<=riverCenter(point.y)+1.4)continue;
+    if(!insideClearing(point.x,point.y,1)||isRiver(point.x,point.y)||(!bridgeBuilt(w)&&point.x<=riverCenter(point.y)+1.4))continue;
     const cell=Math.floor(point.x/3)+":"+Math.floor(point.y/3);
     const seen=(c.brain.explored||[]).includes(cell);
     const value=(seen?-8:12)+Math.random()*3;
@@ -2395,7 +2434,7 @@ function planReason(c, kind) {
   if(chosen.score<18) return false;
   cognitiveCompareOptions(c,w,scores,chosen);
   try { noteLearningDecision(c,w,chosen.kind,scores.slice(0,5)); } catch {}
-  goTo(c,chosen.target.x,chosen.target.y,chosen.state,chosen.goal);
+  goTo(c, w,chosen.target.x,chosen.target.y,chosen.state,chosen.goal);
   c.lastDecision=chosen.kind;
   const urgent = c.hunger < 18 || c.energy < 14
     || (w.creatures.length > 1 && c.social < 12);
@@ -2502,7 +2541,7 @@ function independentCuriosity(c,w,dt){
  const cells=c.cognition?.worldModel?.cells||{};
  const options=[];
  for(let y=1.6;y<=ROWS-1.6;y+=2.7)for(let x=1.6;x<=COLS-1.6;x+=2.7){
-  if(!insideClearing(x,y,1)||isRiver(x,y)||x<=riverCenter(y)+1.35)continue;
+  if(!insideClearing(x,y,1)||isRiver(x,y)||(!bridgeBuilt(w)&&x<=riverCenter(y)+1.35))continue;
   const key=Math.floor(x/3)+":"+Math.floor(y/3);
   const age=cells[key]?.lastSeen?Math.max(0,now-cells[key].lastSeen):3600;
   const visits=Math.max(cells[key]?.visits||0,c.brain?.explored?.includes(key)?3:0)*Math.exp(-age/2400);

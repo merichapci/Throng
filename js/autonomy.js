@@ -1,23 +1,23 @@
-import { SIZE } from "./clearing.js?v=191";
+import { SIZE, BRIDGE_EAST, BRIDGE_WEST, ensureBridge, bridgeBuilt, onBridge } from "./clearing.js?v=192";
 // Autonomy (simulated): Tommy sets his own agenda, plans, looks after
 // himself, explores, starts projects, learns from outcomes and takes
 // initiative — all locally, with no extra cloud calls. The caretaker is
 // a friend and helper, not a controller. This simulates self-direction;
 // it is not a claim of real consciousness or free will.
-import { recordInnerEpisode } from "./consciousness.js?v=191";
-import { phaseName } from "./embodiment.js?v=191";
-import { ensureHome, homeDirective, homeMaterialsDirective, storeAtHome, houseEntryGateOpen, stormSurvivalNeed } from "./home.js?v=191";
-import { tvDirective } from "./tv.js?v=191";
-import { learningAgendaBias, learningActionBias, noteLearningDecision, noteLearningOutcome } from "./learning.js?v=191";
-import { nervousAgendaBias, nervousActionBias } from "./neural.js?v=191";
-import { ecosystemAgendaBias } from "./ecosystem.js?v=191";
-import { identityAgendaBias } from "./identity.js?v=191";
-import { selfhoodAgendaBias } from "./selfhood.js?v=191";
-import { soulAgendaBias } from "./soul.js?v=191";
-import { deepMindAgendaBias } from "./deepmind.js?v=191";
-import { curiosityAgendaBias } from "./curiosity.js?v=191";
-import { alifeAgendaBias } from "./alife.js?v=191";
-import { growthAgendaBias } from "./growth.js?v=191";
+import { recordInnerEpisode } from "./consciousness.js?v=192";
+import { phaseName } from "./embodiment.js?v=192";
+import { ensureHome, homeDirective, homeMaterialsDirective, storeAtHome, houseEntryGateOpen, stormSurvivalNeed } from "./home.js?v=192";
+import { tvDirective } from "./tv.js?v=192";
+import { learningAgendaBias, learningActionBias, noteLearningDecision, noteLearningOutcome } from "./learning.js?v=192";
+import { nervousAgendaBias, nervousActionBias } from "./neural.js?v=192";
+import { ecosystemAgendaBias } from "./ecosystem.js?v=192";
+import { identityAgendaBias } from "./identity.js?v=192";
+import { selfhoodAgendaBias } from "./selfhood.js?v=192";
+import { soulAgendaBias } from "./soul.js?v=192";
+import { deepMindAgendaBias } from "./deepmind.js?v=192";
+import { curiosityAgendaBias } from "./curiosity.js?v=192";
+import { alifeAgendaBias } from "./alife.js?v=192";
+import { growthAgendaBias } from "./growth.js?v=192";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -67,13 +67,16 @@ function riverbankPoint(y, offset = 1.55) {
   }
   return best || { x: riverCenter(12) + offset, y: 12 };
 }
-function safePoint(x, y) {
+function safePoint(x, y, w = null) {
   x = clamp(x, 0.9, SIZE-0.9); y = clamp(y, 0.9, SIZE-0.9);
-  if (isRiver(x, y) || x <= riverCenter(y) + 1.4) x = clamp(riverCenter(y) + 2.1, 0.9, SIZE-0.9);
-  // Portrait corners crop off-screen: keep chosen targets in the
-  // visible diamond band — widened for the roaming drive so edges
-  // and far corners are genuinely reachable targets.
-  if (Math.abs(x - y) > 13.5) { const mid = (x + y) / 2; x = mid + Math.sign(x - y) * 6.75; y = mid - Math.sign(x - y) * 6.75; x = clamp(x, 0.9, SIZE-0.9); y = clamp(y, 0.9, SIZE-0.9); }
+  // v192: the full expanded clearing is framed on portrait, so the
+  // old 13.5 band is gone — only the real clearing edge (WIDTH 22)
+  // bounds targets. West bank is a real target once his bridge is
+  // built; before that, and off-bridge river, still push east.
+  if (Math.abs(x - y) > 21.2) { const mid = (x + y) / 2; x = mid + Math.sign(x - y) * 10.6; y = mid - Math.sign(x - y) * 10.6; x = clamp(x, 0.9, SIZE-0.9); y = clamp(y, 0.9, SIZE-0.9); }
+  if ((isRiver(x, y) && !(bridgeBuilt(w) && onBridge(x, y)))
+      || (!bridgeBuilt(w) && x <= riverCenter(y) + 1.4))
+    x = clamp(riverCenter(y) + 2.1, 0.9, SIZE-0.9);
   return { x, y };
 }
 const quadrantOf = (x, y) => (x >= 11 ? 1 : 0) + (y >= 11 ? 2 : 0);
@@ -119,7 +122,7 @@ function chooseProject(c, w, avoidKind = "") {
     : type.kind === "research"
       ? riverbankPoint(c.y + Math.random() * 6 - 3, 2.4)
       : { x: 6 + Math.random() * (SIZE-9), y: 3 + Math.random() * (SIZE-6) };
-  const site = safePoint(base.x, base.y);
+  const site = safePoint(base.x, base.y, w);
   const project = {
     kind: type.kind, icon: type.icon, title: type.title, siteName: type.site,
     x: site.x, y: site.y, steps: type.steps.slice(), stepIndex: 0,
@@ -228,7 +231,7 @@ function cleanProject(project, w) {
   if (!isObj(project) || project.status !== "active") return null;
   const type = PROJECT_TYPES.find(x => x.kind === project.kind);
   if (!type || !Number.isFinite(project.x) || !Number.isFinite(project.y)) return null;
-  const site = safePoint(project.x, project.y);
+  const site = safePoint(project.x, project.y, w);
   const target = clamp(finite(project.target, 5), 1, 20);
   return {
     kind: type.kind, icon: type.icon,
@@ -477,7 +480,7 @@ function setDirective(c, w, directive) {
   // checks (agenda progress, anti-idle exemption) measure the real leg.
   const point = ["sleep", "forage", "drink", "collect"].includes(directive.kind)
     ? { x: clamp(directive.x, 0.9, SIZE-0.9), y: clamp(directive.y, 0.9, SIZE-0.9) }
-    : safePoint(directive.x, directive.y);
+    : safePoint(directive.x, directive.y, w);
   directive = { ...directive, ...point };
   const same = a.directive && a.directive.kind === directive.kind
     && Math.hypot((a.directive.x ?? 0) - directive.x, (a.directive.y ?? 0) - directive.y) < 0.6;
@@ -494,14 +497,14 @@ function issueMovement(c, w, d) {
   if (!Number.isFinite(d.x) || !Number.isFinite(d.y)) return false;
   let target = ["forage", "drink", "collect"].includes(d.kind)
     ? { x: clamp(d.x, 0.9, SIZE-0.9), y: clamp(d.y, 0.9, SIZE-0.9) }
-    : safePoint(d.x, d.y);
+    : safePoint(d.x, d.y, w);
   if (d.kind === "house" && !houseEntryGateOpen(c, w)) return false;
   if (d.kind === "house") {
     const house = houseOf(c, w);
     if (house) {
       c.houseTargetId = house.id;
       // Aim for the doorstep, never the middle of the house.
-      target = safePoint(house.x + 1.05, house.y + 0.55);
+      target = safePoint(house.x + 1.05, house.y + 0.55, w);
     }
   }
   c.tx = target.x; c.ty = target.y;
@@ -609,7 +612,7 @@ function workOnProject(c, w, dt) {
   // Putter around the site while working — visible little movements,
   // never a statue. Only when free to wander; needs still pre-empt.
   if (["idle", "wander"].includes(c.state) && Math.random() < dt * 0.14) {
-    const spot = safePoint(p.x + (Math.random() * 1.7 - 0.85), p.y + (Math.random() * 1.7 - 0.85));
+    const spot = safePoint(p.x + (Math.random() * 1.7 - 0.85), p.y + (Math.random() * 1.7 - 0.85), w);
     c.tx = spot.x; c.ty = spot.y; c.state = "wander";
   }
   p.workTimer = (p.workTimer || 0) + dt;
@@ -649,7 +652,7 @@ function exploreTarget(c, w, farQuadrant = -1) {
   const qTime = c.autonomy.roaming?.quadrantTime || [0, 0, 0, 0];
   const qTotal = Math.max(1, qTime.reduce((a, b) => a + b, 0));
   for (let y = 1.6; y <= SIZE-1.4; y += 2.7) for (let x = 1.6; x <= SIZE-1.4; x += 2.7) {
-    const point = safePoint(x + (Math.random() * 1.8 - 0.9), y + (Math.random() * 1.8 - 0.9));
+    const point = safePoint(x + (Math.random() * 1.8 - 0.9), y + (Math.random() * 1.8 - 0.9), w);
     const key = cellKey(point.x, point.y);
     const known = c.autonomy.curiosityMap[key];
     const visits = known?.visits || 0;
@@ -666,14 +669,14 @@ function exploreTarget(c, w, farQuadrant = -1) {
     // Quadrant balancing: time already spent in a quadrant counts
     // against choosing it again, so he spreads across the clearing.
     const quadBonus = (0.25 - (qTime[quad] || 0) / qTotal) * 9;
-    const edgeBonus = (point.x < 3.4 || point.x > 18.6 || point.y < 3.4 || point.y > 18.6) ? 0.8 : 0;
+    const edgeBonus = (point.x < 3.4 || point.x > SIZE - 3.4 || point.y < 3.4 || point.y > SIZE - 3.4) ? 0.8 : 0;
     const score = 3 / (1 + effectiveVisits) + stale * 2.2
       + (known?.interest || 0.5) + outcome + quadBonus + edgeBonus
       + Math.min(distance, 15) * 0.07 - distance * 0.02 + Math.random() * 0.5;
     options.push({ ...point, key, visits, score, quadrant: quad });
   }
   options.sort((a, b) => b.score - a.score);
-  return options[0] || { ...safePoint(finite(c.x, 10) + 4, finite(c.y, 10)),
+  return options[0] || { ...safePoint(finite(c.x, 10) + 4, finite(c.y, 10), w),
     key: cellKey(finite(c.x, 10) + 4, finite(c.y, 10)), visits: 0, score: 0 };
 }
 
@@ -685,7 +688,7 @@ function selfCareDirective(c, w) {
   const hungerAt = 64 + Math.min(8, skill * 2); // v178: eat earlier, before hunger can crash
   const reachable = (Array.isArray(w.foods) ? w.foods : []).filter(f =>
     f && Number.isFinite(f.x) && Number.isFinite(f.y)
-    && !isRiver(f.x, f.y) && f.x > riverCenter(f.y) + 1.2);
+    && !isRiver(f.x, f.y) && (bridgeBuilt(w) || f.x > riverCenter(f.y) + 1.2));
   // Prolonged storm: severe hunger/thirst with no indoor answer is a
   // bounded survival excursion that outranks shelter (home.js owns
   // the latch/thresholds). Non-severe needs still shelter first
@@ -892,7 +895,7 @@ function agendaDirective(c, w, depth = 0) {
       const body = c.embodiment?.body || {};
       const reachableFood = (Array.isArray(w.foods) ? w.foods : []).filter(f =>
         f && Number.isFinite(f.x) && Number.isFinite(f.y)
-        && !isRiver(f.x, f.y) && f.x > riverCenter(f.y) + 1.2);
+        && !isRiver(f.x, f.y) && (bridgeBuilt(w) || f.x > riverCenter(f.y) + 1.2));
       if (finite(c.hunger, 60) < 78 && reachableFood.length) {
         const food = reachableFood
           .slice().sort((x, y) => Math.hypot(x.x - finite(c.x, 0), x.y - finite(c.y, 0))
@@ -1056,7 +1059,7 @@ function initiative(c, w) {
 /** Roaming expedition: periodically, in fair daytime with body needs
  * met, Tommy sets off for the quadrant he has spent least time in.
  * Survival/home/sleep still pre-empt (checked before this is issued),
- * and the river/west bank stay unreachable via safePoint. */
+ * and the river stays unwadable; west bank opens via his bridge. */
 function roamingDirective(c, w) {
   const a = c.autonomy;
   const roam = a.roaming;
@@ -1099,6 +1102,80 @@ function roamingDirective(c, w) {
   return { kind: "explore", x: target.x, y: target.y, state: "wander", priority: 72,
     goal: `roam to the far ${QUADRANT_NAMES[least]}`,
     thought: "I have been living in one corner of my own world. Time to roam." };
+}
+
+
+/** v192 bridge: Tommy notices the far bank from the riverbank,
+ * decides a crossing would open his world, and builds it himself in
+ * work sessions at the east entry. Body care, promises, films and
+ * materials trips still outrank building; progress persists in
+ * w.bridge so pauses never lose work. */
+function bridgeWork(c, w, dt) {
+  const b = ensureBridge(w);
+  if (!b || b.built || c.insideHouseId || c.state === "sleep") return false;
+  const now = finite(w.simTime, 0);
+  if (!b.discovered) {
+    const nearBank = Math.abs(finite(c.x, 0) - riverCenter(finite(c.y, 0))) < 3.6
+      && finite(c.y, 0) > 10 && finite(c.y, 0) < 27;
+    if (!nearBank) return false;
+    b.discovered = true;
+    journalPush(c, "Standing by the river I realised the far bank is part of my clearing too. If I built a bridge, I could walk there myself.");
+    if ((c.bubbleTimer || 0) <= 0 && !(c.replyBubbleTimer > 0)) {
+      c.bubble = "💭 A bridge…"; c.thought = false; c.bubbleTimer = 3;
+    }
+    c.thoughtText = "The far bank is mine too, if I can reach it. A bridge of branches and stones could carry me.";
+  }
+  if (now >= b.workUntil) return false;
+  const dist = Math.hypot(finite(c.x, 0) - BRIDGE_EAST.x, finite(c.y, 0) - BRIDGE_EAST.y);
+  if (dist > 1.7) return true; // session active, still travelling there
+  if (["eat", "house", "play", "social"].includes(c.state)) return false;
+  // Putter around the site while building, like project work.
+  if (["idle", "wander"].includes(c.state) && Math.random() < dt * 0.16) {
+    const spot = safePoint(BRIDGE_EAST.x + (Math.random() * 1.6 - 0.8),
+      BRIDGE_EAST.y + (Math.random() * 1.6 - 0.8), w);
+    c.tx = spot.x; c.ty = spot.y; c.state = "wander";
+  }
+  const before = Math.floor(b.progress / 20);
+  b.progress = Math.min(100, b.progress + dt * 0.9);
+  const after = Math.floor(b.progress / 20);
+  if (after > before && finite(c.home?.storage?.materials, 0) >= 1)
+    c.home.storage.materials = Math.max(0, finite(c.home.storage.materials) - 1);
+  c.goal = `build my bridge across the river (${Math.floor(b.progress)}%)`;
+  c.thoughtText = "Branches, stones, patience. My bridge grows a little every time I work on it.";
+  if (b.progress >= 100) {
+    b.built = true; b.builtAt = Math.round(now); b.workUntil = 0;
+    journalPush(c, "I finished my bridge! I built it myself, and now both banks of my clearing are mine to explore.");
+    colonyPush(w, `🌉 ${c.name} finished building his bridge across the river.`);
+    recordInnerEpisode(c, w, "project", "I built a bridge with my own paws and opened the far bank.", 0.95, 0.9);
+    if (c.feelings) { c.feelings.pride = clamp((c.feelings.pride || 0) + 16, 0, 100); c.feelings.joy = clamp((c.feelings.joy || 0) + 12, 0, 100); }
+    c.bubble = "🌉 I did it!"; c.thought = false; c.bubbleTimer = 3.6;
+    c.tx = BRIDGE_WEST.x - 1.2; c.ty = BRIDGE_WEST.y; c.state = "wander";
+    c.goal = "cross my bridge and explore the far bank";
+  } else if ((c.bubbleTimer || 0) <= 0 && !(c.replyBubbleTimer > 0) && Math.random() < dt * 0.05) {
+    c.bubble = `🌉 ${Math.floor(b.progress)}%`; c.thought = false; c.bubbleTimer = 2.2;
+  }
+  return true;
+}
+function bridgeDirective(c, w) {
+  const b = ensureBridge(w);
+  if (!b || b.built || !b.discovered) return null;
+  const now = finite(w.simTime, 0);
+  const weather = w.environment?.weather || "clear";
+  const light = w.environment?.light ?? 0.8;
+  const bodyOk = finite(c.hunger, 60) > 50 && finite(c.energy, 70) > 40
+    && finite(c.embodiment?.body?.thirst, 0) < 60
+    && weather !== "storm" && light > 0.28;
+  if (!bodyOk) return null;
+  if (now >= b.workUntil) {
+    if (now < b.nextWorkAt) return null;
+    // He chooses work sessions himself; a started bridge draws him back.
+    if (Math.random() > (b.progress > 0 ? 0.45 : 0.3)) return null;
+    b.workUntil = now + 260;
+    b.nextWorkAt = b.workUntil + 240;
+  }
+  return { kind: "project", x: BRIDGE_EAST.x, y: BRIDGE_EAST.y, state: "wander",
+    priority: 80, goal: `build my bridge across the river (${Math.floor(b.progress)}%)`,
+    thought: "My bridge will not build itself. Back to the riverbank to work on it." };
 }
 
 export function autonomyCycle(c, w, dtRaw) {
@@ -1145,6 +1222,7 @@ export function autonomyCycle(c, w, dtRaw) {
   }
 
   a.timer -= dt;
+  bridgeWork(c, w, dt);
   const working = workOnProject(c, w, dt);
   progressAgendaAtTarget(c, w, dt);
   initiative(c, w);
@@ -1220,6 +1298,12 @@ export function autonomyCycle(c, w, dtRaw) {
   // arrival/timeout (resourcesCycle owns completion and timeout).
   const gathering = protectedGathering(c);
   if (gathering) { issueMovement(c, w, gathering); return a; }
+  const bridge = bridgeDirective(c, w);
+  if (bridge) {
+    const d = setDirective(c, w, bridge);
+    issueMovement(c, w, d);
+    return a;
+  }
   // Agenda work already at its target keeps its directive, so progress
   // (and the anti-idle exemption that reads it) is not interrupted by
   // roaming, a home whim, a film or a materials trip.

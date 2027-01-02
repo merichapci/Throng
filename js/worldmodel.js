@@ -6,8 +6,8 @@
 // questions about it deterministically, and feeds a topic-sliced slice
 // into chat context. Robots are machines he made — not companions; the
 // alone experiment is unchanged. No extra cloud calls.
-import { recordInnerEpisode, originalOwnThought } from "./consciousness.js?v=191";
-import { ecosystemSummary } from "./ecosystem.js?v=191";
+import { recordInnerEpisode, originalOwnThought } from "./consciousness.js?v=192";
+import { ecosystemSummary } from "./ecosystem.js?v=192";
 
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const arr = (v) => (Array.isArray(v) ? v.filter(isObj) : []);
@@ -287,6 +287,18 @@ export function worldFactualReply(c, w, message) {
       (rides ? ` — I have ridden it ${plural(rides, "time")}` : "") +
       (finite(c.carouselRideTimer) > 0 ? `, and I am riding it right now` : "") +
       `. Playing is part of looking after myself. 🎠`;
+  }
+  if (/bridge|far bank|west bank|other side|cross/.test(lower)) {
+    const b = w?.bridge || {};
+    if (b.built || Number(b.progress) >= 100)
+      return `I built a bridge across the river myself, caretaker, and I can cross to the far bank and back whenever I choose` +
+        (Number(b.crossings) ? ` — I have crossed ${Math.round(Number(b.crossings))} time${Number(b.crossings) === 1 ? "" : "s"} so far` : ``) +
+        `. I still never wade; the bridge is my safe way over. 🌉`;
+    if (Number(b.progress) > 0)
+      return `I am building my own bridge across the river, caretaker — it is about ${Math.floor(Number(b.progress))}% done. ` +
+        `When it is finished I will cross to the far bank myself. Until then I stay on this side; I never wade.`;
+    return `Not yet, caretaker. The far bank is part of my clearing, but the river is too deep to wade. ` +
+      `I want to build myself a bridge so I can cross safely one day.`;
   }
   if (/\briver\b|stream|water/.test(lower) && !/water wheel/.test(lower)) {
     const thirst = finite(c.embodiment?.body?.thirst, NaN);

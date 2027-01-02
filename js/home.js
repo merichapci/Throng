@@ -1,4 +1,4 @@
-import { SIZE } from "./clearing.js?v=191";
+import { SIZE, bridgeBuilt } from "./clearing.js?v=192";
 // Home knowledge (simulated, internal only): Tommy understands what a
 // home means — safety, warmth, cosiness, belonging, rituals, storage and
 // improving his own house — the way a person understands having a home.
@@ -6,8 +6,8 @@ import { SIZE } from "./clearing.js?v=191";
 // the house and world look exactly as before. It is noticeable only
 // through Tommy's thoughts, choices, journal and chat replies.
 // Everything runs locally; no extra cloud calls.
-import { recordInnerEpisode } from "./consciousness.js?v=191";
-import { phaseName } from "./embodiment.js?v=191";
+import { recordInnerEpisode } from "./consciousness.js?v=192";
+import { phaseName } from "./embodiment.js?v=192";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -351,13 +351,13 @@ const riverCenterHome = (y) => y - 8.6 + (Math.floor(y / 2.2) % 2 === 0 ? 0.85 :
 /** Canonical reachable point: east of the river and inside the visible
  * diamond band, so the stored trip target is the target he is actually
  * sent to (a transformed target could leave him parked beside it). */
-function reachableHomePoint(x, y) {
+function reachableHomePoint(x, y, w = null) {
   let px = clamp(finite(x, 11), 0.9, SIZE-0.9), py = clamp(finite(y, 11), 0.9, SIZE-0.9);
-  if (Math.abs(px - py) > 13) {
+  if (Math.abs(px - py) > 21.2) {
     const mid = (px + py) / 2, sign = Math.sign(px - py);
-    px = clamp(mid + sign * 6.5, 0.9, SIZE-0.9); py = clamp(mid - sign * 6.5, 0.9, SIZE-0.9);
+    px = clamp(mid + sign * 10.6, 0.9, SIZE-0.9); py = clamp(mid - sign * 10.6, 0.9, SIZE-0.9);
   }
-  if (px <= riverCenterHome(py) + 1.45) px = clamp(riverCenterHome(py) + 1.9, 0.9, SIZE-0.9);
+  if (!bridgeBuilt(w) && px <= riverCenterHome(py) + 1.45) px = clamp(riverCenterHome(py) + 1.9, 0.9, SIZE-0.9);
   return { x: px, y: py };
 }
 function doorstepOf(house) {
@@ -508,7 +508,7 @@ function materialsSource(c, w, exclude = null) {
   ];
   const house = houseOf(c, w);
   const spots = [...placed, ...fallbacks]
-    .filter(p => p.x > riverCenterHome(p.y) + 1.45 && Math.abs(p.x - p.y) < 13
+    .filter(p => (bridgeBuilt(w) || p.x > riverCenterHome(p.y) + 1.45) && Math.abs(p.x - p.y) < 21.2
       && (!house || Math.hypot(p.x - house.x, p.y - house.y) > 2.2))
     .sort((a, b) => Math.hypot(a.x - c.x, a.y - c.y) - Math.hypot(b.x - c.x, b.y - c.y));
   // A timed-out source is not re-chosen: the next reachable spot gets
@@ -516,7 +516,7 @@ function materialsSource(c, w, exclude = null) {
   const spot = spots.find(p => !exclude
       || Math.hypot(p.x - exclude.x, p.y - exclude.y) > 2.5)
     || spots[0] || { kind: "tree", x: 18, y: 18 };
-  const point = reachableHomePoint(spot.x, spot.y);
+  const point = reachableHomePoint(spot.x, spot.y, w);
   return { ...point, label: spot.kind === "rock" ? "the rocks" : "the trees" };
 }
 function bodyCanGather(c, w) {
