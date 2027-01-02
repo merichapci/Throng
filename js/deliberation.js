@@ -1,4 +1,4 @@
-import { SIZE } from "./clearing.js?v=193";
+import { SIZE } from "./clearing.js?v=194";
 // Truthful where/what, human request deliberation, and caretaker-only
 // naming (simulated, internal). Tommy always knows and honestly says
 // where he is and what he is doing. Caretaker requests are weighed —
@@ -6,9 +6,9 @@ import { SIZE } from "./clearing.js?v=193";
 // and he may say yes, not yet, or no, with reasons. He knows the person
 // beyond the screen only as "caretaker": no personal name is known,
 // used, learned or retained.
-import { recordInnerEpisode } from "./consciousness.js?v=193";
-import { arbitrate } from "./intelligence.js?v=193";
-import { houseEntryGateOpen, interiorFeel } from "./home.js?v=193";
+import { recordInnerEpisode } from "./consciousness.js?v=194";
+import { arbitrate } from "./intelligence.js?v=194";
+import { houseEntryGateOpen, interiorFeel } from "./home.js?v=194";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;

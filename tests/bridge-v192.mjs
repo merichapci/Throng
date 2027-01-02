@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import { seedWorld, stepWorld, ensureMind, reachableFoods, riverCenter, isRiver } from '../js/world.js?v=193';
-import { insideClearing, BRIDGE_EAST, BRIDGE_WEST, bankSide, onBridge } from '../js/clearing.js?v=193';
-import { repairHeartbeatRestore } from '../js/heartbeat.js?v=193';
+import { seedWorld, stepWorld, ensureMind, reachableFoods, riverCenter, isRiver } from '../js/world.js?v=194';
+import { insideClearing, BRIDGE_EAST, BRIDGE_WEST, bankSide, onBridge } from '../js/clearing.js?v=194';
+import { repairHeartbeatRestore } from '../js/heartbeat.js?v=194';
 
 function fresh(built) {
   const w = seedWorld(); const c = w.creatures[0];

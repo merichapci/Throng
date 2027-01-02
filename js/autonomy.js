@@ -1,23 +1,23 @@
-import { SIZE, BRIDGE_EAST, BRIDGE_WEST, ensureBridge, bridgeBuilt, onBridge } from "./clearing.js?v=193";
+import { SIZE, BRIDGE_EAST, BRIDGE_WEST, ensureBridge, bridgeBuilt, onBridge } from "./clearing.js?v=194";
 // Autonomy (simulated): Tommy sets his own agenda, plans, looks after
 // himself, explores, starts projects, learns from outcomes and takes
 // initiative — all locally, with no extra cloud calls. The caretaker is
 // a friend and helper, not a controller. This simulates self-direction;
 // it is not a claim of real consciousness or free will.
-import { recordInnerEpisode } from "./consciousness.js?v=193";
-import { phaseName } from "./embodiment.js?v=193";
-import { ensureHome, homeDirective, homeMaterialsDirective, storeAtHome, houseEntryGateOpen, stormSurvivalNeed } from "./home.js?v=193";
-import { tvDirective } from "./tv.js?v=193";
-import { learningAgendaBias, learningActionBias, noteLearningDecision, noteLearningOutcome } from "./learning.js?v=193";
-import { nervousAgendaBias, nervousActionBias } from "./neural.js?v=193";
-import { ecosystemAgendaBias } from "./ecosystem.js?v=193";
-import { identityAgendaBias } from "./identity.js?v=193";
-import { selfhoodAgendaBias } from "./selfhood.js?v=193";
-import { soulAgendaBias } from "./soul.js?v=193";
-import { deepMindAgendaBias } from "./deepmind.js?v=193";
-import { curiosityAgendaBias } from "./curiosity.js?v=193";
-import { alifeAgendaBias } from "./alife.js?v=193";
-import { growthAgendaBias } from "./growth.js?v=193";
+import { recordInnerEpisode } from "./consciousness.js?v=194";
+import { phaseName } from "./embodiment.js?v=194";
+import { ensureHome, homeDirective, homeMaterialsDirective, storeAtHome, houseEntryGateOpen, stormSurvivalNeed } from "./home.js?v=194";
+import { tvDirective } from "./tv.js?v=194";
+import { learningAgendaBias, learningActionBias, noteLearningDecision, noteLearningOutcome } from "./learning.js?v=194";
+import { nervousAgendaBias, nervousActionBias } from "./neural.js?v=194";
+import { ecosystemAgendaBias } from "./ecosystem.js?v=194";
+import { identityAgendaBias } from "./identity.js?v=194";
+import { selfhoodAgendaBias } from "./selfhood.js?v=194";
+import { soulAgendaBias } from "./soul.js?v=194";
+import { deepMindAgendaBias } from "./deepmind.js?v=194";
+import { curiosityAgendaBias } from "./curiosity.js?v=194";
+import { alifeAgendaBias } from "./alife.js?v=194";
+import { growthAgendaBias } from "./growth.js?v=194";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;

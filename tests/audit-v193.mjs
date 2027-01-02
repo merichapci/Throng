@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import { seedWorld } from '../js/world.js?v=193';
-import { ensureGrowth, offlineGrowth, growthMetric } from '../js/growth.js?v=193';
+import { seedWorld } from '../js/world.js?v=194';
+import { ensureGrowth, offlineGrowth, growthMetric } from '../js/growth.js?v=194';
 
 function fresh(simTime = 1000) {
   const w = seedWorld(); const c = w.creatures[0];

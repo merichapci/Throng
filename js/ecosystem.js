@@ -1,4 +1,4 @@
-import { SIZE, bridgeBuilt } from "./clearing.js?v=193";
+import { SIZE, bridgeBuilt } from "./clearing.js?v=194";
 // Living world intelligence (v149, building on v98): seasons tied to the real calendar, ecology with
 // cause-and-effect, weather consequences, wear — and Tommy repairing his
 // own world himself. Plants grow, fruit, are eaten, deplete and regrow;
@@ -8,7 +8,7 @@ import { SIZE, bridgeBuilt } from "./clearing.js?v=193";
 // his own paws and/or directs his builder robot, and journals it with
 // pride. Small life (birds, insects, fish) is ambient world, never
 // companions — the alone experiment is unchanged. No extra cloud calls.
-import { recordInnerEpisode, originalOwnThought } from "./consciousness.js?v=193";
+import { recordInnerEpisode, originalOwnThought } from "./consciousness.js?v=194";
 
 const isObj = (v) => !!v && typeof v === "object" && !Array.isArray(v);
 const arr = (v) => (Array.isArray(v) ? v.filter(isObj) : []);
@@ -252,6 +252,18 @@ export function ensureEcosystemWorld(w, now = Date.now()) {
       const id = "west-" + i;
       if (!e.patches.some(p=>p?.id===id) && e.patches.length < 28)
         e.patches.push({id,x,y,growth:55+i*4,fruit:1+(i%3),health:88,age:600,lastForagedAt:-9999});
+    }
+  }
+  // v194: an older client could clamp southern patches back to
+  // the old 21.4 boundary, collapsing several onto one spot.
+  // Their canonical spots are stable, so heal clamped copies.
+  for (const p of e.patches) {
+    const m = /^south-(\d+)$/.exec(String(p?.id || ""));
+    if (!m) continue;
+    const spot = south[Number(m[1])];
+    if (spot && (spot[0] > 21.4 || spot[1] > 21.4)
+        && finite(p.x, 0) <= 21.4 && finite(p.y, 0) <= 21.4) {
+      p.x = spot[0]; p.y = spot[1];
     }
   }
   e.patches = arr(e.patches).slice(0, 28).map((p, i) => {

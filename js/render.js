@@ -1,9 +1,9 @@
-import { WIDTH, insideClearing, BRIDGE_EAST, BRIDGE_WEST, bridgeBuilt } from "./clearing.js?v=193";
+import { WIDTH, insideClearing, BRIDGE_EAST, BRIDGE_WEST, bridgeBuilt } from "./clearing.js?v=194";
 // Isometric renderer: checkered-green diamond clearing, royal-blue
 // zigzag river down the left, grey-blue rocks, round pixel trees.
-import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=193";
-import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=193";
-import { seasonForDate } from "./ecosystem.js?v=193";
+import { COLS, ROWS, BORDER_TREES, BORDER_ROCKS, riverCenter, isRiver, hash, clamp } from "./world.js?v=194";
+import { SPRITE_W, SPRITE_H, drawThrongletSprite } from "./sprite.js?v=194";
+import { seasonForDate } from "./ecosystem.js?v=194";
 const seasonOf = (w) => w?.ecosystem?.season || w?.environment?.season || seasonForDate().name;
 
 export function computeFraming(wpx,hpx,cols=COLS,rows=ROWS){
