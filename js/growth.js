@@ -1,4 +1,4 @@
-import { offlineCuriosity } from "./curiosity.js?v=190";
+import { offlineCuriosity } from "./curiosity.js?v=191";
 // Growth lab (v187, simulated, internal only): demonstrable long-term
 // intelligence tracking + independent experimentation/problem-solving.
 //
@@ -72,7 +72,7 @@ function problemCandidates(c,w){
  if(s.house<72)add("house","my house condition slips between repairs","house","comfort",
   "small early repairs before damage grows","wait and repair only when it looks bad",
   "small early repairs hold condition steadier than late repairs",80-s.house);
- if(s.robots<68)add("robots","my robots wear down and I repair reactively","robots","mastery",
+ if(hasRobots(w)&&s.robots<68)add("robots","my robots wear down and I repair reactively","robots","mastery",
   "scheduled cleaning, charging and joint care","repair only after faults appear",
   "scheduled robot care holds condition higher than reactive repair",76-s.robots);
  if(s.prediction<62)add("prediction","my predictions miss too often in some situations","prediction","mastery",
@@ -135,7 +135,10 @@ export function growthStrategyPlan(c){
  return {name:strat.name,how:strat.how,category:prob.category,
   plan:cleanPlan(strat.plan,prob.category)};
 }
-const cleanObs=o=>isObj(o)?{phase:o.phase==="intervention"?"intervention":"comparison",
+const cleanObs=o=>isObj(o)?{
+ ...(typeof o.action==="string"?{action:short(o.action,32)}:{}),
+ ...(Number.isFinite(o.before)?{before:clamp(o.before,0,100)}:{}),
+ phase:o.phase==="intervention"?"intervention":"comparison",
  value:clamp(finite(o.value,50),0,100),at:Math.max(0,finite(o.at,0)|0),
  weather:short(o.weather,24),season:short(o.season,16),
  hunger:clamp(finite(o.hunger,60),0,100),energy:clamp(finite(o.energy,60),0,100)}:null;
@@ -237,7 +240,16 @@ function bodyGate(c){
  if(finite(c?.feelings?.fear,0)>58)return "too frightened";
  return "";
 }
+function hasRobots(w){
+ return Array.isArray(w?.technology?.robots)&&w.technology.robots.some(r=>Number.isFinite(r?.condition)||Number.isFinite(r?.health));
+}
 function designExperiment(c,w,g){
+ if(!hasRobots(w))for(const e of g.experiments){
+  if(e.status==="running"&&e.metric==="robots"){
+   e.status="abandoned";e.endedAt=finite(w?.simTime,0);
+   e.conclusion="No robot available to test.";
+  }
+ }
  const active=g.experiments.find(e=>e.status==="running");if(active)return active;
  const cand=problemCandidates(c,w).find(p=>!g.experiments.some(e=>e.id===p.id&&e.status!=="abandoned"
    &&finite(w?.simTime,0)-e.endedAt<20000))||problemCandidates(c,w)[0];
@@ -324,7 +336,7 @@ function runExperiment(c,w,g,nowOverride){
 function solveProblems(c,w,g){
  const now=Math.round(finite(w?.simTime,0));
  for(const p of g.problems){
-  if(p.status!=="solving")continue;
+  if(p.status!=="solving"||(p.metric==="robots"&&!hasRobots(w)))continue;
   const value=growthMetric(c,w,p.metric);
   p.best=Math.max(p.best,value);
   if(value>=p.baseline+10&&now-p.startedAt>=900){

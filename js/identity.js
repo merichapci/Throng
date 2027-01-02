@@ -1,4 +1,4 @@
-import { SIZE } from "./clearing.js?v=190";
+import { SIZE } from "./clearing.js?v=191";
 // Unique identity (simulated): Tommy's own life story, culture of one,
 // caretaker bond, irreversible choices and legacy. Everything here is
 // formed from his actual lived state — episodes, lessons, ecosystem

@@ -1,4 +1,4 @@
-import { SIZE } from "./clearing.js?v=190";
+import { SIZE } from "./clearing.js?v=191";
 // Home knowledge (simulated, internal only): Tommy understands what a
 // home means — safety, warmth, cosiness, belonging, rituals, storage and
 // improving his own house — the way a person understands having a home.
@@ -6,8 +6,8 @@ import { SIZE } from "./clearing.js?v=190";
 // the house and world look exactly as before. It is noticeable only
 // through Tommy's thoughts, choices, journal and chat replies.
 // Everything runs locally; no extra cloud calls.
-import { recordInnerEpisode } from "./consciousness.js?v=190";
-import { phaseName } from "./embodiment.js?v=190";
+import { recordInnerEpisode } from "./consciousness.js?v=191";
+import { phaseName } from "./embodiment.js?v=191";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;

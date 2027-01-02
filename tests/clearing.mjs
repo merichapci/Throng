@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import {seedWorld,stepWorld,ensureMind,riverbankPoint,isRiver} from '../js/world.js?v=190';
-import {computeFraming,project,unproject} from '../js/render.js?v=190';
-import {insideClearing,SIZE} from '../js/clearing.js?v=190';
+import {seedWorld,stepWorld,ensureMind,riverbankPoint,isRiver} from '../js/world.js?v=191';
+import {computeFraming,project,unproject} from '../js/render.js?v=191';
+import {insideClearing,SIZE} from '../js/clearing.js?v=191';
 for(const [width,height] of [[320,568],[390,844],[430,932],[844,390]]){
  const v=computeFraming(width-16,height-20);
  let count=0;
