@@ -1,4 +1,4 @@
-import { offlineCuriosity } from "./curiosity.js?v=194";
+import { offlineCuriosity } from "./curiosity.js?v=195";
 // Growth lab (v187, simulated, internal only): demonstrable long-term
 // intelligence tracking + independent experimentation/problem-solving.
 //

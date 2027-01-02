@@ -1,4 +1,4 @@
-import { SIZE } from "./clearing.js?v=194";
+import { SIZE } from "./clearing.js?v=195";
 // Tommy's simulated inner life. Real choices, remembered outcomes, sleep
 // replay, question asking and hands-on invention all use existing game
 // events. No network calls or changes to the world loop or presentation.

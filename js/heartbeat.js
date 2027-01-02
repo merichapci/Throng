@@ -1,5 +1,5 @@
-import { SIZE, bridgeBuilt, onBridge, ensureBridge } from "./clearing.js?v=194";
-import { monthlyCheckpoints } from "./growth.js?v=194";
+import { SIZE, bridgeBuilt, onBridge, ensureBridge } from "./clearing.js?v=195";
+import { monthlyCheckpoints } from "./growth.js?v=195";
 // Cloud heartbeat (v152) + background development (v180) + Terra background research (v181, audit fixes v182): Tommy truly
 // lives and develops while the browser is closed. The Worker cron
 // chooses actions, credits learning, trains neural/reservoir state,

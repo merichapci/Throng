@@ -1,4 +1,4 @@
-import { SIZE } from "./clearing.js?v=194";
+import { SIZE } from "./clearing.js?v=195";
 // Working technology turns completed inventions into persistent world effects.
 const BLUEPRINTS = {
  "stone-tools": {structures:[["workshop",5.5,5.5]],effects:{gatheringBonus:0.18}},
