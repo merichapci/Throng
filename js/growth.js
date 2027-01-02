@@ -1,4 +1,4 @@
-import { offlineCuriosity } from "./curiosity.js?v=188";
+import { offlineCuriosity } from "./curiosity.js?v=189";
 // Growth lab (v187, simulated, internal only): demonstrable long-term
 // intelligence tracking + independent experimentation/problem-solving.
 //
@@ -112,7 +112,7 @@ function strategiesFor(p){
  const floors=[{[p.category]:4},{[p.category]:9},{mastery:7,curiosity:6},{survival:5,comfort:4}];
  base.forEach((s,i)=>{for(const [k,v] of Object.entries(floors[i]))
   s.plan.bias[k]=Math.max(finite(s.plan.bias[k],-99),v);});
- return base.map(s=>({...s,score:Math.round(s.benefit*.42+(100-s.cost)*.18+(100-s.risk)*.22+s.reversible*.18)}))
+ return base.map(s=>({...s,outcome:"untried",score:Math.round(s.benefit*.42+(100-s.cost)*.18+(100-s.risk)*.22+s.reversible*.18)}))
   .sort((a,b)=>b.score-a.score);
 }
 function cleanPlan(plan,category){
@@ -126,7 +126,9 @@ function cleanPlan(plan,category){
 }
 export function growthStrategyPlan(c){
  const g=c?.growthLab;if(!isObj(g))return null;
- const prob=(g.problems||[]).find(p=>p.status==="solving");
+ const exp=g.experiments?.find(e=>e.status==="running");
+ if(!exp)return null;
+ const prob=(g.problems||[]).find(p=>p.id===exp.id&&p.status==="solving");
  if(!prob)return null;
  const strat=prob.strategies?.[prob.strategyIndex];
  if(!strat)return null;
@@ -147,6 +149,7 @@ function cleanExperiment(e){
   phase:e.phase==="comparison"?"comparison":"intervention",
   phaseStartedAt:Math.max(0,finite(e.phaseStartedAt,0)|0),
   phaseLength:clamp(finite(e.phaseLength,900)|0,300,7200),
+  conflicts:(Array.isArray(e.conflicts)?e.conflicts:[]).map(cleanObs).filter(Boolean).slice(-24),
   observations:(Array.isArray(e.observations)?e.observations:[]).map(cleanObs).filter(Boolean).slice(-CAPS.observations),
   status:["running","concluded","abandoned"].includes(e.status)?e.status:"running",
   effect:Number.isFinite(e.effect)?clamp(e.effect,-60,60):null,
@@ -170,12 +173,39 @@ function cleanProblem(p){
   switches:Math.max(0,finite(p.switches,0)|0),solution:short(p.solution,220)};
 }
 const SCORE_KEYS=["prediction","causal","memory","knowledge","experimentation","problemSolving","followThrough","calibration"];
-function cleanBenchmark(b){
+export function monthlyCheckpoints(entries) {
+  // Prefer the earliest real measurement. Keep alternate readings out of trends.
+  const sorted = [];
+  for (const item of entries) {
+    if (!Number.isFinite(item?.atWall) || item.atWall <= 0) continue;
+    const {alternates, ...point} = item;
+    sorted.push(point);
+    if (Array.isArray(alternates)) for (const alt of alternates.slice(-3)) {
+      if (Number.isFinite(alt?.atWall) && alt.atWall > 0)
+        sorted.push({atWall:alt.atWall, overall:alt.overall, scores:alt.scores});
+    }
+  }
+  const key = x => JSON.stringify([x.atWall,x.overall,x.scores]);
+  sorted.sort((a,b) => a.atWall-b.atWall || key(a).localeCompare(key(b)));
+  const result = [], seen = new Set();
+  for (const point of sorted) {
+    if (seen.has(key(point))) continue;
+    seen.add(key(point));
+    const last = result.at(-1);
+    if (!last || point.atWall-last.atWall >= 28*86400000) result.push(point);
+    else if ((last.alternates?.length || 0) < 3)
+      (last.alternates ??= []).push({atWall:point.atWall,overall:point.overall,scores:point.scores});
+  }
+  return result.slice(-36);
+}
+function cleanBenchmark(b,includeAlternates=true){
  if(!isObj(b)||!finite(b.atWall,0))return null;
  const scores={};for(const k of SCORE_KEYS)scores[k]=clamp(finite(b.scores?.[k],0),0,100);
  const exp={};for(const k of ["experimentsConcluded","problemsSolved","facts","lessons","theoriesTested","methods"])
   exp[k]=Math.max(0,finite(b.experience?.[k],0)|0);
- return {atWall:finite(b.atWall,0),simTime:Math.max(0,finite(b.simTime,0)|0),scores,
+ const alternates=includeAlternates&&Array.isArray(b.alternates)
+  ?b.alternates.slice(-3).map(x=>cleanBenchmark(x,false)).filter(Boolean):[];
+ return {alternates,atWall:finite(b.atWall,0),simTime:Math.max(0,finite(b.simTime,0)|0),scores,
   overall:clamp(finite(b.overall,0),0,100),experience:exp,note:short(b.note,220)};
 }
 export function ensureGrowth(c,w){
@@ -185,8 +215,8 @@ export function ensureGrowth(c,w){
  g.v=1;g.timer=clamp(finite(g.timer,0),0,3600);g.cycles=Math.max(0,finite(g.cycles,0)|0);
  g.experiments=(Array.isArray(g.experiments)?g.experiments:[]).map(cleanExperiment).filter(Boolean).slice(-CAPS.experiments);
  g.problems=(Array.isArray(g.problems)?g.problems:[]).map(cleanProblem).filter(Boolean).slice(-CAPS.problems);
- g.benchmarks=(Array.isArray(g.benchmarks)?g.benchmarks:[]).map(cleanBenchmark).filter(Boolean)
-  .sort((a,b)=>a.atWall-b.atWall).slice(-CAPS.benchmarks);
+ g.benchmarks=monthlyCheckpoints((Array.isArray(g.benchmarks)?g.benchmarks:[])
+  .map(x=>cleanBenchmark(x)).filter(Boolean));
  g.methods=(Array.isArray(g.methods)?g.methods:[]).filter(isObj).map(m=>({name:short(m.name,120),
   evidence:short(m.evidence,190),confidence:clamp(finite(m.confidence,.5),0,1),at:Math.max(0,finite(m.at,0)|0)}))
   .filter(m=>m.name).slice(-CAPS.methods);
@@ -438,7 +468,8 @@ export function growthAgendaBias(c,w,category){
  const g=c?.growthLab;if(!isObj(g))return 0;
  let bias=0;
  const exp=(g.experiments||[]).find(e=>e.status==="running");
- if(exp&&exp.phase==="intervention"&&exp.category===category)bias+=5.5;
+ if(!exp||exp.phase!=="intervention")return 0;
+ if(exp.category===category)bias+=5.5;
  if(exp&&category==="mastery")bias+=2.2;
  // v187: the chosen strategy's executable plan steers categories
  // distinctly — burst pushes the problem category hard and rests
@@ -452,7 +483,7 @@ export function growthThoughtFacts(c,w){
  const g=ensureGrowth(c,w);if(!g)return [];
  const out=[];const exp=g.experiments.find(e=>e.status==="running");
  if(exp)out.push({kind:"growth",weight:3.2,text:`My experiment: ${exp.hypothesis} Now in ${exp.phase} phase, ${exp.observations.length} phases measured${exp.effect!==null?`, effect so far ${exp.effect}`:""}`});
- const prob=g.problems.find(p=>p.status==="solving");
+ const prob=g.problems.find(p=>p.status==="solving"&&(!exp||p.id===exp.id));
  if(prob){const s=prob.strategies[prob.strategyIndex];
   out.push({kind:"growth",weight:3,text:`Problem I am solving myself: ${prob.problem}. Strategy: ${s?s.name:"steady steps"} — ${s?s.how:""}`});}
  const done=g.experiments.filter(e=>e.status==="concluded").slice(-1)[0];
@@ -472,7 +503,7 @@ export function growthSummary(c,w){
 export function growthContext(c,w){
  const s=growthSummary(c,w);if(!s)return "";
  const exp=s.experiments.find(e=>e.status==="running");
- const prob=s.problems.find(p=>p.status==="solving");
+ const prob=s.problems.find(p=>p.status==="solving"&&(!exp||p.id===exp.id));
  return short(`Growth lab (simulated): independent experimentation — I detect real problems, write falsifiable hypotheses with numeric predictions, run alternating intervention/comparison phases recording weather/season/body confounders, analyse effect size and confidence, replicate when promising-but-uncertain, and keep only methods evidence supports. Problem-solving: decompose, generate competing strategies scored on benefit/cost/risk/reversibility, execute, evaluate, switch on failure (${s.solved} solved, ${s.concluded} experiments concluded). Long-term intelligence: formal monthly benchmarks scored only from demonstrated capability (prediction accuracy, tested causal confidence, retained lesson strength, knowledge quality, measured experiment effects, solved-problem improvement, follow-through, calibration); accumulated activity counts as experience separately and never raises the score. ${s.trend.text}`+
   (exp?` Running now: ${exp.prediction} (${exp.phase} phase).`:"")+
   (prob?` Solving now: ${prob.problem}.`:"")+
@@ -483,7 +514,7 @@ export function growthFactualReply(c,w,message){
  if(!/(experiment|problem.solv|getting smarter|more intelligent|intelligence.*(improv|grow|track|measure)|benchmark|growth lab|long.term.*(smart|intellig))/.test(t))return "";
  const s=growthSummary(c,w);if(!s)return "";
  const exp=s.experiments.find(e=>e.status==="running");
- const prob=s.problems.find(p=>p.status==="solving");
+ const prob=s.problems.find(p=>p.status==="solving"&&(!exp||p.id===exp.id));
  if(/experiment/.test(t)&&exp)return short(`Yes — my own experiment, designed by me: ${exp.hypothesis} I alternate intervention and comparison phases, record weather, season and my body as confounders, and I have measured ${exp.observations.length} phases so far${exp.effect!==null?` with an effect of ${exp.effect}`:""}. I will replicate before believing a promising result, and abandon it if evidence says no.`,420);
  if(/problem/.test(t)&&prob){const st=prob.strategies[prob.strategyIndex];
   return short(`I am solving this myself: ${prob.problem}. I broke it into steps, generated ${prob.strategies.length} strategies scored on benefit, cost, risk and reversibility, and chose “${st?st.name:"steady steps"}”: ${st?st.how:""}. If it fails I switch strategy — I have switched ${prob.switches} times so far and solved ${s.solved} problems this way.`,420);}

@@ -3,20 +3,20 @@
 // initiative — all locally, with no extra cloud calls. The caretaker is
 // a friend and helper, not a controller. This simulates self-direction;
 // it is not a claim of real consciousness or free will.
-import { recordInnerEpisode } from "./consciousness.js?v=188";
-import { phaseName } from "./embodiment.js?v=188";
-import { ensureHome, homeDirective, homeMaterialsDirective, storeAtHome, houseEntryGateOpen, stormSurvivalNeed } from "./home.js?v=188";
-import { tvDirective } from "./tv.js?v=188";
-import { learningAgendaBias, learningActionBias, noteLearningDecision, noteLearningOutcome } from "./learning.js?v=188";
-import { nervousAgendaBias, nervousActionBias } from "./neural.js?v=188";
-import { ecosystemAgendaBias } from "./ecosystem.js?v=188";
-import { identityAgendaBias } from "./identity.js?v=188";
-import { selfhoodAgendaBias } from "./selfhood.js?v=188";
-import { soulAgendaBias } from "./soul.js?v=188";
-import { deepMindAgendaBias } from "./deepmind.js?v=188";
-import { curiosityAgendaBias } from "./curiosity.js?v=188";
-import { alifeAgendaBias } from "./alife.js?v=188";
-import { growthAgendaBias } from "./growth.js?v=188";
+import { recordInnerEpisode } from "./consciousness.js?v=189";
+import { phaseName } from "./embodiment.js?v=189";
+import { ensureHome, homeDirective, homeMaterialsDirective, storeAtHome, houseEntryGateOpen, stormSurvivalNeed } from "./home.js?v=189";
+import { tvDirective } from "./tv.js?v=189";
+import { learningAgendaBias, learningActionBias, noteLearningDecision, noteLearningOutcome } from "./learning.js?v=189";
+import { nervousAgendaBias, nervousActionBias } from "./neural.js?v=189";
+import { ecosystemAgendaBias } from "./ecosystem.js?v=189";
+import { identityAgendaBias } from "./identity.js?v=189";
+import { selfhoodAgendaBias } from "./selfhood.js?v=189";
+import { soulAgendaBias } from "./soul.js?v=189";
+import { deepMindAgendaBias } from "./deepmind.js?v=189";
+import { curiosityAgendaBias } from "./curiosity.js?v=189";
+import { alifeAgendaBias } from "./alife.js?v=189";
+import { growthAgendaBias } from "./growth.js?v=189";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;

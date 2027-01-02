@@ -1,3 +1,4 @@
+import { monthlyCheckpoints } from "./growth.js?v=189";
 // Cloud heartbeat (v152) + background development (v180) + Terra background research (v181, audit fixes v182): Tommy truly
 // lives and develops while the browser is closed. The Worker cron
 // chooses actions, credits learning, trains neural/reservoir state,
@@ -151,17 +152,37 @@ export function mergeGrowthLab(lc, rc) {
       for (const item of lab[field]) {
         if (!isObj(item)) continue;
         const id = key(item), old = records.get(id);
-        if (!old || compare(item, old) > 0) records.set(id, item);
+        if (!old) { records.set(id, item); continue; }
+        const winner = compare(item, old) > 0 ? item : old;
+        if (field === "experiments") preserveConflicts(winner, winner === old ? item : old);
+        records.set(id, winner);
       }
     }
     g[field] = [...records.values()].sort((a,b) => time(a)-time(b)).slice(-limit);
+  }
+  const samples = x => Array.isArray(x.observations) ? x.observations : [];
+  const sampleKey = o => JSON.stringify([o.phase,o.at,o.value,o.weather,o.season,o.hunger,o.energy]);
+  const sequence = x => JSON.stringify(samples(x).filter(isObj).map(sampleKey));
+  function preserveConflicts(winner, other) {
+    // Never feed a second branch's readings into the statistical analysis.
+    const main = new Set(samples(winner).filter(isObj).map(sampleKey));
+    const alternatives = new Map();
+    for (const list of [winner.conflicts,other.conflicts,samples(other)]) {
+      if (!Array.isArray(list)) continue;
+      for (const o of list.filter(isObj)) {
+        const k = sampleKey(o);
+        if (!main.has(k)) alternatives.set(k,o);
+      }
+    }
+    winner.conflicts = [...alternatives.keys()].sort().slice(-24).map(k=>alternatives.get(k));
   }
   const run = x => JSON.stringify([x.id, x.startedAt]);
   const start = x => num(x.startedAt);
   const rank = x => x.status === "concluded" ? 2 : x.status === "running" ? 1 : 0;
   combine("experiments", 10, run, (a,b) =>
     rank(a)-rank(b) || num(a.observations?.length)-num(b.observations?.length)
-    || num(a.phaseStartedAt)-num(b.phaseStartedAt), start);
+    || num(a.phaseStartedAt)-num(b.phaseStartedAt)
+    || sequence(a).localeCompare(sequence(b)), start);
   // Only one intervention can steer the next phase. Preserve the other
   // branch's samples as an interrupted trial, never as a conclusion.
   const active = g.experiments.filter(e => e.status === "running");
@@ -174,7 +195,7 @@ export function mergeGrowthLab(lc, rc) {
     Number(a.status === "solved")-Number(b.status === "solved")
     || num(a.switches)-num(b.switches) || num(a.reviewAt)-num(b.reviewAt)
     || num(a.best)-num(b.best), start);
-  combine("benchmarks", 36, x => x.atWall, () => 0, x => num(x.atWall));
+  g.benchmarks = monthlyCheckpoints([g.benchmarks,r.benchmarks].filter(Array.isArray).flat());
   combine("methods", 12, x => JSON.stringify([x.name,x.at]),
     (a,b) => num(a.confidence)-num(b.confidence), x => num(x.at));
   if (num(r.cycles) > num(g.cycles) && r.stance) g.stance = r.stance;
