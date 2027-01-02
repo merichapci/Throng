@@ -1,4 +1,4 @@
-import { offlineCuriosity } from "./curiosity.js?v=192";
+import { offlineCuriosity } from "./curiosity.js?v=193";
 // Growth lab (v187, simulated, internal only): demonstrable long-term
 // intelligence tracking + independent experimentation/problem-solving.
 //
@@ -41,7 +41,9 @@ export function growthMetric(c,w,key){
   case "biodiversity":return clamp(finite(living.biodiversity,50),0,100);
   case "stores":return clamp(finite(c?.home?.storage?.food,0)*9,0,100);
   case "materials":return clamp(finite(c?.home?.storage?.materials,0)*12,0,100);
-  case "house":return clamp(finite(c?.home?.interior?.condition,70),0,100);
+  case "house":{const hc=w?.houses?.[0]?.condition;
+   return Number.isFinite(hc)?clamp(hc,0,100)
+    :clamp(finite(c?.home?.interior?.condition,70),0,100);}
   case "robots":return robots.length?clamp(robots.reduce((s,r)=>s+clamp(finite(r.condition,finite(r.health,60)),0,100),0)/robots.length,0,100):60;
   case "prediction":return clamp(100-finite(c?.deepLearning?.loop?.predictionError,.45)*55,0,100);
   case "calm":return clamp(100-finite(c?.feelings?.loneliness,25),0,100);
@@ -294,8 +296,19 @@ function analyse(exp){
 function runExperiment(c,w,g,nowOverride){
  const exp=g.experiments.find(e=>e.status==="running");if(!exp)return 0;
  const now=Math.round(finite(nowOverride,finite(w?.simTime,0)));
+ if(exp.metric==="robots"&&!hasRobots(w)){
+  exp.status="abandoned";exp.endedAt=now;
+  exp.conclusion="No robot available to test.";return 0;}
+ // phaseStartedAt 0 is a real start, not unset. A future start
+ // (skew/rollback) is repaired so the phase cannot stall.
+ if(exp.phaseStartedAt>now)exp.phaseStartedAt=Math.max(0,now-exp.phaseLength);
  if(now-exp.phaseStartedAt<exp.phaseLength)return 0;
  // End of a phase: record the outcome metric with confounders.
+ // Dedupe the same phase boundary measured twice.
+ const dueAt=exp.phaseStartedAt+exp.phaseLength;
+ if(exp.observations.some(o=>o.phase===exp.phase&&o.at>=dueAt)){
+  exp.phase=exp.phase==="intervention"?"comparison":"intervention";
+  exp.phaseStartedAt=dueAt;return 0;}
  exp.observations.push({phase:exp.phase,value:Math.round(growthMetric(c,w,exp.metric)*10)/10,at:now,
   weather:short(w?.environment?.weather,24)||"clear",season:short(w?.ecosystem?.season,16)||"winter",
   hunger:Math.round(finite(c?.hunger,60)),energy:Math.round(finite(c?.energy,60))});
@@ -422,6 +435,7 @@ export function benchmarkScores(c,w){
 function takeBenchmark(c,w,baseline=false){
  const g=c.growthLab;const now=Date.now();
  const last=g.benchmarks[g.benchmarks.length-1];
+ if(last&&last.atWall>now+300000)last.atWall=now-MONTH_MS; // future stamp repaired
  if(!baseline&&last&&now-last.atWall<MONTH_MS)return null;
  const {scores,overall,experience}=benchmarkScores(c,w);
  const bench={atWall:now,simTime:Math.round(finite(w?.simTime,0)),scores,overall,experience,
