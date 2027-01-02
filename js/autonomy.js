@@ -3,19 +3,20 @@
 // initiative — all locally, with no extra cloud calls. The caretaker is
 // a friend and helper, not a controller. This simulates self-direction;
 // it is not a claim of real consciousness or free will.
-import { recordInnerEpisode } from "./consciousness.js?v=183";
-import { phaseName } from "./embodiment.js?v=183";
-import { ensureHome, homeDirective, homeMaterialsDirective, storeAtHome, houseEntryGateOpen, stormSurvivalNeed } from "./home.js?v=183";
-import { tvDirective } from "./tv.js?v=183";
-import { learningAgendaBias, learningActionBias, noteLearningDecision, noteLearningOutcome } from "./learning.js?v=183";
-import { nervousAgendaBias, nervousActionBias } from "./neural.js?v=183";
-import { ecosystemAgendaBias } from "./ecosystem.js?v=183";
-import { identityAgendaBias } from "./identity.js?v=183";
-import { selfhoodAgendaBias } from "./selfhood.js?v=183";
-import { soulAgendaBias } from "./soul.js?v=183";
-import { deepMindAgendaBias } from "./deepmind.js?v=183";
-import { curiosityAgendaBias } from "./curiosity.js?v=183";
-import { alifeAgendaBias } from "./alife.js?v=183";
+import { recordInnerEpisode } from "./consciousness.js?v=186";
+import { phaseName } from "./embodiment.js?v=186";
+import { ensureHome, homeDirective, homeMaterialsDirective, storeAtHome, houseEntryGateOpen, stormSurvivalNeed } from "./home.js?v=186";
+import { tvDirective } from "./tv.js?v=186";
+import { learningAgendaBias, learningActionBias, noteLearningDecision, noteLearningOutcome } from "./learning.js?v=186";
+import { nervousAgendaBias, nervousActionBias } from "./neural.js?v=186";
+import { ecosystemAgendaBias } from "./ecosystem.js?v=186";
+import { identityAgendaBias } from "./identity.js?v=186";
+import { selfhoodAgendaBias } from "./selfhood.js?v=186";
+import { soulAgendaBias } from "./soul.js?v=186";
+import { deepMindAgendaBias } from "./deepmind.js?v=186";
+import { curiosityAgendaBias } from "./curiosity.js?v=186";
+import { alifeAgendaBias } from "./alife.js?v=186";
+import { growthAgendaBias } from "./growth.js?v=186";
 
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const finite = (v, f) => Number.isFinite(v) ? v : f;
@@ -190,6 +191,7 @@ function agendaGoals(c, w) {
     try { s += deepMindAgendaBias(c, w, g.category); } catch {}
     try { s += curiosityAgendaBias(c, w, g.category); } catch {}
     try { s += alifeAgendaBias(c, w, g.category); } catch {}
+    try { s += growthAgendaBias(c, w, g.category); } catch {}
     return s;
   };
   return goals.map(g => ({ ...g, priority: Math.round(score(g)), progress: 0, status: "waiting", stepIndex: 0 }))
